@@ -16,9 +16,180 @@
     },
 
     MAX_VISUAL_UNITS: 28,
-    MAX_LOGICAL_UNITS: 180,
-    TOTAL_CHAPTERS: 50,
+    MAX_LOGICAL_UNITS: 220,
+    TOTAL_CHAPTERS: 100,
     STORAGE_KEY: 'dly_minigame_1022_save_v1',
+
+    BIOMES: {
+      harbor: {
+        id: 'harbor',
+        name: '海港大桥',
+        surface: 'water',
+        roadBase: '#1D273B',
+        roadMid: '#2E3B55',
+        roadEdgeA: '#E63946',
+        roadEdgeB: '#F1FAEE',
+        roadStripe: '#F7C948',
+        laneColor: 'rgba(235, 245, 255, 0.72)',
+        chevronColor: 'rgba(135, 215, 255, 0.2)',
+        railColor: '#AEBBD1',
+        guideColor: '#0BF8FE',
+        lampColor: '#8BF7FF',
+        postColor: '#4E6284',
+        sunColor: '#FFF5E0',
+        skyTop: '#163561',
+        skyBottom: '#7BB6E8',
+        fogColor: '#4E82B4',
+        scrollSpeed: 0.14
+      },
+      sunset_canyon: {
+        id: 'sunset_canyon',
+        name: '落日峡谷',
+        surface: 'canyon',
+        roadBase: '#2E2320',
+        roadMid: '#463530',
+        roadEdgeA: '#FF7B00',
+        roadEdgeB: '#FFE4A3',
+        roadStripe: '#FFB703',
+        laneColor: 'rgba(255, 232, 195, 0.72)',
+        chevronColor: 'rgba(255, 178, 82, 0.24)',
+        railColor: '#A88267',
+        guideColor: '#FF9E1B',
+        lampColor: '#FFD23F',
+        postColor: '#784E3B',
+        sunColor: '#FFD6A5',
+        skyTop: '#3B1E1A',
+        skyBottom: '#E0864B',
+        fogColor: '#8E4D36',
+        scrollSpeed: 0.04
+      },
+      arctic_glacier: {
+        id: 'arctic_glacier',
+        name: '极地冰川',
+        surface: 'ice',
+        roadBase: '#1A354D',
+        roadMid: '#2A4E6D',
+        roadEdgeA: '#0BF8FE',
+        roadEdgeB: '#E2FCFF',
+        roadStripe: '#70E4FF',
+        laneColor: 'rgba(220, 252, 255, 0.78)',
+        chevronColor: 'rgba(110, 231, 255, 0.28)',
+        railColor: '#CFE8F7',
+        guideColor: '#6EE7FF',
+        lampColor: '#B8F7FF',
+        postColor: '#6992B5',
+        sunColor: '#E8FAFF',
+        skyTop: '#071F33',
+        skyBottom: '#7AD8F7',
+        fogColor: '#367EA3',
+        scrollSpeed: 0.06
+      },
+      neon_cyber: {
+        id: 'neon_cyber',
+        name: '赛博夜都',
+        surface: 'cyber',
+        roadBase: '#14122B',
+        roadMid: '#211D42',
+        roadEdgeA: '#FF2A85',
+        roadEdgeB: '#0BF8FE',
+        roadStripe: '#B85CFF',
+        laneColor: 'rgba(11, 248, 254, 0.72)',
+        chevronColor: 'rgba(255, 72, 196, 0.28)',
+        railColor: '#4B4480',
+        guideColor: '#FF2A85',
+        lampColor: '#0BF8FE',
+        postColor: '#2B2554',
+        sunColor: '#E4C8FF',
+        skyTop: '#0B102E',
+        skyBottom: '#4C2885',
+        fogColor: '#2E1C5B',
+        scrollSpeed: 0.22
+      },
+      lava_foundry: {
+        id: 'lava_foundry',
+        name: '熔岩炼狱',
+        surface: 'lava',
+        roadBase: '#1F181A',
+        roadMid: '#312527',
+        roadEdgeA: '#FF5E1A',
+        roadEdgeB: '#181416',
+        roadStripe: '#FF9E1B',
+        laneColor: 'rgba(255, 190, 120, 0.72)',
+        chevronColor: 'rgba(255, 98, 28, 0.3)',
+        railColor: '#544649',
+        guideColor: '#FF5E1A',
+        lampColor: '#FF9E1B',
+        postColor: '#3D2E30',
+        sunColor: '#FFC09F',
+        skyTop: '#2E0B0E',
+        skyBottom: '#D6552A',
+        fogColor: '#7A281A',
+        scrollSpeed: 0.1
+      },
+      desert_ruins: {
+        id: 'desert_ruins',
+        name: '末日沙海',
+        surface: 'desert',
+        roadBase: '#4A3C2A',
+        roadMid: '#635139',
+        roadEdgeA: '#D99B26',
+        roadEdgeB: '#F5E1B8',
+        roadStripe: '#FFD23F',
+        laneColor: 'rgba(255, 240, 200, 0.72)',
+        chevronColor: 'rgba(255, 210, 63, 0.24)',
+        railColor: '#B59B74',
+        guideColor: '#FFD23F',
+        lampColor: '#FFE899',
+        postColor: '#7D6648',
+        sunColor: '#FFF0C2',
+        skyTop: '#3C2A14',
+        skyBottom: '#E6B86A',
+        fogColor: '#9E7740',
+        scrollSpeed: 0.05
+      },
+      toxic_swamp: {
+        id: 'toxic_swamp',
+        name: '生化禁区',
+        surface: 'acid',
+        roadBase: '#19261E',
+        roadMid: '#24382B',
+        roadEdgeA: '#6CFD0F',
+        roadEdgeB: '#151E17',
+        roadStripe: '#A6FF00',
+        laneColor: 'rgba(170, 255, 130, 0.72)',
+        chevronColor: 'rgba(108, 253, 15, 0.26)',
+        railColor: '#486150',
+        guideColor: '#6CFD0F',
+        lampColor: '#9BFF4D',
+        postColor: '#2E4536',
+        sunColor: '#D4FFB8',
+        skyTop: '#0E2417',
+        skyBottom: '#4AA85A',
+        fogColor: '#275938',
+        scrollSpeed: 0.08
+      },
+      orbital_deck: {
+        id: 'orbital_deck',
+        name: '星穹轨道',
+        surface: 'space',
+        roadBase: '#12192B',
+        roadMid: '#1F2C4A',
+        roadEdgeA: '#00FFCC',
+        roadEdgeB: '#2D91FF',
+        roadStripe: '#0BF8FE',
+        laneColor: 'rgba(160, 245, 255, 0.78)',
+        chevronColor: 'rgba(0, 255, 204, 0.28)',
+        railColor: '#7C93B8',
+        guideColor: '#00FFCC',
+        lampColor: '#0BF8FE',
+        postColor: '#374B73',
+        sunColor: '#DCEEFF',
+        skyTop: '#050817',
+        skyBottom: '#1F3A70',
+        fogColor: '#0F1B3B',
+        scrollSpeed: 0.16
+      }
+    },
 
     DIFFICULTIES: {
       normal: {
@@ -203,6 +374,45 @@
         splashRadius: 0.9,
         slowFactor: 1,
         slowDuration: 0
+      },
+      TeslaArc: {
+        id: 'TeslaArc',
+        name: '雷霆电弧枪',
+        desc: '命中后触发 3 重连锁闪电清场',
+        roleType: 'EnergyRole',
+        bulletType: 'Bullet9',
+        color: '#4DE8FF',
+        emissive: '#00A8FF',
+        dmg: 26,
+        fireInterval: 0.22,
+        bulletSpeed: 58,
+        spread: 0.015,
+        pellets: 1,
+        pierce: 1,
+        splashRadius: 0,
+        chainCount: 3,
+        chainRadius: 3.6,
+        slowFactor: 0.8,
+        slowDuration: 0.9
+      },
+      Flamethrower: {
+        id: 'Flamethrower',
+        name: '地狱喷火器',
+        desc: '扇形三发烈焰爆弹，近中程融化尸潮',
+        roleType: 'EnergyRole',
+        bulletType: 'Bullet10',
+        color: '#FF5E1A',
+        emissive: '#FF2A00',
+        dmg: 18,
+        fireInterval: 0.11,
+        bulletSpeed: 34,
+        spread: 0.095,
+        pellets: 3,
+        pierce: 1,
+        splashRadius: 1.35,
+        life: 0.58,
+        slowFactor: 1,
+        slowDuration: 0
       }
     },
 
@@ -217,6 +427,18 @@
         gold: 5,
         bodyColor: '#4B8B6B',
         accentColor: '#FF4E4E'
+      },
+      BomberEnemy: {
+        id: 'BomberEnemy',
+        name: '自爆毒尸',
+        hp: 92,
+        speed: 7.3,
+        radius: 0.52,
+        scale: 1.08,
+        gold: 12,
+        volatile: true,
+        bodyColor: '#FF7B00',
+        accentColor: '#A6FF00'
       },
       PanHuEnemy: {
         id: 'PanHuEnemy',
@@ -246,6 +468,7 @@
       {
         id: 1,
         mode: 'GPFourRoad',
+        biome: 'harbor',
         modeLabel: 'GPFourRoad',
         name: '第 1 关 · 四路大桥',
         desc: '',
@@ -263,8 +486,9 @@
       {
         id: 2,
         mode: 'GP2000',
+        biome: 'sunset_canyon',
         modeLabel: 'GP2000',
-        name: '第 2 关 · 双门肉鸽',
+        name: '第 2 关 · 落日峡谷',
         desc: '',
         tags: [],
         lanes: 2,
@@ -273,13 +497,14 @@
         moveSpeed: 10.8,
         startUnits: 3,
         bossHp: 13500,
-        skyTop: '#24184E',
-        skyBottom: '#8C62B8',
-        fogColor: '#5E428A'
+        skyTop: '#3B1E1A',
+        skyBottom: '#E0864B',
+        fogColor: '#8E4D36'
       },
       {
         id: 3,
         mode: 'GP1004',
+        biome: 'arctic_glacier',
         modeLabel: 'GP1004',
         name: '第 3 关 · 破冰坦克',
         desc: '',
@@ -297,8 +522,9 @@
       {
         id: 4,
         mode: 'GP2003',
+        biome: 'desert_ruins',
         modeLabel: 'GP2003',
-        name: '第 4 关 · 滑翔突围',
+        name: '第 4 关 · 沙海滑翔',
         desc: '',
         tags: [],
         lanes: 3,
@@ -307,15 +533,16 @@
         moveSpeed: 11.6,
         startUnits: 4,
         bossHp: 24000,
-        skyTop: '#3B1E1A',
-        skyBottom: '#E0864B',
-        fogColor: '#8E4D36'
+        skyTop: '#3C2A14',
+        skyBottom: '#E6B86A',
+        fogColor: '#9E7740'
       },
       {
         id: 5,
         mode: 'GPNeon',
+        biome: 'neon_cyber',
         modeLabel: 'GPNeon',
-        name: '第 5 关 · 霓虹夜桥',
+        name: '第 5 关 · 赛博夜都',
         desc: '',
         tags: [],
         lanes: 4,
@@ -331,8 +558,9 @@
       {
         id: 6,
         mode: 'GPLava',
+        biome: 'lava_foundry',
         modeLabel: 'GPLava',
-        name: '第 6 关 · 熔岩铁桥',
+        name: '第 6 关 · 熔岩炼狱',
         desc: '',
         tags: [],
         lanes: 3,
@@ -347,9 +575,10 @@
       },
       {
         id: 7,
-        mode: 'GPIce',
-        modeLabel: 'GPIce',
-        name: '第 7 关 · 极地冰桥',
+        mode: 'GPToxic',
+        biome: 'toxic_swamp',
+        modeLabel: 'GPToxic',
+        name: '第 7 关 · 生化禁区',
         desc: '',
         tags: [],
         lanes: 4,
@@ -358,15 +587,16 @@
         moveSpeed: 10.8,
         startUnits: 5,
         bossHp: 48000,
-        skyTop: '#071F33',
-        skyBottom: '#7AD8F7',
-        fogColor: '#367EA3'
+        skyTop: '#0E2417',
+        skyBottom: '#4AA85A',
+        fogColor: '#275938'
       },
       {
         id: 8,
-        mode: 'GPFinal',
-        modeLabel: 'GPFinal',
-        name: '第 8 关 · 末日终战',
+        mode: 'GPOrbital',
+        biome: 'orbital_deck',
+        modeLabel: 'GPOrbital',
+        name: '第 8 关 · 星穹轨道',
         desc: '',
         tags: [],
         lanes: 4,
@@ -375,39 +605,44 @@
         moveSpeed: 11.6,
         startUnits: 5,
         bossHp: 62000,
-        skyTop: '#1C0922',
-        skyBottom: '#E65C32',
-        fogColor: '#692233'
+        skyTop: '#050817',
+        skyBottom: '#1F3A70',
+        fogColor: '#0F1B3B'
       }
     ]
   };
 
-  // 自动拓展第 9~50 关递进战役地图
+  // 自动拓展第 9~100 关递进战役与 8 大主题地图轮换
   const CHAPTER_THEMES = [
-    { mode: 'GPFourRoad', title: '海港大桥', lanes: 4, roadWidth: 11.2, skyTop: '#163561', skyBottom: '#7BB6E8', fogColor: '#4E82B4' },
-    { mode: 'GP2000', title: '双门肉鸽', lanes: 2, roadWidth: 8.6, skyTop: '#24184E', skyBottom: '#8C62B8', fogColor: '#5E428A' },
-    { mode: 'GP1004', title: '破冰坦克', lanes: 4, roadWidth: 11.2, skyTop: '#103B4A', skyBottom: '#65C5D8', fogColor: '#3E8E9E' },
-    { mode: 'GP2003', title: '滑翔突围', lanes: 3, roadWidth: 9.6, skyTop: '#3B1E1A', skyBottom: '#E0864B', fogColor: '#8E4D36' },
-    { mode: 'GPNeon', title: '霓虹夜桥', lanes: 4, roadWidth: 11.2, skyTop: '#0B102E', skyBottom: '#4C2885', fogColor: '#2E1C5B' },
-    { mode: 'GPLava', title: '熔岩铁桥', lanes: 3, roadWidth: 9.8, skyTop: '#2E0B0E', skyBottom: '#D6552A', fogColor: '#7A281A' },
-    { mode: 'GPIce', title: '极地冰桥', lanes: 4, roadWidth: 11.2, skyTop: '#071F33', skyBottom: '#7AD8F7', fogColor: '#367EA3' },
-    { mode: 'GPFinal', title: '末日终战', lanes: 4, roadWidth: 11.6, skyTop: '#1C0922', skyBottom: '#E65C32', fogColor: '#692233' }
+    { mode: 'GPFourRoad', biome: 'harbor', title: '海港大桥', lanes: 4, roadWidth: 11.2 },
+    { mode: 'GP2000', biome: 'sunset_canyon', title: '落日峡谷', lanes: 2, roadWidth: 8.6 },
+    { mode: 'GP1004', biome: 'arctic_glacier', title: '极地冰川', lanes: 4, roadWidth: 11.2 },
+    { mode: 'GP2003', biome: 'desert_ruins', title: '末日沙海', lanes: 3, roadWidth: 9.6 },
+    { mode: 'GPNeon', biome: 'neon_cyber', title: '赛博夜都', lanes: 4, roadWidth: 11.2 },
+    { mode: 'GPLava', biome: 'lava_foundry', title: '熔岩炼狱', lanes: 3, roadWidth: 9.8 },
+    { mode: 'GPToxic', biome: 'toxic_swamp', title: '生化禁区', lanes: 4, roadWidth: 11.2 },
+    { mode: 'GPOrbital', biome: 'orbital_deck', title: '星穹轨道', lanes: 4, roadWidth: 11.6 }
   ];
 
   for (let id = 9; id <= DLY.CONFIG.TOTAL_CHAPTERS; id++) {
-    const t = CHAPTER_THEMES[(id - 1) % CHAPTER_THEMES.length];
+    const isFinal = id === DLY.CONFIG.TOTAL_CHAPTERS;
     const isMilestone = id % 10 === 0;
-    const baseLen = Math.min(820, 440 + Math.floor((id - 1) * 7.8)) + (isMilestone ? 40 : 0);
-    const moveSpeed = Number((9.8 + Math.min(3.6, (id - 1) * 0.075)).toFixed(2));
-    const startUnits = id < 10 ? 4 : id < 20 ? 5 : id < 35 ? 6 : 7;
-    const bossHp = Math.round((9500 + (id - 1) * 3200 + Math.pow(id - 1, 1.92) * 72) * (isMilestone ? 1.25 : 1.0));
-    const hpScale = Number((1.15 + (id - 1) * 0.16).toFixed(2));
+    const t = isFinal ? CHAPTER_THEMES[CHAPTER_THEMES.length - 1] : CHAPTER_THEMES[(id - 1) % CHAPTER_THEMES.length];
+    const b = DLY.CONFIG.BIOMES[t.biome];
+    const baseLen = Math.min(860, 440 + Math.floor((id - 1) * 4.4)) + (isMilestone ? 50 : 0);
+    const moveSpeed = Number((10.0 + Math.min(4.2, (id - 1) * 0.045)).toFixed(2));
+    const startUnits = id < 10 ? 4 : id < 25 ? 5 : id < 50 ? 6 : id < 75 ? 7 : 8;
+    const bossHp = Math.round((9500 + (id - 1) * 3800 + Math.pow(id - 1, 1.82) * 85) * (isFinal ? 1.45 : isMilestone ? 1.25 : 1.0));
+    const hpScale = Number((1.15 + (id - 1) * 0.14 + Math.pow(Math.max(0, id - 20), 1.35) * 0.025).toFixed(2));
+    const suffix = isFinal ? '【最终决战】' : isMilestone ? '【首领要塞】' : '';
+    const title = isFinal ? '终焉星穹' : t.title;
 
     DLY.CONFIG.CHAPTERS.push({
       id,
       mode: t.mode,
+      biome: t.biome,
       modeLabel: t.mode,
-      name: `第 ${id} 关 · ${t.title}${isMilestone ? '【首领要塞】' : ''}`,
+      name: `第 ${id} 关 · ${title}${suffix}`,
       desc: '',
       tags: [],
       lanes: t.lanes,
@@ -417,9 +652,9 @@
       startUnits,
       bossHp,
       hpScale,
-      skyTop: t.skyTop,
-      skyBottom: t.skyBottom,
-      fogColor: t.fogColor
+      skyTop: b.skyTop,
+      skyBottom: b.skyBottom,
+      fogColor: b.fogColor
     });
   }
 })(window);

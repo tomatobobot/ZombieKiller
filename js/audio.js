@@ -88,6 +88,19 @@
         case 'Gatlin':
           this._tone('square', 460, 170, 0.048, 0.042);
           break;
+        case 'RocketLauncher':
+          this._tone('sawtooth', 240, 75, 0.14, 0.08);
+          break;
+        case 'PlasmaRailgun':
+          this._tone('sine', 1550, 420, 0.09, 0.065);
+          break;
+        case 'TeslaArc':
+          this._tone('square', 1650, 720, 0.055, 0.048);
+          this._tone('triangle', 980, 1480, 0.05, 0.04, 0.02);
+          break;
+        case 'Flamethrower':
+          this._tone('sawtooth', 190, 88, 0.085, 0.06);
+          break;
         default:
           this._tone('triangle', 520, 180, 0.06, 0.05);
           break;
@@ -142,6 +155,24 @@
     playJump() {
       if (!this._canPlay('jump', 180)) return;
       this._tone('sine', 260, 840, 0.24, 0.09, 0);
+    }
+
+    playEmp() {
+      if (!this._canPlay('emp', 160)) return;
+      this._tone('sawtooth', 1400, 160, 0.28, 0.1, 0);
+      this._tone('sine', 620, 1280, 0.2, 0.08, 0.05);
+    }
+
+    playBoost() {
+      if (!this._canPlay('boost', 200)) return;
+      this._tone('triangle', 320, 1120, 0.26, 0.09, 0);
+    }
+
+    playSkill() {
+      if (!this._canPlay('skill', 250)) return;
+      this._tone('sawtooth', 180, 72, 0.34, 0.12, 0);
+      this._tone('sine', 523.25, 1046.5, 0.28, 0.1, 0.06);
+      this._tone('triangle', 783.99, 1567.98, 0.26, 0.09, 0.12);
     }
 
     playExplosion() {

@@ -24,6 +24,9 @@
       this.activeDiff = this._getDiff();
       this.currentChapter = DLY.CONFIG.CHAPTERS[0];
       this.pendingAirstrikes = [];
+      this.pendingMeteors = [];
+      this.skillEnergy = 0;
+      this.surfaceScrollSpeed = 0.14;
 
       // 渲染器与场景（开启 sRGB 输出与 ACES 电影级色调映射，告别生硬色块）
       this.renderer = new THREE.WebGLRenderer({
@@ -330,6 +333,12 @@
         weaponName: document.getElementById('hud-weapon-name'),
         shieldPill: document.getElementById('hud-shield-pill'),
         shieldCount: document.getElementById('hud-shield-count'),
+        dronePill: document.getElementById('hud-drone-pill'),
+        droneCount: document.getElementById('hud-drone-count'),
+        skillDock: document.getElementById('skill-dock'),
+        btnSkill: document.getElementById('btn-skill'),
+        skillFill: document.getElementById('skill-fill'),
+        skillText: document.getElementById('skill-text'),
         btnFormation: document.getElementById('btn-formation'),
         btnMute: document.getElementById('btn-mute'),
         btnPause: document.getElementById('btn-pause'),
@@ -433,6 +442,13 @@
         const nextId = (this.currentChapter.id % DLY.CONFIG.CHAPTERS.length) + 1;
         this.startChapter(nextId);
       });
+
+      if (this.dom.btnSkill) {
+        this.dom.btnSkill.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this._activateOrbitalSkill();
+        });
+      }
     }
 
     _bindInput() {
@@ -475,6 +491,10 @@
         if (e.code === 'ArrowLeft' || e.code === 'KeyA') this.keys.left = true;
         if (e.code === 'ArrowRight' || e.code === 'KeyD') this.keys.right = true;
 
+        if ((e.code === 'Space' || e.code === 'KeyE') && !e.repeat && this.fsm.currentStateId === 'PLAYING') {
+          e.preventDefault();
+          this._activateOrbitalSkill();
+        }
         if (e.code === 'KeyF' && this.fsm.currentStateId === 'PLAYING' && this.player) {
           const mode = this.player.toggleFormation();
           this.dom.btnFormation.textContent = mode === 'circle' ? '阵形: 圆形' : '阵形: 三角';
@@ -515,6 +535,9 @@
       this.dom.topHud.classList.toggle('hidden', screen === 'lobby');
       this.dom.pauseModal.classList.toggle('hidden', screen !== 'paused');
       this.dom.resultModal.classList.toggle('hidden', screen !== 'result');
+      if (this.dom.skillDock) {
+        this.dom.skillDock.classList.toggle('hidden', screen !== 'playing');
+      }
       if (screen !== 'playing') {
         this.dom.weaponToast.classList.add('hidden');
       }
@@ -598,7 +621,21 @@
         this.dom.shieldPill.classList.toggle('hidden', this.player.shield <= 0);
         this.dom.shieldCount.textContent = this.player.shield.toString();
       }
+      if (this.dom.dronePill) {
+        this.dom.dronePill.classList.toggle('hidden', this.player.droneCount <= 0);
+        this.dom.droneCount.textContent = this.player.droneCount.toString();
+      }
+      this._syncSkillUi();
       this.dom.btnFormation.textContent = this.player.formationMode === 'circle' ? '阵形: 圆形' : '阵形: 三角';
+    }
+
+    _syncSkillUi() {
+      if (!this.dom.btnSkill) return;
+      const pct = Math.max(0, Math.min(100, Math.floor(this.skillEnergy || 0)));
+      const ready = pct >= 100;
+      if (this.dom.skillFill) this.dom.skillFill.style.width = `${pct}%`;
+      if (this.dom.skillText) this.dom.skillText.textContent = ready ? '⚡ 轨道轰炸 就绪!' : `⚡ 充能 ${pct}%`;
+      this.dom.btnSkill.classList.toggle('ready', ready);
     }
 
     _clearLevelEntities() {
@@ -632,8 +669,26 @@
       }
       this.portalRings = [];
 
-      this.scene.background = new THREE.Color(chapter.skyTop);
-      this.scene.fog = new THREE.Fog(chapter.fogColor, 46, 155);
+      const biome = (DLY.CONFIG.BIOMES && DLY.CONFIG.BIOMES[chapter.biome]) || (DLY.CONFIG.BIOMES && DLY.CONFIG.BIOMES.harbor) || {
+        id: 'harbor',
+        surface: 'water',
+        railColor: '#AEBBD1',
+        guideColor: '#0BF8FE',
+        lampColor: '#8BF7FF',
+        postColor: '#4E6284',
+        sunColor: '#FFF5E0',
+        skyTop: chapter.skyTop,
+        skyBottom: chapter.skyBottom,
+        fogColor: chapter.fogColor,
+        scrollSpeed: 0.14
+      };
+
+      this.scene.background = new THREE.Color(chapter.skyTop || biome.skyTop);
+      this.scene.fog = new THREE.Fog(chapter.fogColor || biome.fogColor, 46, 155);
+      if (this.sunLight) {
+        this.sunLight.color.set(biome.sunColor || '#FFF5E0');
+      }
+      this.surfaceScrollSpeed = biome.scrollSpeed || 0.14;
 
       const totalLen = chapter.length + 45;
       const roadW = chapter.roadWidth;
@@ -642,8 +697,7 @@
       this.skyGroup = new THREE.Group();
       this.worldGroup.add(this.skyGroup);
 
-      // 渐变大气天空穹顶 (Sky Dome)
-      const skyTex = DLY.Textures.createSkyTexture(chapter.skyTop, chapter.fogColor, chapter.skyBottom);
+      const skyTex = DLY.Textures.createSkyTexture(chapter.skyTop || biome.skyTop, chapter.fogColor || biome.fogColor, chapter.skyBottom || biome.skyBottom);
       const skyDome = new THREE.Mesh(
         new THREE.SphereGeometry(225, 28, 18),
         new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })
@@ -651,35 +705,57 @@
       skyDome.position.set(0, 10, 0);
       this.skyGroup.add(skyDome);
 
-      // 地平线全景天际线环幕（避免球顶极点拉伸，贴合落日海岸城市废土天际线）
-      let panoTex = DLY.Assets && DLY.Assets.textures ? DLY.Assets.textures.sky_apocalypse : null;
-      if (!panoTex) {
-        panoTex = new THREE.TextureLoader().load('./assets/sky_apocalypse.png');
-        if (THREE.sRGBEncoding) panoTex.encoding = THREE.sRGBEncoding;
-      }
-      if (panoTex) {
-        panoTex.wrapS = THREE.RepeatWrapping;
-        panoTex.repeat.set(3, 1);
-        const skyHorizon = new THREE.Mesh(
-          new THREE.CylinderGeometry(195, 195, 105, 40, 1, true),
-          new THREE.MeshBasicMaterial({
-            map: panoTex,
-            side: THREE.BackSide,
-            transparent: true,
-            opacity: 0.9,
-            fog: false,
-            depthWrite: false
-          })
-        );
-        skyHorizon.position.set(0, 22, 0);
-        this.skyGroup.add(skyHorizon);
+      const glowTex = DLY.Textures.createGlowSpriteTexture();
+
+      if (biome.id === 'orbital_deck') {
+        // 太空轨道地图：生成环绕 3D 星尘粒子与深空星云光团
+        for (let i = 0; i < 65; i++) {
+          const ang = (i / 65) * Math.PI * 2;
+          const dist = 120 + (i % 5) * 14;
+          const star = new THREE.Sprite(
+            new THREE.SpriteMaterial({
+              map: glowTex,
+              color: i % 3 === 0 ? '#0BF8FE' : i % 5 === 0 ? '#FFD23F' : '#C8E8FF',
+              transparent: true,
+              opacity: 0.55 + (i % 4) * 0.1,
+              fog: false
+            })
+          );
+          const sc = 2.4 + (i % 4) * 1.4;
+          star.scale.set(sc, sc, 1);
+          star.position.set(Math.cos(ang) * dist, 18 + (i % 7) * 9, Math.sin(ang) * dist);
+          this.skyGroup.add(star);
+        }
+      } else {
+        // 地平线全景天际线环幕
+        let panoTex = DLY.Assets && DLY.Assets.textures ? DLY.Assets.textures.sky_apocalypse : null;
+        if (!panoTex) {
+          panoTex = new THREE.TextureLoader().load('./assets/sky_apocalypse.png');
+          if (THREE.sRGBEncoding) panoTex.encoding = THREE.sRGBEncoding;
+        }
+        if (panoTex) {
+          panoTex.wrapS = THREE.RepeatWrapping;
+          panoTex.repeat.set(3, 1);
+          const skyHorizon = new THREE.Mesh(
+            new THREE.CylinderGeometry(195, 195, 105, 40, 1, true),
+            new THREE.MeshBasicMaterial({
+              map: panoTex,
+              side: THREE.BackSide,
+              transparent: true,
+              opacity: 0.88,
+              fog: false,
+              depthWrite: false
+            })
+          );
+          skyHorizon.position.set(0, 22, 0);
+          this.skyGroup.add(skyHorizon);
+        }
       }
 
-      // 远空光晕太阳/月轮
       const sunDisc = new THREE.Sprite(
         new THREE.SpriteMaterial({
-          map: DLY.Textures.createGlowSpriteTexture(),
-          color: '#FFF2CC',
+          map: glowTex,
+          color: biome.id === 'lava_foundry' ? '#FF7B00' : biome.id === 'neon_cyber' ? '#FF2A85' : biome.id === 'orbital_deck' ? '#4DE8FF' : '#FFF2CC',
           transparent: true,
           opacity: 0.72,
           fog: false
@@ -689,35 +765,49 @@
       sunDisc.position.set(-28, 42, 170);
       this.skyGroup.add(sunDisc);
 
-      // 动态波光水面
-      this.waterTex = DLY.Textures.createWaterTexture();
+      // 动态地形表面（海洋 / 熔岩河 / 冰川 / 赛博网格 / 峡谷 / 沙海 / 酸液 / 星穹深空）
+      this.waterTex = DLY.Textures.createSurfaceTexture(biome.id);
       this.waterTex.repeat.set(20, (totalLen + 260) / 14);
+      const surfaceMatOpts = {
+        map: this.waterTex,
+        roughness: biome.id === 'harbor' || biome.id === 'arctic_glacier' || biome.id === 'neon_cyber' ? 0.22 : 0.72,
+        metalness: biome.id === 'neon_cyber' || biome.id === 'orbital_deck' ? 0.42 : 0.18
+      };
+      if (biome.id === 'lava_foundry') {
+        surfaceMatOpts.emissive = new THREE.Color('#FF4500');
+        surfaceMatOpts.emissiveMap = this.waterTex;
+        surfaceMatOpts.emissiveIntensity = 0.55;
+      } else if (biome.id === 'toxic_swamp') {
+        surfaceMatOpts.emissive = new THREE.Color('#1FD655');
+        surfaceMatOpts.emissiveMap = this.waterTex;
+        surfaceMatOpts.emissiveIntensity = 0.36;
+      } else if (biome.id === 'neon_cyber') {
+        surfaceMatOpts.emissive = new THREE.Color('#2D186B');
+        surfaceMatOpts.emissiveMap = this.waterTex;
+        surfaceMatOpts.emissiveIntensity = 0.45;
+      }
       const water = new THREE.Mesh(
         new THREE.PlaneGeometry(360, totalLen + 260),
-        new THREE.MeshStandardMaterial({
-          map: this.waterTex,
-          roughness: 0.22,
-          metalness: 0.28
-        })
+        new THREE.MeshStandardMaterial(surfaceMatOpts)
       );
       water.rotation.x = -Math.PI / 2;
       water.position.set(0, -6.5, totalLen / 2);
       this.worldGroup.add(water);
 
-      // 桥面道路
-      const roadTex = DLY.Textures.createRoadTexture(chapter.lanes);
+      // 主题化桥面道路
+      const roadTex = DLY.Textures.createRoadTexture(chapter.lanes, biome.id);
       roadTex.repeat.set(1, totalLen / 9);
       const road = new THREE.Mesh(
         new THREE.BoxGeometry(roadW, 0.72, totalLen),
-        new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.72, metalness: 0.08 })
+        new THREE.MeshStandardMaterial({ map: roadTex, roughness: biome.id === 'arctic_glacier' ? 0.32 : 0.7, metalness: biome.id === 'orbital_deck' ? 0.3 : 0.1 })
       );
       road.position.set(0, -0.36, totalLen / 2 - 14);
       road.receiveShadow = true;
       this.worldGroup.add(road);
 
-      // 两侧护栏与发光导引条
-      const railMat = new THREE.MeshStandardMaterial({ color: '#AEBBD1', metalness: 0.55, roughness: 0.32 });
-      const guideMat = new THREE.MeshBasicMaterial({ color: '#0BF8FE' });
+      // 两侧护栏与主题发光导引条
+      const railMat = new THREE.MeshStandardMaterial({ color: biome.railColor, metalness: 0.52, roughness: 0.34 });
+      const guideMat = new THREE.MeshBasicMaterial({ color: biome.guideColor });
       const curbGeo = new THREE.BoxGeometry(0.42, 0.46, totalLen);
       const railCylGeo = new THREE.CylinderGeometry(0.08, 0.08, totalLen, 10);
       railCylGeo.rotateX(Math.PI / 2);
@@ -732,14 +822,33 @@
         this.worldGroup.add(curb, topRail, guide);
       }
 
-      // 光滑圆柱路灯、桥墩、H型斜拉悬索塔与都市天际线
-      const postMat = new THREE.MeshStandardMaterial({ color: '#4E6284', metalness: 0.55, roughness: 0.32 });
+      // 主题化路灯、桥墩、跨桥门架与沿线地标
+      const postMat = new THREE.MeshStandardMaterial({ color: biome.postColor, metalness: 0.52, roughness: 0.34 });
       const cableMat = new THREE.MeshStandardMaterial({ color: '#C2D4EC', metalness: 0.72, roughness: 0.25 });
-      const lampMat = new THREE.MeshBasicMaterial({ color: '#8BF7FF' });
+      const lampMat = new THREE.MeshBasicMaterial({ color: biome.lampColor });
       const pierMat = new THREE.MeshStandardMaterial({ color: '#2B3852', roughness: 0.75 });
-      const buildingTex = DLY.Textures.createBuildingTexture();
+      const buildingTex = DLY.Textures.createBuildingTexture(biome.id);
       const bldMat = new THREE.MeshStandardMaterial({ map: buildingTex, roughness: 0.45, metalness: 0.25 });
-      const glowTex = DLY.Textures.createGlowSpriteTexture();
+      const rockMat = new THREE.MeshStandardMaterial({
+        color: biome.id === 'lava_foundry' ? '#2B1B1A' : biome.id === 'desert_ruins' ? '#B98C4B' : '#7D422E',
+        roughness: 0.85,
+        metalness: 0.05
+      });
+      const iceSceneryMat = new THREE.MeshStandardMaterial({
+        color: '#A8F0FF',
+        emissive: '#146B96',
+        emissiveIntensity: 0.25,
+        roughness: 0.16,
+        transparent: true,
+        opacity: 0.9
+      });
+      const bioSiloMat = new THREE.MeshStandardMaterial({
+        color: '#254D32',
+        emissive: '#22FF66',
+        emissiveIntensity: 0.22,
+        roughness: 0.35,
+        metalness: 0.45
+      });
 
       for (let z = -6; z <= totalLen - 14; z += 16) {
         for (const side of [-1, 1]) {
@@ -755,48 +864,86 @@
           this.worldGroup.add(pier);
         }
 
-        // 每隔 56m 树立一座 H 型悬索主塔与斜拉钢索
+        // 每隔 56m 树立主题化桥梁门架（横梁保持 >= 13.4m 高以防滑翔机位遮挡）
         if (Math.abs((z + 6) % 56) < 1) {
-          const towerH = 12.5;
-          for (const side of [-1, 1]) {
-            const tx = side * (roadW / 2 + 0.75);
-            const col = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.45, towerH, 12), postMat);
-            col.position.set(tx, towerH / 2 - 0.5, z);
-            const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.26, 10, 8), lampMat);
-            beacon.position.set(tx, towerH - 0.2, z);
-            this.worldGroup.add(col, beacon);
+          const towerH = 14.8;
+          if (biome.id === 'orbital_deck') {
+            const arch = new THREE.Mesh(new THREE.TorusGeometry(roadW * 0.58 + 0.6, 0.22, 10, 28, Math.PI), guideMat);
+            arch.position.set(0, 7.2, z);
+            this.worldGroup.add(arch);
+          } else {
+            for (const side of [-1, 1]) {
+              const tx = side * (roadW / 2 + 0.75);
+              const col = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.45, towerH, 12), postMat);
+              col.position.set(tx, towerH / 2 - 0.5, z);
+              const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), lampMat);
+              beacon.position.set(tx, towerH - 0.2, z);
+              this.worldGroup.add(col, beacon);
 
-            // 前后斜拉钢索
-            for (const dir of [-1, 1]) {
-              for (const k of [1, 2]) {
-                const start = new THREE.Vector3(tx, towerH - 1.2 - k * 1.4, z);
-                const end = new THREE.Vector3(side * (roadW / 2 + 0.25), 0.75, z + dir * (7 * k));
-                const len = start.distanceTo(end);
-                const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, len, 6), cableMat);
-                cable.position.copy(start).add(end).multiplyScalar(0.5);
-                cable.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), end.clone().sub(start).normalize());
-                this.worldGroup.add(cable);
+              if (biome.id === 'harbor' || biome.id === 'arctic_glacier') {
+                for (const dir of [-1, 1]) {
+                  for (const k of [1, 2]) {
+                    const start = new THREE.Vector3(tx, towerH - 1.4 - k * 1.5, z);
+                    const end = new THREE.Vector3(side * (roadW / 2 + 0.25), 0.75, z + dir * (7 * k));
+                    const len = start.distanceTo(end);
+                    const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, len, 6), cableMat);
+                    cable.position.copy(start).add(end).multiplyScalar(0.5);
+                    cable.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), end.clone().sub(start).normalize());
+                    this.worldGroup.add(cable);
+                  }
+                }
               }
             }
+            const beam = new THREE.Mesh(
+              new THREE.CapsuleGeometry(0.24, roadW + 1.4, 4, 10),
+              biome.id === 'neon_cyber' || biome.id === 'lava_foundry' ? guideMat : postMat
+            );
+            beam.rotation.z = Math.PI / 2;
+            beam.position.set(0, towerH - 1.2, z);
+            this.worldGroup.add(beam);
           }
-          const beam = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, roadW + 1.4, 4, 10), postMat);
-          beam.rotation.z = Math.PI / 2;
-          beam.position.set(0, towerH - 2.2, z);
-          this.worldGroup.add(beam);
         }
 
-        // 远景都市天际线高楼（带夜景发光窗格贴图）
+        // 远景主题地标群（高楼 / 冰山 / 峡谷岩柱 / 火山锥 / 生化罐 / 太空陨石）
         if (Math.random() > 0.28) {
           const side = Math.random() > 0.5 ? 1 : -1;
-          const bh = 14 + Math.random() * 26;
-          const bw = 3.8 + Math.random() * 4.5;
-          const bld = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bw), bldMat);
-          bld.position.set(side * (roadW / 2 + 15 + Math.random() * 18), bh / 2 - 6.5, z);
-          this.worldGroup.add(bld);
+          const distX = side * (roadW / 2 + 14 + Math.random() * 18);
+          if (biome.id === 'arctic_glacier') {
+            const ih = 10 + Math.random() * 18;
+            const berg = new THREE.Mesh(new THREE.ConeGeometry(3.2 + Math.random() * 3.5, ih, 6), iceSceneryMat);
+            berg.position.set(distX, ih / 2 - 6.5, z);
+            this.worldGroup.add(berg);
+          } else if (biome.id === 'sunset_canyon' || biome.id === 'desert_ruins' || biome.id === 'lava_foundry') {
+            const rh = 11 + Math.random() * 20;
+            const mesa = new THREE.Mesh(new THREE.ConeGeometry(3.8 + Math.random() * 3.6, rh, biome.id === 'desert_ruins' ? 4 : 7), rockMat);
+            mesa.position.set(distX, rh / 2 - 6.5, z);
+            this.worldGroup.add(mesa);
+            if (biome.id === 'lava_foundry' && Math.random() > 0.5) {
+              const vent = new THREE.Mesh(new THREE.SphereGeometry(1.1, 8, 6), lampMat);
+              vent.position.set(distX, rh * 0.4 - 4.0, z);
+              this.worldGroup.add(vent);
+            }
+          } else if (biome.id === 'toxic_swamp') {
+            const sh = 12 + Math.random() * 14;
+            const silo = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.8, sh, 12), bioSiloMat);
+            silo.position.set(distX, sh / 2 - 6.5, z);
+            this.worldGroup.add(silo);
+          } else if (biome.id === 'orbital_deck') {
+            const asteroid = new THREE.Mesh(new THREE.IcosahedronGeometry(2.2 + Math.random() * 3.0, 0), pierMat);
+            asteroid.position.set(distX, (Math.random() - 0.3) * 14, z);
+            asteroid.rotation.set(Math.random() * 2, Math.random() * 2, 0);
+            this.worldGroup.add(asteroid);
+          } else {
+            const bh = 14 + Math.random() * 26;
+            const bw = 3.8 + Math.random() * 4.5;
+            const bld = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bw), bldMat);
+            bld.position.set(distX, bh / 2 - 6.5, z);
+            this.worldGroup.add(bld);
+          }
         }
 
         // 柔和飘浮云团
-        if (Math.random() > 0.55) {
+        if (biome.id !== 'orbital_deck' && Math.random() > 0.55) {
           const cloud = new THREE.Sprite(
             new THREE.SpriteMaterial({ map: glowTex, color: '#FFFFFF', transparent: true, opacity: 0.16, depthWrite: false })
           );
@@ -820,12 +967,12 @@
 
       const outerPortal = new THREE.Mesh(
         new THREE.TorusGeometry(2.8, 0.2, 12, 36),
-        new THREE.MeshBasicMaterial({ color: '#0BF8FE' })
+        new THREE.MeshBasicMaterial({ color: biome.guideColor || '#0BF8FE' })
       );
       outerPortal.position.set(0, 2.9, bossZ + 11.5);
       const innerPortal = new THREE.Mesh(
         new THREE.TorusGeometry(2.15, 0.12, 10, 32),
-        new THREE.MeshBasicMaterial({ color: '#6CFD0F' })
+        new THREE.MeshBasicMaterial({ color: biome.lampColor || '#6CFD0F' })
       );
       innerPortal.position.set(0, 2.9, bossZ + 11.5);
       const vortex = new THREE.Mesh(
@@ -852,6 +999,10 @@
       this.inBossArena = false;
       this.toastTimer = 0;
       this.pendingAirstrikes = [];
+      this.pendingMeteors = [];
+      this.skillEnergy = 0;
+      this.camera.fov = 50;
+      this.camera.updateProjectionMatrix();
       this.activeDiff = this._getDiff();
       this.keys.left = false;
       this.keys.right = false;
@@ -954,22 +1105,26 @@
       this.gates.push(new DLY.BuffGate(this.scene, { x: x(0), z: 168, width: laneW, op: 'divUnit', value: 2 }));
       this.gates.push(new DLY.BuffGate(this.scene, { x: x(3), z: 168, width: laneW, op: 'damage', value: 30 }));
 
-      // 210m~284m：精英#1 双重伏击 + 护盾拾取 + 冰爆桶 + 赤炎重炮 + 四路重甲墙
+      // 210m~284m：精英#1 双重伏击 + 护盾拾取 + 极速加速带 + 医疗增援 + 爆破毒尸群
       this.props.push(new DLY.BreakableProp(this.scene, { kind: 'shieldPickup', x: x(2), z: 192, rewardValue: 2 }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'speedPad', x: x(1), z: 196 }));
       this._spawnMiniBoss(0, 210, 1.45);
       this._spawnSwarm(212, 10, ch.roadWidth, 'LittleEnemy', 1.35, 7);
+      this._spawnWaveRow(224, [x(0), x(3)], 'BomberEnemy', 1.15);
 
       this.props.push(new DLY.BreakableProp(this.scene, { kind: 'cryoBarrel', x: x(1), z: 256, hp: 24 }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'medKit', x: x(0), z: 258 }));
       this.props.push(new DLY.BreakableProp(this.scene, { kind: 'weaponCrate', x: x(2), z: 262, hp: this._propHp(240), rewardType: 'weapon', weaponId: 'NengLiangNanHongQiang' }));
       this._spawnSwarm(268, 15, ch.roadWidth, 'LittleEnemy', 1.5, 9);
       this._spawnWaveRow(278, [x(0), x(1), x(2), x(3)], 'PanHuEnemy', 1.3);
 
-      // 315m~415m：地刺掩护下的高危倍增门 + 精英#2 + 狂暴空投 + 决战重甲潮
+      // 315m~415m：地刺掩护下的移动倍增门 + 精英#2 + 黄金宝箱 + 狂暴空投 + 决战重甲潮
       this.props.push(new DLY.BreakableProp(this.scene, { kind: 'spike', x: x(1), z: 310, hp: this._propHp(115) }));
-      this.gates.push(new DLY.BuffGate(this.scene, { x: x(1), z: 320, width: laneW, op: 'mulUnit', value: 2 }));
+      this.gates.push(new DLY.BuffGate(this.scene, { x: x(1), z: 320, width: laneW, op: 'mulUnit', value: 2, moveAmp: 1.6, moveSpeed: 1.5 }));
       this.gates.push(new DLY.BuffGate(this.scene, { x: x(3), z: 320, width: laneW, op: 'subUnit', value: 12, hasScrew: true, hitsPerStep: 4 }));
       this._spawnMiniBoss(x(0) * 0.5, 354, 1.65);
       this.props.push(new DLY.BreakableProp(this.scene, { kind: 'overdriveBox', x: x(3), z: 360, hp: this._propHp(165) }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'goldChest', x: x(0), z: 374, hp: this._propHp(195) }));
       this.doors.push(new DLY.DoorEntity(this.scene, { kind: 'LaserDoor', x: x(1), z: 382, width: laneW, hp: this._propHp(235), rewardUnits: 5 }));
       this._spawnSwarm(396, 17, ch.roadWidth, 'LittleEnemy', 1.68, 9);
       this._spawnWaveRow(410, [x(0), x(1), x(2), x(3)], 'PanHuEnemy', 1.48);
@@ -1004,13 +1159,15 @@
       this.gates.push(new DLY.BuffGate(this.scene, { x: leftX, z: 192, width: gateW, op: 'subUnit', value: 10, hasScrew: true, hitsPerStep: 4 }));
       this.gates.push(new DLY.BuffGate(this.scene, { x: rightX, z: 192, width: gateW, op: 'damage', value: 38 }));
 
-      // 220m~350m：精英#1 + 折半门 + 油桶/冰爆桶清场
+      // 220m~350m：精英#1 + 战地磁铁 + 巡逻锯齿机关 + 折半门 + 油桶/冰爆桶清场
       this.props.push(new DLY.BreakableProp(this.scene, { kind: 'shieldPickup', x: leftX * 0.6, z: 208, rewardValue: 2 }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'magnetCore', x: rightX * 0.6, z: 212 }));
       this._spawnMiniBoss(0, 222, 1.55);
       this._spawnSwarm(226, 12, ch.roadWidth, 'LittleEnemy', 1.48, 8);
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'sawBlade', x: 0, z: 254, hp: this._propHp(150), moveAmp: 2.2, moveSpeed: 2.0 }));
 
       this.gates.push(new DLY.BuffGate(this.scene, { x: leftX, z: 276, width: gateW, op: 'divUnit', value: 2 }));
-      this.gates.push(new DLY.BuffGate(this.scene, { x: rightX, z: 276, width: gateW, op: 'mulUnit', value: 2 }));
+      this.gates.push(new DLY.BuffGate(this.scene, { x: rightX, z: 276, width: gateW, op: 'mulUnit', value: 2, moveAmp: 1.3, moveSpeed: 1.4 }));
       this.props.push(new DLY.BreakableProp(this.scene, { kind: 'oilBarrel', x: leftX * 0.5, z: 308, hp: 25 }));
       this.props.push(new DLY.BreakableProp(this.scene, { kind: 'cryoBarrel', x: rightX * 0.5, z: 310, hp: 25 }));
       this._spawnSwarm(314, 16, ch.roadWidth, 'LittleEnemy', 1.65, 9);
@@ -1052,10 +1209,12 @@
       this.doors.push(new DLY.DoorEntity(this.scene, { kind: 'LaserDoor', x: x(0), z: 126, width: laneW, hp: this._propHp(220), rewardUnits: 4 }));
       this._spawnSwarm(150, 15, ch.roadWidth, 'LittleEnemy', 1.48, 8);
 
-      // 180m~260m：双油桶爆破 + 四路狂暴 + 精英#1
+      // 180m~260m：双油桶爆破 + 电磁震荡核心 + 四路狂暴 + 无人机补给 + 精英#1
       this.props.push(new DLY.BreakableProp(this.scene, { kind: 'oilBarrel', x: x(0), z: 180, hp: 24 }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'empBomb', x: x(2), z: 181, hp: 32 }));
       this.props.push(new DLY.BreakableProp(this.scene, { kind: 'oilBarrel', x: x(3), z: 182, hp: 24 }));
       this._spawnWaveRow(188, [x(0), x(1), x(2), x(3)], 'PanHuEnemy', 1.35);
+      this.gates.push(new DLY.BuffGate(this.scene, { x: x(0), z: 218, width: laneW, op: 'drone', value: 1 }));
       this.gates.push(new DLY.BuffGate(this.scene, { x: x(1), z: 218, width: laneW, op: 'mulUnit', value: 2 }));
       this.gates.push(new DLY.BuffGate(this.scene, { x: x(2), z: 218, width: laneW, op: 'subUnit', value: 12, hasScrew: true, hitsPerStep: 4 }));
       this._spawnMiniBoss(0, 248, 1.65);
@@ -1106,11 +1265,14 @@
       this.gates.push(new DLY.BuffGate(this.scene, { x: x(0), y: 2.3, z: 134, width: laneW, op: 'weapon', weaponId: 'Gatlin' }));
       this.props.push(new DLY.BreakableProp(this.scene, { kind: 'rewardBubble', x: x(2), y: 2.2, z: 146, hp: this._propHp(55), rewardType: 'fireRate', rewardValue: 30 }));
 
-      // 176m~265m：落地油桶阵 + 螺丝负门 + 精英#1
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'spike', x: x(1), z: 176, hp: this._propHp(120) }));
+      // 176m~265m：加速带 + 雷霆电弧枪 + 医疗增援 + 螺丝负门 + 精英#1
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'speedPad', x: x(1), z: 170 }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'spike', x: x(0), z: 176, hp: this._propHp(120) }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'weaponCrate', x: x(2), z: 184, hp: this._propHp(175), rewardType: 'weapon', weaponId: 'TeslaArc' }));
       this.props.push(new DLY.BreakableProp(this.scene, { kind: 'oilBarrel', x: x(0), z: 192, hp: 24 }));
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'oilBarrel', x: x(2), z: 192, hp: 24 }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'medKit', x: x(1), z: 194 }));
       this._spawnSwarm(198, 15, ch.roadWidth, 'LittleEnemy', 1.6, 8);
+      this._spawnWaveRow(206, [x(0), x(2)], 'BomberEnemy', 1.3);
       this.gates.push(new DLY.BuffGate(this.scene, { x: x(0), z: 228, width: laneW, op: 'subUnit', value: 11, hasScrew: true, hitsPerStep: 4 }));
       this.gates.push(new DLY.BuffGate(this.scene, { x: x(1), z: 228, width: laneW, op: 'damage', value: 42 }));
       this.gates.push(new DLY.BuffGate(this.scene, { x: x(2), z: 228, width: laneW, op: 'addUnit', value: 5 }));
@@ -1159,10 +1321,13 @@
       this._spawnSwarm(112, 14, ch.roadWidth, 'LittleEnemy', 1.4, 8);
       this._spawnWaveRow(124, [x(1), x(3)], 'PanHuEnemy', 1.3);
 
-      // 160m~235m：烈焰火箭筒登场 + 精英#1
+      // 160m~235m：地狱喷火器 / 烈焰火箭筒 + 战斗无人机 + 巡逻锯齿 + 精英#1
       this.gates.push(new DLY.BuffGate(this.scene, { x: x(0), z: 162, width: laneW, op: 'mulUnit', value: 2 }));
+      this.gates.push(new DLY.BuffGate(this.scene, { x: x(2), z: 162, width: laneW, op: 'drone', value: 1 }));
       this.gates.push(new DLY.BuffGate(this.scene, { x: x(3), z: 162, width: laneW, op: 'subUnit', value: 10, hasScrew: true, hitsPerStep: 2 }));
       this.props.push(new DLY.BreakableProp(this.scene, { kind: 'weaponCrate', x: x(1), z: 188, hp: this._propHp(135), rewardType: 'weapon', weaponId: 'RocketLauncher' }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'weaponCrate', x: x(2), z: 188, hp: this._propHp(135), rewardType: 'weapon', weaponId: 'Flamethrower' }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'sawBlade', x: 0, z: 206, hp: this._propHp(160), moveAmp: 2.8, moveSpeed: 2.3 }));
       this._spawnMiniBoss(0, 224, 1.55);
       this._spawnSwarm(228, 12, ch.roadWidth, 'LittleEnemy', 1.55, 7);
 
@@ -1203,12 +1368,16 @@
       this.props.push(new DLY.BreakableProp(this.scene, { kind: 'oilBarrel', x: x(2), z: 152, hp: 24 }));
       this._spawnWaveRow(156, [x(0), x(1), x(2)], 'PanHuEnemy', 1.45);
 
-      // 200m~315m：量子脉冲炮登场 + 精英#1 + 装甲坦克支援
+      // 200m~315m：量子脉冲炮 + 战斗无人机 + 电磁震荡 + 黄金宝箱 + 精英#1 + 装甲坦克支援
       this.gates.push(new DLY.BuffGate(this.scene, { x: x(1), z: 198, width: laneW, op: 'mulUnit', value: 2 }));
+      this.gates.push(new DLY.BuffGate(this.scene, { x: x(2), z: 198, width: laneW, op: 'drone', value: 1 }));
       this.props.push(new DLY.BreakableProp(this.scene, { kind: 'weaponCrate', x: x(2), z: 214, hp: this._propHp(155), rewardType: 'weapon', weaponId: 'PlasmaRailgun' }));
       this.props.push(new DLY.BreakableProp(this.scene, { kind: 'shieldPickup', x: x(0), z: 228, rewardValue: 3 }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'empBomb', x: x(1), z: 236, hp: 36 }));
       this._spawnMiniBoss(0, 252, 1.7);
       this._spawnSwarm(256, 15, ch.roadWidth, 'LittleEnemy', 1.65, 8);
+      this._spawnWaveRow(266, [x(0), x(2)], 'BomberEnemy', 1.5);
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'goldChest', x: x(1), z: 278, hp: this._propHp(220) }));
       this.gates.push(new DLY.BuffGate(this.scene, { x: x(0), z: 296, width: laneW, op: 'tank', value: 1 }));
       this.gates.push(new DLY.BuffGate(this.scene, { x: x(2), z: 296, width: laneW, op: 'subUnit', value: 10, hasScrew: true, hitsPerStep: 2 }));
 
@@ -1228,16 +1397,17 @@
     }
 
     _populateChapter7(ch) {
-      // 第 7 关 (620m)：GPIce 极地冰桥（厚实冰墙群 + 金块铲车/坦克破冰 + 极寒减速桶阵）
+      // 第 7 关 (620m)：GPToxic 生化禁区（电弧连锁 + 自爆毒尸 + 医疗磁铁 + 金块铲车/坦克）
       const x = (i) => this._laneX(ch, i);
       const laneW = ch.roadWidth / ch.lanes - 0.15;
 
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'iceWall', x: x(1), z: 26, hp: this._propHp(95), rewardType: 'units', rewardValue: 5 }));
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'iceWall', x: x(2), z: 26, hp: this._propHp(95), rewardType: 'weapon', weaponId: 'BingNanBingQiang' }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'weaponCrate', x: x(1), z: 26, hp: this._propHp(110), rewardType: 'weapon', weaponId: 'TeslaArc' }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'weaponCrate', x: x(2), z: 26, hp: this._propHp(105), rewardType: 'weapon', weaponId: 'BingNanBingQiang' }));
       this.gates.push(new DLY.BuffGate(this.scene, { x: x(0), z: 26, width: laneW, op: 'shield', value: 3 }));
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'cryoBarrel', x: x(1), z: 58, hp: 25 }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'empBomb', x: x(1), z: 58, hp: 34 }));
       this.props.push(new DLY.BreakableProp(this.scene, { kind: 'cryoBarrel', x: x(2), z: 60, hp: 25 }));
       this._spawnSwarm(62, 15, ch.roadWidth, 'LittleEnemy', 1.5, 9);
+      this._spawnWaveRow(72, [x(0), x(3)], 'BomberEnemy', 1.45);
 
       // 95m~230m：铲车破冰与火箭筒/加特林获取
       this.gates.push(new DLY.BuffGate(this.scene, { x: x(0), z: 98, width: laneW, op: 'bulldozer', value: 1 }));
@@ -1250,7 +1420,9 @@
       // 240m~400m：中途精英#1 -> 折半危门 -> 量子脉冲炮
       this._spawnMiniBoss(0, 245, 1.85);
       this.gates.push(new DLY.BuffGate(this.scene, { x: x(0), z: 292, width: laneW, op: 'divUnit', value: 2 }));
-      this.gates.push(new DLY.BuffGate(this.scene, { x: x(2), z: 292, width: laneW, op: 'mulUnit', value: 2 }));
+      this.gates.push(new DLY.BuffGate(this.scene, { x: x(2), z: 292, width: laneW, op: 'mulUnit', value: 2, moveAmp: 1.5, moveSpeed: 1.5 }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'medKit', x: x(0), z: 312 }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'magnetCore', x: x(3), z: 314 }));
       this.props.push(new DLY.BreakableProp(this.scene, { kind: 'weaponCrate', x: x(1), z: 324, hp: this._propHp(165), rewardType: 'weapon', weaponId: 'PlasmaRailgun' }));
       this.props.push(new DLY.BreakableProp(this.scene, { kind: 'cryoBarrel', x: x(3), z: 332, hp: 28 }));
       this._spawnSwarm(340, 18, ch.roadWidth, 'LittleEnemy', 1.9, 9);
@@ -1290,10 +1462,13 @@
       this._spawnMiniBoss(0, 210, 2.0);
       this._spawnSwarm(215, 16, ch.roadWidth, 'LittleEnemy', 1.85, 8);
 
-      // 270m~440m：双门倍增 + 坦克/铲车 + 空袭 + 精英#2
+      // 270m~440m：双门倍增 + 无人机/坦克/铲车 + 巡逻锯齿 + 加速带 + 精英#2
       this.gates.push(new DLY.BuffGate(this.scene, { x: x(0), z: 274, width: laneW, op: 'tank', value: 1 }));
       this.gates.push(new DLY.BuffGate(this.scene, { x: x(1), z: 274, width: laneW, op: 'mulUnit', value: 2 }));
+      this.gates.push(new DLY.BuffGate(this.scene, { x: x(2), z: 274, width: laneW, op: 'drone', value: 1 }));
       this.gates.push(new DLY.BuffGate(this.scene, { x: x(3), z: 274, width: laneW, op: 'divUnit', value: 2 }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'speedPad', x: x(1), z: 298 }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'sawBlade', x: 0, z: 304, hp: this._propHp(195), moveAmp: 3.1, moveSpeed: 2.3 }));
       this.props.push(new DLY.BreakableProp(this.scene, { kind: 'airstrikeBeacon', x: x(2), z: 312, hp: 45 }));
       this._spawnSwarm(330, 20, ch.roadWidth, 'LittleEnemy', 2.0, 10);
       this.gates.push(new DLY.BuffGate(this.scene, { x: x(0), z: 378, width: laneW, op: 'bulldozer', value: 1 }));
@@ -1315,7 +1490,7 @@
     }
 
     _populateProceduralChapter(ch) {
-      // 第 9~50 关确定性递进生成器
+      // 第 9~100 关确定性递进生成器（全武器 / 新道具 / 移动门 / 锯齿陷阱 / 自爆尸潮）
       let seed = ch.id * 9301 + 49297;
       const rand = () => {
         seed = (seed * 16807) % 2147483647;
@@ -1331,24 +1506,26 @@
         'NengLiangNanHongQiang',
         'NengLiangNanZiQiang',
         'Gatlin',
+        'TeslaArc',
+        'Flamethrower',
         'RocketLauncher',
         'PlasmaRailgun'
       ];
 
       // 开局增益门与护盾/弹药起步
       const openLane = Math.floor(rand() * lanes);
-      this.gates.push(new DLY.BuffGate(this.scene, { x: x(openLane), z: 24, width: laneW, op: 'addUnit', value: 4 + Math.floor(ch.id / 12) }));
-      this.gates.push(new DLY.BuffGate(this.scene, { x: x(openLane + 1), z: 24, width: laneW, op: 'subUnit', value: 7 + Math.floor(ch.id / 8), hasScrew: true, hitsPerStep: 2 }));
+      this.gates.push(new DLY.BuffGate(this.scene, { x: x(openLane), z: 24, width: laneW, op: 'addUnit', value: 4 + Math.floor(ch.id / 15) }));
+      this.gates.push(new DLY.BuffGate(this.scene, { x: x(openLane + 1), z: 24, width: laneW, op: 'subUnit', value: 7 + Math.floor(ch.id / 10), hasScrew: true, hitsPerStep: 2 }));
       if (lanes >= 3) {
-        this.gates.push(new DLY.BuffGate(this.scene, { x: x(openLane + 2), z: 24, width: laneW, op: 'shield', value: 2 + Math.floor(ch.id / 20) }));
+        this.gates.push(new DLY.BuffGate(this.scene, { x: x(openLane + 2), z: 24, width: laneW, op: 'shield', value: 2 + Math.floor(ch.id / 25) }));
       }
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'roadBullet', x: x(openLane + 1), z: 42, rewardValue: 16 }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: rand() > 0.5 ? 'speedPad' : 'roadBullet', x: x(openLane + 1), z: 42, rewardValue: 16 }));
 
       // 滑翔关卡保留第 4 关同款跳台飞跃体验
       let cursor = 56;
       if (ch.mode === 'GP2003') {
-        this.props.push(new DLY.BreakableProp(this.scene, { kind: 'weaponCrate', x: x(1), z: 58, hp: this._propHp(80 + ch.id * 2), rewardType: 'weapon', weaponId: 'NengLiangNanZiQiang' }));
-        this._spawnSwarm(78, 12 + Math.floor(ch.id / 5), ch.roadWidth, 'LittleEnemy', hpScale * 0.9, 8);
+        this.props.push(new DLY.BreakableProp(this.scene, { kind: 'weaponCrate', x: x(1), z: 58, hp: this._propHp(80 + ch.id * 2), rewardType: 'weapon', weaponId: 'TeslaArc' }));
+        this._spawnSwarm(78, 12 + Math.floor(ch.id / 8), ch.roadWidth, 'LittleEnemy', hpScale * 0.9, 8);
         for (let l = 0; l < lanes; l++) {
           this.props.push(new DLY.BreakableProp(this.scene, { kind: 'jumpRamp', x: x(l), z: 108 }));
         }
@@ -1377,7 +1554,7 @@
         if (!spawnedMidMini && cursor >= midMiniZ) {
           spawnedMidMini = true;
           this._spawnMiniBoss(0, cursor, localHp * 1.15);
-          this._spawnSwarm(cursor + 4, 10 + Math.floor(ch.id / 6), ch.roadWidth, 'LittleEnemy', localHp, 7);
+          this._spawnSwarm(cursor + 4, 10 + Math.floor(ch.id / 8), ch.roadWidth, 'LittleEnemy', localHp, 7);
           cursor += 48;
           continue;
         }
@@ -1387,35 +1564,38 @@
           if (ch.id % 10 === 0 || ch.id >= 30) {
             this._spawnMiniBoss(x(lanes - 1) * 0.6, cursor + 5, localHp * 1.25);
           }
-          this._spawnSwarm(cursor + 6, 12 + Math.floor(ch.id / 5), ch.roadWidth, 'LittleEnemy', localHp, 8);
+          this._spawnSwarm(cursor + 6, 12 + Math.floor(ch.id / 7), ch.roadWidth, 'LittleEnemy', localHp, 8);
           cursor += 50;
           continue;
         }
 
-        const roll = waveIdx % 4;
+        const roll = waveIdx % 5;
         if (roll === 0) {
-          // 油桶/冰爆桶 + 密集尸潮
-          const barrelKind = rand() > 0.45 ? 'cryoBarrel' : 'oilBarrel';
-          this.props.push(new DLY.BreakableProp(this.scene, { kind: barrelKind, x: x(l0), z: cursor, hp: 22 + Math.floor(ch.id * 0.4) }));
+          // 油桶 / 冰爆桶 / 电磁炸弹 + 密集尸潮 + 自爆毒尸
+          const barrelKind = rand() > 0.65 ? 'empBomb' : rand() > 0.35 ? 'cryoBarrel' : 'oilBarrel';
+          this.props.push(new DLY.BreakableProp(this.scene, { kind: barrelKind, x: x(l0), z: cursor, hp: 24 + Math.floor(ch.id * 0.4) }));
           if (rand() > 0.4) {
             this.props.push(new DLY.BreakableProp(this.scene, { kind: barrelKind === 'oilBarrel' ? 'cryoBarrel' : 'oilBarrel', x: x(l2), z: cursor + 2, hp: 24 }));
           }
-          const swarmCount = Math.min(24, 12 + Math.floor(ch.id * 0.25) + Math.floor(progress * 6));
+          const swarmCount = Math.min(26, 12 + Math.floor(ch.id * 0.16) + Math.floor(progress * 6));
           this._spawnSwarm(cursor + 4, swarmCount, ch.roadWidth, 'LittleEnemy', localHp, 8);
+          if (ch.id >= 10 || progress > 0.4) {
+            this._spawnWaveRow(cursor + 10, [x(l0), x(l2)], 'BomberEnemy', localHp * 0.92);
+          }
           if (progress > 0.35 || ch.id >= 15) {
             const row = lanes === 2 ? [x(0), x(1)] : [x(l0), x(l2)];
-            this._spawnWaveRow(cursor + 14, row, 'PanHuEnemy', localHp * 0.95);
+            this._spawnWaveRow(cursor + 16, row, 'PanHuEnemy', localHp * 0.95);
           }
         } else if (roll === 1) {
-          // 武器箱 / 破冰壁 + 激光门防线
-          const maxTier = Math.min(weaponsTier.length - 1, 1 + Math.floor((ch.id - 5) / 6) + Math.floor(progress * 2));
+          // 武器箱 / 破冰壁 / 黄金宝箱 + 激光门防线 + 战地磁铁/医疗箱
+          const maxTier = Math.min(weaponsTier.length - 1, 1 + Math.floor((ch.id - 5) / 8) + Math.floor(progress * 3));
           const wId = weaponsTier[maxTier];
-          const crateKind = ch.mode === 'GP1004' || ch.mode === 'GPIce' ? 'iceWall' : 'weaponCrate';
+          const crateKind = ch.biome === 'arctic_glacier' ? 'iceWall' : 'weaponCrate';
           this.props.push(new DLY.BreakableProp(this.scene, {
             kind: crateKind,
             x: x(l0),
             z: cursor,
-            hp: this._propHp(85 + ch.id * 2 + progress * 75),
+            hp: this._propHp(90 + ch.id * 2.2 + progress * 75),
             rewardType: 'weapon',
             weaponId: wId
           }));
@@ -1425,31 +1605,42 @@
             x: x(l1),
             z: cursor + 2,
             width: laneW,
-            hp: this._propHp((doorKind === 'LaserDoor' ? 145 : 90) + ch.id * 3),
-            rewardUnits: 4 + Math.floor(ch.id / 15)
+            hp: this._propHp((doorKind === 'LaserDoor' ? 145 : 95) + ch.id * 3.2),
+            rewardUnits: 4 + Math.floor(ch.id / 18)
           }));
-          if (rand() > 0.52) {
-            this.props.push(new DLY.BreakableProp(this.scene, { kind: 'shieldPickup', x: x(l2), z: cursor + 10, rewardValue: 2 + Math.floor(ch.id / 25) }));
-          }
+          const supportPick = rand() > 0.65 ? 'goldChest' : rand() > 0.48 ? 'medKit' : rand() > 0.25 ? 'magnetCore' : 'shieldPickup';
+          this.props.push(new DLY.BreakableProp(this.scene, {
+            kind: supportPick,
+            x: x(l2),
+            z: cursor + 10,
+            hp: this._propHp(140 + ch.id * 2),
+            rewardValue: 2 + Math.floor(ch.id / 25)
+          }));
         } else if (roll === 2) {
-          // 战术双门抉择（倍增 vs 螺丝负门 / 坦克 / 铲车 / 护盾）
-          const opPos = progress > 0.55 && rand() > 0.55 ? 'tank' : rand() > 0.45 ? 'mulUnit' : 'damage';
-          const posVal = opPos === 'mulUnit' ? 2 : opPos === 'tank' ? 1 : 35 + Math.floor(ch.id * 0.6);
-          this.gates.push(new DLY.BuffGate(this.scene, { x: x(l0), z: cursor, width: laneW, op: opPos, value: posVal }));
+          // 战术移动/固定门抉择（倍增 / 无人机 / 坦克 / 铲车 vs 螺丝门/折半门）
+          const opPos = progress > 0.55 && rand() > 0.55 ? 'tank' : rand() > 0.68 ? 'drone' : rand() > 0.4 ? 'mulUnit' : 'damage';
+          const posVal = opPos === 'mulUnit' ? 2 : opPos === 'tank' || opPos === 'drone' ? 1 : 35 + Math.floor(ch.id * 0.5);
+          const moveAmp = ch.id >= 12 && rand() > 0.45 ? 1.4 : 0;
+          this.gates.push(new DLY.BuffGate(this.scene, { x: x(l0), z: cursor, width: laneW, op: opPos, value: posVal, moveAmp, moveSpeed: 1.5 }));
           const negOp = progress > 0.5 ? 'divUnit' : 'subUnit';
-          const negVal = negOp === 'divUnit' ? 2 : 8 + Math.floor(ch.id / 6);
+          const negVal = negOp === 'divUnit' ? 2 : 8 + Math.floor(ch.id / 8);
           this.gates.push(new DLY.BuffGate(this.scene, { x: x(l1), z: cursor, width: laneW, op: negOp, value: negVal, hasScrew: negOp === 'subUnit', hitsPerStep: 2 }));
           if (lanes >= 3) {
-            const extraOp = rand() > 0.5 ? 'fireRate' : 'bulldozer';
+            const extraOp = rand() > 0.55 ? 'fireRate' : rand() > 0.4 ? 'drone' : 'bulldozer';
             this.gates.push(new DLY.BuffGate(this.scene, { x: x(l2), z: cursor, width: laneW, op: extraOp, value: extraOp === 'fireRate' ? 35 : 1 }));
           }
-          this._spawnSwarm(cursor + 18, 12 + Math.floor(ch.id * 0.2), ch.roadWidth, 'LittleEnemy', localHp, 7);
+          this._spawnSwarm(cursor + 18, 12 + Math.floor(ch.id * 0.14), ch.roadWidth, 'LittleEnemy', localHp, 7);
+        } else if (roll === 3) {
+          // 加速带 + 巡逻锯齿机关 / 医疗增援
+          this.props.push(new DLY.BreakableProp(this.scene, { kind: 'speedPad', x: x(l0), z: cursor }));
+          this.props.push(new DLY.BreakableProp(this.scene, { kind: 'sawBlade', x: 0, z: cursor + 16, hp: this._propHp(120 + ch.id * 2), moveAmp: Math.min(3.2, ch.roadWidth * 0.28), moveSpeed: 1.8 + Math.min(1.4, ch.id * 0.02) }));
+          this._spawnSwarm(cursor + 24, 14 + Math.floor(ch.id * 0.16), ch.roadWidth, 'LittleEnemy', localHp, 8);
         } else {
           // 空袭信标 / 狂暴空投 / 地刺障碍阵
           const special = rand() > 0.48 ? 'airstrikeBeacon' : 'overdriveBox';
-          this.props.push(new DLY.BreakableProp(this.scene, { kind: special, x: x(l1), z: cursor, hp: this._propHp(45 + ch.id * 1.5) }));
+          this.props.push(new DLY.BreakableProp(this.scene, { kind: special, x: x(l1), z: cursor, hp: this._propHp(45 + ch.id * 1.6) }));
           this.props.push(new DLY.BreakableProp(this.scene, { kind: 'spike', x: x(l0), z: cursor + 6, hp: this._propHp(70 + ch.id * 2) }));
-          this._spawnSwarm(cursor + 16, 15 + Math.floor(ch.id * 0.25), ch.roadWidth, 'LittleEnemy', localHp * 1.05, 9);
+          this._spawnSwarm(cursor + 16, 15 + Math.floor(ch.id * 0.18), ch.roadWidth, 'LittleEnemy', localHp * 1.05, 9);
           this._spawnWaveRow(cursor + 26, [x(l0), x(l2)], 'PanHuEnemy', localHp);
         }
 
@@ -1491,6 +1682,7 @@
       if (distToBoss < 13.5) this.inBossArena = true;
 
       let forwardSpeed = ch.moveSpeed;
+      if (this.player.boostTimer > 0) forwardSpeed *= 1.42;
       if (this.subFsm.currentStateId === 'SLIDING') forwardSpeed *= 1.18;
       else if (this.subFsm.currentStateId === 'FLYING') forwardSpeed *= 1.32;
       if (this.inBossArena && this.boss && !this.boss.dead) {
@@ -1507,7 +1699,7 @@
 
       this.player.update(dt, this.runTime, halfW, forwardSpeed, this.subFsm.currentStateId);
 
-      // 3. 自动开火 (WeaponBase)
+      // 3. 自动开火 (WeaponBase + Tank + Drones)
       this._updatePlayerShooting(dt);
 
       // 4. 更新子弹并做扫描碰撞
@@ -1516,7 +1708,7 @@
       // 5. 更新门、障碍、奖励球、敌人
       this._updateWorldEntities(dt, halfW);
 
-      // 5.5 处理空袭轰炸队列
+      // 5.5 处理空袭轰炸队列与 BOSS 陨石打击队列
       if (this.pendingAirstrikes && this.pendingAirstrikes.length > 0) {
         for (let i = this.pendingAirstrikes.length - 1; i >= 0; i--) {
           const s = this.pendingAirstrikes[i];
@@ -1524,6 +1716,16 @@
           if (s.timer <= 0) {
             this.pendingAirstrikes.splice(i, 1);
             this._triggerAirstrikeDrop(s.x, s.z);
+          }
+        }
+      }
+      if (this.pendingMeteors && this.pendingMeteors.length > 0) {
+        for (let i = this.pendingMeteors.length - 1; i >= 0; i--) {
+          const m = this.pendingMeteors[i];
+          m.timer -= dt;
+          if (m.timer <= 0) {
+            this.pendingMeteors.splice(i, 1);
+            this._triggerMeteorImpact(m.x, m.z);
           }
         }
       }
@@ -1569,6 +1771,9 @@
               color: wcfg.color,
               pierce: wcfg.pierce,
               splashRadius: wcfg.splashRadius,
+              life: wcfg.life || 1.25,
+              chainCount: wcfg.chainCount || 0,
+              chainRadius: wcfg.chainRadius || 0,
               slowFactor: wcfg.slowFactor,
               slowDuration: wcfg.slowDuration
             });
@@ -1577,14 +1782,63 @@
         DLY.Audio.playShoot(wcfg.id);
       }
 
+      if (this.player.droneCount > 0 && this.player.drones.length > 0) {
+        this.player.droneFireTimer -= dt;
+        if (this.player.droneFireTimer <= 0) {
+          this.player.droneFireTimer = 0.42;
+          let targetEnemy = null;
+          let bestDist = 36;
+          for (const e of this.enemies) {
+            if (e.dead || e.z < this.player.z - 2) continue;
+            const dist = Math.hypot(e.x - this.player.x, e.z - this.player.z);
+            if (dist < bestDist) {
+              bestDist = dist;
+              targetEnemy = e;
+            }
+          }
+          const spd = 56;
+          for (const drone of this.player.drones) {
+            const sx = this.player.x + drone.position.x;
+            const sy = this.player.y + drone.position.y;
+            const sz = this.player.z + drone.position.z + 0.35;
+            let vx = 0;
+            let vz = spd;
+            if (targetEnemy) {
+              const dx = targetEnemy.x - sx;
+              const dz = targetEnemy.z - sz;
+              const len = Math.hypot(dx, dz) || 1;
+              vx = (dx / len) * spd;
+              vz = (dz / len) * spd;
+            }
+            this.bullets.spawn({
+              x: sx,
+              y: sy,
+              z: sz,
+              vx,
+              vz,
+              dmg: 22 * this.player.damageMult * (this.player.droneDamageMult || 1),
+              color: '#0BF8FE',
+              pierce: 1,
+              life: 0.9,
+              isDroneBolt: true
+            });
+            drone.userData.muzzleTimer = 0.08;
+            drone.userData.muzzleSprite.material.opacity = 0.95;
+          }
+        }
+      }
+
       if (this.player.hasTank) {
         this.player.tankFireTimer -= dt;
         if (this.player.tankFireTimer <= 0) {
           this.player.tankFireTimer = 0.85;
+          this.player.triggerTankRecoil();
+          this.vfx.burst(this.player.x, this.player.y + 1.85, this.player.z - 1.45, '#FFAE24', 10, 6.5, 0.85);
+          this.vfx.burst(this.player.x, this.player.y + 1.75, this.player.z - 1.55, '#B8C4D4', 5, 3.2, 0.7);
           this.bullets.spawn({
             x: this.player.x,
-            y: this.player.y + 1.05,
-            z: this.player.z + 0.4,
+            y: this.player.y + 1.65,
+            z: this.player.z - 1.25,
             vx: 0,
             vz: 40,
             dmg: 68 * this.player.damageMult,
@@ -1700,6 +1954,24 @@
               }
             }
 
+            if (b.chainCount > 0) {
+              let jumps = b.chainCount;
+              let prevX = e.x;
+              let prevZ = e.z;
+              for (const other of this.enemies) {
+                if (jumps <= 0) break;
+                if (other === e || other.dead || b.hitSet.has(other)) continue;
+                if (Math.hypot(other.x - prevX, other.z - prevZ) <= b.chainRadius + other.radius) {
+                  b.hitSet.add(other);
+                  this.vfx.spawnLightning(prevX, 1.0, prevZ, other.x, 1.0, other.z, '#4DE8FF', 0.16);
+                  this._damageEnemy(other, b.dmg * 0.75, 0.78, 0.8);
+                  prevX = other.x;
+                  prevZ = other.z;
+                  jumps--;
+                }
+              }
+            }
+
             b.pierceLeft -= 1;
             if (b.pierceLeft <= 0) {
               consumed = true;
@@ -1732,10 +2004,31 @@
       if (killed) {
         this.kills += 1;
         const diff = this.activeDiff || this._getDiff();
-        this.runGold += Math.round(enemy.gold * (diff.goldMult || 1));
+        const magnetGoldMult = this.player && this.player.magnetTimer > 0 ? 2 : 1;
+        this.runGold += Math.round(enemy.gold * (diff.goldMult || 1) * magnetGoldMult);
         this.dom.goldCount.textContent = this.runGold.toString();
         this.hud.addCombo();
         DLY.Audio.playEnemyDie();
+
+        const skillGain = enemy.isMiniBoss ? 18 : enemy.typeId === 'PanHuEnemy' || enemy.isBomber ? 6 : 4;
+        if (this.skillEnergy < 100) {
+          this.skillEnergy = Math.min(100, this.skillEnergy + skillGain);
+          this._syncSkillUi();
+        }
+
+        if (enemy.isBomber) {
+          this.vfx.explode(enemy.x, 0.5, enemy.z, { type: 'fire', radius: 4.2, scale: 1.05 });
+          DLY.Audio.playExplosion();
+          this._triggerShake(0.22, 0.24);
+          const splashDmg = 95 * (this.currentChapter.hpScale || 1);
+          for (const other of this.enemies) {
+            if (other === enemy || other.dead) continue;
+            if (Math.hypot(other.x - enemy.x, other.z - enemy.z) <= 4.2 + other.radius) {
+              this._damageEnemy(other, splashDmg);
+            }
+          }
+        }
+
         if (enemy.isBoss) {
           this.vfx.explode(enemy.x, 1.2, enemy.z, { type: 'boss', radius: 7.0, scale: 1.65 });
           this._triggerShake(0.45, 0.5);
@@ -1748,6 +2041,43 @@
         }
       } else {
         DLY.Audio.playEnemyHit();
+      }
+    }
+
+    _triggerMeteorImpact(x, z) {
+      DLY.Audio.playExplosion();
+      this._triggerShake(0.28, 0.28);
+      this.vfx.explode(x, 0.3, z, { type: 'fire', radius: 3.4, scale: 1.0 });
+      if (this.player && this.player.y < 1.2 && Math.hypot(this.player.x - x, this.player.z - z) < 2.65) {
+        this._applyPlayerDamage(2, '陨石轰击');
+      }
+    }
+
+    _activateOrbitalSkill() {
+      if (this.fsm.currentStateId !== 'PLAYING' || !this.player || this.skillEnergy < 100) return;
+      this.skillEnergy = 0;
+      this._syncSkillUi();
+      DLY.Audio.playSkill();
+      this._triggerShake(0.42, 0.45);
+      this._showToast('轨道打击', '全频高能齐射！', '清空前方尸潮并触发连锁电弧');
+
+      const pz = this.player.z;
+      const span = (this.currentChapter ? this.currentChapter.roadWidth : 9.6) * 0.34;
+      for (let i = 0; i < 4; i++) {
+        const sx = (i % 2 === 0 ? -0.55 : 0.55) * span;
+        const sz = pz + 11 + i * 7;
+        const delay = 0.16 + i * 0.14;
+        this.pendingAirstrikes.push({ x: sx, z: sz, timer: delay });
+        this.vfx.spawnAirstrikeTelegraph(sx, sz, delay);
+      }
+
+      let arcLeft = 8;
+      for (const e of this.enemies) {
+        if (arcLeft <= 0) break;
+        if (e.dead || e.z < pz - 2 || e.z > pz + 42) continue;
+        this.vfx.spawnLightning(this.player.x, 4.5, pz + 4, e.x, 1.2, e.z, '#0BF8FE', 0.24);
+        this._damageEnemy(e, 240 * (this.player.damageMult || 1), 0.35, 2.5);
+        arcLeft--;
       }
     }
 
@@ -1849,6 +2179,41 @@
         this._showToast('火力超载', '全员射速暴涨 +75%！', '额外增援 +5 名队员');
         this.hud.spawnFloater(prop.x, 2.2, prop.z, '狂暴空投 +5人!', '#FFD23F', 22, 1.1);
         this._syncTopHud();
+      } else if (prop.kind === 'empBomb') {
+        DLY.Audio.playEmp();
+        this._triggerShake(0.36, 0.35);
+        this.vfx.explode(prop.x, 0.6, prop.z, { type: 'emp', radius: 13.5, scale: 1.45 });
+        const empDmg = 180 * (this.player ? this.player.damageMult : 1);
+        for (const e of this.enemies) {
+          if (e.dead) continue;
+          if (Math.hypot(e.x - prop.x, e.z - prop.z) <= 14 + e.radius) {
+            this.vfx.spawnLightning(prop.x, 1.0, prop.z, e.x, 1.1, e.z, '#B85CFF', 0.22);
+            this._damageEnemy(e, empDmg, 0.18, 4.0);
+          }
+        }
+        for (const other of this.props) {
+          if (!other.dead && other.kind === 'sawBlade' && Math.hypot(other.x - prop.x, other.z - prop.z) <= 16) {
+            other.kill();
+            this.vfx.burst(other.x, 0.8, other.z, '#0BF8FE', 14, 7, 0.9);
+          }
+        }
+      } else if (prop.kind === 'goldChest') {
+        const diff = this.activeDiff || this._getDiff();
+        const goldGain = Math.round((150 + (this.currentChapter.id || 1) * 5) * (diff.goldMult || 1));
+        this.runGold += goldGain;
+        this.player.addUnits(3);
+        this.player.damageMult += 0.15;
+        DLY.Audio.playWeaponUp();
+        this.vfx.burst(prop.x, 1.0, prop.z, '#FFD23F', 22, 9, 1.15);
+        this._showToast('黄金宝箱', `+${goldGain} 金币 / +3 队员`, '全员武器伤害永久 +15%');
+        this.hud.spawnFloater(prop.x, 2.2, prop.z, `宝箱 +${goldGain}🪙!`, '#FFD23F', 22, 1.15);
+        this._syncTopHud();
+      } else if (prop.kind === 'sawBlade') {
+        DLY.Audio.playExplosion();
+        this.runGold += 25;
+        this.dom.goldCount.textContent = this.runGold.toString();
+        this.vfx.burst(prop.x, 0.8, prop.z, '#FF9E1B', 16, 7, 0.95);
+        this.hud.spawnFloater(prop.x, 1.6, prop.z, '摧毁锯齿 +25🪙', '#FFD23F', 17, 0.85);
       } else if (prop.kind === 'iceWall') {
         DLY.Audio.playExplosion();
         this.vfx.burst(prop.x, 1.0, prop.z, '#9BF1FF', 18, 8, 1.0);
@@ -1879,6 +2244,12 @@
         DLY.Audio.playTankSpawn();
         this._showToast('重装支援', '装甲坦克出击！', '主炮自动轰炸大范围尸潮');
         this.hud.spawnFloater(prop.x, 2.3, prop.z, '装甲坦克出击!', '#6CFD0F', 22, 1.2);
+      } else if (prop.rewardType === 'drone') {
+        this.player.enableDrone();
+        DLY.Audio.playWeaponUp();
+        this._syncTopHud();
+        this._showToast('空中支援', '战斗无人机部署！', '自动追踪锁定前方丧尸射击');
+        this.hud.spawnFloater(prop.x, 2.3, prop.z, '无人机升空!', '#0BF8FE', 22, 1.15);
       } else if (prop.rewardType === 'fireRate') {
         this.player.fireRateMult = Math.min(2.6, this.player.fireRateMult + prop.rewardValue / 100);
         DLY.Audio.playGatePositive();
@@ -1947,6 +2318,11 @@
         DLY.Audio.playTankSpawn();
         this._showToast('重装支援', '装甲坦克出击！', '主炮自动发射高爆炮弹');
         this.hud.spawnFloater(this.player.x, this.player.y + 2.5, this.player.z, '装甲坦克出击!', '#6CFD0F', 23, 1.15);
+      } else if (g.op === 'drone') {
+        this.player.enableDrone();
+        DLY.Audio.playWeaponUp();
+        this._showToast('空中支援', '战斗无人机部署！', '自动锁定目标高射速支援');
+        this.hud.spawnFloater(this.player.x, this.player.y + 2.5, this.player.z, '无人机升空!', '#0BF8FE', 23, 1.15);
       } else if (g.op === 'bulldozer') {
         this.player.enableBulldozer();
         DLY.Audio.playTankSpawn();
@@ -1971,7 +2347,7 @@
       // 1. Buff 门触发
       for (const g of this.gates) {
         if (g.consumed) continue;
-        g.update(dt);
+        g.update(dt, this.runTime, halfW);
         if (Math.abs(py - g.y) <= 1.8 && Math.abs(pz - g.z) <= 0.75 && Math.abs(px - g.x) <= g.width * 0.5 + pRadius * 0.4) {
           this._applyGate(g);
         }
@@ -1996,14 +2372,25 @@
         }
       }
 
-      // 3. 道具更新与全类型拾取/碰撞处理
+      // 3. 道具更新与全类型拾取/碰撞/磁铁吸附处理
+      const magnetActive = this.player.magnetTimer > 0;
       for (const p of this.props) {
         if (p.dead) {
           p.group.visible = false;
           continue;
         }
-        p.update(dt, this.runTime);
+        p.update(dt, this.runTime, halfW);
         if (Math.abs(py - p.y) > 1.8) continue;
+
+        if (magnetActive && (p.kind === 'roadBullet' || p.kind === 'shieldPickup' || p.kind === 'medKit' || p.kind === 'magnetCore' || p.kind === 'rewardBubble')) {
+          const distMag = Math.hypot(px - p.x, pz - p.z);
+          if (distMag < 14 && distMag > 0.1) {
+            p.x += ((px - p.x) / distMag) * 18 * dt;
+            p.z += ((pz - p.z) / distMag) * 18 * dt;
+            p.group.position.x = p.x;
+            p.group.position.z = p.z;
+          }
+        }
 
         if (Math.hypot(px - p.x, pz - p.z) <= p.radius + pRadius * 0.72) {
           if (p.kind === 'jumpRamp') {
@@ -2012,6 +2399,14 @@
               if (this.subFsm.currentStateId !== 'FLYING') {
                 this.subFsm.changeState('FLYING');
               }
+            }
+          } else if (p.kind === 'speedPad') {
+            if (!p.triggered) {
+              p.triggered = true;
+              this.player.triggerBoost(2.2);
+              DLY.Audio.playBoost();
+              this.vfx.shockwave(px, 0.1, pz, '#0BF8FE', 3.4, 0.35);
+              this.hud.spawnFloater(px, py + 2.1, pz, '氮气加速 +35%射速!', '#0BF8FE', 20, 0.95);
             }
           } else if (p.kind === 'roadBullet') {
             p.kill();
@@ -2029,11 +2424,27 @@
             DLY.Audio.playGatePositive();
             this.hud.spawnFloater(px, py + 2.2, pz, `护盾 +${val}层!`, '#0BF8FE', 21, 1.0);
             this._syncTopHud();
-          } else if (p.kind === 'airstrikeBeacon') {
+          } else if (p.kind === 'medKit') {
+            p.kill();
+            this.player.addUnits(5);
+            this.player.addShield(1);
+            this.vfx.burst(p.x, p.y + 0.9, p.z, '#22FF88', 18, 7.5, 1.0);
+            DLY.Audio.playGatePositive();
+            this.hud.spawnFloater(px, py + 2.2, pz, '医疗箱 +5人 +1盾!', '#22FF88', 21, 1.05);
+            this._syncTopHud();
+          } else if (p.kind === 'magnetCore') {
+            p.kill();
+            this.player.triggerMagnet(10.0);
+            this.vfx.burst(p.x, p.y + 0.9, p.z, '#E056FD', 18, 7.5, 1.0);
+            DLY.Audio.playWeaponUp();
+            this._showToast('战地磁铁', '吸附开启 (10秒)', '自动吸附周围补给且击杀金币翻倍');
+            this.hud.spawnFloater(px, py + 2.2, pz, '磁铁吸附+双倍金币!', '#E056FD', 21, 1.05);
+            this._syncTopHud();
+          } else if (p.kind === 'airstrikeBeacon' || p.kind === 'empBomb') {
             p.kill();
             this._onPropBroken(p);
-          } else if (p.kind === 'weaponCrate' || p.kind === 'overdriveBox') {
-            // 武器箱/狂暴空投必须靠射击打爆解锁，直接撞击只会损毁并扣员！
+          } else if (p.kind === 'weaponCrate' || p.kind === 'overdriveBox' || p.kind === 'goldChest') {
+            // 武器箱/狂暴空投/宝箱必须靠射击打爆解锁，直接撞击只会损毁并扣员！
             p.kill();
             this.vfx.burst(p.x, p.y + 0.8, p.z, '#FF4E4E', 14, 7, 0.9);
             if (this.player.hasBulldozer) {
@@ -2052,6 +2463,16 @@
             this._onPropBroken(p);
             if (!this.player.hasBulldozer) {
               this._applyPlayerDamage(2);
+            }
+            this._syncTopHud();
+          } else if (p.kind === 'sawBlade') {
+            p.kill();
+            if (this.player.hasBulldozer) {
+              this.runGold += 25;
+              this.vfx.burst(p.x, 0.8, p.z, '#FFD23F', 16, 7, 1.0);
+              DLY.Audio.playExplosion();
+            } else {
+              this._applyPlayerDamage(3, '锯齿切割');
             }
             this._syncTopHud();
           } else if (p.kind === 'iceWall' || p.kind === 'spike') {
@@ -2107,6 +2528,17 @@
             this.vfx.shockwave(e.x, 0.14, e.z - 1.5, '#0BF8FE', 4.8, 0.45);
             this.hud.spawnFloater(e.x, 3.1, e.z, 'BOSS 召唤尸潮!', '#FF9E1B', 20, 1.0);
           }
+
+          if ((this.currentChapter.id || 1) >= 4 || (this.currentChapter.id || 1) % 10 === 0) {
+            e.meteorCooldown -= dt;
+            if (e.meteorCooldown <= 0) {
+              e.meteorCooldown = 5.2;
+              const mx = THREE.MathUtils.clamp(px, -(halfW - 1.2), halfW - 1.2);
+              const mz = Math.min(e.z - 2.5, pz + 1.8);
+              this.pendingMeteors.push({ x: mx, z: mz, timer: 1.15 });
+              this.vfx.spawnAirstrikeTelegraph(mx, mz, 1.15);
+            }
+          }
         }
 
         if (py < 1.5 && Math.hypot(px - e.x, pz - e.z) <= e.radius + pRadius * 0.78) {
@@ -2156,6 +2588,12 @@
       this.cameraLook.lerp(new THREE.Vector3(lookX, lookY, lookZ), Math.min(1, dt * 8));
       this.camera.lookAt(this.cameraLook);
 
+      const targetFov = this.player.boostTimer > 0 ? 58 : 50;
+      if (Math.abs(this.camera.fov - targetFov) > 0.05) {
+        this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 8);
+        this.camera.updateProjectionMatrix();
+      }
+
       this.sunLight.position.set(16, 30, this.player.z - 8);
       this.sunLight.target.position.set(0, 0, this.player.z + 12);
     }
@@ -2165,7 +2603,7 @@
       this._lastTime = now;
 
       if (this.waterTex) {
-        this.waterTex.offset.y -= dt * 0.14;
+        this.waterTex.offset.y -= dt * (this.surfaceScrollSpeed || 0.14);
         this.waterTex.offset.x += dt * 0.03;
       }
       if (this.portalRings && this.portalRings.length >= 2) {

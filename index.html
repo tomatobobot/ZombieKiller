@@ -34,6 +34,10 @@
           <span class="hud-icon">🛡️</span>
           <span id="hud-shield-count">0</span>
         </div>
+        <div class="hud-pill hud-drone hidden" id="hud-drone-pill">
+          <span class="hud-icon">🛸</span>
+          <span id="hud-drone-count">0</span>
+        </div>
       </div>
 
       <div class="hud-actions">
@@ -51,12 +55,20 @@
       <div class="toast-desc" id="toast-desc">附带冰霜减速效果</div>
     </div>
 
-    <!-- 极简点击即玩开始界面（无弹窗/无大段文字） -->
+    <!-- 轨道轰炸终极技能按钮 -->
+    <div id="skill-dock" class="hidden">
+      <button id="btn-skill" class="skill-btn" title="释放轨道轰炸 (Space / E)">
+        <span class="skill-fill" id="skill-fill"></span>
+        <span class="skill-label" id="skill-text">⚡ 0%</span>
+      </button>
+    </div>
+
+    <!-- 极简点击即玩开始覆层（无弹窗/无大段文字） -->
     <section id="start-overlay">
       <div class="start-top">
         <div class="start-kicker">MINIGAME_1022</div>
         <h1 class="start-title">大乐园 · 桥梁突围</h1>
-        <div id="start-stage-badge" class="start-stage-badge">第 1 / 50 关 · 四路大桥</div>
+        <div id="start-stage-badge" class="start-stage-badge">第 1 / 100 关 · 四路大桥</div>
       </div>
 
       <div class="start-center">

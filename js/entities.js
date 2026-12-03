@@ -320,52 +320,123 @@
 
   function createTankMesh() {
     const group = new THREE.Group();
-    const hullMat = new THREE.MeshStandardMaterial({ color: '#406E53', roughness: 0.35, metalness: 0.45 });
-    const darkMat = new THREE.MeshStandardMaterial({ color: '#1C242E', roughness: 0.5, metalness: 0.4 });
-    const wheelMat = new THREE.MeshStandardMaterial({ color: '#61748A', roughness: 0.35, metalness: 0.65 });
-    const glowMat = new THREE.MeshBasicMaterial({ color: '#0BF8FE' });
 
-    const shadow = createContactShadow(1.45);
-    const hull = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 1.05, 2.35, 8), hullMat);
-    hull.rotation.x = Math.PI / 2;
-    hull.scale.set(1, 1, 0.34);
-    hull.position.set(0, 0.52, 0);
-    hull.castShadow = true;
+    const shadow = createContactShadow(1.65);
+    shadow.scale.set(1.05, 1.35, 1);
+    shadow.position.y = 0.03;
+    group.add(shadow);
 
-    const trackGeo = new THREE.CapsuleGeometry(0.22, 1.9, 6, 12);
-    trackGeo.rotateX(Math.PI / 2);
-    const trackL = new THREE.Mesh(trackGeo, darkMat);
-    trackL.position.set(-0.88, 0.24, 0);
-    const trackR = trackL.clone();
-    trackR.position.x = 0.88;
+    const bodyGroup = new THREE.Group();
+    group.add(bodyGroup);
 
-    group.add(shadow, hull, trackL, trackR);
-    for (let wz = -0.7; wz <= 0.75; wz += 0.47) {
-      const wheelL = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.12, 12), wheelMat);
-      wheelL.rotation.z = Math.PI / 2;
-      wheelL.position.set(-1.04, 0.22, wz);
-      const wheelR = wheelL.clone();
-      wheelR.position.x = 1.04;
-      group.add(wheelL, wheelR);
+    const aspect = (DLY.Assets && DLY.Assets.aspects && DLY.Assets.aspects.tank_support) || (414 / 512);
+    const tankH = 2.75;
+    const tankW = tankH * aspect;
+    const tiltX = -0.38;
+
+    const mat = new THREE.MeshBasicMaterial({
+      map: (DLY.Assets && DLY.Assets.textures && DLY.Assets.textures.tank_support) || null,
+      transparent: true,
+      alphaTest: 0.12,
+      side: THREE.DoubleSide,
+      depthWrite: true
+    });
+
+    const planeHolder = new THREE.Group();
+    planeHolder.rotation.y = Math.PI;
+
+    const tankPlane = new THREE.Mesh(new THREE.PlaneGeometry(tankW, tankH), mat);
+    tankPlane.rotation.x = tiltX;
+    const basePlaneY = tankH * 0.5 * Math.cos(Math.abs(tiltX)) + 0.03;
+    tankPlane.position.set(0, basePlaneY, 0);
+    planeHolder.add(tankPlane);
+    bodyGroup.add(planeHolder);
+
+    const glowTex = DLY.Textures.createGlowSpriteTexture();
+    const muzzleSprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: glowTex,
+        color: '#FFAE24',
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    const muzzleDist = tankH * 0.44;
+    const muzzleY = basePlaneY + muzzleDist * Math.cos(Math.abs(tiltX));
+    const muzzleZ = muzzleDist * Math.sin(Math.abs(tiltX));
+    muzzleSprite.position.set(0, muzzleY, muzzleZ);
+    muzzleSprite.scale.set(2.0, 2.0, 1);
+    bodyGroup.add(muzzleSprite);
+
+    if (DLY.Assets && typeof DLY.Assets.onTextureReady === 'function') {
+      DLY.Assets.onTextureReady('tank_support', (tex) => {
+        mat.map = tex;
+        mat.needsUpdate = true;
+        if (tex.image && tex.image.width && tex.image.height) {
+          const realAspect = tex.image.width / tex.image.height;
+          const newW = tankH * realAspect;
+          tankPlane.geometry.dispose();
+          tankPlane.geometry = new THREE.PlaneGeometry(newW, tankH);
+        }
+      });
     }
 
-    const turret = new THREE.Mesh(new THREE.SphereGeometry(0.64, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55), hullMat);
-    turret.position.set(0, 0.78, -0.05);
-    turret.castShadow = true;
+    group.userData = {
+      bodyGroup,
+      muzzleSprite,
+      basePlaneY
+    };
+    return group;
+  }
 
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.12, 1.75, 14), darkMat);
-    barrel.rotation.x = Math.PI / 2;
-    barrel.position.set(0, 0.96, 0.98);
+  function createDroneMesh() {
+    const group = new THREE.Group();
+    const hullMat = new THREE.MeshStandardMaterial({ color: '#1F2C44', metalness: 0.72, roughness: 0.25 });
+    const wingMat = new THREE.MeshStandardMaterial({ color: '#4B6488', metalness: 0.65, roughness: 0.3 });
+    const glowMat = new THREE.MeshBasicMaterial({ color: '#0BF8FE' });
 
-    const muzzle = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.13, 0.22, 12), wheelMat);
-    muzzle.rotation.x = Math.PI / 2;
-    muzzle.position.set(0, 0.96, 1.85);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.22, 0.14, 12), hullMat);
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), glowMat);
+    core.position.set(0, 0.04, 0.16);
+    group.add(body, core);
 
-    const core = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.045, 8, 18), glowMat);
-    core.rotation.x = Math.PI / 2;
-    core.position.set(0, 1.15, -0.05);
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.04, 0.08), wingMat);
+        arm.position.set(sx * 0.28, 0.02, sz * 0.16);
+        arm.rotation.y = sx * sz * 0.45;
+        const rotor = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.02, 6, 12), glowMat);
+        rotor.rotation.x = Math.PI / 2;
+        rotor.position.set(sx * 0.42, 0.04, sz * 0.26);
+        group.add(arm, rotor);
+      }
+    }
 
-    group.add(turret, barrel, muzzle, core);
+    const barrelL = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.36, 8), hullMat);
+    barrelL.rotation.x = Math.PI / 2;
+    barrelL.position.set(-0.12, -0.07, 0.22);
+    const barrelR = barrelL.clone();
+    barrelR.position.x = 0.12;
+    group.add(barrelL, barrelR);
+
+    const glowTex = DLY.Textures.createGlowSpriteTexture();
+    const muzzleSprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: glowTex,
+        color: '#0BF8FE',
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    muzzleSprite.position.set(0, -0.05, 0.45);
+    muzzleSprite.scale.set(0.75, 0.75, 1);
+    group.add(muzzleSprite);
+
+    group.userData = { muzzleSprite, muzzleTimer: 0 };
     return group;
   }
 
@@ -446,6 +517,8 @@
 
       this.fireTimer = 0;
       this.tankFireTimer = 0;
+      this.tankRecoilTimer = 0;
+      this.tankMuzzleTimer = 0;
       this.hurtFlashTimer = 0;
       this.heroUpPopTimer = 0;
       this.recoilTimer = 0;
@@ -458,6 +531,22 @@
       this.skateMesh = null;
       this.shield = 0;
       this.overdriveTimer = 0;
+      this.droneCount = 0;
+      this.drones = [];
+      this.droneFireTimer = 0;
+      this.droneDamageMult = 1.0;
+      this.magnetTimer = 0;
+      this.boostTimer = 0;
+
+      // 磁铁能量环（拾取战地磁铁时激活）
+      this.magnetRing = new THREE.Mesh(
+        new THREE.TorusGeometry(1.1, 0.045, 8, 28),
+        new THREE.MeshBasicMaterial({ color: '#E056FD', transparent: true, opacity: 0.75 })
+      );
+      this.magnetRing.rotation.x = Math.PI / 2;
+      this.magnetRing.position.y = 0.22;
+      this.magnetRing.visible = false;
+      this.group.add(this.magnetRing);
 
       // 护盾能量穹顶（拾取护盾时激活）
       this.shieldDome = new THREE.Mesh(
@@ -561,7 +650,7 @@
       }
       this.hasTank = true;
       this.tankMesh = createTankMesh();
-      this.tankMesh.position.set(0, 0, -1.85);
+      this.tankMesh.position.set(0, 0, -2.05);
       this.group.add(this.tankMesh);
       this.triggerLevelUpRing('#6CFD0F');
     }
@@ -596,6 +685,16 @@
       this.muzzleSprite.material.opacity = 0.9;
       const s = 1.3 + Math.min(1.5, this.visualUnits.length * 0.06);
       this.muzzleSprite.scale.set(s, s * 0.85, 1);
+    }
+
+    triggerTankRecoil() {
+      this.tankRecoilTimer = 0.22;
+      this.tankMuzzleTimer = 0.11;
+      if (this.tankMesh && this.tankMesh.userData.muzzleSprite) {
+        const ms = this.tankMesh.userData.muzzleSprite;
+        ms.material.opacity = 0.98;
+        ms.scale.set(2.35, 2.35, 1);
+      }
     }
 
     addUnits(delta) {
@@ -644,8 +743,30 @@
       this.triggerLevelUpRing('#FFD23F');
     }
 
+    enableDrone() {
+      if (this.droneCount < 2) {
+        const mesh = createDroneMesh();
+        this.drones.push(mesh);
+        this.droneCount = this.drones.length;
+        this.group.add(mesh);
+      } else {
+        this.droneDamageMult += 0.35;
+      }
+      this.triggerLevelUpRing('#0BF8FE');
+    }
+
+    triggerMagnet(sec) {
+      this.magnetTimer = Math.max(this.magnetTimer, sec || 10.0);
+      this.triggerLevelUpRing('#E056FD');
+    }
+
+    triggerBoost(sec) {
+      this.boostTimer = Math.max(this.boostTimer, sec || 2.2);
+      this.triggerLevelUpRing('#0BF8FE');
+    }
+
     getEffectiveFireRateMult() {
-      return this.fireRateMult * (this.overdriveTimer > 0 ? 1.75 : 1.0);
+      return this.fireRateMult * (this.overdriveTimer > 0 ? 1.75 : 1.0) * (this.boostTimer > 0 ? 1.35 : 1.0);
     }
 
     _rebuildVisualUnits(force) {
@@ -831,6 +952,68 @@
       if (this.bulldozerMesh) {
         this.bulldozerMesh.position.y = Math.sin(time * 18) * 0.015;
       }
+
+      if (this.tankMesh && this.tankMesh.userData && this.tankMesh.userData.bodyGroup) {
+        const { bodyGroup, muzzleSprite } = this.tankMesh.userData;
+        const rumble = (isRunning ? 0.022 : 0.008) * Math.sin(time * 36);
+        bodyGroup.position.y = Math.max(0, rumble);
+        bodyGroup.rotation.z = THREE.MathUtils.clamp(-this.vx * 0.012, -0.14, 0.14);
+        bodyGroup.rotation.y = THREE.MathUtils.clamp(this.vx * 0.016, -0.16, 0.16);
+
+        if (this.tankRecoilTimer > 0) {
+          this.tankRecoilTimer -= dt;
+          const k = Math.max(0, Math.sin((Math.max(0, this.tankRecoilTimer) / 0.22) * Math.PI));
+          bodyGroup.position.z = -k * 0.34;
+          bodyGroup.scale.set(1 + k * 0.05, 1 - k * 0.06, 1);
+        } else {
+          bodyGroup.position.z = 0;
+          bodyGroup.scale.set(1, 1, 1);
+        }
+
+        if (muzzleSprite) {
+          if (this.tankMuzzleTimer > 0) {
+            this.tankMuzzleTimer -= dt;
+            const p = Math.max(0, this.tankMuzzleTimer / 0.11);
+            muzzleSprite.material.opacity = p * 0.98;
+            const ms = 1.6 + (1 - p) * 1.1;
+            muzzleSprite.scale.set(ms, ms, 1);
+          } else {
+            muzzleSprite.material.opacity = 0;
+          }
+        }
+      }
+
+      if (this.magnetRing) {
+        if (this.magnetTimer > 0) {
+          this.magnetTimer -= dt;
+          this.magnetRing.visible = true;
+          const ms = Math.max(1.05, this.getRadius() * 1.18) * (1 + Math.sin(time * 8) * 0.06);
+          this.magnetRing.scale.setScalar(ms);
+          this.magnetRing.rotation.z += dt * 3.2;
+        } else {
+          this.magnetRing.visible = false;
+        }
+      }
+
+      if (this.boostTimer > 0) {
+        this.boostTimer -= dt;
+      }
+
+      if (this.drones.length > 0) {
+        const wingSpan = Math.max(1.25, this.getRadius() + 0.85);
+        for (let i = 0; i < this.drones.length; i++) {
+          const d = this.drones[i];
+          const side = i === 0 ? -1 : 1;
+          d.position.set(side * wingSpan, 1.95 + Math.sin(time * 4.5 + i * Math.PI) * 0.18, 0.25);
+          d.rotation.z = THREE.MathUtils.clamp(-this.vx * 0.02, -0.25, 0.25);
+          if (d.userData.muzzleTimer > 0) {
+            d.userData.muzzleTimer -= dt;
+            d.userData.muzzleSprite.material.opacity = Math.max(0, (d.userData.muzzleTimer / 0.08) * 0.9);
+          } else {
+            d.userData.muzzleSprite.material.opacity = 0;
+          }
+        }
+      }
     }
 
     getMuzzlePositions(outList) {
@@ -860,10 +1043,14 @@
       this.scene = scene;
       this.id = cfg.id;
       this.x = cfg.x;
+      this.baseX = cfg.x;
       this.y = cfg.y || 0;
       this.z = cfg.z;
       this.width = cfg.width || 2.6;
       this.height = cfg.height || 2.55;
+      this.moveAmp = cfg.moveAmp || 0;
+      this.moveSpeed = cfg.moveSpeed || 1.65;
+      this.movePhase = cfg.movePhase !== undefined ? cfg.movePhase : Math.random() * Math.PI * 2;
 
       this.op = cfg.op || 'addUnit';
       this.value = cfg.value !== undefined ? cfg.value : 3;
@@ -952,7 +1139,7 @@
 
     isPositive() {
       if (this.op === 'addUnit' || this.op === 'fireRate' || this.op === 'damage') return this.value >= 0;
-      if (this.op === 'mulUnit' || this.op === 'weapon' || this.op === 'tank' || this.op === 'bulldozer' || this.op === 'shield') return true;
+      if (this.op === 'mulUnit' || this.op === 'weapon' || this.op === 'tank' || this.op === 'bulldozer' || this.op === 'shield' || this.op === 'drone') return true;
       return false;
     }
 
@@ -985,6 +1172,8 @@
           return { color: C.GOLD, badge: '推进武装', label: '金块铲车', sub: '前方撞毁僵尸与障碍' };
         case 'shield':
           return { color: C.CYAN, badge: '护盾充能', label: `+${this.value}层`, sub: '抵挡致命伤害与撞击' };
+        case 'drone':
+          return { color: C.CYAN, badge: '空中支援', label: '战斗无人机', sub: '自动锁敌追踪射击' };
         default:
           return { color: C.BLUE, badge: '增益门', label: '+1', sub: '' };
       }
@@ -1039,7 +1228,13 @@
       return { hit: true, flipped, stepped };
     }
 
-    update(dt) {
+    update(dt, time, halfWidth) {
+      if (this.moveAmp > 0 && !this.consumed) {
+        const hw = Math.max(2.0, halfWidth || 4.8);
+        const maxX = Math.max(0.4, hw - this.width * 0.5 - 0.15);
+        this.x = THREE.MathUtils.clamp(this.baseX + Math.sin((time || 0) * this.moveSpeed + this.movePhase) * this.moveAmp, -maxX, maxX);
+        this.group.position.x = this.x;
+      }
       if (this.flashTimer > 0) {
         this.flashTimer -= dt;
         const s = 1 + (this.flashTimer / 0.08) * 0.06;
@@ -1158,9 +1353,13 @@
       this.scene = scene;
       this.kind = cfg.kind;
       this.x = cfg.x;
+      this.baseX = cfg.x;
       this.y = cfg.y || 0;
       this.z = cfg.z;
-      this.radius = cfg.radius || 0.78;
+      this.moveAmp = cfg.moveAmp || 0;
+      this.moveSpeed = cfg.moveSpeed || 2.1;
+      this.movePhase = cfg.movePhase !== undefined ? cfg.movePhase : Math.random() * Math.PI * 2;
+      this.radius = cfg.radius || (cfg.kind === 'speedPad' ? 1.15 : cfg.kind === 'sawBlade' ? 0.92 : 0.78);
       this.hp = cfg.hp || 50;
       this.maxHp = this.hp;
       this.rewardType = cfg.rewardType || 'units';
@@ -1213,7 +1412,14 @@
       } else if (this.kind === 'weaponCrate') {
         const wcfg = DLY.CONFIG.WEAPONS[this.weaponId];
         const accent = wcfg ? wcfg.color : '#0BF8FE';
-        const label = this.rewardType === 'weapon' && wcfg ? wcfg.name : this.rewardType === 'tank' ? '装甲坦克' : '+火力强化';
+        const label =
+          this.rewardType === 'weapon' && wcfg
+            ? wcfg.name
+            : this.rewardType === 'tank'
+              ? '装甲坦克'
+              : this.rewardType === 'drone'
+                ? '战斗无人机'
+                : '+火力强化';
         const crateTex = DLY.Assets && DLY.Assets.textures.prop_crate ? DLY.Assets.textures.prop_crate : null;
         const aspect = (DLY.Assets && DLY.Assets.aspects.prop_crate) || 1.47;
         const crateH = 1.18;
@@ -1401,9 +1607,147 @@
         badge.position.set(0, crateH + 0.28, -0.05);
         badge.rotation.y = Math.PI;
         this.group.add(createContactShadow(0.92), cratePlane, badge);
+      } else if (this.kind === 'empBomb') {
+        this.mainMat = new THREE.MeshStandardMaterial({
+          color: '#B85CFF',
+          emissive: '#0BF8FE',
+          emissiveIntensity: 0.72,
+          roughness: 0.18,
+          metalness: 0.55
+        });
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.58, 0.32, 12), new THREE.MeshStandardMaterial({ color: '#1F263B', metalness: 0.65, roughness: 0.3 }));
+        base.position.y = 0.16;
+        const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 1), this.mainMat);
+        orb.position.y = 0.85;
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.64, 0.045, 8, 24), new THREE.MeshBasicMaterial({ color: '#0BF8FE' }));
+        ring.position.y = 0.85;
+        ring.rotation.x = 0.75;
+        this.innerMesh = orb;
+        this.orbitMesh = ring;
+        const labelTex = DLY.Textures.createCrateLabelTexture('电磁震荡', '#B85CFF');
+        const badge = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.38, 0.4),
+          new THREE.MeshBasicMaterial({ map: labelTex, transparent: true })
+        );
+        badge.position.set(0, 1.65, 0);
+        badge.rotation.y = Math.PI;
+        this.group.add(createContactShadow(0.72), base, orb, ring, badge);
+      } else if (this.kind === 'medKit') {
+        this.mainMat = new THREE.MeshStandardMaterial({ color: '#F3F9FF', roughness: 0.25, metalness: 0.15 });
+        const caseMesh = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.68, 0.48), this.mainMat);
+        caseMesh.position.y = 0.72;
+        const crossMat = new THREE.MeshBasicMaterial({ color: '#22FF88' });
+        const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.44, 0.52), crossMat);
+        crossV.position.y = 0.72;
+        const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.16, 0.52), crossMat);
+        crossH.position.y = 0.72;
+        this.innerMesh = caseMesh;
+        const labelTex = DLY.Textures.createCrateLabelTexture('医疗增援', '#22FF88');
+        const badge = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.38, 0.4),
+          new THREE.MeshBasicMaterial({ map: labelTex, transparent: true })
+        );
+        badge.position.set(0, 1.5, 0);
+        badge.rotation.y = Math.PI;
+        this.group.add(createContactShadow(0.68), caseMesh, crossV, crossH, badge);
+      } else if (this.kind === 'magnetCore') {
+        this.mainMat = new THREE.MeshStandardMaterial({
+          color: '#E056FD',
+          emissive: '#A52DFF',
+          emissiveIntensity: 0.68,
+          metalness: 0.45,
+          roughness: 0.2
+        });
+        const torus = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.12, 10, 22, Math.PI * 1.35), this.mainMat);
+        torus.position.y = 0.96;
+        torus.rotation.z = -Math.PI * 0.18;
+        const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), new THREE.MeshBasicMaterial({ color: '#FFD23F' }));
+        gem.position.y = 0.96;
+        this.innerMesh = torus;
+        this.orbitMesh = gem;
+        const labelTex = DLY.Textures.createCrateLabelTexture('战地磁铁', '#E056FD');
+        const badge = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.38, 0.4),
+          new THREE.MeshBasicMaterial({ map: labelTex, transparent: true })
+        );
+        badge.position.set(0, 1.65, 0);
+        badge.rotation.y = Math.PI;
+        this.group.add(createContactShadow(0.66), torus, gem, badge);
+      } else if (this.kind === 'goldChest') {
+        this.mainMat = new THREE.MeshStandardMaterial({
+          color: '#FFD23F',
+          emissive: '#FF9E1B',
+          emissiveIntensity: 0.35,
+          metalness: 0.72,
+          roughness: 0.22
+        });
+        const chest = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.82, 0.86), this.mainMat);
+        chest.position.y = 0.46;
+        chest.castShadow = true;
+        const trimMat = new THREE.MeshStandardMaterial({ color: '#2B2216', metalness: 0.6, roughness: 0.35 });
+        const bandL = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.88, 0.92), trimMat);
+        bandL.position.set(-0.36, 0.46, 0);
+        const bandR = bandL.clone();
+        bandR.position.x = 0.36;
+        const labelTex = DLY.Textures.createCrateLabelTexture('黄金宝箱', '#FFD23F');
+        const badge = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.42, 0.42),
+          new THREE.MeshBasicMaterial({ map: labelTex, transparent: true })
+        );
+        badge.position.set(0, 1.28, -0.05);
+        badge.rotation.y = Math.PI;
+        this.group.add(createContactShadow(0.85), chest, bandL, bandR, badge);
+      } else if (this.kind === 'sawBlade') {
+        this.mainMat = new THREE.MeshStandardMaterial({
+          color: '#DCE4F0',
+          metalness: 0.85,
+          roughness: 0.2
+        });
+        const railSpan = Math.max(2.6, (this.moveAmp || 2.2) * 2 + 1.0);
+        this.railMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(railSpan, 0.08, 0.26),
+          new THREE.MeshStandardMaterial({ color: '#273042', metalness: 0.6, roughness: 0.35 })
+        );
+        this.railMesh.position.set(0, 0.04, 0);
+        this.group.add(this.railMesh);
+
+        this.sawDisc = new THREE.Group();
+        this.sawDisc.position.y = 0.62;
+        const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.82, 0.82, 0.1, 20), this.mainMat);
+        const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.16, 12), new THREE.MeshBasicMaterial({ color: '#FF2A55' }));
+        this.sawDisc.add(disc, hub);
+        const toothMat = new THREE.MeshStandardMaterial({ color: '#FF4E4E', metalness: 0.7, roughness: 0.25 });
+        for (let k = 0; k < 8; k++) {
+          const ang = (k / 8) * Math.PI * 2;
+          const tooth = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.36, 4), toothMat);
+          tooth.position.set(Math.cos(ang) * 0.9, 0, Math.sin(ang) * 0.9);
+          tooth.rotation.z = -Math.PI / 2;
+          tooth.rotation.y = -ang;
+          this.sawDisc.add(tooth);
+        }
+        this.group.add(createContactShadow(0.85), this.sawDisc);
+      } else if (this.kind === 'speedPad') {
+        this.mainMat = new THREE.MeshBasicMaterial({
+          color: '#0BF8FE',
+          transparent: true,
+          opacity: 0.78,
+          side: THREE.DoubleSide
+        });
+        const pad = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 2.5), new THREE.MeshBasicMaterial({ color: '#102440', transparent: true, opacity: 0.85, side: THREE.DoubleSide }));
+        pad.rotation.x = -Math.PI / 2;
+        pad.position.y = 0.03;
+        this.group.add(pad);
+        for (const oz of [-0.6, 0.15, 0.9]) {
+          const chev = new THREE.Mesh(new THREE.ConeGeometry(0.48, 0.62, 3), this.mainMat);
+          chev.rotation.x = Math.PI / 2;
+          chev.scale.set(1.3, 1, 0.2);
+          chev.position.set(0, 0.06, oz);
+          this.group.add(chev);
+        }
+        this.orbitMesh = this.group;
       }
 
-      if (this.hp > 0 && (this.kind === 'iceWall' || this.kind === 'weaponCrate' || this.kind === 'spike' || this.kind === 'overdriveBox')) {
+      if (this.hp > 0 && (this.kind === 'iceWall' || this.kind === 'weaponCrate' || this.kind === 'spike' || this.kind === 'overdriveBox' || this.kind === 'goldChest' || this.kind === 'sawBlade')) {
         const bg = new THREE.Mesh(
           new THREE.PlaneGeometry(1.1, 0.14),
           new THREE.MeshBasicMaterial({ color: '#111827', side: THREE.DoubleSide })
@@ -1437,6 +1781,9 @@
         this.kind === 'weaponCrate' ||
         this.kind === 'overdriveBox' ||
         this.kind === 'airstrikeBeacon' ||
+        this.kind === 'empBomb' ||
+        this.kind === 'goldChest' ||
+        this.kind === 'sawBlade' ||
         this.kind === 'rewardBubble' ||
         this.kind === 'spike'
       );
@@ -1459,11 +1806,13 @@
       return false;
     }
 
-    update(dt, time) {
-      if (this.kind === 'rewardBubble' || this.kind === 'shieldPickup') {
+    update(dt, time, halfWidth) {
+      if (this.kind === 'rewardBubble' || this.kind === 'shieldPickup' || this.kind === 'empBomb' || this.kind === 'magnetCore') {
         this.group.position.y = this.y + Math.sin(time * 3.5 + this.phase) * 0.18;
         if (this.innerMesh) this.innerMesh.rotation.y += dt * 2.6;
-        if (this.orbitMesh) this.orbitMesh.rotation.z += dt * 2.0;
+        if (this.orbitMesh) this.orbitMesh.rotation.z += dt * 2.4;
+      } else if (this.kind === 'medKit') {
+        this.group.position.y = this.y + Math.sin(time * 3.2 + this.phase) * 0.14;
       } else if (this.kind === 'airstrikeBeacon') {
         if (this.innerMesh) this.innerMesh.rotation.y += dt * 3.2;
         if (this.orbitMesh) {
@@ -1473,6 +1822,15 @@
       } else if (this.kind === 'roadBullet') {
         this.group.rotation.y += dt * 2.8;
         this.group.position.y = this.y + Math.sin(time * 4 + this.phase) * 0.1;
+      } else if (this.kind === 'sawBlade') {
+        const hw = Math.max(2.0, (halfWidth || 4.8) - 0.85);
+        const amp = this.moveAmp > 0 ? this.moveAmp : 2.2;
+        this.x = THREE.MathUtils.clamp(this.baseX + Math.sin(time * this.moveSpeed + this.movePhase) * amp, -hw, hw);
+        this.group.position.x = this.x;
+        if (this.railMesh) this.railMesh.position.x = this.baseX - this.x;
+        if (this.sawDisc) this.sawDisc.rotation.y += dt * 15;
+      } else if (this.kind === 'speedPad') {
+        this.mainMat.opacity = 0.55 + Math.sin(time * 8 + this.phase) * 0.35;
       }
 
       if (this.flashTimer > 0) {
@@ -1497,7 +1855,9 @@
       this.scene = scene;
       this.typeId = typeId;
       this.isBoss = typeId === 'BOSSEnemy';
+      this.isBomber = typeId === 'BomberEnemy';
       this.isMiniBoss = !!isMiniBoss;
+      this.meteorCooldown = 5.2;
       this.x = x;
       this.y = 0;
       this.z = z;
@@ -1549,6 +1909,15 @@
 
       this.shadow = createContactShadow(this.isBoss ? 1.85 : typeId === 'PanHuEnemy' ? 1.05 : 0.72);
       this.group.add(this.shadow, this.spriteMesh);
+
+      if (this.isBomber) {
+        this.volatileOrb = new THREE.Mesh(
+          new THREE.SphereGeometry(0.36, 10, 8),
+          new THREE.MeshBasicMaterial({ color: '#FF5E1A', transparent: true, opacity: 0.85 })
+        );
+        this.volatileOrb.position.set(0, 1.05, 0.25);
+        this.group.add(this.volatileOrb);
+      }
 
       if (this.isBoss || this.isMiniBoss) {
         const ringMat = new THREE.MeshBasicMaterial({ color: this.isBoss ? '#FF2A55' : '#FF8A2B' });
@@ -1627,8 +1996,12 @@
         this.spriteMat.color.set('#74D7FF');
         this.group.scale.setScalar(this.baseScale);
       } else {
-        this.spriteMat.color.set('#FFFFFF');
+        this.spriteMat.color.set(this.isBomber ? '#FFB566' : '#FFFFFF');
         this.group.scale.setScalar(this.baseScale);
+      }
+      if (this.volatileOrb) {
+        const vp = 0.88 + Math.sin(time * 12 + this.phase) * 0.22;
+        this.volatileOrb.scale.setScalar(vp);
       }
 
       const distZ = this.z - playerZ;
@@ -1732,7 +2105,10 @@
             splashRadius: 0,
             slowFactor: 1,
             slowDuration: 0,
+            chainCount: 0,
+            chainRadius: 0,
             isTankShell: false,
+            isDroneBolt: false,
             hitSet: new Set()
           };
         },
@@ -1757,13 +2133,16 @@
       b.splashRadius = opts.splashRadius || 0;
       b.slowFactor = opts.slowFactor || 1;
       b.slowDuration = opts.slowDuration || 0;
+      b.chainCount = opts.chainCount || 0;
+      b.chainRadius = opts.chainRadius || 0;
       b.isTankShell = !!opts.isTankShell;
+      b.isDroneBolt = !!opts.isDroneBolt;
       b.hitSet.clear();
 
       const col = opts.color || '#FFD23F';
       b.sheathMat.color.set(col);
       b.halo.material.color.set(col);
-      const sc = b.isTankShell ? 2.2 : 1.0;
+      const sc = b.isTankShell ? 2.2 : b.isDroneBolt ? 1.25 : 1.0;
       b.mesh.scale.set(sc, sc, b.isTankShell ? 1.6 : 1.0);
       b.mesh.position.set(b.x, b.y, b.z);
       b.mesh.visible = true;
@@ -1988,6 +2367,44 @@
           ms.mesh.visible = false;
         }
       );
+
+      this.lightningBolts = new DLY.ObjectPool(
+        () => {
+          const pts = [];
+          for (let i = 0; i < 6; i++) pts.push(new THREE.Vector3());
+          const geo = new THREE.BufferGeometry().setFromPoints(pts);
+          const mat = new THREE.LineBasicMaterial({ color: '#4DE8FF', transparent: true, opacity: 0.95 });
+          const line = new THREE.Line(geo, mat);
+          line.visible = false;
+          line.frustumCulled = false;
+          this.scene.add(line);
+          return { line, geo, mat, life: 0, maxLife: 0.16 };
+        },
+        (lt) => {
+          lt.line.visible = false;
+        }
+      );
+    }
+
+    spawnLightning(x1, y1, z1, x2, y2, z2, color = '#4DE8FF', life = 0.16) {
+      const lt = this.lightningBolts.acquire();
+      lt.maxLife = life;
+      lt.life = life;
+      lt.mat.color.set(color);
+      lt.mat.opacity = 0.96;
+      const pos = lt.geo.attributes.position;
+      for (let i = 0; i < 6; i++) {
+        const t = i / 5;
+        const jitter = i === 0 || i === 5 ? 0 : 0.38;
+        pos.setXYZ(
+          i,
+          x1 + (x2 - x1) * t + (Math.random() - 0.5) * jitter,
+          y1 + (y2 - y1) * t + (Math.random() - 0.5) * jitter * 0.6,
+          z1 + (z2 - z1) * t + (Math.random() - 0.5) * jitter
+        );
+      }
+      pos.needsUpdate = true;
+      lt.line.visible = true;
     }
 
     spawnFlyingOrb(x, y, z, color, targetGetter, onArrive) {
@@ -2102,15 +2519,16 @@
       const scale = opts.scale || 1.0;
       const radius = opts.radius || 4.8;
       const isCryo = type === 'cryo';
+      const isEmp = type === 'emp';
 
-      // 1. 强闪白核 + 外层火球/冰穹膨胀壳
+      // 1. 强闪白核 + 外层火球/冰穹/电磁膨胀壳
       const innerDome = this.blastDomes.acquire();
       innerDome.maxLife = 0.16;
       innerDome.life = 0.16;
       innerDome.startScale = 0.35 * scale;
       innerDome.endScale = 2.0 * scale;
       innerDome.cStart.set('#FFFFFF');
-      innerDome.cEnd.set(isCryo ? '#B8F7FF' : '#FFE066');
+      innerDome.cEnd.set(isEmp ? '#4DE8FF' : isCryo ? '#B8F7FF' : '#FFE066');
       innerDome.mat.opacity = 0.95;
       innerDome.mesh.position.set(x, Math.max(0.35, y), z);
       innerDome.mesh.scale.setScalar(innerDome.startScale);
@@ -2121,8 +2539,8 @@
       outerDome.life = 0.42;
       outerDome.startScale = 0.55 * scale;
       outerDome.endScale = Math.max(2.6, radius * 0.58) * scale;
-      outerDome.cStart.set(isCryo ? '#6EE7FF' : '#FFAE2B');
-      outerDome.cEnd.set(isCryo ? '#1875AD' : '#FF2E1A');
+      outerDome.cStart.set(isEmp ? '#B85CFF' : isCryo ? '#6EE7FF' : '#FFAE2B');
+      outerDome.cEnd.set(isEmp ? '#0BF8FE' : isCryo ? '#1875AD' : '#FF2E1A');
       outerDome.mat.opacity = 0.82;
       outerDome.mesh.position.set(x, Math.max(0.35, y), z);
       outerDome.mesh.scale.setScalar(outerDome.startScale);
@@ -2134,15 +2552,15 @@
       g.life = 0.28;
       g.startScale = 1.6 * scale;
       g.endScale = Math.max(4.8, radius * 1.15) * scale;
-      g.mat.color.set(isCryo ? '#9BF1FF' : '#FFD23F');
+      g.mat.color.set(isEmp ? '#B85CFF' : isCryo ? '#9BF1FF' : '#FFD23F');
       g.mat.opacity = 0.96;
       g.sprite.position.set(x, Math.max(0.6, y + 0.3), z);
       g.sprite.scale.setScalar(g.startScale);
       g.sprite.visible = true;
 
       // 3. 双层贴地冲击波（快速亮环 + 外扩压力环）
-      this.shockwave(x, 0.08, z, isCryo ? '#FFFFFF' : '#FFE066', radius * 0.72, 0.28);
-      this.shockwave(x, 0.06, z, isCryo ? '#0BF8FE' : '#FF5A1F', radius * 1.15, 0.48);
+      this.shockwave(x, 0.08, z, isEmp || isCryo ? '#FFFFFF' : '#FFE066', radius * 0.72, 0.28);
+      this.shockwave(x, 0.06, z, isEmp ? '#B85CFF' : isCryo ? '#0BF8FE' : '#FF5A1F', radius * 1.15, 0.48);
 
       // 4. 地面残留焦痕 / 寒冰结晶贴花（rocket 小爆炸省略残留以保持桥面干净）
       if (type !== 'rocket') {
@@ -2375,6 +2793,17 @@
         ms.mesh.position.set(ms.x, ms.startY * (1 - p) + 0.25, ms.z);
         ms.mesh.rotation.y += dt * 10;
       }
+
+      const ltList = this.lightningBolts.active;
+      for (let i = ltList.length - 1; i >= 0; i--) {
+        const lt = ltList[i];
+        lt.life -= dt;
+        if (lt.life <= 0) {
+          this.lightningBolts.releaseAt(i);
+          continue;
+        }
+        lt.mat.opacity = (lt.life / lt.maxLife) * 0.96;
+      }
     }
 
     clear() {
@@ -2387,6 +2816,7 @@
       this.decals.clear();
       this.reticles.clear();
       this.missiles.clear();
+      this.lightningBolts.clear();
     }
   }
 
