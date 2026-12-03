@@ -1,12 +1,14 @@
 import { roles } from '../src/data/survivors.js';
 import { SUPPORT_ITEMS } from '../src/data/support-items.js';
 import { ENEMIES } from '../src/data/enemies.js';
+import { VESSELS } from '../src/data/vessels.js';
 
 const frame = document.getElementById('game');
 const selector = document.getElementById('chapter');
 const status = document.getElementById('status');
 let app;
 let previewPickup;
+let previewBoat = null;
 let demoFrame = null;
 
 function stopDemo() {
@@ -31,15 +33,22 @@ function animateDemo(update) {
 function prepare() {
   stopDemo();
   previewPickup = null;
+  previewBoat = null;
   app.startChapter(Number(selector.value));
   app.fsm.changeState('PAUSED');
   app.ui.dom.pauseModal.classList.add('hidden');
 }
 
 function render() {
-  app.camera.position.set(0, 7.6, -9.2);
-  app.camera.lookAt(0, 1.15, 12);
+  if (previewBoat) {
+    app.camera.position.set(-6, 7, -1);
+    app.camera.lookAt(-22, -4, 32);
+  } else {
+    app.camera.position.set(0, 7.6, -9.2);
+    app.camera.lookAt(0, 1.15, 12);
+  }
   app.skyGroup.position.z = app.camera.position.z;
+  app.world.river?.update(0);
   app.scenery.update(0, 0, 0);
   app.renderer.render(app.scene, app.camera);
   const image = app.survivors[0]?.texture.image;
@@ -65,12 +74,18 @@ function initialize(game) {
   for (const [id, spec] of Object.entries(roles)) document.getElementById('npc').add(new Option(`${spec.name} · 第 ${spec.unlock} 关解锁`, id));
   for (const [id, spec] of Object.entries(SUPPORT_ITEMS)) document.getElementById('pickup').add(new Option(spec.name, id));
   for (const [id, spec] of Object.entries(ENEMIES)) document.getElementById('enemy').add(new Option(spec.name, id));
+  for (const [id, spec] of Object.entries(VESSELS)) document.getElementById('vessel').add(new Option(spec.name, id));
   document.getElementById('enemy').value = 'BomberEnemy';
   preview();
-  for (const key of ['biome_horizons_v1', 'harbor_horizon_v2', 'roadside_props_v1', 'survivors_sheet_v1', 'specialists_sheet_v1', 'zombie_variants_v1']) {
+  for (const key of ['biome_horizons_v1', 'harbor_horizon_v2', 'roadside_props_v1', 'survivors_sheet_v1', 'specialists_sheet_v1', 'zombie_variants_v1', 'marine_painted_metal_v1', 'marine_teak_deck_v1', 'marine_cabin_windows_v1', 'vessel_wake_v1']) {
     app.assets.onTextureReady(key, render);
   }
   app.assets.preload().then(render);
+  const requestedVessel = new URLSearchParams(location.search).get('vessel');
+  if (Object.hasOwn(VESSELS, requestedVessel)) {
+    document.getElementById('vessel').value = requestedVessel;
+    previewVessel();
+  }
   const requestedEnemy = new URLSearchParams(location.search).get('monster');
   if (Object.hasOwn(ENEMIES, requestedEnemy)) {
     document.getElementById('enemy').value = requestedEnemy;
@@ -173,8 +188,24 @@ document.getElementById('river-demo').onclick = () => {
   }
   animateDemo(dt => app.world.river?.update(dt));
   document.getElementById('river-demo').textContent = '暂停河流动态';
-  status.textContent = '河流动态：波纹、高光、场景倒影；8 艘船双向航行、随波摇摆并留下尾流';
+  status.textContent = '河流动态：波纹、高光、场景倒影；8 种船型、12 艘船双向航行、随波摇摆并留下尾流';
 };
+function previewVessel() {
+  if (!app) return;
+  if (!app.world.river) selector.value = '1';
+  prepare();
+  const river = app.world.river;
+  if (!river) return;
+  const type = document.getElementById('vessel').value;
+  const boat = river.boats.find(vessel => vessel.type === type);
+  for (const other of river.boats) other.z = river.maxZ - 20;
+  boat.x = -22; boat.z = 28;
+  previewBoat = boat;
+  // Fixed oblique camera shows real hull depth while the vessel follows its lane.
+  render();
+  status.textContent = `${boat.spec.name} · 船首与航向一致，可播放河流动态检查连续运动`;
+}
+document.getElementById('preview-vessel').onclick = previewVessel;
 document.getElementById('play').onclick = () => {
   if (!app) return;
   stopDemo();

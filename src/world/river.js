@@ -1,19 +1,24 @@
 import { THREE } from '../engine/three.js';
-import { riverShader, waveHeight } from '../rendering/river-shader.js';
+import { riverShader } from '../rendering/river-shader.js';
 import { createBoat, createWakeTexture } from '../rendering/boat-models.js';
+import { VesselLibrary } from '../rendering/vessel-library.js';
+import { updateVesselPose } from './vessel-motion.js';
 
 class RiverSystem {
-  constructor(world, chapter) {
+  constructor(world, chapter, { camera, library } = {}) {
     this.time = 0;
     this.disposed = false;
+    this.camera = camera;
+    this.library = library || new VesselLibrary();
     this.minZ = -90;
     this.maxZ = chapter.length + 160;
     this.root = new THREE.Group();
     this.root.name = '河道与船舶';
-    this.root.userData.dispose = () => { this.disposed = true; };
+    this.root.userData.dispose = () => { this.disposed = true; if (!library) this.library.dispose(); };
     world.add(this.root);
+    const reflectionSize = (globalThis.innerWidth || 800) < 700 ? 512 : 1024;
     this.water = new THREE.Reflector(new THREE.PlaneGeometry(360, chapter.length + 340, 64, 128), {
-      shader: riverShader, color: '#174752', textureWidth: 512, textureHeight: 512, multisample: 0, clipBias: 0.003
+      shader: riverShader, color: '#174752', textureWidth: reflectionSize, textureHeight: reflectionSize, multisample: 0, clipBias: 0.003
     });
     this.water.name = '动态反射水面';
     this.water.rotation.x = -Math.PI / 2;
@@ -38,14 +43,19 @@ class RiverSystem {
 
     this.boats = [];
     const wakeTexture = createWakeTexture();
-    for (let index = 0; index < 8; index++) {
-      const model = createBoat(['cargo', 'tug', 'ferry'][index % 3], wakeTexture);
+    const nearZ = [62, 34, 96];
+    const fleet = ['cargo','rescue','sail','fishing','tug','ferry','tanker','yacht','fishing','rescue','ferry','tug'];
+    for (let index = 0; index < fleet.length; index++) {
+      const model = createBoat(fleet[index], wakeTexture, this.library);
       const direction = index % 2 ? -1 : 1;
-      const x = (index % 2 ? 1 : -1) * (22 + index % 3 * 10);
-      const z = 18 + Math.floor(index / 2) * (chapter.length + 100) / 4 + index % 2 * 22;
-      const boat = { ...model, x, z, direction, speed: 2.4 + index % 4 * 0.55, phase: index * 1.7 };
-      boat.group.rotation.y = direction === 1 ? 0 : Math.PI;
+      const laneScale = (globalThis.innerWidth || 800) < 700 ? 0.65 : 1;
+      const x = (index % 2 ? 1 : -1) * (model.spec.lane + index % 2 * 2) * laneScale;
+      const z = index < 3 ? nearZ[index] : 130 + (index - 3) * (chapter.length + 10) / 9;
+      const speed = 2.4 + index % 4 * 0.55;
+      const boat = { ...model,x,z,direction,speed,velocity:{x:0,z:direction * speed},heading:direction === 1 ? 0 : Math.PI };
       this.root.add(boat.group);
+      // Foam stays on the water surface rather than pitching with the hull.
+      this.root.add(boat.wake);
       this.boats.push(boat);
     }
     this.update(0);
@@ -53,18 +63,24 @@ class RiverSystem {
 
   update(dt) {
     if (this.disposed) return;
-    this.time += Math.max(0, dt);
+    dt = Math.max(0, dt);
+    this.time += dt;
     this.water.material.uniforms.time.value = this.time;
     for (const boat of this.boats) {
-      boat.z += boat.speed * boat.direction * dt;
+      boat.x += boat.velocity.x * dt;
+      boat.z += boat.velocity.z * dt;
       const span = this.maxZ - this.minZ;
       boat.z = this.minZ + ((boat.z - this.minZ) % span + span) % span;
-      const y = waveHeight(boat.x, boat.z, this.time);
-      boat.group.position.set(boat.x, -6.5 + y, boat.z);
-      boat.group.rotation.x = Math.sin(this.time * 0.8 + boat.phase) * 0.012;
-      boat.group.rotation.z = Math.sin(this.time * 1.1 + boat.phase) * 0.018;
-      boat.wake.material.opacity = 0.36 + Math.sin(this.time * 3 + boat.phase) * 0.06;
-      boat.wake.scale.x = 1 + Math.sin(this.time * 1.7 + boat.phase) * 0.05;
+      updateVesselPose(boat,this.time);
+      const cameraPosition = this.camera?.position || { x: 0, z: -9.2 };
+      const distance = Math.hypot(cameraPosition.x - boat.x, cameraPosition.z - boat.z);
+      const visibility = 1 - THREE.MathUtils.smoothstep(distance, 90, 150);
+      boat.group.visible = visibility > 0.001 && boat.z > cameraPosition.z - 25;
+      for (const material of boat.materials) material.opacity = visibility;
+      boat.contact.material.opacity = 0.18 * visibility;
+      boat.wake.visible = boat.group.visible;
+      boat.wake.material.opacity = (0.3 + Math.sin(this.time * 3 + boat.length) * 0.04) * visibility;
+      boat.wake.scale.x = 1 + Math.sin(this.time * 1.7 + boat.length) * 0.05;
     }
   }
 }

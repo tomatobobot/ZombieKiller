@@ -5,10 +5,12 @@ import { disposeBranch } from '../rendering/dispose.js';
 import * as Textures from '../rendering/textures.js';
 import { ScenerySystem } from './scenery.js';
 import { RiverSystem } from './river.js';
+import { VesselLibrary } from '../rendering/vessel-library.js';
 
 class WorldRenderer {
   constructor(game) {
     this.game = game;
+    this.vessels = new VesselLibrary();
   }
 
   setupEnvironment() {
@@ -152,7 +154,7 @@ class WorldRenderer {
     // 动态地形表面（海洋 / 熔岩河 / 冰川 / 赛博网格 / 峡谷 / 沙海 / 酸液 / 星穹深空）
     if (biome.id === 'harbor') {
       this.game.waterTex = null;
-      this.river = new RiverSystem(this.game.worldGroup, chapter);
+      this.river = new RiverSystem(this.game.worldGroup, chapter, { camera: this.game.camera, library: this.vessels });
     } else {
       this.game.waterTex = Textures.createSurfaceTexture(biome.id);
       this.game.waterTex.repeat.set(20, (totalLen + 260) / 14);
@@ -384,6 +386,8 @@ class WorldRenderer {
       this.game.waterTex.offset.x += dt * 0.03;
     }
   }
+
+  dispose() { this.vessels.dispose(); }
 
   updateCamera(dt) {
     if (!this.game.player) return;

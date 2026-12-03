@@ -45,7 +45,7 @@ DOM 引用归 `GameUI.dom` 管理。实体类负责自身状态和显示对象�
 | PNG 源纹理、图集切片、公共程序纹理 | 页面级仓库/缓存，跨关卡复用 |
 | 公共实体几何体 | 标记 `userData.shared`，实体销毁时保留 |
 | 关卡几何体、材质、天空和决战台贴图 | 关卡切换时由 `disposeBranch()` 释放 |
-| 河流反射目标、船体、尾流 | 河流归 `WorldRenderer.river` 所有，场景释放钩子销毁反射目标，分支释放销毁其余资源 |
+| 河流反射目标、船体、尾流 | 河流归 `WorldRenderer.river` 所有；反射、私有材质和尾流按关释放，船型库的共享几何体/模板材质在应用销毁时释放 |
 | 怪物技能预警与投射物 | `EnemyAbilitySystem.clear()` 在切关/重开时取消，命中或打断时立即释放 |
 | 私有动画纹理、道具贴图和标签 | 标记 `userData.levelOwned`，实体销毁时释放 |
 | 资源加载订阅 | 保留 `onTextureReady()` 返回的取消函数，销毁实体时取消 |
@@ -59,7 +59,13 @@ DOM 引用归 `GameUI.dom` 管理。实体类负责自身状态和显示对象�
 
 新增怪物共用 `zombie_variants_v1.png` 的 8×4 图集，每行两个角色、每个角色连续四帧。`createSheetCloneTexture()` 支持列、行和帧组起点，避免动画越入其他怪物。`harbor_horizon_v2.png` 只含无船港口背景，替换海港旧图格；水面上的可见船舶用模型独立渲染。
 
-`world/river.js` 只用于海港，其他主题保留各自地形。反射依赖 npm Three.js 的 `Reflector` addon，经统一引擎边界打包；本地 `rendering/river-shader.js` 负责波纹、菲涅耳反射和高光，反射目标固定 512×512。8 艘船在固定航道内循环，波浪高度与船体浮动共用同一函数。`WorldRenderer.updateEnvironment()` 在大厅/游戏状态每帧调用一次，暂停时不推进。验收页通过显式动态预览单独推进河流。
+`world/river.js` 只用于海港，其他主题保留各自地形。反射依赖 npm Three.js 的 `Reflector` addon，经统一引擎边界打包；本地 `rendering/river-shader.js` 负责波纹、菲涅耳反射和高光，桌面反射目标为 1024×1024、窄屏为 512×512。12 艘、8 种船型在固定航道内循环，波浪高度与船体浮动共用同一函数。`WorldRenderer.updateEnvironment()` 在大厅/游戏状态每帧调用一次，暂停时不推进。验收页通过显式动态预览单独推进河流。
+
+`data/vessels.js` 配置 8 种船的尺寸、吃水、配色和航道。`rendering/vessel-geometry.js` 构建曲面船壳并将静态部件按材质合并；`vessel-details.js` 提供驾驶舱、桅杆和甲板设备，`vessel-designs.js` 组装每种船型。`vessel-library.js` 按船型缓存几何体和模板材质，各船克隆材质以独立渐隐；生成的船漆、柚木、舷窗纹理由 AssetStore 共享。章节切换保留模型缓存，应用销毁统一释放；延迟加载回调随私有材质销毁而取消。
+
+`world/vessel-motion.js` 统一姿态与尾流：模型局部 +Z 为船首，航向用速度向量的 atan2 计算，YXZ 欧拉顺序维持船首投影与位移一致；船首、船尾及两舷波高差决定小幅俯仰/横摇。模型不会面向镜头或切换离散角度图，因此相机移动不会改变航向。旧多视角图及原始提示词仅归档，不进入运行时清单与 dist。
+
+泡沫来自独立透明素材，沿水面展开并在着色器中渐隐，不跟随船体俯仰穿入水面。近处保留原图颜色，远处按距离降低透明度直至隐藏，避免雾色实心剪影。8 种模型、斜向速度对齐、镜头环绕、逐帧姿态连续、帧率一致、纹理归档、窄屏反射上限与释放行为由 `tests/river.test.js` 和 `tests/vessel-art.test.js` 验证。
 
 ## 常见修改位置
 
@@ -70,6 +76,8 @@ DOM 引用归 `GameUI.dom` 管理。实体类负责自身状态和显示对象�
 | 新怪物编组、解锁 | `src/levels/enemy-variety.js` |
 | 新怪物技能与预警 | `src/systems/enemy-abilities.js` |
 | 河流反射、航道与船体 | `src/world/river.js`、`src/rendering/river-shader.js`、`src/rendering/boat-models.js` |
+| 船型尺寸、造型与材质 | `src/data/vessels.js`、`src/rendering/vessel-designs.js`、`src/rendering/vessel-library.js` |
+| 航向、浮动与尾流姿态 | `src/world/vessel-motion.js` |
 | 难度倍率 | `src/data/difficulties.js` |
 | 地图主题颜色与地形 | `src/data/biomes.js`、`src/world/world-renderer.js` |
 | 战役长度、速度、起始人数和 Boss 血量 | `src/data/campaign.js` |

@@ -54,6 +54,11 @@ for (const spec of Object.values(ASSET_MANIFEST)) await fs.access(fileURLToPath(
 const art = JSON.parse(await fs.readFile(path.join(root, 'assets/generated-art.json'), 'utf8'));
 for (const asset of art.assets) {
   const key = path.basename(asset.file, '.png');
+  if (asset.archived) {
+    assert.ok(asset.prompt);
+    await fs.access(path.join(root, 'assets', asset.file));
+    continue;
+  }
   const spec = ASSET_MANIFEST[key];
   assert.ok(spec && asset.prompt, `Missing generated asset metadata: ${key}`);
   const grid = spec.grid || { columns: spec.sheet.frames, rows: 1 };

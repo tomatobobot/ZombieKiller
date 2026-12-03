@@ -504,6 +504,7 @@ class GameApp {
     this.ui.dispose();
     this._clearLevelEntities();
     disposeBranch(this.scene);
+    this.world.dispose();
     this.environmentTarget?.dispose();
     this.renderer.dispose();
   }

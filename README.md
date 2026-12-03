@@ -18,7 +18,7 @@ npm run validate                    # 检查、测试和构建
 
 游戏地址：http://127.0.0.1:8765/ 。美术验收页：http://127.0.0.1:8765/tools/art-review.html 。验收页可选择全部 300 关、18 种 NPC 和 8 种新增道具，检查竖屏布局、救援奖励与道具拾取，并使用不读写正式存档的预览模式。
 
-验收页支持 `?chapter=300` 直接打开指定关卡，以及 `?chapter=1&monster=SpitterEnemy` 预览指定怪物。选择怪物后可演示技能；海港关卡可单独播放河流动态，在暂停战斗时检查船只与倒影。
+验收页支持 `?chapter=300` 直接打开指定关卡，以及 `?chapter=1&monster=SpitterEnemy` 预览指定怪物。选择怪物后可演示技能；海港关卡可单独播放河流动态，在暂停战斗时检查船只与倒影。新增船型选择器，也可用 `?chapter=1&vessel=sail` 直接预览帆船（cargo / tug / ferry / fishing / rescue / sail / tanker / yacht）。
 
 也可继续用 `python3 -m http.server 8765` 运行。ES 模块需要通过 HTTP 访问，不使用 `file://` 直接打开。将 `dist/` 的内容上传到静态托管服务即可，无需服务器端程序。
 
@@ -66,11 +66,13 @@ scripts/            开发服务、检查和生产构建脚本
 
 怪物在原有疾行丧尸、自爆毒尸、重甲狂尸和 Boss 之外增加：狂奔感染者、盾卫丧尸、腐蚀喷吐者、攻城蛮尸、疫病巫医、尸群唤者、霜蚀行者、潜行猎手。第 1～14 关逐步引入，后续战役混合编组。新怪物拥有独立四帧动作，分别带来近距离加速、可破坏护甲、预警毒液、蓄力定向冲锋、附近治疗、可打断召唤、冰弹减射速和蛇形移动。召唤数量与投射物均有上限。
 
-海港水面使用动态波纹、视角反射和太阳高光；两岸加入岸堤，建筑移到岸上。8 艘货船、拖船和渡轮沿双向航道移动，并带有随波摇摆和渐隐尾流。大厅会持续播放，暂停战斗会冻结环境。港口背景不再绘制静止货船，近处船只均为独立 3D 模型。
+海港水面使用动态波纹、视角反射和太阳高光；两岸加入岸堤，建筑移到岸上。船只包括沿海货船、港口拖轮、双层渡轮、拖网渔船、海事救援艇、远航帆船、液货油轮和休闲游艇，共 8 种、12 艘，沿双向航道移动。船体采用曲面三维模型，配有栏杆、缆索、轮胎护舷、救生圈、吊机、帆具或储罐等不同细节，并使用生成的高清船漆、柚木甲板和舷窗材质。船头和尾流始终沿实际速度方向，俯仰与横摇取样自水面波浪；镜头只控制可见度。大厅会持续播放，暂停战斗会冻结环境。远船渐隐，避免浓雾将其变成纯色剪影；桌面倒影为 1024×1024，窄屏保持 512×512。
 
 资源路径、默认比例和图集信息集中在 [manifest.js](src/assets/manifest.js)。八种远景、沿途景物、幸存者与防化自爆尸的原始 PNG、图集顺序和完整生图/透明背景编辑提示词保留在 [generated-art.json](assets/generated-art.json)。新增 15 个角色使用内置 image_gen 生成的 [specialists_sheet_v1.png](assets/specialists_sheet_v1.png)，道具采用 Three.js 几何模型。
 
-新增怪物图集 [zombie_variants_v1.png](assets/zombie_variants_v1.png) 与无船港口背景 [harbor_horizon_v2.png](assets/harbor_horizon_v2.png) 同样由内置 image_gen 生成，提示词记录在同一元数据文件中。河流着色器、船体和尾流由项目代码实现。
+新增怪物图集 [zombie_variants_v1.png](assets/zombie_variants_v1.png) 与无船港口背景 [harbor_horizon_v2.png](assets/harbor_horizon_v2.png) 同样由内置 image_gen 生成，提示词记录在同一元数据文件中。河流着色器、素材摆放和航行动画由项目代码实现。
+
+船舶使用内置 image_gen 生成的[船漆金属](assets/marine_painted_metal_v1.png)、[柚木甲板](assets/marine_teak_deck_v1.png)、[舷窗](assets/marine_cabin_windows_v1.png)和[泡沫尾流](assets/vessel_wake_v1.png)。旧版三套多视角船图保留为美术参考，并标记 archived，不再预加载或打进 dist。原始素材与完整提示词保存在 [generated-art.json](assets/generated-art.json)。
 
 测试保留真实 Three.js 场景对象，用渲染器和 Canvas 替身验证逻辑。覆盖 **300 关 × 3 种难度**生成、救援与补给位置、奖励上限、跳跃与失败状态、暂停重开、100→101 与 299→300 进度、存档兼容、事件清理、延迟加载、透明通道、新怪物技能和打断、船只航行及反射资源释放；前 100 关仍与重构前的 **100 关 × 3 种难度**原始战斗布局和敌人数值快照对比，新增编组单独验证。GPU 显示效果通过浏览器验收页检查；自动测试不能代替视觉验收。
 

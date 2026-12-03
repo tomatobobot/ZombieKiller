@@ -14,6 +14,10 @@ const ASSET_MANIFEST = {
   sky_apocalypse: asset('sky_apocalypse.png', { aspect: 16 / 9 }),
   biome_horizons_v1: asset('biome_horizons_v1.png', { grid: { columns: 4, rows: 2 } }),
   harbor_horizon_v2: asset('harbor_horizon_v2.png', { grid: { columns: 1, rows: 1 } }),
+  marine_painted_metal_v1: asset('marine_painted_metal_v1.png', { grid: { columns: 1, rows: 1 } }),
+  marine_teak_deck_v1: asset('marine_teak_deck_v1.png', { grid: { columns: 1, rows: 1 } }),
+  marine_cabin_windows_v1: asset('marine_cabin_windows_v1.png', { grid: { columns: 1, rows: 1 } }),
+  vessel_wake_v1: asset('vessel_wake_v1.png', { grid: { columns: 1, rows: 1 } }),
   roadside_props_v1: asset('roadside_props_v1.png', { grid: { columns: 4, rows: 2 } }),
   survivors_sheet_v1: asset('survivors_sheet_v1.png', { grid: { columns: 4, rows: 3 } }),
   // Preserve generated pixels; normalized UV cells support fractional pixel boundaries.

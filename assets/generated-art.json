@@ -118,6 +118,276 @@
         "vessel-free harbor skyline"
       ],
       "prompt": "Use case: stylized-concept\nAsset type: wide distant harbor horizon environment texture for an existing stylized 3D zombie bridge runner.\nPrimary request: one single seamless-feeling panoramic harbor skyline, very wide 3:1 landscape composition. Blue hour with soft warm dawn light. A distant waterfront city, industrial port warehouses, small cargo cranes, communications towers, distant low hills and a calm misty horizon. Nearly 70% open atmospheric sky above, distant shoreline landmarks in lower 30%. Shoreline along lower edge with only a narrow strip of water. Keep everything distant and modest in scale, no large foreground objects.\nStyle: polished premium game matte painting, detailed but restrained, blue-gray industrial survival world, muted teal and slate water, peach dawn glow, cool realistic atmospheric perspective. Match a stylized 3D game without saturated neon.\nConstraints: ABSOLUTELY NO ships, boats, ferries or vessels anywhere; all moving boats will be rendered separately by the game. No bridge in foreground, no people, no roads facing camera, no lettering, no text, no logos, no watermark. No giant repeated sun discs, no strong reflections painted on the water. Distant shore buildings should look anchored on solid land, not floating in water. Left and right edges should have similar sky and distant shore colors for tiling."
+    },
+    {
+      "file": "vessel_coastal_cargo_v1.png",
+      "grid": {
+        "columns": 4,
+        "rows": 2
+      },
+      "cells": [
+        "bow",
+        "port bow",
+        "port broadside",
+        "port stern",
+        "stern",
+        "starboard stern",
+        "starboard broadside",
+        "starboard bow"
+      ],
+      "prompt": "Use case: stylized-concept\nAsset type: production high-resolution transparent multi-view vessel sprite atlas for a 3D harbor game.\nCreate ONE regular FOUR columns by TWO rows atlas, eight equal SQUARE cells, overall 2:1 wide image, target at least 2048x1024. The SAME exact vessel in all eight cells, consistent ship size, lighting and materials. Camera elevation 25 degrees above the water horizon, orthographic product-render lens. Camera orbits in 45-degree steps around the ship. Exact reading order: 0 direct bow/front view; 1 starboard bow three-quarter view; 2 full starboard broadside; 3 starboard stern three-quarter; 4 direct stern/rear; 5 port stern three-quarter; 6 full port broadside; 7 port bow three-quarter. Show the complete craft including antennas and hull in every cell. Broadside length uses 84% of cell width. Keep the vessel centered horizontally, and lowest visible hull/waterline at 86% cell height in EVERY view, no underwater hull, generous transparent padding. Preserve the same physical scale across views, front and rear naturally narrow. Fine railings, windows, deck equipment, painted hull plating, realistic material detail and readable silhouettes. Actual RGBA transparent empty background, no water painted into the image, no horizon, no ground, no shadow, no wake, no checkerboard, no cell dividers, no labels, no lettering, no logos. Polished detailed cinematic game art matching an atmospheric blue-hour harbor, realistic rounded and curved forms, physically painted metal and soft dawn highlights. No pixel art, no voxel, no low-poly, no toy building blocks, no white background.\nVessel identity: a compact working coastal container freighter, dark ocean-blue curved steel hull with a narrow rust-red waterline stripe, cream aft bridge with many dark blue windows, two neatly secured rows of orange/teal/weathered tan corrugated containers, a small deck crane, thin safety rails, bollards, mooring ropes, ladders, ventilation ducts, radar and navigation lights. Believable working ship, subtle weathering and salt streaks, clear pointed bow and flat stern. No giant ocean liner.",
+      "editPrompt": "Use case: background-extraction\nEdit target: this coastal freighter eight-view atlas.\nRemove ONLY the pale gray/white background and stray background noise; replace every empty area with genuine alpha=0 transparency. Preserve ALL eight ships exactly, all hulls, masts, cranes, fine railings, colors, scale and original pixel positions. Do not rearrange or crop the ships. Keep the same image dimensions and 4-by-2 logical arrangement. The source atlas contains eight isolated views with uneven view widths, and that is intentional. No shadows, no white matte, no gray matte, no checkerboard painted into pixels. Clean antialiased alpha edges, truly empty transparent gaps. Do not add any water, wake, scene or other objects.",
+      "views": {
+        "size": [
+          1774,
+          887
+        ],
+        "rects": [
+          [
+            105,
+            41,
+            203,
+            365
+          ],
+          [
+            1352,
+            484,
+            411,
+            342
+          ],
+          [
+            761,
+            505,
+            563,
+            285
+          ],
+          [
+            361,
+            484,
+            386,
+            333
+          ],
+          [
+            93,
+            472,
+            211,
+            349
+          ],
+          [
+            1335,
+            81,
+            423,
+            295
+          ],
+          [
+            760,
+            72,
+            558,
+            284
+          ],
+          [
+            376,
+            44,
+            356,
+            361
+          ]
+        ]
+      },
+      "notes": "UV rectangles follow world-space camera bearings; original PNG pixels preserved.",
+      "archived": true
+    },
+    {
+      "file": "vessel_harbor_tug_v1.png",
+      "grid": {
+        "columns": 4,
+        "rows": 2
+      },
+      "cells": [
+        "bow",
+        "port bow",
+        "port broadside",
+        "port stern",
+        "stern",
+        "starboard stern",
+        "starboard broadside",
+        "starboard bow"
+      ],
+      "prompt": "Use case: stylized-concept\nAsset type: production high-resolution transparent multi-view vessel sprite atlas for a 3D harbor game.\nCreate ONE regular FOUR columns by TWO rows atlas, eight equal SQUARE cells, overall 2:1 wide image, target at least 2048x1024. The SAME exact vessel in all eight cells, consistent ship size, lighting and materials. Camera elevation 25 degrees above the water horizon, orthographic product-render lens. Camera orbits in 45-degree steps around the ship. Exact reading order: 0 direct bow/front view; 1 starboard bow three-quarter view; 2 full starboard broadside; 3 starboard stern three-quarter; 4 direct stern/rear; 5 port stern three-quarter; 6 full port broadside; 7 port bow three-quarter. Show the complete craft including antennas and hull in every cell. Broadside length uses 84% of cell width. Keep the vessel centered horizontally, and lowest visible hull/waterline at 86% cell height in EVERY view, no underwater hull, generous transparent padding. Preserve the same physical scale across views, front and rear naturally narrow. Fine railings, windows, deck equipment, painted hull plating, realistic material detail and readable silhouettes. Actual RGBA transparent empty background, no water painted into the image, no horizon, no ground, no shadow, no wake, no checkerboard, no cell dividers, no labels, no lettering, no logos. Polished detailed cinematic game art matching an atmospheric blue-hour harbor, realistic rounded and curved forms, physically painted metal and soft dawn highlights. No pixel art, no voxel, no low-poly, no toy building blocks, no white background.\nVessel identity: a detailed classic harbor tugboat, deep weathered burgundy-red rounded steel hull, black rubber tire fenders around sides, ivory wheelhouse with turquoise-black wraparound glazing, ochre upper funnel, towing winch, coiled cables, anchor chain, deck bollards, slim handrails, small radar mast and warm brass running lights. Compact stout curved hull and recognizable tug silhouette. Fine rivets, hull seams, rust around fittings, elegant realistic finish.",
+      "views": {
+        "size": [
+          1774,
+          887
+        ],
+        "rects": [
+          [
+            82,
+            2,
+            281,
+            410
+          ],
+          [
+            1376,
+            447,
+            394,
+            412
+          ],
+          [
+            867,
+            461,
+            483,
+            377
+          ],
+          [
+            447,
+            447,
+            391,
+            419
+          ],
+          [
+            77,
+            446,
+            281,
+            422
+          ],
+          [
+            1358,
+            12,
+            414,
+            396
+          ],
+          [
+            860,
+            19,
+            482,
+            375
+          ],
+          [
+            443,
+            7,
+            399,
+            407
+          ]
+        ]
+      },
+      "notes": "UV rectangles follow world-space camera bearings; original PNG pixels preserved.",
+      "archived": true
+    },
+    {
+      "file": "vessel_passenger_ferry_v1.png",
+      "grid": {
+        "columns": 4,
+        "rows": 2
+      },
+      "cells": [
+        "bow",
+        "port bow",
+        "port broadside",
+        "port stern",
+        "stern",
+        "starboard stern",
+        "starboard broadside",
+        "starboard bow"
+      ],
+      "prompt": "Use case: stylized-concept\nAsset type: production high-resolution transparent multi-view vessel sprite atlas for a 3D harbor game.\nCreate ONE regular FOUR columns by TWO rows atlas, eight equal SQUARE cells, overall 2:1 wide image, target at least 2048x1024. The SAME exact vessel in all eight cells, consistent ship size, lighting and materials. Camera elevation 25 degrees above the water horizon, orthographic product-render lens. Camera orbits in 45-degree steps around the ship. Exact reading order: 0 direct bow/front view; 1 starboard bow three-quarter view; 2 full starboard broadside; 3 starboard stern three-quarter; 4 direct stern/rear; 5 port stern three-quarter; 6 full port broadside; 7 port bow three-quarter. Show the complete craft including antennas and hull in every cell. Broadside length uses 84% of cell width. Keep the vessel centered horizontally, and lowest visible hull/waterline at 86% cell height in EVERY view, no underwater hull, generous transparent padding. Preserve the same physical scale across views, front and rear naturally narrow. Fine railings, windows, deck equipment, painted hull plating, realistic material detail and readable silhouettes. Actual RGBA transparent empty background, no water painted into the image, no horizon, no ground, no shadow, no wake, no checkerboard, no cell dividers, no labels, no lettering, no logos. Polished detailed cinematic game art matching an atmospheric blue-hour harbor, realistic rounded and curved forms, physically painted metal and soft dawn highlights. No pixel art, no voxel, no low-poly, no toy building blocks, no white background.\nVessel identity: a sleek medium river passenger ferry, elongated navy-blue curved hull with white stripe, pearl-white two-level cabin, long rows of dark teal panoramic windows, warm cabin lighting, slender blue roof railings, a small open stern passenger deck with benches, orange lifebuoys, tidy mast with radar, practical bow gangway and fine mooring fittings. Believable modern transit vessel with rounded edges and refined metalwork, subtle weathering, no luxury yacht.",
+      "views": {
+        "size": [
+          1774,
+          887
+        ],
+        "rects": [
+          [
+            47,
+            44,
+            233,
+            354
+          ],
+          [
+            1361,
+            497,
+            406,
+            342
+          ],
+          [
+            714,
+            509,
+            627,
+            304
+          ],
+          [
+            314,
+            493,
+            390,
+            342
+          ],
+          [
+            36,
+            486,
+            254,
+            357
+          ],
+          [
+            1368,
+            75,
+            397,
+            310
+          ],
+          [
+            741,
+            69,
+            616,
+            305
+          ],
+          [
+            318,
+            44,
+            399,
+            353
+          ]
+        ]
+      },
+      "notes": "UV rectangles follow world-space camera bearings; original PNG pixels preserved.",
+      "archived": true
+    },
+    {
+      "file": "vessel_wake_v1.png",
+      "grid": {
+        "columns": 1,
+        "rows": 1
+      },
+      "cells": [
+        "foam wake"
+      ],
+      "prompt": "Use case: stylized-concept\nAsset type: production transparent foam wake decal for a realistic 3D river surface.\nGenerate one high-resolution vertically elongated 1:2 image showing ONLY the pale silver-white water foam left behind a moving medium boat, orthographic straight top-down view. Narrow dense propeller turbulence begins at upper center 12% from top, then a gently widening V-shaped wake trails down to bottom with two delicate feathered diverging ripple arms and a soft turbulent center. Fine fragmented lacy foam, soft blue-gray translucent micro-ripples, natural asymmetric bubbles, realistic water dynamics. Wake fades gently into fully transparent pixels at bottom and sides. Overall wake occupies central 75% width. Genuine RGBA transparent background, no colored river rectangle, no vessel, no shoreline, no ground, no drop shadow, no text, no watermark. No hard straight white stripes or solid triangles, no pixel art, no cartoon."
+    },
+    {
+      "file": "marine_painted_metal_v1.png",
+      "prompt": "Use case: stylized-concept\nAsset type: seamless physically painted metal ALBEDO texture for detailed 3D working vessels in a harbor game.\nOne square 1024x1024 or larger tileable texture, straight-on orthographic flat material scan, NEUTRAL light gray marine-painted steel plates. Subtle long rectangular panel seams, fine widely spaced rivets, small salt deposits and restrained scuffed paint, very fine scratches and slight oxidation around fittings. Mostly clean paint so game material tint can create navy, burgundy, white and orange hulls. Realistic full-resolution material detail with natural rounded wear, not stylized blocks. Uniform diffuse lighting, NO directional highlights, NO cast shadows, NO vignette, NO perspective. Seamless repeating left-right and top-bottom. No ship, no objects, no text, no labels, no logos, no border. Opaque material texture.",
+      "grid": {
+        "columns": 1,
+        "rows": 1
+      },
+      "mode": "builtin",
+      "usage": "Shared high-resolution material for true 3D vessels"
+    },
+    {
+      "file": "marine_teak_deck_v1.png",
+      "prompt": "Use case: stylized-concept\nAsset type: seamless high-resolution teak deck ALBEDO texture for detailed 3D vessels.\nOne square 1024x1024 or larger tileable material texture, directly overhead flat scan of elegant weathered golden-brown narrow teak planks running vertically, fine dark caulking lines, realistic wood grain, slightly varied warm boards, subtle salt and water wear, small flush metal fastening plugs. Believable premium marine decking, detailed and restrained, no large painted shapes. Uniform diffuse lighting, NO cast shadows, NO glossy baked highlights, no perspective, no vignette. Seamless repeat on all edges, no ship, no people, no objects, no text, no logo, no border. Opaque material texture.",
+      "grid": {
+        "columns": 1,
+        "rows": 1
+      },
+      "mode": "builtin",
+      "usage": "Shared high-resolution material for true 3D vessels"
+    },
+    {
+      "file": "marine_cabin_windows_v1.png",
+      "prompt": "Use case: stylized-concept\nAsset type: high-resolution cabin window band ALBEDO texture for detailed 3D passenger ferry and patrol boat geometry.\nOne horizontal landscape 3:1 seamless repeating strip showing a SINGLE ROW of six dark blue-teal maritime cabin window panes viewed perfectly straight-on, slim ivory-painted aluminum frames with rounded pane corners, fine rubber gaskets, subtle cool sky reflections, faint warm interior lights, small hints of cabin depth behind glass. Windows occupy central 80 percent height, narrow thin upper and lower ivory bodywork strips. Realistic refined smooth marine craftsmanship. Uniform neutral lighting, no heavy shadow, no vignette, no perspective. Seamless matching left and right edges. Absolutely no ship silhouette, no people, no furniture outside windows, no letters, no numbers, no logos, no watermark. Opaque rectangular texture, no transparency.",
+      "grid": {
+        "columns": 1,
+        "rows": 1
+      },
+      "mode": "builtin",
+      "usage": "Shared high-resolution material for true 3D vessels"
     }
   ]
 }
