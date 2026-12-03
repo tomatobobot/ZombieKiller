@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>大乐园 · 桥梁突围 (MiniGame_1022)</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="three-canvas"></canvas>
+    <canvas id="hud-canvas"></canvas>
+
+    <!-- 顶部游戏 HUD -->
+    <header id="top-hud" class="hidden">
+      <div class="hud-left">
+        <div class="hud-pill hud-level">
+          <span class="hud-icon">🚩</span>
+          <span id="hud-level-text">第 1 关</span>
+        </div>
+        <div class="hud-pill hud-squad">
+          <span class="hud-icon">👥</span>
+          <span id="hud-squad-count">2</span>
+        </div>
+        <div class="hud-pill hud-gold">
+          <span class="hud-icon">🪙</span>
+          <span id="hud-gold-count">0</span>
+        </div>
+        <div class="hud-pill hud-weapon" id="hud-weapon-pill">
+          <span class="hud-dot" id="hud-weapon-dot"></span>
+          <span id="hud-weapon-name">突击步枪</span>
+        </div>
+        <div class="hud-pill hud-shield hidden" id="hud-shield-pill">
+          <span class="hud-icon">🛡️</span>
+          <span id="hud-shield-count">0</span>
+        </div>
+      </div>
+
+      <div class="hud-actions">
+        <button id="btn-formation" class="icon-btn" title="切换阵形 (F)">阵形: 圆形</button>
+        <button id="btn-mute" class="icon-btn" title="音效开关 (M)">🔊</button>
+        <button id="btn-pause" class="icon-btn" title="暂停 (P / Esc)">⏸</button>
+        <button id="btn-home" class="icon-btn" title="返回">🏠</button>
+      </div>
+    </header>
+
+    <!-- 获得武器 / 精英事件提示横幅 -->
+    <div id="weapon-toast" class="hidden">
+      <div class="toast-badge" id="toast-badge">武器升级</div>
+      <div class="toast-title" id="toast-title">获得 极寒冰枪</div>
+      <div class="toast-desc" id="toast-desc">附带冰霜减速效果</div>
+    </div>
+
+    <!-- 极简点击即玩开始界面（无弹窗/无大段文字） -->
+    <section id="start-overlay">
+      <div class="start-top">
+        <div class="start-kicker">MINIGAME_1022</div>
+        <h1 class="start-title">大乐园 · 桥梁突围</h1>
+        <div id="start-stage-badge" class="start-stage-badge">第 1 / 50 关 · 四路大桥</div>
+      </div>
+
+      <div class="start-center">
+        <button id="btn-start-selected" class="tap-start-btn">▶ 开始第 1 关</button>
+        <div class="tap-hint">点击屏幕任意位置或按空格直接开战</div>
+      </div>
+
+      <div class="start-bottom">
+        <div class="start-selectors">
+          <div id="difficulty-pills" class="difficulty-pills"></div>
+        </div>
+        <button id="btn-lobby-mute" class="icon-btn" title="音效">🔊</button>
+      </div>
+    </section>
+
+    <!-- 暂停弹窗 -->
+    <section id="pause-modal" class="modal-backdrop hidden">
+      <div class="modal-box">
+        <h2 class="modal-title">游戏暂停</h2>
+        <p class="modal-subtitle" id="pause-level-info">第 1 关</p>
+        <div class="modal-actions">
+          <button id="btn-resume" class="primary-btn">继续战斗</button>
+          <button id="btn-restart-paused" class="secondary-btn">重新开始</button>
+          <button id="btn-lobby-paused" class="secondary-btn">返回主界面</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 结算弹窗 -->
+    <section id="result-modal" class="modal-backdrop hidden">
+      <div class="modal-box result-box" id="result-box">
+        <div class="result-badge" id="result-badge">VICTORY</div>
+        <h2 class="modal-title" id="result-title">胜利通关！</h2>
+        <p class="modal-subtitle" id="result-subtitle">成功击溃桥梁尸潮 BOSS</p>
+
+        <div class="result-metrics">
+          <div class="metric-item">
+            <span class="metric-label">击杀僵尸</span>
+            <strong class="metric-value" id="res-kills">0</strong>
+          </div>
+          <div class="metric-item">
+            <span class="metric-label">最高人数</span>
+            <strong class="metric-value" id="res-max-squad">1</strong>
+          </div>
+          <div class="metric-item">
+            <span class="metric-label">本局金币</span>
+            <strong class="metric-value" id="res-gold">0</strong>
+          </div>
+          <div class="metric-item">
+            <span class="metric-label">用时</span>
+            <strong class="metric-value" id="res-time">0.0s</strong>
+          </div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btn-next-level" class="primary-btn">下一关</button>
+          <button id="btn-retry" class="secondary-btn">再来一局</button>
+          <button id="btn-result-lobby" class="secondary-btn">返回主界面</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 离线依赖提示 -->
+    <section id="three-error-banner" class="modal-backdrop hidden">
+      <div class="modal-box">
+        <h2 class="modal-title">Three.js 资源加载失败</h2>
+        <p class="modal-subtitle">
+          无法加载 Three.js r147 库，请检查网络连接后刷新页面重试。
+        </p>
+      </div>
+    </section>
+  </div>
+
+  <!-- 本地 Three.js r147 库 -->
+  <script
+    src="./assets/three.min.js"
+    onerror="document.getElementById('three-error-banner').classList.remove('hidden');"
+  ></script>
+  <script src="./js/config.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/textures.js"></script>
+  <script src="./js/fsm.js"></script>
+  <script src="./js/entities.js"></script>
+  <script src="./js/hud.js"></script>
+  <script src="./js/game.js"></script>
+</body>
+</html>
