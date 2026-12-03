@@ -15,6 +15,7 @@ test('characters created while assets load receive textures after repeated resta
   const app = new GameApp({ persist: false, autoStartLoop: false });
   app.startChapter(1);
   const removedNpc = app.survivors[0];
+  const removedBank = app.world.river.shoreline.banks[0];
   app.startChapter(2);
   app.startChapter(65);
   assert.equal(removedNpc.disposed, true);
@@ -29,5 +30,7 @@ test('characters created while assets load receive textures after repeated resta
   for (const enemy of app.enemies) assert.ok(enemy.sheetTex.image.width > 1);
   assert.equal(placeholderReleased, 4, 'Release the 1px GPU allocation before uploading both survivor sprite sheets');
   assert.equal(Assets.listeners.size, 0);
+  assert.equal(removedBank.material.map,null,'disposed shore must unsubscribe before delayed material arrival');
+  assert.equal(app.world.river.water.material.uniforms.foamReady.value,1);
   app.destroy();
 });

@@ -441,6 +441,24 @@
       ],
       "editPrompt": "Use case: background-extraction\nEdit target: the attached four-terrain atlas. Keep the four landform identities, realistic surface detail, colors and two-column by two-row arrangement. Clean the cutouts professionally: remove ALL red, green, cyan, blue and yellow edge fringes and detached speckles, all empty background and cast shadows. All empty areas must be actual alpha=0 transparency, no colored matte, no painted checkerboard. Shrink each landform uniformly slightly within its own cell to leave generous 8 percent clean transparent padding on EVERY side, including left/right and between neighboring cells. Each landform must be completely contained in its cell; no adjacent groups may touch. Preserve the desert arch opening as true transparency. Do not alter the detailed natural rock and glacier art, do not add objects. Exact 2-column by 2-row grid, landscape 2:1 image. No text, no border, no shadow. Output clean RGBA with smooth uncontaminated edges suitable for a production game.",
       "cleanupPrompt": "Use case: precise-object-edit\nEdit the attached terrain atlas. It has a visible BUG: extremely saturated pure RED and BLUE/CYAN/YELLOW colored matte fringes, red specks and detached artifacts surround the cliffs and inside the sandstone arch opening. They are not part of the rocks. Remove every single saturated matte pixel and the colored edge outlines completely, rebuild those edges in the actual local natural rock or white-blue ice color with anti-aliasing and true transparent alpha outside. Red RGB around 255,0,0 is NEVER allowed anywhere in this image. Pure blue 0,0,255 and cyan 0,255,255 and yellow 255,255,0 are NEVER allowed anywhere. Preserve the natural terracotta, beige, gray, white snow, slate blue ice colors, and only subdued orange lava seams. Preserve the 2x2 grid of all four full detailed landform groups and 8 percent padding. Background fully alpha zero including all gaps and arch opening. No colored fringe, no solid matte, no shadow, no text, no watermark. The final cutouts must be clean professional game assets."
+    },
+    {
+      "file": "riverbank_gravel_v1.png",
+      "prompt": "Use case: photorealistic-natural\nAsset type: seamless riverbank ground albedo texture for a real-time 3D game. Square 1536x1536 or maximum high-resolution square. Perfectly overhead flat material scan of a naturally mixed river shore: fine neutral gray-beige pebbles, small rounded slate stones, dark damp silt in gaps, a few muted sand grains. Fine varied organic sizes, no large boulders, no visible horizon or water. Mostly neutral desaturated stone so the game can tint it for sandstone, icy glacier, desert and urban shores. Believable detailed PBR base color, diffuse even overcast lighting, no baked shadows or specular highlights. Seamless tiling on all four edges, uniform detail density, natural variation without large repetitive circles. No perspective, no vignette, no text, no border, no watermark. Opaque full-color texture.",
+      "grid": {
+        "columns": 1,
+        "rows": 1
+      },
+      "mode": "builtin"
+    },
+    {
+      "file": "shore_foam_mask_v1.png",
+      "prompt": "Use case: stylized-concept\nAsset type: seamless grayscale foam density mask for a physically animated 3D shoreline water shader. Square 1536x1536 or highest resolution. A flat overhead close-up of delicate irregular white and gray lace-like river foam filaments and clustered bubbles against PURE BLACK gaps. Organic branching interconnected foam cells with varied tiny bubbles, some sparse areas, narrow ragged lines of broken surface froth; fine photographic fluid detail. Grayscale only: white is dense foam, gray is faint foam, black is clear water. No color, no reflections, no lighting, no horizon, no shore, no objects, no directional wake, no large solid white blobs. Uniform distribution, tileable seamlessly left-right and top-bottom, no border or vignette, no text or watermark. Opaque grayscale RGB image, NOT transparent, to be sampled as a density mask in a shader.",
+      "grid": {
+        "columns": 1,
+        "rows": 1
+      },
+      "mode": "builtin"
     }
   ]
 }

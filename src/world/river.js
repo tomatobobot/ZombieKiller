@@ -3,12 +3,15 @@ import { riverShader } from '../rendering/river-shader.js';
 import { createBoat, createWakeTexture } from '../rendering/boat-models.js';
 import { VesselLibrary } from '../rendering/vessel-library.js';
 import { updateVesselPose } from './vessel-motion.js';
+import { WATER_LEVEL, WATERWAYS } from '../data/waterways.js';
+import { Shoreline, channelGeometry } from './shoreline.js';
 
 class RiverSystem {
   constructor(world, chapter, { camera, library } = {}) {
     this.time = 0;
     this.disposed = false;
     this.camera = camera;
+    this.profile = WATERWAYS[chapter.biome] || WATERWAYS.harbor;
     this.library = library || new VesselLibrary();
     this.minZ = -90;
     this.maxZ = chapter.length + 160;
@@ -17,31 +20,26 @@ class RiverSystem {
     this.root.userData.dispose = () => { this.disposed = true; if (!library) this.library.dispose(); };
     world.add(this.root);
     const reflectionSize = (globalThis.innerWidth || 800) < 700 ? 512 : 1024;
-    this.water = new THREE.Reflector(new THREE.PlaneGeometry(360, chapter.length + 340, 64, 128), {
-      shader: riverShader, color: '#174752', textureWidth: reflectionSize, textureHeight: reflectionSize, multisample: 0, clipBias: 0.003
+    this.water = new THREE.Reflector(channelGeometry(chapter,this.profile), {
+      shader: riverShader, color: this.profile.deep, textureWidth: reflectionSize, textureHeight: reflectionSize, multisample: 0, clipBias: 0.003
     });
     this.water.name = '动态反射水面';
     this.water.rotation.x = -Math.PI / 2;
-    this.water.position.set(0, -6.5, chapter.length / 2 + 30);
-    this.water.material.uniforms.color.value.convertSRGBToLinear();
+    this.water.position.set(0, WATER_LEVEL, chapter.length / 2 + 30);
+    const uniforms = this.water.material.uniforms;
+    uniforms.color.value.convertSRGBToLinear();
+    uniforms.shallowColor.value.set(this.profile.shallow).convertSRGBToLinear();
+    uniforms.foamColor.value.set(this.profile.foam).convertSRGBToLinear();
+    uniforms.shoreProfile.value.set(this.profile.halfWidth,this.profile.bend,this.profile.irregularity,this.profile.phase);
+    uniforms.currentSpeed.value = this.profile.current;
     this.water.material.fog = true;
     this.water.userData.dispose = () => this.water.getRenderTarget().dispose();
     this.root.add(this.water);
 
-    // Quays place waterfront buildings on solid banks rather than in the channel.
-    const bankMaterial = new THREE.MeshStandardMaterial({ color: '#69776C', roughness: 0.95 });
-    const quayMaterial = new THREE.MeshStandardMaterial({ color: '#81867C', roughness: 0.9 });
-    for (const side of [-1, 1]) {
-      const bank = new THREE.Mesh(new THREE.BoxGeometry(90, 3, chapter.length + 340), bankMaterial);
-      bank.name = '河岸';
-      bank.position.set(side * 113, -7, chapter.length / 2 + 30);
-      const quay = new THREE.Mesh(new THREE.BoxGeometry(1, 1.2, chapter.length + 340), quayMaterial);
-      quay.name = '岸堤';
-      quay.position.set(side * 68, -6, chapter.length / 2 + 30);
-      this.root.add(bank, quay);
-    }
+    this.shoreline = new Shoreline(this.root,chapter,this.profile,uniforms);
 
     this.boats = [];
+    if (chapter.biome !== 'harbor') { this.update(0); return; }
     const wakeTexture = createWakeTexture();
     const nearZ = [62, 34, 96];
     const fleet = ['cargo','rescue','sail','fishing','tug','ferry','tanker','yacht','fishing','rescue','ferry','tug'];

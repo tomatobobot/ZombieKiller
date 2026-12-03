@@ -155,7 +155,7 @@ test('private materials fade independently while shared geometry survives chapte
   geometry.addEventListener('dispose',()=>sharedDisposed++);
   boat.wake.material.map.addEventListener('dispose',()=>wakeDisposed++);
   app.startChapter(2);
-  assert.equal(river.disposed,true);assert.equal(app.world.river,null);
+  assert.equal(river.disposed,true);assert.equal(app.world.river.boats.length,0,'canyon channel uses shores without harbor ships');
   assert.equal(targets,1);assert.equal(privateDisposed,1);assert.equal(sharedDisposed,0);assert.equal(wakeDisposed,1);
   const time=river.time;river.update(3);near(river.time,time);
   app.startChapter(9);assert.equal(app.world.river.boats[0].group.children[0].geometry,geometry);

@@ -10,6 +10,7 @@ let app;
 let previewPickup;
 let previewBoat = null;
 let previewEncounterMode = false;
+let previewShore = false;
 let demoFrame = null;
 
 function stopDemo() {
@@ -36,13 +37,18 @@ function prepare() {
   previewPickup = null;
   previewBoat = null;
   previewEncounterMode = false;
+  previewShore = false;
   app.startChapter(Number(selector.value));
   app.fsm.changeState('PAUSED');
   app.ui.dom.pauseModal.classList.add('hidden');
 }
 
 function render() {
-  if (previewBoat) {
+  if (previewShore) {
+    const profile = app.world.river.profile;
+    app.camera.position.set(profile.halfWidth - 13, -1.9, 12);
+    app.camera.lookAt(profile.halfWidth + 1, -5.9, 40);
+  } else if (previewBoat) {
     app.camera.position.set(-6, 7, -1);
     app.camera.lookAt(-22, -4, 32);
   } else if (previewEncounterMode) {
@@ -87,7 +93,9 @@ function initialize(game) {
     app.assets.onTextureReady(key, render);
   }
   app.assets.preload().then(render);
-  for (const key of ['canyon_horizon_v2','glacier_horizon_v2','desert_horizon_v2','volcanic_horizon_v2','terrain_cliffs_v1']) app.assets.onTextureReady(key, render);
+  for (const key of ['canyon_horizon_v2','glacier_horizon_v2','desert_horizon_v2','volcanic_horizon_v2','terrain_cliffs_v1','riverbank_gravel_v1','shore_foam_mask_v1']) app.assets.onTextureReady(key, render);
+  if (new URLSearchParams(location.search).has('shore')) previewShoreline();
+  if (new URLSearchParams(location.search).has('motion') && app.world.river) playRiverDemo();
   const requestedEncounter = new URLSearchParams(location.search).get('encounter');
   if (['holdout','hunt','airraid'].includes(requestedEncounter)) {
     document.getElementById('encounter').value = requestedEncounter;
@@ -192,20 +200,32 @@ document.getElementById('enemy-demo').onclick = () => {
     return !enemy.dead && app.player.count > 0 && app.runTime < 20;
   });
 };
-document.getElementById('river-demo').onclick = () => {
+function playRiverDemo() {
   if (!app) return;
   if (demoFrame !== null) { stopDemo(); return; }
   if (!app.world.river) {
-    status.textContent = '海港主题关卡提供动态河流，可选择第 1 或第 9 关';
+    status.textContent = '海港、峡谷、冰川和沙海均可查看动态水岸，可选择第 1–4 关';
     return;
   }
-  animateDemo(dt => app.world.river?.update(dt));
+  animateDemo(dt => {
+    // Normal gameplay/lobby already advances the water once in the iframe loop.
+    if (app.fsm.currentStateId === 'PAUSED') app.world.river?.update(dt);
+  });
   document.getElementById('river-demo').textContent = '暂停河流动态';
-  status.textContent = '河流动态：波纹、高光、场景倒影；8 种船型、12 艘船双向航行、随波摇摆并留下尾流';
-};
+  status.textContent = `水岸动态：波浪推进、拍岸泡沫、浅水砾石与湿润岸坡${app.world.river.boats.length ? '；12 艘船沿双向航道行驶' : '；山脚与岸滩衔接'}`;
+}
+document.getElementById('river-demo').onclick = playRiverDemo;
+function previewShoreline() {
+  if (!app) return;
+  if (!app.world.river) selector.value = '2';
+  prepare();previewShore = true;
+  render();
+  status.textContent = '水岸近景：浅水砾石、湿石滩和贴岸泡沫；播放河流动态可检查冲岸与回落';
+}
+document.getElementById('preview-shore').onclick = previewShoreline;
 function previewVessel() {
   if (!app) return;
-  if (!app.world.river) selector.value = '1';
+  if (!app.world.river?.boats.length) selector.value = '1';
   prepare();
   const river = app.world.river;
   if (!river) return;

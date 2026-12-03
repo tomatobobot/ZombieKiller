@@ -1,0 +1,28 @@
+const WATER_LEVEL = -6.5;
+
+const WATERWAYS = {
+  harbor: { halfWidth: 64, bend: 0.4, irregularity: 1.1, phase: 0.2, deep: '#174752', shallow: '#5C8D82', bank: '#A6AA94', foam: '#D8EAE1', current: 0.8 },
+  sunset_canyon: { halfWidth: 20, bend: 2.3, irregularity: 1.8, phase: 1.1, deep: '#254D53', shallow: '#719081', bank: '#BE9670', foam: '#E4E4CD', current: 1.2 },
+  arctic_glacier: { halfWidth: 22, bend: 1.7, irregularity: 1.5, phase: 2.3, deep: '#235564', shallow: '#86BCC0', bank: '#BDCCD0', foam: '#E1F4F3', current: 0.65 },
+  desert_ruins: { halfWidth: 21, bend: 2.1, irregularity: 1.6, phase: 3.2, deep: '#2B5B59', shallow: '#87A28A', bank: '#C5AE83', foam: '#E8E8CD', current: 0.75 }
+};
+
+// Positive distance is inside the channel. Land geometry and water share this profile.
+function channelCenter(z, profile) {
+  return (Math.sin(z * 0.035 + profile.phase) + Math.sin(z * 0.091 + profile.phase) * 0.25) * profile.bend;
+}
+
+function shoreRadius(side, z, profile) {
+  return profile.halfWidth + profile.irregularity * (Math.sin(z * 0.061 + side * 1.7 + profile.phase) + Math.sin(z * 0.173 + side * 0.8) * 0.35);
+}
+
+function shoreX(side, z, profile) {
+  return channelCenter(z, profile) + side * shoreRadius(side, z, profile);
+}
+
+function shoreDistance(x, z, profile) {
+  const relative = x - channelCenter(z, profile);
+  return shoreRadius(relative < 0 ? -1 : 1, z, profile) - Math.abs(relative);
+}
+
+export { WATER_LEVEL, WATERWAYS, channelCenter, shoreRadius, shoreX, shoreDistance };

@@ -19,6 +19,8 @@ const ASSET_MANIFEST = {
   desert_horizon_v2: asset('desert_horizon_v2.png', { grid: { columns: 1, rows: 1 } }),
   volcanic_horizon_v2: asset('volcanic_horizon_v2.png', { grid: { columns: 1, rows: 1 } }),
   terrain_cliffs_v1: asset('terrain_cliffs_v1.png', { grid: { columns: 2, rows: 2 }, fractionalCells: true, minCellSize: 384 }),
+  riverbank_gravel_v1: asset('riverbank_gravel_v1.png', { grid: { columns: 1, rows: 1 } }),
+  shore_foam_mask_v1: asset('shore_foam_mask_v1.png', { grid: { columns: 1, rows: 1 } }),
   marine_painted_metal_v1: asset('marine_painted_metal_v1.png', { grid: { columns: 1, rows: 1 } }),
   marine_teak_deck_v1: asset('marine_teak_deck_v1.png', { grid: { columns: 1, rows: 1 } }),
   marine_cabin_windows_v1: asset('marine_cabin_windows_v1.png', { grid: { columns: 1, rows: 1 } }),

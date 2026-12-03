@@ -32,6 +32,15 @@ function atlasCell(key, columns, rows, column, row, horizon) {
       ctx.globalCompositeOperation = 'destination-in';
       ctx.fillStyle = fade;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
+      if (Object.values(mountainHorizons).includes(key)) {
+        const sides = ctx.createLinearGradient(0, 0, canvas.width, 0);
+        sides.addColorStop(0, 'rgba(255,255,255,0)');
+        sides.addColorStop(0.1, 'rgba(255,255,255,1)');
+        sides.addColorStop(0.9, 'rgba(255,255,255,1)');
+        sides.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = sides;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
       ctx.globalCompositeOperation = 'source-over';
     }
     tex.needsUpdate = true;

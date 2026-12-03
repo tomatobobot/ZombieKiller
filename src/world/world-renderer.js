@@ -7,6 +7,7 @@ import { ScenerySystem } from './scenery.js';
 import { RiverSystem } from './river.js';
 import { VesselLibrary } from '../rendering/vessel-library.js';
 import { TerrainScenery, terrainCells } from './terrain-scenery.js';
+import { WATERWAYS } from '../data/waterways.js';
 
 class WorldRenderer {
   constructor(game) {
@@ -154,7 +155,7 @@ class WorldRenderer {
     this.game.skyGroup.add(sunDisc);
 
     // 动态地形表面（海洋 / 熔岩河 / 冰川 / 赛博网格 / 峡谷 / 沙海 / 酸液 / 星穹深空）
-    if (biome.id === 'harbor') {
+    if (Object.hasOwn(WATERWAYS, biome.id)) {
       this.game.waterTex = null;
       this.river = new RiverSystem(this.game.worldGroup, chapter, { camera: this.game.camera, library: this.vessels });
     } else {
