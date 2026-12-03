@@ -71,6 +71,9 @@
       this.doors = [];
       this.props = [];
       this.enemies = [];
+      this.survivors = [];
+      this.rescuedRoles = [];
+      this.scenery = null;
       this.boss = null;
       this.muzzleScratch = [];
 
@@ -335,6 +338,13 @@
         shieldCount: document.getElementById('hud-shield-count'),
         dronePill: document.getElementById('hud-drone-pill'),
         droneCount: document.getElementById('hud-drone-count'),
+        rescueCount: document.getElementById('hud-rescue-count'),
+        radio: document.getElementById('rescue-radio'),
+        radioName: document.getElementById('radio-name'),
+        radioMessage: document.getElementById('radio-message'),
+        radioPortrait: document.getElementById('radio-portrait'),
+        supportRoster: document.getElementById('support-roster'),
+        resRescues: document.getElementById('res-rescues'),
         skillDock: document.getElementById('skill-dock'),
         btnSkill: document.getElementById('btn-skill'),
         skillFill: document.getElementById('skill-fill'),
@@ -541,6 +551,8 @@
       if (screen !== 'playing') {
         this.dom.weaponToast.classList.add('hidden');
       }
+      this.dom.radio.classList.toggle('hidden', screen !== 'playing' || !(this.radioTimer > 0));
+      this.dom.supportRoster.classList.toggle('hidden', screen === 'lobby');
     }
 
     _renderDifficultyPills() {
@@ -594,6 +606,7 @@
       this.dom.resMaxSquad.textContent = (this.player ? this.player.maxReachedCount : 1).toString();
       this.dom.resGold.textContent = (isVictory ? this.runGold : Math.floor(this.runGold * 0.5)).toString();
       this.dom.resTime.textContent = `${this.runTime.toFixed(1)}s`;
+      this.dom.resRescues.textContent = `${this.rescuedRoles.length} / ${this.survivors.length}`;
 
       this.dom.btnNextLevel.textContent = this.currentChapter.id < DLY.CONFIG.CHAPTERS.length ? '下一关' : '重玩第 1 关';
       this.dom.btnNextLevel.classList.toggle('hidden', !isVictory);
@@ -603,6 +616,7 @@
       this.dom.toastBadge.textContent = badge;
       this.dom.toastTitle.textContent = title;
       this.dom.toastDesc.textContent = desc || '';
+      this.dom.weaponToast.style.top = `${Math.max(112, (this.dom.topHud.offsetHeight || 0) + 76)}px`;
       this.dom.weaponToast.classList.remove('hidden');
       this.toastTimer = 2.4;
     }
@@ -614,6 +628,10 @@
       this.dom.levelText.textContent = `第 ${this.currentChapter.id}/${DLY.CONFIG.CHAPTERS.length} 关 · ${diff.name}`;
       this.dom.squadCount.textContent = this.player.count.toString();
       this.dom.goldCount.textContent = this.runGold.toString();
+      this.dom.rescueCount.textContent = `${this.rescuedRoles.length}/${this.survivors.length}`;
+      for (const item of this.dom.supportRoster.querySelectorAll('[data-role]')) {
+        item.classList.toggle('rescued', this.rescuedRoles.includes(item.dataset.role));
+      }
       this.dom.weaponName.textContent = wcfg.name;
       this.dom.weaponDot.style.background = wcfg.color;
       this.dom.weaponDot.style.color = wcfg.color;
@@ -651,22 +669,23 @@
       for (const d of this.doors) d.dispose();
       for (const p of this.props) p.dispose();
       for (const e of this.enemies) e.dispose();
+      for (const npc of this.survivors) npc.dispose();
 
       this.gates.length = 0;
       this.doors.length = 0;
       this.props.length = 0;
       this.enemies.length = 0;
+      this.survivors.length = 0;
+      this.rescuedRoles.length = 0;
+      this.scenery = null;
+      this.radioTimer = 0;
       this.boss = null;
 
-      while (this.worldGroup.children.length > 0) {
-        this.worldGroup.remove(this.worldGroup.children[0]);
-      }
+      DLY.WorldArt.disposeBranch(this.worldGroup);
     }
 
     _buildBridgeEnvironment(chapter) {
-      while (this.worldGroup.children.length > 0) {
-        this.worldGroup.remove(this.worldGroup.children[0]);
-      }
+      DLY.WorldArt.disposeBranch(this.worldGroup);
       this.portalRings = [];
 
       const biome = (DLY.CONFIG.BIOMES && DLY.CONFIG.BIOMES[chapter.biome]) || (DLY.CONFIG.BIOMES && DLY.CONFIG.BIOMES.harbor) || {
@@ -698,6 +717,7 @@
       this.worldGroup.add(this.skyGroup);
 
       const skyTex = DLY.Textures.createSkyTexture(chapter.skyTop || biome.skyTop, chapter.fogColor || biome.fogColor, chapter.skyBottom || biome.skyBottom);
+      skyTex.userData.levelOwned = true;
       const skyDome = new THREE.Mesh(
         new THREE.SphereGeometry(225, 28, 18),
         new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })
@@ -726,31 +746,17 @@
           star.position.set(Math.cos(ang) * dist, 18 + (i % 7) * 9, Math.sin(ang) * dist);
           this.skyGroup.add(star);
         }
-      } else {
-        // 地平线全景天际线环幕
-        let panoTex = DLY.Assets && DLY.Assets.textures ? DLY.Assets.textures.sky_apocalypse : null;
-        if (!panoTex) {
-          panoTex = new THREE.TextureLoader().load('./assets/sky_apocalypse.png');
-          if (THREE.sRGBEncoding) panoTex.encoding = THREE.sRGBEncoding;
-        }
-        if (panoTex) {
-          panoTex.wrapS = THREE.RepeatWrapping;
-          panoTex.repeat.set(3, 1);
-          const skyHorizon = new THREE.Mesh(
-            new THREE.CylinderGeometry(195, 195, 105, 40, 1, true),
-            new THREE.MeshBasicMaterial({
-              map: panoTex,
-              side: THREE.BackSide,
-              transparent: true,
-              opacity: 0.88,
-              fog: false,
-              depthWrite: false
-            })
-          );
-          skyHorizon.position.set(0, 22, 0);
-          this.skyGroup.add(skyHorizon);
-        }
       }
+
+      const skyHorizon = new THREE.Mesh(
+        new THREE.CylinderGeometry(190, 190, 118, 64, 1, true),
+        new THREE.MeshBasicMaterial({
+          map: DLY.WorldArt.horizonTexture(biome.id), side: THREE.BackSide,
+          transparent: true, fog: false, depthWrite: false, toneMapped: false
+        })
+      );
+      skyHorizon.position.set(0, 39, 0);
+      this.skyGroup.add(skyHorizon);
 
       const sunDisc = new THREE.Sprite(
         new THREE.SpriteMaterial({
@@ -956,6 +962,7 @@
       // 终点 BOSS 决战台（黄黑警戒纹理）& 旋转双环传送门 (PortalEntity)
       const bossZ = chapter.length;
       const arenaTex = DLY.Textures.createBossArenaTexture();
+      arenaTex.userData.levelOwned = true;
       const arena = new THREE.Mesh(
         new THREE.CylinderGeometry(roadW * 0.78, roadW * 0.85, 0.82, 32),
         new THREE.MeshStandardMaterial({ map: arenaTex, roughness: 0.45, metalness: 0.22 })
@@ -982,6 +989,7 @@
       vortex.position.set(0, 2.9, bossZ + 11.5);
       this.worldGroup.add(outerPortal, innerPortal, vortex);
       this.portalRings.push(outerPortal, innerPortal);
+      this.scenery = new DLY.ScenerySystem(this.worldGroup, chapter);
     }
 
     startChapter(chapterId) {
@@ -1018,6 +1026,7 @@
       const builder = this[`_populateChapter${ch.id}`];
       if (typeof builder === 'function') builder.call(this, ch);
       else this._populateProceduralChapter(ch);
+      this._populateSurvivors(ch);
 
       this.dom.pauseInfo.textContent = `${ch.name} (${this.activeDiff.name})`;
       this._syncTopHud();
@@ -1027,6 +1036,84 @@
       this.camera.lookAt(this.cameraLook);
 
       this.fsm.changeState('PLAYING');
+    }
+
+    _populateSurvivors(ch) {
+      const roles = ['medic', 'engineer', 'scout'];
+      const targets = [10, ch.length * 0.37, ch.length * 0.68];
+      const blockers = [...this.gates, ...this.doors, ...this.props];
+      roles.forEach((role, index) => {
+        let spot = null;
+        const laneOrder = Array.from({ length: ch.lanes }, (_, lane) => (lane + ch.id + index) % ch.lanes);
+        // The first rescue is a safe, central introduction before the opening gates.
+        if (index === 0) {
+          spot = { x: 0, z: 10 };
+        } else {
+          for (let offset = 0; offset <= 60 && !spot; offset += 3) {
+            const z = Math.round(targets[index]) + (offset % 2 ? -1 : 1) * Math.ceil(offset / 2) * 2;
+            if (z < 35 || z > ch.length - 45) continue;
+            // Keep ground rescues out of the known jump / landing corridors.
+            if (ch.mode === 'GP2003' && ((z > 96 && z < 178) || (ch.id === 4 && z > 296 && z < 384))) continue;
+            for (const lane of laneOrder) {
+              const x = this._laneX(ch, lane);
+              const blocked = blockers.some((b) => Math.abs(b.z - z) < 9 && Math.abs(b.x - x) < (b.width ? b.width / 2 + 1 : (b.radius || 0.8) + 1));
+              if (!blocked) {
+                spot = { x, z };
+                break;
+              }
+            }
+          }
+        }
+        if (spot) this.survivors.push(new DLY.SurvivorEntity(this.scene, role, spot.x, spot.z));
+      });
+    }
+
+    _showRadio(npc, rescued) {
+      this.dom.radioName.textContent = rescued ? `${npc.spec.name}已归队` : `${npc.spec.name} · 求援信号`;
+      this.dom.radioMessage.textContent = rescued ? npc.spec.reward : npc.spec.radio;
+      this.dom.radioPortrait.dataset.role = npc.role;
+      this.dom.radio.style.setProperty('--radio-color', npc.spec.color);
+      this.dom.radio.classList.remove('hidden');
+      this.radioTimer = rescued ? 3.5 : 4.5;
+    }
+
+    _rescueSurvivor(npc) {
+      if (!this.player || this.player.count <= 0 || !npc.rescue()) return;
+      this.rescuedRoles.push(npc.role);
+      if (npc.role === 'medic') {
+        this.player.addUnits(3);
+        this.player.addShield(2);
+      } else if (npc.role === 'engineer') {
+        this.player.addUnits(1);
+        this.player.enableDrone();
+      } else {
+        this.player.addUnits(2);
+        this.player.fireRateMult = Math.min(2.6, this.player.fireRateMult + 0.15);
+        this.skillEnergy = Math.min(100, this.skillEnergy + 20);
+      }
+      DLY.Audio.playGatePositive();
+      this.vfx.shockwave(npc.x, 0.1, npc.z, npc.spec.color, 2.6, 0.4);
+      this.hud.spawnFloater(npc.x, 2.5, npc.z, `${npc.spec.name}归队!`, npc.spec.color, 20, 1.1);
+      this._showRadio(npc, true);
+      this._syncTopHud();
+    }
+
+    _updateSurvivors(dt) {
+      if (this.radioTimer > 0) {
+        this.radioTimer -= dt;
+        if (this.radioTimer <= 0) this.dom.radio.classList.add('hidden');
+      }
+      for (const npc of this.survivors) {
+        npc.update(dt, this.runTime, this.player);
+        if (npc.rescued || npc.missed || npc.disposed || this.player.count <= 0) continue;
+        const dz = npc.z - this.player.z;
+        if (!npc.notified && dz < 32 && dz > -2) {
+          npc.notified = true;
+          this._showRadio(npc, false);
+        }
+        const reach = Math.min(1.85, 0.8 + this.player.getRadius() * 0.5);
+        if (this.player.y < 1.2 && Math.abs(dz) < 1.7 && Math.abs(npc.x - this.player.x) < reach) this._rescueSurvivor(npc);
+      }
     }
 
     _laneX(chapter, laneIndex) {
@@ -1707,6 +1794,7 @@
 
       // 5. 更新门、障碍、奖励球、敌人
       this._updateWorldEntities(dt, halfW);
+      this._updateSurvivors(dt);
 
       // 5.5 处理空袭轰炸队列与 BOSS 陨石打击队列
       if (this.pendingAirstrikes && this.pendingAirstrikes.length > 0) {
@@ -2612,6 +2700,9 @@
       }
 
       this.fsm.update(dt);
+      if (this.scenery && (this.fsm.currentStateId === 'PLAYING' || this.fsm.currentStateId === 'LOBBY')) {
+        this.scenery.update(dt, this.runTime, this.player ? this.player.z : 0);
+      }
       if (this.skyGroup) {
         this.skyGroup.position.z = this.camera.position.z;
       }
@@ -2626,6 +2717,8 @@
         bossVisible: this.bossEngaged,
         progress: this.player ? this.player.z / Math.max(1, this.currentChapter.length) : 0,
         phaseLabel: this.gp2003PhaseLabel,
+        hudTopInset: Math.max(62, (this.dom.topHud.offsetHeight || 0) + 24),
+        radioActive: this.radioTimer > 0,
         elapsed: this.runTime
       });
 

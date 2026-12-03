@@ -745,6 +745,10 @@
 
     ctx.fillStyle = '#FFFFFF';
     ctx.font = '900 46px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+    const labelWidth = ctx.measureText(label || '武器箱').width;
+    if (labelWidth > w - 40) {
+      ctx.font = `900 ${Math.floor(46 * (w - 40) / labelWidth)}px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif`;
+    }
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(label || '武器箱', w / 2, h / 2 + 2);
@@ -897,17 +901,24 @@
     sheetMeta: {
       zombie_normal_sheet: { frames: 4, aspect: 320 / 384 },
       zombie_brute_sheet: { frames: 4, aspect: 360 / 400 },
-      zombie_boss_sheet: { frames: 4, aspect: 360 / 420 }
+      zombie_boss_sheet: { frames: 4, aspect: 360 / 420 },
+      zombie_bomber_sheet_v1: { frames: 4, aspect: 0.75 }
     },
     loadedKeys: {},
     _listeners: {},
     onTextureReady(key, cb) {
       if (this.loadedKeys[key] && this.textures[key]) {
         cb(this.textures[key]);
-        return;
+        return () => {};
       }
       if (!this._listeners[key]) this._listeners[key] = [];
       this._listeners[key].push(cb);
+      return () => {
+        const list = this._listeners[key];
+        if (!list) return;
+        const index = list.indexOf(cb);
+        if (index >= 0) list.splice(index, 1);
+      };
     },
     bossImg: null,
     ready: false
@@ -925,7 +936,11 @@
       zombie_boss_sheet: './assets/zombie_boss_sheet.png',
       prop_crate: './assets/prop_crate.png',
       tank_support: './assets/tank_support.png',
-      sky_apocalypse: './assets/sky_apocalypse.png'
+      sky_apocalypse: './assets/sky_apocalypse.png',
+      biome_horizons_v1: './assets/biome_horizons_v1.png',
+      roadside_props_v1: './assets/roadside_props_v1.png',
+      survivors_sheet_v1: './assets/survivors_sheet_v1.png',
+      zombie_bomber_sheet_v1: './assets/zombie_bomber_sheet_v1.png'
     };
 
     Object.entries(manifest).forEach(([key, url]) => {

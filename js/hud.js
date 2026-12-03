@@ -120,7 +120,7 @@
 
       // 4. BOSS 血条
       if (state.boss && !state.boss.dead && state.bossVisible) {
-        this._drawBossBar(ctx, dt, state.boss);
+        this._drawBossBar(ctx, dt, state.boss, Math.max(108, (state.hudTopInset || 62) + 46));
       }
 
       // 5. 连击徽章
@@ -130,7 +130,7 @@
 
       // 6. 开局拖动提示
       if (state.elapsed < 3.6) {
-        this._drawDragHint(ctx, state.elapsed);
+        this._drawDragHint(ctx, state.elapsed, state.radioActive);
       }
     }
 
@@ -158,7 +158,7 @@
       const barW = Math.min(340, this.width * 0.54);
       const barH = 12;
       const x = (this.width - barW) / 2;
-      const y = 62;
+      const y = state.hudTopInset || 62;
       const ratio = Math.max(0, Math.min(1, state.progress || 0));
 
       ctx.save();
@@ -205,14 +205,14 @@
       ctx.restore();
     }
 
-    _drawBossBar(ctx, dt, boss) {
+    _drawBossBar(ctx, dt, boss, top = 108) {
       if (this.bossTrailHp < boss.hp) this.bossTrailHp = boss.hp;
       else this.bossTrailHp += (boss.hp - this.bossTrailHp) * Math.min(1, dt * 5);
 
       const barW = Math.min(400, this.width * 0.68);
       const barH = 18;
       const x = (this.width - barW) / 2;
-      const y = 108;
+      const y = top;
       const hpRatio = Math.max(0, Math.min(1, boss.hp / boss.maxHp));
       const trailRatio = Math.max(hpRatio, Math.min(1, this.bossTrailHp / boss.maxHp));
 
@@ -283,10 +283,10 @@
       ctx.restore();
     }
 
-    _drawDragHint(ctx, elapsed) {
+    _drawDragHint(ctx, elapsed, radioActive) {
       const alpha = elapsed > 2.8 ? (3.6 - elapsed) / 0.8 : 1;
       const cx = this.width / 2;
-      const cy = this.height * 0.78;
+      const cy = this.height * (radioActive ? 0.60 : 0.78);
       const wave = Math.sin(elapsed * 5) * 24;
 
       ctx.save();

@@ -26,6 +26,10 @@
           <span class="hud-icon">🪙</span>
           <span id="hud-gold-count">0</span>
         </div>
+        <div class="hud-pill hud-rescue" title="靠近沿途挥手的幸存者可获得支援">
+          <span class="rescue-signal" aria-hidden="true">✚</span>
+          <span>救援 <span id="hud-rescue-count">0/3</span></span>
+        </div>
         <div class="hud-pill hud-weapon" id="hud-weapon-pill">
           <span class="hud-dot" id="hud-weapon-dot"></span>
           <span id="hud-weapon-name">突击步枪</span>
@@ -48,6 +52,30 @@
       </div>
     </header>
 
+    <aside id="rescue-radio" class="hidden" role="status" aria-live="polite">
+      <div id="radio-portrait" class="survivor-portrait" data-role="medic"></div>
+      <div class="radio-copy">
+        <span class="radio-frequency">FIELD RADIO / 救援频道</span>
+        <strong id="radio-name">医疗兵 · 求援信号</strong>
+        <p id="radio-message">靠近沿途光环，接应幸存者。</p>
+      </div>
+    </aside>
+
+    <aside id="support-roster" class="hidden" aria-label="本局救援支援">
+      <span class="roster-caption">沿途救援</span>
+      <div class="roster-members">
+        <div class="roster-member" data-role="medic" title="医疗兵：+3 队员，+2 护盾">
+          <span class="survivor-portrait" data-role="medic"></span><span>医疗</span>
+        </div>
+        <div class="roster-member" data-role="engineer" title="工程师：+1 队员，无人机支援">
+          <span class="survivor-portrait" data-role="engineer"></span><span>工程</span>
+        </div>
+        <div class="roster-member" data-role="scout" title="侦察员：+2 队员，射速 +15%，充能 +20">
+          <span class="survivor-portrait" data-role="scout"></span><span>侦察</span>
+        </div>
+      </div>
+    </aside>
+
     <!-- 获得武器 / 精英事件提示横幅 -->
     <div id="weapon-toast" class="hidden">
       <div class="toast-badge" id="toast-badge">武器升级</div>
@@ -69,6 +97,7 @@
         <div class="start-kicker">MINIGAME_1022</div>
         <h1 class="start-title">大乐园 · 桥梁突围</h1>
         <div id="start-stage-badge" class="start-stage-badge">第 1 / 100 关 · 四路大桥</div>
+        <p class="start-rescue-hint">穿越八大禁区 · 接应幸存者 · 集结支援小队</p>
       </div>
 
       <div class="start-center">
@@ -121,6 +150,10 @@
             <span class="metric-label">用时</span>
             <strong class="metric-value" id="res-time">0.0s</strong>
           </div>
+          <div class="metric-item rescue-metric">
+            <span class="metric-label">幸存者救援</span>
+            <strong class="metric-value" id="res-rescues">0 / 3</strong>
+          </div>
         </div>
 
         <div class="modal-actions">
@@ -152,6 +185,7 @@
   <script src="./js/textures.js"></script>
   <script src="./js/fsm.js"></script>
   <script src="./js/entities.js"></script>
+  <script src="./js/world-art.js"></script>
   <script src="./js/hud.js"></script>
   <script src="./js/game.js"></script>
 </body>

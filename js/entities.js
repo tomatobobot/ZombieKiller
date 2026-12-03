@@ -91,7 +91,7 @@
     if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
 
     if (DLY.Assets && DLY.Assets.onTextureReady) {
-      DLY.Assets.onTextureReady(sheetKey, (baseTex) => {
+      tex.userData.cancelReady = DLY.Assets.onTextureReady(sheetKey, (baseTex) => {
         if (baseTex && baseTex.image) {
           tex.image = baseTex.image;
           tex.needsUpdate = true;
@@ -1885,10 +1885,10 @@
       this.group.scale.setScalar(this.baseScale);
 
       const geos = getSharedGeos();
-      const sheetKey = this.isBoss ? 'zombie_boss_sheet' : typeId === 'PanHuEnemy' ? 'zombie_brute_sheet' : 'zombie_normal_sheet';
+      const sheetKey = this.isBoss ? 'zombie_boss_sheet' : this.isBomber ? 'zombie_bomber_sheet_v1' : typeId === 'PanHuEnemy' ? 'zombie_brute_sheet' : 'zombie_normal_sheet';
       const meta = (DLY.Assets && DLY.Assets.sheetMeta && DLY.Assets.sheetMeta[sheetKey]) || { frames: 4, aspect: 0.85 };
       this.frames = meta.frames || 4;
-      this.spriteH = this.isBoss ? 4.45 : typeId === 'PanHuEnemy' ? 2.28 : 1.72;
+      this.spriteH = this.isBoss ? 4.45 : typeId === 'PanHuEnemy' ? 2.28 : this.isBomber ? 1.92 : 1.72;
       const spriteW = this.spriteH * meta.aspect;
 
       this.sheetTex = createSheetCloneTexture(sheetKey, this.frames);
@@ -1912,10 +1912,10 @@
 
       if (this.isBomber) {
         this.volatileOrb = new THREE.Mesh(
-          new THREE.SphereGeometry(0.36, 10, 8),
-          new THREE.MeshBasicMaterial({ color: '#FF5E1A', transparent: true, opacity: 0.85 })
+          new THREE.SphereGeometry(0.12, 10, 8),
+          new THREE.MeshBasicMaterial({ color: '#A6FF00', transparent: true, opacity: 0.85 })
         );
-        this.volatileOrb.position.set(0, 1.05, 0.25);
+        this.volatileOrb.position.set(0, this.spriteH + 0.15, 0);
         this.group.add(this.volatileOrb);
       }
 
@@ -1996,7 +1996,7 @@
         this.spriteMat.color.set('#74D7FF');
         this.group.scale.setScalar(this.baseScale);
       } else {
-        this.spriteMat.color.set(this.isBomber ? '#FFB566' : '#FFFFFF');
+        this.spriteMat.color.set('#FFFFFF');
         this.group.scale.setScalar(this.baseScale);
       }
       if (this.volatileOrb) {
@@ -2055,7 +2055,10 @@
 
     dispose() {
       this.scene.remove(this.group);
-      if (this.sheetTex) this.sheetTex.dispose();
+      if (this.sheetTex) {
+        if (this.sheetTex.userData.cancelReady) this.sheetTex.userData.cancelReady();
+        this.sheetTex.dispose();
+      }
     }
   }
 

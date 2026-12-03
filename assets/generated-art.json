@@ -1,0 +1,67 @@
+{
+  "tool": "Built-in image_gen",
+  "version": 1,
+  "notes": "Original generated PNGs, alpha preserved. Grid indices start at top left. No external runtime image service.",
+  "assets": [
+    {
+      "file": "biome_horizons_v1.png",
+      "grid": {
+        "columns": 4,
+        "rows": 2
+      },
+      "cells": [
+        "harbor",
+        "sunset_canyon",
+        "arctic_glacier",
+        "desert_ruins",
+        "neon_cyber",
+        "lava_foundry",
+        "toxic_swamp",
+        "orbital_deck"
+      ],
+      "prompt": "Use case: stylized-concept\nAsset type: a production game environment texture atlas for an existing stylized 3D zombie bridge runner.\nPrimary request: generate ONE perfectly aligned 4-column by 2-row rectangular atlas, overall landscape 3:2 aspect, each of the 8 cells exactly equal sized, each cell a separate wide horizon matte painting. No margins, no gutters, no borders, no text or labels.\nCell order reading left to right: TOP ROW 1 sea harbor with cranes cargo ships and distant city at blue dawn; 2 dramatic orange sandstone canyon and distant desert mesas at sunset; 3 polar ice cliffs and snowy mountain ridges under blue aurora; 4 abandoned desert ruins with broken communications towers in golden dust. BOTTOM ROW 1 futuristic neon city at violet night, cyan and magenta lights; 2 volcanic industrial foundry with lava channels, black smokestacks and orange embers; 3 overgrown quarantined chemical plant in green mist with bio tanks; 4 orbital station in deep space with a large blue planet and distant station structures.\nComposition: EACH cell is a horizon panorama seen from a bridge, open atmospheric sky in upper 60%, distant landmarks in lower 40%, terrain meets bottom edge; no foreground road, no people, no objects sticking into adjacent cells. Continuous tonal falloff near left and right of each cell. Exactly straight grid cut lines.\nStyle: premium game matte painting, painterly 3D, readable broad silhouettes, atmospheric depth, detailed but restrained, cool blue steel sci-fi survival aesthetic consistent across all 8 cells. Not photorealistic, not pixel art. No UI, no lettering, no watermark."
+    },
+    {
+      "file": "roadside_props_v1.png",
+      "grid": {
+        "columns": 4,
+        "rows": 2
+      },
+      "cells": [
+        "rescue_van",
+        "sandbag_beacon",
+        "containers",
+        "ice_station",
+        "desert_arch",
+        "lava_vent",
+        "toxic_drums",
+        "orbital_dish"
+      ],
+      "prompt": "Use case: stylized-concept\nAsset type: transparent roadside game prop atlas, ONE 4-column by 2-row grid with exactly eight separate objects. Landscape 3:2 image. Each object contained in its own equal rectangular cell, generous empty transparent space around it, no overlap between cells, centered horizontally and baseline 92% down each cell.\nStyle: polished stylized 3D game render, chunky readable silhouettes, steel blue sci-fi survival world, softly weathered painted metal, matching a mobile zombie bridge shooter, camera nearly frontal with slight view from above, light from upper left. Actual transparent background, no ground planes and no cast shadow.\nTop row from left: 1 abandoned blue-gray armored rescue van, front three-quarter facing viewer, amber roof lights and broken windshield; 2 barricade of stacked sandbags with a small blue beacon; 3 two weathered shipping containers stacked, one orange and one teal, small industrial antenna; 4 cluster of angular blue ice crystals with a frost-coated instrument station.\nBottom row from left: 1 sandstone ruin with broken stone arch and desert plants; 2 charcoal volcanic rocks with orange lava fissures and a short industrial vent; 3 toxic waste drums with a green glow, vines, small warning trefoil symbol; 4 orbital communications antenna and white-blue solar panels on a compact equipment base.\nConstraints: objects completely isolated from each other in perfect regular 4 by 2 grid, cutout alpha, do not include any letters, captions, borders, tile dividers or watermarks. No people. Transparent gaps between objects."
+    },
+    {
+      "file": "survivors_sheet_v1.png",
+      "grid": {
+        "columns": 4,
+        "rows": 3
+      },
+      "cells": [
+        "medic: row 0",
+        "engineer: row 1",
+        "scout: row 2"
+      ],
+      "prompt": "Use case: stylized-concept\nAsset type: production transparent character sprite sheet for a stylized 3D zombie bridge shooter.\nPrimary request: ONE perfectly regular sprite sheet, exactly FOUR columns by THREE rows, 12 full-body character sprites, transparent alpha background. Overall landscape 4:3 aspect. All cells equal size. Each character centered at x=50% of its own cell with boots at 94% and head at 10%, no cut-off limbs, generous 15% horizontal margins. No shadows or ground, no text, no outlines around cells.\nROW 1: same friendly female field medic repeated four animation frames. White and teal tactical armor, small teal medical plus insignia, dark hair tied back, compact medical backpack, warm human face, one hand waving for rescue.\nROW 2: same friendly male engineer repeated four frames. Orange and charcoal padded work suit, safety goggles on helmet, repair backpack and compact wrench, friendly determined human face, hand waving.\nROW 3: same friendly female scout repeated four frames. Blue-gray hooded light armor, cyan visor raised above visible eyes, small radio and short antenna, gloved hand waving.\nIn each row show gentle idle/wave motion frame 1 hand raised, 2 hand angled outward, 3 hand raised, 4 hand angled inward. Character identity, scale and feet baseline remain exactly consistent across each row. Nearly frontal orthographic view slightly from above, all looking toward camera.\nStyle: premium stylized 3D game character render, strong readable silhouette, rounded proportions slightly heroic, believable fabric and armor detail, blue steel sci-fi survival aesthetic, friendly clearly living humans, polished mobile game quality. Soft top-left studio lighting.\nConstraints: truly TRANSPARENT background, no scenery, no gradients behind characters, no halo, no cast shadow, no weapon pointing toward viewer, no blood or gore, no labels or watermarks. Exactly 4 columns and 3 rows with absolutely aligned grid."
+    },
+    {
+      "file": "zombie_bomber_sheet_v1.png",
+      "grid": {
+        "columns": 4,
+        "rows": 1
+      },
+      "cells": [
+        "walk frames 0-3"
+      ],
+      "prompt": "Use case: stylized-concept\nAsset type: horizontal four-frame transparent walk-cycle sprite sheet for existing 3D game.\nPrimary request: exactly FOUR equally wide cells in ONE horizontal row, wide 3:1 image. Same full-body toxic bomber mutant in all four cells, facing the camera and walking forward. Frame poses: left foot forward, neutral contact, right foot forward, neutral contact. Head, boots and torso aligned consistently in each cell. Full silhouette isolated, 12% margins, boots at 95% height.\nCharacter: stocky sickly green zombie in a torn orange hazmat suit, black utility boots, bulky two-cylinder chemical backpack with luminous lime liquid, round cracked respirator and glowing green eyes, green vapor contained close to backpack, visibly very different from an ordinary soldier zombie. Menacing but stylized and readable, no gore, no exposed organs.\nStyle: polished stylized 3D render for sci-fi survival mobile game, detailed fabric and metal, strong silhouette, frontal orthographic camera slightly above eye level, soft top-left lighting. Match the scale and finish of existing green military zombie sprite sheet.\nConstraints: genuinely transparent background, no ground or shadows, no fog background, no letters, no grid borders, no extra characters, no watermark. Exactly 4 aligned complete sprites."
+    }
+  ]
+}
