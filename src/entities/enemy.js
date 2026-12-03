@@ -1,0 +1,217 @@
+import { Assets } from '../assets/asset-store.js';
+import { CONFIG } from '../data/config.js';
+import { THREE } from '../engine/three.js';
+import { disposeBranch } from '../rendering/dispose.js';
+import { getSharedGeos, createSheetCloneTexture, createContactShadow } from '../rendering/entity-resources.js';
+
+class EnemyEntity {
+  constructor(scene, typeId, x, z, hpScale = 1, customHp = null, isMiniBoss = false, speedScale = 1) {
+    const spec = CONFIG.ENEMIES[typeId] || CONFIG.ENEMIES.LittleEnemy;
+    this.scene = scene;
+    this.typeId = typeId;
+    this.isBoss = typeId === 'BOSSEnemy';
+    this.isBomber = typeId === 'BomberEnemy';
+    this.isMiniBoss = !!isMiniBoss;
+    this.meteorCooldown = 5.2;
+    this.x = x;
+    this.y = 0;
+    this.z = z;
+    this.radius = this.isMiniBoss ? spec.radius * 1.45 : spec.radius;
+    this.speed = spec.speed * (this.isMiniBoss ? 0.88 : 1.0) * (speedScale || 1);
+    this.gold = this.isMiniBoss ? spec.gold * 4 : spec.gold;
+    this.maxHp = customHp || Math.round(spec.hp * hpScale * (this.isMiniBoss ? 3.2 : 1));
+    this.hp = this.maxHp;
+    this.dead = false;
+
+    this.baseScale = this.isMiniBoss ? 1.32 : 1.0;
+    this.slowTimer = 0;
+    this.slowFactor = 1;
+    this.hurtFlashTimer = 0;
+    this.stompCooldown = 2.6;
+    this.summonCooldown = 4.5;
+    this.summonWaveCount = 0;
+    this.phase = Math.random() * Math.PI * 2;
+    this.stridePhase = Math.floor(Math.random() * 4);
+    this.lastFrameIdx = this.stridePhase % 4;
+    this.yaw = 0;
+
+    this.group = new THREE.Group();
+    this.group.position.set(this.x, 0, this.z);
+    this.group.scale.setScalar(this.baseScale);
+
+    const geos = getSharedGeos();
+    const sheetKey = this.isBoss ? 'zombie_boss_sheet' : this.isBomber ? 'zombie_bomber_sheet_v1' : typeId === 'PanHuEnemy' ? 'zombie_brute_sheet' : 'zombie_normal_sheet';
+    const meta = (Assets && Assets.sheetMeta && Assets.sheetMeta[sheetKey]) || { frames: 4, aspect: 0.85 };
+    this.frames = meta.frames || 4;
+    this.spriteH = this.isBoss ? 4.45 : typeId === 'PanHuEnemy' ? 2.28 : this.isBomber ? 1.92 : 1.72;
+    const spriteW = this.spriteH * meta.aspect;
+
+    this.sheetTex = createSheetCloneTexture(sheetKey, this.frames);
+    this.sheetTex.offset.x = (this.lastFrameIdx % this.frames) / this.frames;
+
+    this.spriteMat = new THREE.MeshBasicMaterial({
+      map: this.sheetTex,
+      color: '#FFFFFF',
+      transparent: true,
+      alphaTest: 0.14,
+      side: THREE.DoubleSide
+    });
+
+    this.spriteMesh = new THREE.Mesh(new THREE.PlaneGeometry(spriteW, this.spriteH), this.spriteMat);
+    this.spriteMesh.position.set(0, this.spriteH / 2, 0);
+    // 正面朝向 -Z 相机
+    this.spriteMesh.rotation.y = Math.PI;
+
+    this.shadow = createContactShadow(this.isBoss ? 1.85 : typeId === 'PanHuEnemy' ? 1.05 : 0.72);
+    this.group.add(this.shadow, this.spriteMesh);
+
+    if (this.isBomber) {
+      this.volatileOrb = new THREE.Mesh(
+        new THREE.SphereGeometry(0.12, 10, 8),
+        new THREE.MeshBasicMaterial({ color: '#A6FF00', transparent: true, opacity: 0.85 })
+      );
+      this.volatileOrb.position.set(0, this.spriteH + 0.15, 0);
+      this.group.add(this.volatileOrb);
+    }
+
+    if (this.isBoss || this.isMiniBoss) {
+      const ringMat = new THREE.MeshBasicMaterial({ color: this.isBoss ? '#FF2A55' : '#FF8A2B' });
+      const dangerRing = new THREE.Mesh(geos.bossRing, ringMat);
+      dangerRing.rotation.x = Math.PI / 2;
+      dangerRing.position.y = 0.05;
+      dangerRing.scale.setScalar(this.isBoss ? 2.5 : 1.55);
+      this.dangerRing = dangerRing;
+      this.dangerRingBase = this.isBoss ? 2.5 : 1.55;
+      this.group.add(dangerRing);
+    }
+
+    if (!this.isBoss) {
+      const barY = this.spriteH + 0.22;
+      const barW = typeId === 'PanHuEnemy' ? 1.35 : 0.96;
+      this.barHalfW = (barW - 0.06) / 2;
+      this.hpBarBg = new THREE.Mesh(
+        new THREE.PlaneGeometry(barW, 0.14),
+        new THREE.MeshBasicMaterial({ color: '#111827', side: THREE.DoubleSide })
+      );
+      this.hpBarBg.position.set(0, barY, 0);
+      this.hpBarBg.rotation.y = Math.PI;
+      this.hpBarFill = new THREE.Mesh(
+        new THREE.PlaneGeometry(barW - 0.06, 0.09),
+        new THREE.MeshBasicMaterial({ color: this.isMiniBoss ? '#FF9E1B' : '#FF4E4E', side: THREE.DoubleSide })
+      );
+      this.hpBarFill.position.set(0, barY, -0.01);
+      this.hpBarFill.rotation.y = Math.PI;
+      this.hpBarBg.visible = this.isMiniBoss;
+      this.hpBarFill.visible = this.isMiniBoss;
+      this.group.add(this.hpBarBg, this.hpBarFill);
+    }
+
+    this.scene.add(this.group);
+  }
+
+  kill() {
+    this.hp = 0;
+    this.dead = true;
+    this.group.visible = false;
+  }
+
+  takeDamage(dmg, slowFactor = 1, slowDuration = 0) {
+    if (this.dead) return false;
+    this.hp -= dmg;
+    this.hurtFlashTimer = 0.09;
+    if (slowDuration > 0 && slowFactor < 1) {
+      this.slowFactor = Math.min(this.slowFactor, slowFactor);
+      this.slowTimer = Math.max(this.slowTimer, slowDuration);
+    }
+    if (this.hpBarFill) {
+      this.hpBarBg.visible = true;
+      this.hpBarFill.visible = true;
+      const r = Math.max(0.01, this.hp / Math.max(1, this.maxHp));
+      this.hpBarFill.scale.x = r;
+      this.hpBarFill.position.x = (1 - r) * (this.barHalfW || 0.45);
+    }
+    if (this.hp <= 0) {
+      this.kill();
+      return true;
+    }
+    return false;
+  }
+
+  update(dt, time, playerX, playerZ, halfWidth, vfx) {
+    if (this.slowTimer > 0) {
+      this.slowTimer -= dt;
+      if (this.slowTimer <= 0) this.slowFactor = 1;
+    }
+    if (this.hurtFlashTimer > 0) {
+      this.hurtFlashTimer -= dt;
+      this.spriteMat.color.set('#FF9A9A');
+      const sq = 1 + (this.hurtFlashTimer / 0.09) * 0.09;
+      this.group.scale.set(this.baseScale * sq, this.baseScale * (2 - sq), this.baseScale * sq);
+    } else if (this.slowTimer > 0) {
+      this.spriteMat.color.set('#74D7FF');
+      this.group.scale.setScalar(this.baseScale);
+    } else {
+      this.spriteMat.color.set('#FFFFFF');
+      this.group.scale.setScalar(this.baseScale);
+    }
+    if (this.volatileOrb) {
+      const vp = 0.88 + Math.sin(time * 12 + this.phase) * 0.22;
+      this.volatileOrb.scale.setScalar(vp);
+    }
+
+    const distZ = this.z - playerZ;
+    const activeMove = distZ < 52 && distZ > -4;
+
+    if (activeMove) {
+      const dz = playerZ - this.z;
+      const dx = playerX - this.x;
+      const len = Math.hypot(dx, dz) || 1;
+      const stepDist = this.speed * this.slowFactor * dt;
+
+      this.z += (dz / len) * stepDist;
+      this.x += (dx / len) * stepDist * (this.isBoss ? 0.52 : 0.72);
+      const lim = halfWidth - this.radius;
+      this.x = Math.max(-lim, Math.min(lim, this.x));
+
+      const framesPerMeter = this.isBoss ? 1.5 : this.typeId === 'PanHuEnemy' ? 1.75 : 2.3;
+      this.stridePhase += stepDist * framesPerMeter;
+      const frameIdx = Math.floor(this.stridePhase) % this.frames;
+      if (frameIdx !== this.lastFrameIdx) {
+        this.lastFrameIdx = frameIdx;
+        this.sheetTex.offset.x = frameIdx / this.frames;
+        if (vfx && (frameIdx === 0 || frameIdx === 2)) {
+          const isHeavy = this.isBoss || this.isMiniBoss || this.typeId === 'PanHuEnemy';
+          if (isHeavy || Math.random() < 0.45) {
+            const footSide = frameIdx === 0 ? -0.22 : 0.22;
+            vfx.dustPuff(this.x + footSide * this.baseScale, this.z, this.isBoss ? 1.7 : this.isMiniBoss ? 1.25 : 0.85);
+          }
+        }
+      }
+
+      const targetYaw = THREE.MathUtils.clamp(Math.atan2(-dx, -dz) * 0.45, -0.28, 0.28);
+      this.yaw += (targetYaw - this.yaw) * Math.min(1, dt * 6);
+      this.spriteMesh.scale.set(1, 1, 1);
+      this.spriteMesh.position.y = this.spriteH / 2;
+    } else {
+      this.yaw += (0 - this.yaw) * Math.min(1, dt * 4);
+      const breath = 1 + Math.sin(time * 2.6 + this.phase) * 0.015;
+      this.spriteMesh.scale.set(1, breath, 1);
+      this.spriteMesh.position.y = (this.spriteH * breath) / 2;
+    }
+
+    this.group.position.set(this.x, 0, this.z);
+    this.group.rotation.y = this.yaw;
+
+    if (this.dangerRing) {
+      const pulse = (this.dangerRingBase || 2.2) * (1 + Math.sin(time * 5) * 0.08);
+      this.dangerRing.scale.setScalar(pulse);
+    }
+  }
+
+  dispose() {
+    this.scene.remove(this.group);
+    disposeBranch(this.group);
+  }
+}
+
+export { EnemyEntity };

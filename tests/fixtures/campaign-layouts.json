@@ -1,0 +1,3602 @@
+[
+  {
+    "chapter": 1,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 4,
+      "props": 13,
+      "enemies": 82,
+      "survivors": 3
+    },
+    "sha256": "1362904e9d9706c00ed1ce11af16178753839c57890e7d4eae6efd9a1947d7a2"
+  },
+  {
+    "chapter": 2,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 10,
+      "doors": 2,
+      "props": 11,
+      "enemies": 79,
+      "survivors": 3
+    },
+    "sha256": "0930732951775f8037f9203a7d4cea46b990fdc73c76adf6a91c21fef94785a2"
+  },
+  {
+    "chapter": 3,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 10,
+      "doors": 2,
+      "props": 14,
+      "enemies": 100,
+      "survivors": 3
+    },
+    "sha256": "ab17d0258befdafb6662d5991f205ff3be88a0c26fb3c08db347a0e2486b60a8"
+  },
+  {
+    "chapter": 4,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 12,
+      "doors": 2,
+      "props": 22,
+      "enemies": 85,
+      "survivors": 3
+    },
+    "sha256": "0cf6bb9cc1567a049b23f7f19d4391daf0b49bf18cdc1aff3404ad2b2bd84823"
+  },
+  {
+    "chapter": 5,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 8,
+      "enemies": 87,
+      "survivors": 3
+    },
+    "sha256": "1b79f260c8d7c0ab1abe517a56bb11f8c74c54f1f3537eba3231a74ada7f696b"
+  },
+  {
+    "chapter": 6,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 8,
+      "doors": 1,
+      "props": 12,
+      "enemies": 77,
+      "survivors": 3
+    },
+    "sha256": "0766de7e040b6b5b1c143cdc2741760b303ba3bb97e0f3db9f53baa00c3c09c4"
+  },
+  {
+    "chapter": 7,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 7,
+      "doors": 2,
+      "props": 12,
+      "enemies": 80,
+      "survivors": 3
+    },
+    "sha256": "e64348888212d8150f0e2df4b3e3da828e71058ca02ca9485b5a734ecd4129ef"
+  },
+  {
+    "chapter": 8,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 11,
+      "doors": 2,
+      "props": 12,
+      "enemies": 82,
+      "survivors": 3
+    },
+    "sha256": "3424ced9e44e160149a7a8f497ae1f8a0578b43beba543e5700a15cea5d936b8"
+  },
+  {
+    "chapter": 9,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 6,
+      "doors": 1,
+      "props": 11,
+      "enemies": 93,
+      "survivors": 3
+    },
+    "sha256": "be506ceda8e60dd8d61b3fa2f49cb594d78f057da5fb0373af6c68f3262163f0"
+  },
+  {
+    "chapter": 10,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 4,
+      "doors": 2,
+      "props": 12,
+      "enemies": 95,
+      "survivors": 3
+    },
+    "sha256": "d4aa31bc996342cc565650576a5b41a758b895ce4ccfdb0e79c06f714e8ece5d"
+  },
+  {
+    "chapter": 11,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 6,
+      "doors": 1,
+      "props": 11,
+      "enemies": 95,
+      "survivors": 3
+    },
+    "sha256": "086357b0f3fa7aacb33d428ac417e1b128f6f9671d9b0420059836e90c47a85e"
+  },
+  {
+    "chapter": 12,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 8,
+      "doors": 2,
+      "props": 11,
+      "enemies": 73,
+      "survivors": 3
+    },
+    "sha256": "82e6fd29ac4e54e3742a6ba2c653ad4eaf29ef93f2e260de382dfb0b5a21f5b4"
+  },
+  {
+    "chapter": 13,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 6,
+      "doors": 1,
+      "props": 9,
+      "enemies": 99,
+      "survivors": 3
+    },
+    "sha256": "f6022aeb2ed4c90a64a6664ad971311e580f5855e43dbc3dbf0c16958967b2f7"
+  },
+  {
+    "chapter": 14,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 6,
+      "doors": 1,
+      "props": 11,
+      "enemies": 115,
+      "survivors": 3
+    },
+    "sha256": "f20014b1f826a768ed628e2f145040507591c8d585ee40a8c4db91b82be0d36b"
+  },
+  {
+    "chapter": 15,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 6,
+      "doors": 1,
+      "props": 10,
+      "enemies": 118,
+      "survivors": 3
+    },
+    "sha256": "88c22773059457ac192b6d6e33c593f75b2e4a995d79f5136c0fe6fdb95fb43b"
+  },
+  {
+    "chapter": 16,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 6,
+      "doors": 1,
+      "props": 11,
+      "enemies": 119,
+      "survivors": 3
+    },
+    "sha256": "9a766acbb2d8a1b67e6803cbd018fe819fdcc07357015b4a4572343b8b2a2dd6"
+  },
+  {
+    "chapter": 17,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 6,
+      "doors": 1,
+      "props": 9,
+      "enemies": 120,
+      "survivors": 3
+    },
+    "sha256": "f6e61ce18b493cef482f19697b0d740ea7e800921ee75c7f39e4a6df597e1571"
+  },
+  {
+    "chapter": 18,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 4,
+      "doors": 1,
+      "props": 11,
+      "enemies": 120,
+      "survivors": 3
+    },
+    "sha256": "59ad68e06540a6832adfe235346ea4df0721ed689de37f312f62c416a0fb0db7"
+  },
+  {
+    "chapter": 19,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 6,
+      "doors": 1,
+      "props": 9,
+      "enemies": 123,
+      "survivors": 3
+    },
+    "sha256": "e9887f1c1b48eb2a1fc147cc8cf18857c01b29469a497f1f57b62510b45a0325"
+  },
+  {
+    "chapter": 20,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 8,
+      "doors": 2,
+      "props": 14,
+      "enemies": 115,
+      "survivors": 3
+    },
+    "sha256": "013bbce81a45610a7d3f1543124c692cca363842262ad9b176b0b24ebcbd1827"
+  },
+  {
+    "chapter": 21,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 6,
+      "doors": 1,
+      "props": 9,
+      "enemies": 124,
+      "survivors": 3
+    },
+    "sha256": "7029980b04ce224a0d9f98d8961d3217ac48718620f9c6f8547ab7170700aa9e"
+  },
+  {
+    "chapter": 22,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 6,
+      "doors": 1,
+      "props": 11,
+      "enemies": 125,
+      "survivors": 3
+    },
+    "sha256": "3a3ba5d35ff9e79fedb9dcf2d8ef279250f8da552c581f058f99ab03984b17b7"
+  },
+  {
+    "chapter": 23,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 6,
+      "doors": 1,
+      "props": 10,
+      "enemies": 125,
+      "survivors": 3
+    },
+    "sha256": "16260ff97eafe607ac7dfd71d69a9221f3055b3f7961e1f6fd0d232dbe56b90e"
+  },
+  {
+    "chapter": 24,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 6,
+      "doors": 1,
+      "props": 10,
+      "enemies": 126,
+      "survivors": 3
+    },
+    "sha256": "684725283b06f62f3cbcc9ee0c542a3225ea28747c927608fe6ddf4eb204b0e0"
+  },
+  {
+    "chapter": 25,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 6,
+      "doors": 1,
+      "props": 11,
+      "enemies": 129,
+      "survivors": 3
+    },
+    "sha256": "2191117f530e4d1d76f9e4041603953de0be58deffd4218cb01cfd4f70e1781f"
+  },
+  {
+    "chapter": 26,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 4,
+      "doors": 2,
+      "props": 12,
+      "enemies": 129,
+      "survivors": 3
+    },
+    "sha256": "7e9896cffda6483396f1bbbaa823987ade655c2ba11a252fa49159d02a02d847"
+  },
+  {
+    "chapter": 27,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 12,
+      "enemies": 129,
+      "survivors": 3
+    },
+    "sha256": "87b24d4801225361d430c4954afc391babc6aafdeb5ec48ac877803374b450c7"
+  },
+  {
+    "chapter": 28,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 8,
+      "doors": 2,
+      "props": 13,
+      "enemies": 123,
+      "survivors": 3
+    },
+    "sha256": "0897293696607b8950e690aa7c92a3942088f9fac00e453a0fe8b5f6da2c6ad4"
+  },
+  {
+    "chapter": 29,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 12,
+      "enemies": 132,
+      "survivors": 3
+    },
+    "sha256": "a4f3128ea4e106bf330334285a3defc1be0789ec5b835f941cc0b3d3397e8cf8"
+  },
+  {
+    "chapter": 30,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 11,
+      "enemies": 148,
+      "survivors": 3
+    },
+    "sha256": "83bc64eec51c587f2cec5d5bb4fbbfbf5ae8b2131339e57eab2de51ad8adf8ce"
+  },
+  {
+    "chapter": 31,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 13,
+      "enemies": 133,
+      "survivors": 3
+    },
+    "sha256": "bcb90509c22c673c4bfc6d37c8db7711b7a0a2388289a17f11d27099562148af"
+  },
+  {
+    "chapter": 32,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 12,
+      "enemies": 137,
+      "survivors": 3
+    },
+    "sha256": "e7cceae974ba76caa2f836e80395c85ae1803c115f75dfc7733534eba4081173"
+  },
+  {
+    "chapter": 33,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 12,
+      "enemies": 137,
+      "survivors": 3
+    },
+    "sha256": "e7e3f53babe51b0b6f65ef277fddf7d944ad3f2cfb9920884f6af8366ad84d28"
+  },
+  {
+    "chapter": 34,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 4,
+      "doors": 2,
+      "props": 12,
+      "enemies": 138,
+      "survivors": 3
+    },
+    "sha256": "e4407f3ced14bc4f032b066bc9b7612c8c77ccebca085bba7031ae7154efba49"
+  },
+  {
+    "chapter": 35,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 12,
+      "enemies": 139,
+      "survivors": 3
+    },
+    "sha256": "28442020437b0d042f7676d9f5b9ce844609923068e1b699aa8635bd2f033586"
+  },
+  {
+    "chapter": 36,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 8,
+      "doors": 2,
+      "props": 14,
+      "enemies": 132,
+      "survivors": 3
+    },
+    "sha256": "e66a90f79db5fa5a98b6eef225b539c27d204b75fde45bf089703ca5fa8122ba"
+  },
+  {
+    "chapter": 37,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 13,
+      "enemies": 139,
+      "survivors": 3
+    },
+    "sha256": "da432ee403b85fcf5a6349b55dfe8e8e072de8003a593bb6933db78547befd55"
+  },
+  {
+    "chapter": 38,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 13,
+      "enemies": 142,
+      "survivors": 3
+    },
+    "sha256": "6bd05a69c33aa97a3e0f0476dce7b5f43e1399af6b15da2be643733b7d10da4a"
+  },
+  {
+    "chapter": 39,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 11,
+      "enemies": 160,
+      "survivors": 3
+    },
+    "sha256": "a746b496388f9dbcc38188b4e703097500ed6339cdda9e1d067610e6e2dc2b84"
+  },
+  {
+    "chapter": 40,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 12,
+      "enemies": 161,
+      "survivors": 3
+    },
+    "sha256": "bb5ff931ac79a440cae9757e813453aa790f5eb83280e61da5b4093dddd3da18"
+  },
+  {
+    "chapter": 41,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 11,
+      "enemies": 161,
+      "survivors": 3
+    },
+    "sha256": "5ee894f92d70cdb980b708b6c3f030a0fcfa92ff6f032fbad1b3e97168dd3c8a"
+  },
+  {
+    "chapter": 42,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 12,
+      "enemies": 162,
+      "survivors": 3
+    },
+    "sha256": "6259ad11e20c231e3795b4e16a545d499eaf5db79978fbec59160a8e014a0a0d"
+  },
+  {
+    "chapter": 43,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 12,
+      "enemies": 164,
+      "survivors": 3
+    },
+    "sha256": "d4a94ae28fc45adb511825f48be7979d0e166c04b95b1dd2776ed5ce8a7ee4de"
+  },
+  {
+    "chapter": 44,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 8,
+      "doors": 2,
+      "props": 16,
+      "enemies": 169,
+      "survivors": 3
+    },
+    "sha256": "2e86eab5f3ec10aa06ec054dfdab55d4403821d03e7697f6ef189c7e9423385a"
+  },
+  {
+    "chapter": 45,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 12,
+      "enemies": 168,
+      "survivors": 3
+    },
+    "sha256": "92a7a495604478d36ac7658dc8be614feb4442c6f0a1e27093d082c9cacb2274"
+  },
+  {
+    "chapter": 46,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 12,
+      "enemies": 168,
+      "survivors": 3
+    },
+    "sha256": "3f4e60231c741858a5c148af1f7c5d969cd536539f4cbe71501df815a64a4fd2"
+  },
+  {
+    "chapter": 47,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 11,
+      "enemies": 168,
+      "survivors": 3
+    },
+    "sha256": "a3c1ee14b262e85c3ea6b732ef2ae294be0684e7375b5740154cbdcb06f75216"
+  },
+  {
+    "chapter": 48,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 13,
+      "enemies": 169,
+      "survivors": 3
+    },
+    "sha256": "9d91d4f38c13d9a6ce8ee931d44ddecdb672a992a24f880b6757273f421ab91e"
+  },
+  {
+    "chapter": 49,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 13,
+      "enemies": 170,
+      "survivors": 3
+    },
+    "sha256": "08dbd6affcc8e0b6c0e6f30dfa726ea16512722d533f2642602e84b0ec82c4c4"
+  },
+  {
+    "chapter": 50,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 14,
+      "enemies": 198,
+      "survivors": 3
+    },
+    "sha256": "d419a9d0d98ad18092e42f1d76b43fa4ef864f280e0a463be613542ac957a85e"
+  },
+  {
+    "chapter": 51,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 12,
+      "enemies": 176,
+      "survivors": 3
+    },
+    "sha256": "2c1260c7133260f94b5770e9cebe6093a9f9326e5e5ddcdc38ded73397cd3ee1"
+  },
+  {
+    "chapter": 52,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 8,
+      "doors": 2,
+      "props": 15,
+      "enemies": 178,
+      "survivors": 3
+    },
+    "sha256": "b9704897a97d628e91e63833f0d967e54f6b1c20d23cad9511f7554bdc62bbf9"
+  },
+  {
+    "chapter": 53,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 15,
+      "enemies": 198,
+      "survivors": 3
+    },
+    "sha256": "499473c61dd1a96396554489dd017485cd309e22459c520871cdac9ef98d28b3"
+  },
+  {
+    "chapter": 54,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 13,
+      "enemies": 198,
+      "survivors": 3
+    },
+    "sha256": "cd3ac67ada4c409775f6f6924f7a877121f8c90911a5ecfdb99e99a3bb55b800"
+  },
+  {
+    "chapter": 55,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 15,
+      "enemies": 198,
+      "survivors": 3
+    },
+    "sha256": "e4a2d3abe14bbb633f19b8a4fbe88b02c2126f38e02b5015f9e23a0500e17b7e"
+  },
+  {
+    "chapter": 56,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 14,
+      "enemies": 201,
+      "survivors": 3
+    },
+    "sha256": "27996abad33f90fdc7f424ae841af6551bc9dfa53cf06d663750f28d8a7ab8eb"
+  },
+  {
+    "chapter": 57,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 13,
+      "enemies": 205,
+      "survivors": 3
+    },
+    "sha256": "be98eef9223dd4c9c0d9992a91c0faa4fd9b78f4f761e53eb637cf254d14b76d"
+  },
+  {
+    "chapter": 58,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 14,
+      "enemies": 207,
+      "survivors": 3
+    },
+    "sha256": "a333bf680aeca7d75a863ce4eb3bcb6d01265a1ed49ccd391cfc9b14c627d575"
+  },
+  {
+    "chapter": 59,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 14,
+      "enemies": 207,
+      "survivors": 3
+    },
+    "sha256": "0b92728f518c61ac500fcbe7656a4963040aa4b8241dacfe4b3ba3bd99878fdd"
+  },
+  {
+    "chapter": 60,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 11,
+      "doors": 3,
+      "props": 16,
+      "enemies": 205,
+      "survivors": 3
+    },
+    "sha256": "5844656e86f9053b67dd12a03a3992ce281e93c97319a3bb7539329aca9dd16f"
+  },
+  {
+    "chapter": 61,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 14,
+      "enemies": 207,
+      "survivors": 3
+    },
+    "sha256": "bf08976530fe880d35ffeb35a8541ded81440de21db0d40daf1cd4043a6f87b5"
+  },
+  {
+    "chapter": 62,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 15,
+      "enemies": 208,
+      "survivors": 3
+    },
+    "sha256": "7a60378af2a6e3809843ea02b3cfa2aec750e45665edfb4f9f896067090c375c"
+  },
+  {
+    "chapter": 63,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 13,
+      "enemies": 213,
+      "survivors": 3
+    },
+    "sha256": "a4a8920074fa4dfc33ea5123e47d6d0918adaedddabad084b395f8e1792d930a"
+  },
+  {
+    "chapter": 64,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 15,
+      "enemies": 214,
+      "survivors": 3
+    },
+    "sha256": "e34f84fdd952ef030fc7a74172981436b04fc75497a10c7d30ec83db79d2bb1d"
+  },
+  {
+    "chapter": 65,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 16,
+      "enemies": 244,
+      "survivors": 3
+    },
+    "sha256": "a27290f64d0fb20430d9dbb483c5430dfd72c4ec997d46f576398354fc319036"
+  },
+  {
+    "chapter": 66,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 16,
+      "enemies": 244,
+      "survivors": 3
+    },
+    "sha256": "8ce7d4bbfc0422090887edfded48fbe0fee31f551d077abc5dbf16b371f34b8a"
+  },
+  {
+    "chapter": 67,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 16,
+      "enemies": 246,
+      "survivors": 3
+    },
+    "sha256": "b17df9fe1d3085e30d22eea84af5afcb924fff30e47f5017f01dd5ee58dccbe0"
+  },
+  {
+    "chapter": 68,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 11,
+      "doors": 3,
+      "props": 18,
+      "enemies": 215,
+      "survivors": 3
+    },
+    "sha256": "97b934bdfd8594ec286b379c7757a132800e88106e2bb67f6ab652d2f019072e"
+  },
+  {
+    "chapter": 69,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 15,
+      "enemies": 250,
+      "survivors": 3
+    },
+    "sha256": "e85f4fb7c0ff761f2cdeebf2c08dd1a20c4e7d2caf133a8bcbe37297927e8120"
+  },
+  {
+    "chapter": 70,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 18,
+      "enemies": 280,
+      "survivors": 3
+    },
+    "sha256": "ec6d0154c0fd3e4a4d3cb3e7db52f2165420f263466da3597e956c4c8a8c9afe"
+  },
+  {
+    "chapter": 71,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 16,
+      "enemies": 251,
+      "survivors": 3
+    },
+    "sha256": "1cdf7f6ca70e406747664b3829b3c30d0b60d6bf59a13f348bc09643f2012769"
+  },
+  {
+    "chapter": 72,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 16,
+      "enemies": 254,
+      "survivors": 3
+    },
+    "sha256": "009a662450e04d637c734851e910ff9e214d24eff1c71b3321d31ecfeda5fcb5"
+  },
+  {
+    "chapter": 73,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 17,
+      "enemies": 256,
+      "survivors": 3
+    },
+    "sha256": "17d9bf27e859621bbc00625de524e3ad69d581f9aa566947a0f1c9ff10a6a0e1"
+  },
+  {
+    "chapter": 74,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 16,
+      "enemies": 256,
+      "survivors": 3
+    },
+    "sha256": "f220b5338b70e05be7f0a07b50419354f3de30c1b902e88ea3a5c3b81c7eebf1"
+  },
+  {
+    "chapter": 75,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 17,
+      "enemies": 259,
+      "survivors": 3
+    },
+    "sha256": "b3842e26e54bb955eecf1a3677fd9d3e5d30fc8b46c690185c5844c068b07ac6"
+  },
+  {
+    "chapter": 76,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 11,
+      "doors": 3,
+      "props": 16,
+      "enemies": 225,
+      "survivors": 3
+    },
+    "sha256": "e6d8023747531ff24ca7c61424b89424b45950436e40a7fd6f1cde027be7c807"
+  },
+  {
+    "chapter": 77,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 17,
+      "enemies": 260,
+      "survivors": 3
+    },
+    "sha256": "e3a7d63b111279861aac475f7ba07b7b4c5e8cfb358ed6679b94434d34926613"
+  },
+  {
+    "chapter": 78,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 16,
+      "enemies": 262,
+      "survivors": 3
+    },
+    "sha256": "0f9c6c04c577f7db6fc11ffbb729848118db00ce472b08fb13ae7ced6b77f2d1"
+  },
+  {
+    "chapter": 79,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 17,
+      "enemies": 294,
+      "survivors": 3
+    },
+    "sha256": "93f097792ca32fe5696c657928b4252c85dc9b0cdb7803c9641a7ccfc4f6fe00"
+  },
+  {
+    "chapter": 80,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 3,
+      "props": 19,
+      "enemies": 295,
+      "survivors": 3
+    },
+    "sha256": "3b7e76d57d4859eb60350e1f25d60ab3ddea0d9d9386a02e709c20e304a4d1ae"
+  },
+  {
+    "chapter": 81,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 19,
+      "enemies": 295,
+      "survivors": 3
+    },
+    "sha256": "1bed75b20f0e41a6070bcb2c900d6d2129bffa6fcb516a90686eedef72b2e02b"
+  },
+  {
+    "chapter": 82,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 17,
+      "enemies": 298,
+      "survivors": 3
+    },
+    "sha256": "7558a34f4830f69bcfaf0ba7e434088e7368393e6f4ee97096a4ce545f9d2f56"
+  },
+  {
+    "chapter": 83,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 19,
+      "enemies": 298,
+      "survivors": 3
+    },
+    "sha256": "0f1ac351d6536eb1b743b5a9a6421699fdb12f647e8629435bac8b9cc6b9c946"
+  },
+  {
+    "chapter": 84,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 11,
+      "doors": 3,
+      "props": 19,
+      "enemies": 262,
+      "survivors": 3
+    },
+    "sha256": "3af277447a16fac108bf89e7540c3f2d0b19410bece69068f1e53b47ddcf8451"
+  },
+  {
+    "chapter": 85,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 18,
+      "enemies": 301,
+      "survivors": 3
+    },
+    "sha256": "84dfd144ef931b25df2437410e5fe91fa3e05ffe0bd1ac0bd47ddfce2a9d135b"
+  },
+  {
+    "chapter": 86,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 19,
+      "enemies": 303,
+      "survivors": 3
+    },
+    "sha256": "695db5e777e07094d4e4ccb98e6e9b00391dc2afa155ef2a0ff8cbdf61f8aa1d"
+  },
+  {
+    "chapter": 87,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 17,
+      "enemies": 303,
+      "survivors": 3
+    },
+    "sha256": "f7b517372159258f89f6e6295189809857bdfc6f21ea542f7f0c182ab5b72dab"
+  },
+  {
+    "chapter": 88,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 18,
+      "enemies": 307,
+      "survivors": 3
+    },
+    "sha256": "e9b70b861789f62eaba7fd0944bf1864f1271c1a8efb78afd1e45576b22a34a6"
+  },
+  {
+    "chapter": 89,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 17,
+      "enemies": 309,
+      "survivors": 3
+    },
+    "sha256": "2e49e6424e541ed2aa2c73f2192120e6f9ad44297b5b6064cbb94659568fe367"
+  },
+  {
+    "chapter": 90,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 6,
+      "doors": 3,
+      "props": 21,
+      "enemies": 309,
+      "survivors": 3
+    },
+    "sha256": "104e0fb8b0c7fa0a6c8c76124bcba2a25e5e957fa89168218f32317d0ce41bf4"
+  },
+  {
+    "chapter": 91,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 18,
+      "enemies": 310,
+      "survivors": 3
+    },
+    "sha256": "83b6bf6efd22d4c972577b041b29cd2fa92e62d57dff0ef7be0d7b24cc268667"
+  },
+  {
+    "chapter": 92,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 11,
+      "doors": 3,
+      "props": 19,
+      "enemies": 270,
+      "survivors": 3
+    },
+    "sha256": "45745d3239b70f3338d432fc1766938cd2cbd3f0e2c494bc750d972904ba0746"
+  },
+  {
+    "chapter": 93,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 3,
+      "props": 18,
+      "enemies": 312,
+      "survivors": 3
+    },
+    "sha256": "8476f74910bb6e840e3e7e2bf5f021dc0536a88906a8553b74543d674465e020"
+  },
+  {
+    "chapter": 94,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 3,
+      "props": 20,
+      "enemies": 314,
+      "survivors": 3
+    },
+    "sha256": "0566b44eec2713ef3d3e7d79d33e9bf6b8dfd8a4fa4b547fcf4ef08a6e82d647"
+  },
+  {
+    "chapter": 95,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 3,
+      "props": 20,
+      "enemies": 316,
+      "survivors": 3
+    },
+    "sha256": "e9e77fdffcd94d332c8e2b18dc21a6b7f409412c41972cfb69b7f0b3a06fed5d"
+  },
+  {
+    "chapter": 96,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 3,
+      "props": 20,
+      "enemies": 317,
+      "survivors": 3
+    },
+    "sha256": "34f05cd923cd4bee83269ae7903162627f932452e6879e9b208c5ca82d08a32a"
+  },
+  {
+    "chapter": 97,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 3,
+      "props": 21,
+      "enemies": 317,
+      "survivors": 3
+    },
+    "sha256": "cb8eec08aca79ea2868242fe69aca618133efe11fa5aa98532452e12908623c7"
+  },
+  {
+    "chapter": 98,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 6,
+      "doors": 3,
+      "props": 18,
+      "enemies": 318,
+      "survivors": 3
+    },
+    "sha256": "e53c7d21c5bad20c5f41b49bcdad19afc08f33b689659e672267f2f037bd21e7"
+  },
+  {
+    "chapter": 99,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 9,
+      "doors": 3,
+      "props": 19,
+      "enemies": 318,
+      "survivors": 3
+    },
+    "sha256": "c7b3c52a94c254c05072c50acbbda54a91982b77946ed40975d96e3647704ace"
+  },
+  {
+    "chapter": 100,
+    "difficulty": "normal",
+    "counts": {
+      "gates": 12,
+      "doors": 3,
+      "props": 19,
+      "enemies": 350,
+      "survivors": 3
+    },
+    "sha256": "bdfb5aea4f841b51d2d7e46ffcc7f723c506815043d9b068f78ba1e03c8d40c7"
+  },
+  {
+    "chapter": 1,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 4,
+      "props": 13,
+      "enemies": 100,
+      "survivors": 3
+    },
+    "sha256": "1ce58d7ae71c6c9298ceb655815d9a69973ba4ecd38153ca74a69ba946950c52"
+  },
+  {
+    "chapter": 2,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 10,
+      "doors": 2,
+      "props": 11,
+      "enemies": 96,
+      "survivors": 3
+    },
+    "sha256": "3ea04e126009e4063bc1e705d1789e5c3f92c687a474fc557e377ee725794a70"
+  },
+  {
+    "chapter": 3,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 10,
+      "doors": 2,
+      "props": 14,
+      "enemies": 122,
+      "survivors": 3
+    },
+    "sha256": "9cb94759f137b6365cee5bc79e55b47f1125111cfc4e541656f95cd10b585bef"
+  },
+  {
+    "chapter": 4,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 12,
+      "doors": 2,
+      "props": 22,
+      "enemies": 104,
+      "survivors": 3
+    },
+    "sha256": "4f910b5c225baf007d22ae6b09703dbcc8684cc33658c3a98ea8a8c4f534f981"
+  },
+  {
+    "chapter": 5,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 8,
+      "enemies": 107,
+      "survivors": 3
+    },
+    "sha256": "4b1870071a6c0238f4037070f78145fe3f4262247139478daa9d48f8de10cb18"
+  },
+  {
+    "chapter": 6,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 8,
+      "doors": 1,
+      "props": 12,
+      "enemies": 95,
+      "survivors": 3
+    },
+    "sha256": "cbc5ddb3300a96c7fecd1a6aa621fc550862a2e157de49669f8ba1431c92caa9"
+  },
+  {
+    "chapter": 7,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 7,
+      "doors": 2,
+      "props": 12,
+      "enemies": 98,
+      "survivors": 3
+    },
+    "sha256": "b9e63d2ecd3a2c6e18b77d1196f307395bf4378e53fa82e07490b9b84bc31d7e"
+  },
+  {
+    "chapter": 8,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 11,
+      "doors": 2,
+      "props": 12,
+      "enemies": 101,
+      "survivors": 3
+    },
+    "sha256": "3b86aa0a9dd9804247a6dccbe4db51e27621481685b94fc155481d61a2d98075"
+  },
+  {
+    "chapter": 9,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 6,
+      "doors": 1,
+      "props": 11,
+      "enemies": 114,
+      "survivors": 3
+    },
+    "sha256": "23fce6b7e64b4a5de591cb87a4beca6bbefb1a19da9e1d04276fb009733c843d"
+  },
+  {
+    "chapter": 10,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 4,
+      "doors": 2,
+      "props": 12,
+      "enemies": 116,
+      "survivors": 3
+    },
+    "sha256": "165e9551c4d347656b4e15d4337e6b7bd0d081c8799559bae30b9369b504221e"
+  },
+  {
+    "chapter": 11,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 6,
+      "doors": 1,
+      "props": 11,
+      "enemies": 116,
+      "survivors": 3
+    },
+    "sha256": "42de5156993879acc05ab0f0e12a92e85f55bd087224256b61a13e2e2c8622eb"
+  },
+  {
+    "chapter": 12,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 8,
+      "doors": 2,
+      "props": 11,
+      "enemies": 90,
+      "survivors": 3
+    },
+    "sha256": "802180d7377ab5204c166ef0497f37d1d41a33fda66ed3f6808d8de14e5bcf5d"
+  },
+  {
+    "chapter": 13,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 6,
+      "doors": 1,
+      "props": 9,
+      "enemies": 122,
+      "survivors": 3
+    },
+    "sha256": "158bb99bd683ae813f0d3b1a5ec428ad68c632c3d880be1d303eb03854801157"
+  },
+  {
+    "chapter": 14,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 6,
+      "doors": 1,
+      "props": 11,
+      "enemies": 142,
+      "survivors": 3
+    },
+    "sha256": "f7b4bd22bca3ea6ef069ea885ebc645b6f0d149fba309d709de11fcde5b753d1"
+  },
+  {
+    "chapter": 15,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 6,
+      "doors": 1,
+      "props": 10,
+      "enemies": 146,
+      "survivors": 3
+    },
+    "sha256": "323a3ad5e41d2a052a6ccd6d28f9d49b4bf2e0f55770fcc4b4ceece7ddde4f19"
+  },
+  {
+    "chapter": 16,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 6,
+      "doors": 1,
+      "props": 11,
+      "enemies": 147,
+      "survivors": 3
+    },
+    "sha256": "7a38fb8f08b566d79f1e6aab98f24665f023e37c3800ced1dc5f1917358eba87"
+  },
+  {
+    "chapter": 17,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 6,
+      "doors": 1,
+      "props": 9,
+      "enemies": 149,
+      "survivors": 3
+    },
+    "sha256": "23d5f449d91aa381b7b39a010d0d24a640093c4bb6acced7e54041cf9cf1956d"
+  },
+  {
+    "chapter": 18,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 4,
+      "doors": 1,
+      "props": 11,
+      "enemies": 149,
+      "survivors": 3
+    },
+    "sha256": "9c555d42fc7a134ccf9672a64f64db7d6204252da83f3ce81791d42c24ddead8"
+  },
+  {
+    "chapter": 19,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 6,
+      "doors": 1,
+      "props": 9,
+      "enemies": 152,
+      "survivors": 3
+    },
+    "sha256": "73c046f243157f5723fa1fa5f92afa5844fe6e4e2ae7a760a3358a4da3ff7cca"
+  },
+  {
+    "chapter": 20,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 8,
+      "doors": 2,
+      "props": 14,
+      "enemies": 143,
+      "survivors": 3
+    },
+    "sha256": "68f74f2e2a7f26ede2c83b371d351e8f1e08db9e2533425d626c547637699707"
+  },
+  {
+    "chapter": 21,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 6,
+      "doors": 1,
+      "props": 9,
+      "enemies": 153,
+      "survivors": 3
+    },
+    "sha256": "b2b41089b3daef23fe24dcfeb6c7cbb193dc241bf8cff7c74394dd96d8ce9698"
+  },
+  {
+    "chapter": 22,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 6,
+      "doors": 1,
+      "props": 11,
+      "enemies": 154,
+      "survivors": 3
+    },
+    "sha256": "05456e04e027d525b029e9e96628a0dc8a1075595b35d394f04cf6433fad8d8a"
+  },
+  {
+    "chapter": 23,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 6,
+      "doors": 1,
+      "props": 10,
+      "enemies": 154,
+      "survivors": 3
+    },
+    "sha256": "1cd48d9bd07a2ab0342c1b17bed6ad6bab6a3f3f16eaa99c15b32799cbb78e81"
+  },
+  {
+    "chapter": 24,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 6,
+      "doors": 1,
+      "props": 10,
+      "enemies": 155,
+      "survivors": 3
+    },
+    "sha256": "4e94ca7c896002e4f54a451a10ec7803822b396d464af100ef48efba906b9fc9"
+  },
+  {
+    "chapter": 25,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 6,
+      "doors": 1,
+      "props": 11,
+      "enemies": 159,
+      "survivors": 3
+    },
+    "sha256": "7fe527ad2abd838e67bde42ba92f4bd5d9dbe61691278229adfd42c57eb0236d"
+  },
+  {
+    "chapter": 26,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 4,
+      "doors": 2,
+      "props": 12,
+      "enemies": 159,
+      "survivors": 3
+    },
+    "sha256": "1a8a30e2731d69f095e5e7c130269f822f421db09c246f7e0e9c2f7e9bfae6ac"
+  },
+  {
+    "chapter": 27,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 12,
+      "enemies": 159,
+      "survivors": 3
+    },
+    "sha256": "c84af69dd1f1e7cb46d7a3cfd806d1d2c71794ff851bbf65aaa4613fe1087537"
+  },
+  {
+    "chapter": 28,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 8,
+      "doors": 2,
+      "props": 13,
+      "enemies": 152,
+      "survivors": 3
+    },
+    "sha256": "43772a49c6751b6c8f9060dc3861844061502e9eb85f9f6a1bfe7db9402adb5e"
+  },
+  {
+    "chapter": 29,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 12,
+      "enemies": 162,
+      "survivors": 3
+    },
+    "sha256": "d8fbf24480e4c74eadbaac718f3ce9826c78d42d1b72329f648e24b3929b6428"
+  },
+  {
+    "chapter": 30,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 11,
+      "enemies": 182,
+      "survivors": 3
+    },
+    "sha256": "e412b86ba47af2fcafcb69615befa1ce2fc3b69b351ec10bef7efde3de318968"
+  },
+  {
+    "chapter": 31,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 13,
+      "enemies": 163,
+      "survivors": 3
+    },
+    "sha256": "507d7bb9e3555291834bfd6b6dcfedb2efab45fc58caeddcd07fe134d438da39"
+  },
+  {
+    "chapter": 32,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 12,
+      "enemies": 168,
+      "survivors": 3
+    },
+    "sha256": "c9c89a417f5f161ae6e568601ba64f34ca97c1d6886ace107507cb5b5c600d48"
+  },
+  {
+    "chapter": 33,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 12,
+      "enemies": 168,
+      "survivors": 3
+    },
+    "sha256": "19cd470b1a767bf19abdd4ee6d8e3d92bafdb6e146e289e1eed227d001a7e4e7"
+  },
+  {
+    "chapter": 34,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 4,
+      "doors": 2,
+      "props": 12,
+      "enemies": 169,
+      "survivors": 3
+    },
+    "sha256": "f89863c70781d5bf3828006d85caa8c42887fee6735adfc91440d8952760008e"
+  },
+  {
+    "chapter": 35,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 12,
+      "enemies": 170,
+      "survivors": 3
+    },
+    "sha256": "cdca60e75e7de7630ea3c84d4a93827cb458163df634bb4cb356577335c9c674"
+  },
+  {
+    "chapter": 36,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 8,
+      "doors": 2,
+      "props": 14,
+      "enemies": 163,
+      "survivors": 3
+    },
+    "sha256": "d8cabd8d66962eec812af69be814d48ad020af6aea364d353a124b46f8c84216"
+  },
+  {
+    "chapter": 37,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 13,
+      "enemies": 170,
+      "survivors": 3
+    },
+    "sha256": "0e05cc7845ffd0dde383053695f4a0f4860d37f2fda5cbe8e3d004c871263ee8"
+  },
+  {
+    "chapter": 38,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 13,
+      "enemies": 174,
+      "survivors": 3
+    },
+    "sha256": "c43ad4a34960bf10c5600988a684cc64341b946f4a48f8e3b793c3b1a94ebda5"
+  },
+  {
+    "chapter": 39,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 11,
+      "enemies": 197,
+      "survivors": 3
+    },
+    "sha256": "7ecf688b8c0ab60d35547e5a2af9eab28fc92a0590dec00d50124f22d7cafa6f"
+  },
+  {
+    "chapter": 40,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 12,
+      "enemies": 198,
+      "survivors": 3
+    },
+    "sha256": "bbbed8d4076f59d874aa204060c4656c9a15eada12b13c19042c817d43ee5014"
+  },
+  {
+    "chapter": 41,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 11,
+      "enemies": 198,
+      "survivors": 3
+    },
+    "sha256": "97d2178f8af228bc800e4a24635ae15cd6ad27cecde20087b346277afb3e3444"
+  },
+  {
+    "chapter": 42,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 12,
+      "enemies": 200,
+      "survivors": 3
+    },
+    "sha256": "58d90693593a04714ef1c02c285ef00679b06075c88536f5e39e65ee34d92cd1"
+  },
+  {
+    "chapter": 43,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 12,
+      "enemies": 204,
+      "survivors": 3
+    },
+    "sha256": "fd7f095f744e01b5f9a4a8202b28050c12c282ecbecd1e8c1e2074adb40259f4"
+  },
+  {
+    "chapter": 44,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 8,
+      "doors": 2,
+      "props": 16,
+      "enemies": 209,
+      "survivors": 3
+    },
+    "sha256": "179516a82136aea2cb35e577b6bec5a1447540b41b659caf0a8f2597e093b519"
+  },
+  {
+    "chapter": 45,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 12,
+      "enemies": 209,
+      "survivors": 3
+    },
+    "sha256": "b32ce81aa94af75e3b76a0303408f5966464ff58e7f0c4ca0cb8f130a7b9d884"
+  },
+  {
+    "chapter": 46,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 12,
+      "enemies": 209,
+      "survivors": 3
+    },
+    "sha256": "d9f5c60a38790b7c2277af255c692a3a413acef22c0fd2c9d86e036c20032516"
+  },
+  {
+    "chapter": 47,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 11,
+      "enemies": 209,
+      "survivors": 3
+    },
+    "sha256": "7910a4930bd839298e79b9493731ef150603710f22746f331badbf271e670086"
+  },
+  {
+    "chapter": 48,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 13,
+      "enemies": 210,
+      "survivors": 3
+    },
+    "sha256": "93a5b7ecd47317a331b9fde472b1d11c97c19aa643c676edd1e39a5bbc4093f8"
+  },
+  {
+    "chapter": 49,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 13,
+      "enemies": 211,
+      "survivors": 3
+    },
+    "sha256": "3cbeab1e87f7d88739fa8f209db4821e14eab3f0eea7ca87ae9c312d56d83218"
+  },
+  {
+    "chapter": 50,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 14,
+      "enemies": 246,
+      "survivors": 3
+    },
+    "sha256": "efbf44a14bb46e825ba5377006e5510e1a6c35b9b6e23d00320be33d0e669956"
+  },
+  {
+    "chapter": 51,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 12,
+      "enemies": 218,
+      "survivors": 3
+    },
+    "sha256": "d0d9aecad3aa00352c96334ff8d07bfd56110796a386de67abe959a471b4201c"
+  },
+  {
+    "chapter": 52,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 8,
+      "doors": 2,
+      "props": 15,
+      "enemies": 220,
+      "survivors": 3
+    },
+    "sha256": "7015b9287978d80d5bb184272fe451065d99e004f5959f5485d2666f283be5f4"
+  },
+  {
+    "chapter": 53,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 15,
+      "enemies": 246,
+      "survivors": 3
+    },
+    "sha256": "990bba6fd6d71400b52e464e5784d0ff9846c94c136de02f88499b54b86fcb18"
+  },
+  {
+    "chapter": 54,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 13,
+      "enemies": 246,
+      "survivors": 3
+    },
+    "sha256": "b654363c8f5d660861a83373b96ddb343cd3ded48a701dd76839282f99c33661"
+  },
+  {
+    "chapter": 55,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 15,
+      "enemies": 246,
+      "survivors": 3
+    },
+    "sha256": "7da00ca6cf25c50e46b23e7a36dcdfd445dd367c1d46878b2851ce1369ea922e"
+  },
+  {
+    "chapter": 56,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 14,
+      "enemies": 249,
+      "survivors": 3
+    },
+    "sha256": "7df173034d7f14804b97f6b219951d6c2e776ea65159997b3c8d079076c0f661"
+  },
+  {
+    "chapter": 57,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 13,
+      "enemies": 253,
+      "survivors": 3
+    },
+    "sha256": "b8af78dc720b8465c5ce4310505ec0398be3149409c97704faf5b033e79a74b6"
+  },
+  {
+    "chapter": 58,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 14,
+      "enemies": 255,
+      "survivors": 3
+    },
+    "sha256": "15b2d125cd01eeba16839ea80e4c7a3e27855ba7cc255998835b98d1220ab4f8"
+  },
+  {
+    "chapter": 59,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 14,
+      "enemies": 255,
+      "survivors": 3
+    },
+    "sha256": "183ad404b131d3acb133182498d140e3c0b963b90fdaaf3af15f31ab1c15ff0b"
+  },
+  {
+    "chapter": 60,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 11,
+      "doors": 3,
+      "props": 16,
+      "enemies": 253,
+      "survivors": 3
+    },
+    "sha256": "ed41cee7f9c5f47632c859c5419edc10cf23e732285ae4aa63d86461549ac2f3"
+  },
+  {
+    "chapter": 61,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 14,
+      "enemies": 255,
+      "survivors": 3
+    },
+    "sha256": "107e37a114568313e67df511cbbcbb1f82ba8b8278f27f766451670f88fa19a5"
+  },
+  {
+    "chapter": 62,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 15,
+      "enemies": 257,
+      "survivors": 3
+    },
+    "sha256": "462f0ac14c1b8d80f877b09d585d3cca560b6e7bbf7514223b3ed2f4aecd623e"
+  },
+  {
+    "chapter": 63,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 13,
+      "enemies": 263,
+      "survivors": 3
+    },
+    "sha256": "42b92b1d685cc30cdc3785fafa1f466741ea348612e1eea2efeb389de61d6b96"
+  },
+  {
+    "chapter": 64,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 15,
+      "enemies": 265,
+      "survivors": 3
+    },
+    "sha256": "c5dd487b03be009a2d94f6aee096cb319f3b2d05de1e8b77a69e67ea4ad966c3"
+  },
+  {
+    "chapter": 65,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 16,
+      "enemies": 302,
+      "survivors": 3
+    },
+    "sha256": "9740390fcc9b501c285210ab653254a7097bb25481802131888e92afce9db3c5"
+  },
+  {
+    "chapter": 66,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 16,
+      "enemies": 302,
+      "survivors": 3
+    },
+    "sha256": "d21b8b54972a9dca70c00f838fae2073df71af8d7b67146a48dc05a8d3e3839a"
+  },
+  {
+    "chapter": 67,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 16,
+      "enemies": 304,
+      "survivors": 3
+    },
+    "sha256": "b4fc35eb2b24d3f2aa2b53e37fc3bf353ea058ac79eb03feb8ec9f601092831c"
+  },
+  {
+    "chapter": 68,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 11,
+      "doors": 3,
+      "props": 18,
+      "enemies": 266,
+      "survivors": 3
+    },
+    "sha256": "52eb18c7cc8fa54a7538c434366c409a0fa3e76a13f9ba1473e50a22b6f2fb95"
+  },
+  {
+    "chapter": 69,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 15,
+      "enemies": 309,
+      "survivors": 3
+    },
+    "sha256": "8f9b6fa6b6f157238e6594660e20e8f06bb91f207ce1fee74a6f889b856cf648"
+  },
+  {
+    "chapter": 70,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 18,
+      "enemies": 346,
+      "survivors": 3
+    },
+    "sha256": "51a2f997d020eee9b189860e41bdede92555ab3b81a63216f4a079303a7758cd"
+  },
+  {
+    "chapter": 71,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 16,
+      "enemies": 311,
+      "survivors": 3
+    },
+    "sha256": "8d399629d929be36108426ac78cbe0f1bd983d34bdd8bd07193e3f974ad3b07d"
+  },
+  {
+    "chapter": 72,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 16,
+      "enemies": 316,
+      "survivors": 3
+    },
+    "sha256": "485abada4550446862d906b1d478b97cd8b2c885cc994bd19b0443edb2add1e9"
+  },
+  {
+    "chapter": 73,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 17,
+      "enemies": 318,
+      "survivors": 3
+    },
+    "sha256": "d0ad9f6263cfc09147b4f66d2a0755c2c7db5b8a8176879fd2b41462faf25a3c"
+  },
+  {
+    "chapter": 74,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 16,
+      "enemies": 318,
+      "survivors": 3
+    },
+    "sha256": "bd16c9cc59cc94113e5cc8d91c9fb88c8e106efdd39ed66245df6e39b7cd21dd"
+  },
+  {
+    "chapter": 75,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 17,
+      "enemies": 323,
+      "survivors": 3
+    },
+    "sha256": "0e78889c89bb74ecd1312904020dbb0736f5c744a0566d27d833f89b0de786b1"
+  },
+  {
+    "chapter": 76,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 11,
+      "doors": 3,
+      "props": 16,
+      "enemies": 280,
+      "survivors": 3
+    },
+    "sha256": "153b70a27776acdd6427c660a1ab19eda78bbd6f88d3b1081e1483f99e3c611a"
+  },
+  {
+    "chapter": 77,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 17,
+      "enemies": 324,
+      "survivors": 3
+    },
+    "sha256": "e4694099300d455603fe8c3c7d7c2b7a0fa1a95b09711c72bb5e6f2f3001098f"
+  },
+  {
+    "chapter": 78,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 16,
+      "enemies": 326,
+      "survivors": 3
+    },
+    "sha256": "9d0033c4ac6d3f4a1f01304b03402ae3098b1b47c87785dfc3039a12080c9e2d"
+  },
+  {
+    "chapter": 79,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 17,
+      "enemies": 365,
+      "survivors": 3
+    },
+    "sha256": "c2be0acaf012f20d1736f8336c27537cbb919a7bab432cf0f0194b0a429c1913"
+  },
+  {
+    "chapter": 80,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 3,
+      "props": 19,
+      "enemies": 366,
+      "survivors": 3
+    },
+    "sha256": "a76d9a48b5a7f9e89eea005dc646da651d714d63b2e0a67bbf6b1d9a11d4b915"
+  },
+  {
+    "chapter": 81,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 19,
+      "enemies": 366,
+      "survivors": 3
+    },
+    "sha256": "6505d8bb64f14286730e86b5af49a3771d908d17a1d11479852fa66571b76a72"
+  },
+  {
+    "chapter": 82,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 17,
+      "enemies": 369,
+      "survivors": 3
+    },
+    "sha256": "9379dca1c78279b562a92de1e0aa16ed1edb796d77ee8ceac8217ce24408c9b9"
+  },
+  {
+    "chapter": 83,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 19,
+      "enemies": 369,
+      "survivors": 3
+    },
+    "sha256": "98c8d7d7b732238382ff3ca2055099df5f517ce6f3462a9386c106d7118e7cac"
+  },
+  {
+    "chapter": 84,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 11,
+      "doors": 3,
+      "props": 19,
+      "enemies": 327,
+      "survivors": 3
+    },
+    "sha256": "bfb3db1befc3eb1325f52a4a960fbc8a5404ad0a7b472bbcc7ae226ad9143e88"
+  },
+  {
+    "chapter": 85,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 18,
+      "enemies": 374,
+      "survivors": 3
+    },
+    "sha256": "65ac89b371186c32ec099c81d74fc3f129135e62dd6d18094127080f5f376576"
+  },
+  {
+    "chapter": 86,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 19,
+      "enemies": 376,
+      "survivors": 3
+    },
+    "sha256": "7087eae4f40fd253f8ad34a65169a1793716b9b1b97ab37076ffbea75dc9fa49"
+  },
+  {
+    "chapter": 87,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 17,
+      "enemies": 376,
+      "survivors": 3
+    },
+    "sha256": "e77eb05f9c25915bfa9f4740e7e4aae2beabb5cd3edd45e6ec76dd6b88990015"
+  },
+  {
+    "chapter": 88,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 18,
+      "enemies": 381,
+      "survivors": 3
+    },
+    "sha256": "da0d38bc5e976646677856ef7005708a2525f8fa3a6e1ba3bf58cc6f7448699f"
+  },
+  {
+    "chapter": 89,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 17,
+      "enemies": 383,
+      "survivors": 3
+    },
+    "sha256": "c9bcee6f5916610a8404ee60168baea7a1c76c4392c4702eb86a49c3ddf37b13"
+  },
+  {
+    "chapter": 90,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 6,
+      "doors": 3,
+      "props": 21,
+      "enemies": 383,
+      "survivors": 3
+    },
+    "sha256": "6acbdea551c309e6019104ad85854e469822040fbe50cd06a75d2c7456f82d46"
+  },
+  {
+    "chapter": 91,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 18,
+      "enemies": 384,
+      "survivors": 3
+    },
+    "sha256": "a6f565814e8ea2f085c69419a8e4930c79792f734f2e9e0834413750e9ae8d72"
+  },
+  {
+    "chapter": 92,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 11,
+      "doors": 3,
+      "props": 19,
+      "enemies": 335,
+      "survivors": 3
+    },
+    "sha256": "dbecd01bbd482213ccf852047a7a562d8c902ac4d5959d2d6a0b5efb7f9661fd"
+  },
+  {
+    "chapter": 93,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 3,
+      "props": 18,
+      "enemies": 386,
+      "survivors": 3
+    },
+    "sha256": "ed6383c1f16747fbd17d319c55762a8a17b9792dd9d74b0e3dfcf2a97235e741"
+  },
+  {
+    "chapter": 94,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 3,
+      "props": 20,
+      "enemies": 388,
+      "survivors": 3
+    },
+    "sha256": "d2626f8b476aa45af7c012e3074bcd532561385d5809bee0807cb0e91d7fbbc6"
+  },
+  {
+    "chapter": 95,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 3,
+      "props": 20,
+      "enemies": 390,
+      "survivors": 3
+    },
+    "sha256": "4fe4eb046adff6ca8792a22ec2b51ee4d5bce93a393011418f6f0e5a7c5bd0fa"
+  },
+  {
+    "chapter": 96,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 3,
+      "props": 20,
+      "enemies": 392,
+      "survivors": 3
+    },
+    "sha256": "b28a8a71f34c30eba5cb5feac44c993e4b7d4e443a5e68318f5453b88d2820fa"
+  },
+  {
+    "chapter": 97,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 3,
+      "props": 21,
+      "enemies": 392,
+      "survivors": 3
+    },
+    "sha256": "f13fc14ed94791e881b8079864d2e11ee4874ab7b03b0ccc2f8613ef223b99e6"
+  },
+  {
+    "chapter": 98,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 6,
+      "doors": 3,
+      "props": 18,
+      "enemies": 394,
+      "survivors": 3
+    },
+    "sha256": "5b6aebf8d19c039f73b56801c01d0d0f3016baccbc1780e0ba69c79d13dd5eee"
+  },
+  {
+    "chapter": 99,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 9,
+      "doors": 3,
+      "props": 19,
+      "enemies": 394,
+      "survivors": 3
+    },
+    "sha256": "b4328ea9c4ed248c437f3967addcb94a23faf13097394b22041383831de77e72"
+  },
+  {
+    "chapter": 100,
+    "difficulty": "hard",
+    "counts": {
+      "gates": 12,
+      "doors": 3,
+      "props": 19,
+      "enemies": 437,
+      "survivors": 3
+    },
+    "sha256": "275fa2bb037ea467a2a4712e2ce8389e416839b69d4896ab19c4be7f0f652f15"
+  },
+  {
+    "chapter": 1,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 4,
+      "props": 13,
+      "enemies": 116,
+      "survivors": 3
+    },
+    "sha256": "8f60d941116a512e01e5535045f71d1ad0a7085b9715a328d1d7d994e43eae44"
+  },
+  {
+    "chapter": 2,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 10,
+      "doors": 2,
+      "props": 11,
+      "enemies": 114,
+      "survivors": 3
+    },
+    "sha256": "a798b7f36ad870f482bf84f3c7dc55bb36e600215c3d3814d16be1b4c5feb406"
+  },
+  {
+    "chapter": 3,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 10,
+      "doors": 2,
+      "props": 14,
+      "enemies": 145,
+      "survivors": 3
+    },
+    "sha256": "9181f7762df116c5cbed8af5ec71a18008bb6dd31726c11a0ef136ca25bb7d71"
+  },
+  {
+    "chapter": 4,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 12,
+      "doors": 2,
+      "props": 22,
+      "enemies": 123,
+      "survivors": 3
+    },
+    "sha256": "f349d5e07af39a5619e07465c2a559abaf400df0e280186a61ecb9745b7d94f3"
+  },
+  {
+    "chapter": 5,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 8,
+      "enemies": 124,
+      "survivors": 3
+    },
+    "sha256": "9ecd5d645afaa4a8a4577083a9955d5e6fee13faf16f997c7dcd60ffa4f4e3d0"
+  },
+  {
+    "chapter": 6,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 8,
+      "doors": 1,
+      "props": 12,
+      "enemies": 110,
+      "survivors": 3
+    },
+    "sha256": "d5c6644debed158b282b203b654555061ebe2754d74056e074d933b4154808e6"
+  },
+  {
+    "chapter": 7,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 7,
+      "doors": 2,
+      "props": 12,
+      "enemies": 115,
+      "survivors": 3
+    },
+    "sha256": "6592e16cb083ffbece0d9b4693e38f80eee9c2b433a16baa386fe9672bb3e1df"
+  },
+  {
+    "chapter": 8,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 11,
+      "doors": 2,
+      "props": 12,
+      "enemies": 119,
+      "survivors": 3
+    },
+    "sha256": "cee095efb688a0e1e9f65987a6f4e04612867594be109046727f10a3d0aad04a"
+  },
+  {
+    "chapter": 9,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 6,
+      "doors": 1,
+      "props": 11,
+      "enemies": 138,
+      "survivors": 3
+    },
+    "sha256": "d2079e1b0b1e328cbd5840d91ccb0b29f3c56a346d0496500c0753d39f366c0e"
+  },
+  {
+    "chapter": 10,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 4,
+      "doors": 2,
+      "props": 12,
+      "enemies": 140,
+      "survivors": 3
+    },
+    "sha256": "9f197a603caa2d6f004fe6dfadff8a68c262321d63689d6fc8b89f5b2b39556b"
+  },
+  {
+    "chapter": 11,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 6,
+      "doors": 1,
+      "props": 11,
+      "enemies": 140,
+      "survivors": 3
+    },
+    "sha256": "b209553dc6d3c94b5dfbbe91a81be866038b4bf96efd849598f01ba47881fe73"
+  },
+  {
+    "chapter": 12,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 8,
+      "doors": 2,
+      "props": 11,
+      "enemies": 109,
+      "survivors": 3
+    },
+    "sha256": "085ba5fd405c4328f6af53c29213a6bcc402c2d4f8ab18efddff5bbbe86fb916"
+  },
+  {
+    "chapter": 13,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 6,
+      "doors": 1,
+      "props": 9,
+      "enemies": 145,
+      "survivors": 3
+    },
+    "sha256": "2aef43cbacfcf44fc9454a7b4a2ffcbf4d7723896c5519a9bf76e6b5f02d3236"
+  },
+  {
+    "chapter": 14,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 6,
+      "doors": 1,
+      "props": 11,
+      "enemies": 169,
+      "survivors": 3
+    },
+    "sha256": "0064a9090b7bc462b4c3cbe9ecb822fd6923bfd06e6c4998fbdb1dd6e1bd1fa4"
+  },
+  {
+    "chapter": 15,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 6,
+      "doors": 1,
+      "props": 10,
+      "enemies": 172,
+      "survivors": 3
+    },
+    "sha256": "b711a1d4b2db6352b3996a62e62df50c563b251a2288f397f9edde57a72ddf27"
+  },
+  {
+    "chapter": 16,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 6,
+      "doors": 1,
+      "props": 11,
+      "enemies": 173,
+      "survivors": 3
+    },
+    "sha256": "f2273ee610d5e6ce6b5fb94e89a96db5265aeb3e65254140dc203be63dbb6c96"
+  },
+  {
+    "chapter": 17,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 6,
+      "doors": 1,
+      "props": 9,
+      "enemies": 174,
+      "survivors": 3
+    },
+    "sha256": "94bb59c633e6aa8cf9784fad9dd0b9502177f980e5810adde11664d9a2969fa3"
+  },
+  {
+    "chapter": 18,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 4,
+      "doors": 1,
+      "props": 11,
+      "enemies": 174,
+      "survivors": 3
+    },
+    "sha256": "80f76b55ed828db49c02d45d2ae14c85876eda6bc42d2cb7624e829595868768"
+  },
+  {
+    "chapter": 19,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 6,
+      "doors": 1,
+      "props": 9,
+      "enemies": 179,
+      "survivors": 3
+    },
+    "sha256": "1b6ce05db65d64b6e39a9246958d76cfc44ce539f8273f818f028735b909f2ca"
+  },
+  {
+    "chapter": 20,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 8,
+      "doors": 2,
+      "props": 14,
+      "enemies": 168,
+      "survivors": 3
+    },
+    "sha256": "83abce1fb3f2d129753c6a0a6dbaad9601fda81252cfd1cc28519076662744c9"
+  },
+  {
+    "chapter": 21,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 6,
+      "doors": 1,
+      "props": 9,
+      "enemies": 181,
+      "survivors": 3
+    },
+    "sha256": "32308343a02ed3ef5e7870c4cafce2bbe92393253cc0ee2d54eeaa04cf4e8f29"
+  },
+  {
+    "chapter": 22,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 6,
+      "doors": 1,
+      "props": 11,
+      "enemies": 183,
+      "survivors": 3
+    },
+    "sha256": "92df6e38e57b54e071da7c95f185da0a6a6bde622b8c17dbd1d29db7d5b9ff62"
+  },
+  {
+    "chapter": 23,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 6,
+      "doors": 1,
+      "props": 10,
+      "enemies": 184,
+      "survivors": 3
+    },
+    "sha256": "ae9589f734fd9c7515bd2bbdf34a1d51af8ff7a73712d03cabccfeaac8f9bf7d"
+  },
+  {
+    "chapter": 24,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 6,
+      "doors": 1,
+      "props": 10,
+      "enemies": 186,
+      "survivors": 3
+    },
+    "sha256": "9dfaab9af6bab3c89f01d2cf79db2d8a2196eb3ae2ddd431e4a36af9eefc4966"
+  },
+  {
+    "chapter": 25,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 6,
+      "doors": 1,
+      "props": 11,
+      "enemies": 189,
+      "survivors": 3
+    },
+    "sha256": "9711467dca50581331dd4dd3f05d7c4d9894488c9c9a42dcf6994ac624636655"
+  },
+  {
+    "chapter": 26,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 4,
+      "doors": 2,
+      "props": 12,
+      "enemies": 189,
+      "survivors": 3
+    },
+    "sha256": "0402f7523d506c36ca6bbf829d0c700e19713a4c3cb4d0a36b4afa5e6a287377"
+  },
+  {
+    "chapter": 27,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 12,
+      "enemies": 189,
+      "survivors": 3
+    },
+    "sha256": "5b89ceafef7ddea4d85a1dad9961ed628147ae89b399681d4296a90d42c98d03"
+  },
+  {
+    "chapter": 28,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 8,
+      "doors": 2,
+      "props": 13,
+      "enemies": 182,
+      "survivors": 3
+    },
+    "sha256": "b8b4ddf2f69e65394ee69d6c68fd615a78efa8d932f7faab96d6e4ec18f4d6e0"
+  },
+  {
+    "chapter": 29,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 12,
+      "enemies": 192,
+      "survivors": 3
+    },
+    "sha256": "87e29e291ddbbfdae1fbea8ff76f895315408e9ca8b784cf2903cdfeae2ca22f"
+  },
+  {
+    "chapter": 30,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 11,
+      "enemies": 216,
+      "survivors": 3
+    },
+    "sha256": "c92019c8783d07d2f77635b9953ab44a0341764fcd02a1214cb9dd417180cc84"
+  },
+  {
+    "chapter": 31,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 13,
+      "enemies": 193,
+      "survivors": 3
+    },
+    "sha256": "35baa4b0e374401fb6aedb55dbed63412956fc728cddeda0f63e0c1ec2a255d2"
+  },
+  {
+    "chapter": 32,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 12,
+      "enemies": 200,
+      "survivors": 3
+    },
+    "sha256": "dbf0dac9cabcb8726fef6078a90b5742aeba51a2c3b7a8a0b525797019a2c60b"
+  },
+  {
+    "chapter": 33,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 12,
+      "enemies": 200,
+      "survivors": 3
+    },
+    "sha256": "6c7f4eac1d44f0e4a5dc353924beab96f125a4c6983b084c45b61cb55f306694"
+  },
+  {
+    "chapter": 34,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 4,
+      "doors": 2,
+      "props": 12,
+      "enemies": 202,
+      "survivors": 3
+    },
+    "sha256": "756dd16c6c5e296d455e84072d7f79cda1e1eb77197ec2b8fb8bca234169a401"
+  },
+  {
+    "chapter": 35,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 12,
+      "enemies": 204,
+      "survivors": 3
+    },
+    "sha256": "c5284f022350a8b33b09f18888c55f27832066d39268c7e2786a0e03d7fc69e9"
+  },
+  {
+    "chapter": 36,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 8,
+      "doors": 2,
+      "props": 14,
+      "enemies": 195,
+      "survivors": 3
+    },
+    "sha256": "341d8db60addccfed87d7e9902928b8503bc333456eb803dec8c3dd49d17c3ab"
+  },
+  {
+    "chapter": 37,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 13,
+      "enemies": 204,
+      "survivors": 3
+    },
+    "sha256": "6f150458724e98e70c066a861f598672eb849d4d94806d729f5ffe1c9462bc00"
+  },
+  {
+    "chapter": 38,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 13,
+      "enemies": 208,
+      "survivors": 3
+    },
+    "sha256": "6ce94f44c967a65df0368df79595ceab4b9bba7c73a79bc0debc494fdb7f1a9f"
+  },
+  {
+    "chapter": 39,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 11,
+      "enemies": 235,
+      "survivors": 3
+    },
+    "sha256": "96bd58cfd9c1b48c3b550fd58114c4b6ce92c08a040110ce49ea67771dc2085d"
+  },
+  {
+    "chapter": 40,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 12,
+      "enemies": 237,
+      "survivors": 3
+    },
+    "sha256": "133a4e61f80e19f631c48bd9ed77c589ebbbe35df11a115833ce5aacd7423f53"
+  },
+  {
+    "chapter": 41,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 11,
+      "enemies": 237,
+      "survivors": 3
+    },
+    "sha256": "74ae268e6af1cb2c73b6042a75c166f824ffc9837db60577cb7afbb0b92209f7"
+  },
+  {
+    "chapter": 42,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 12,
+      "enemies": 238,
+      "survivors": 3
+    },
+    "sha256": "88c61dc7314276911a753bf676c0c2f8e4bdb29aacfde2ac2a99bbff0643894a"
+  },
+  {
+    "chapter": 43,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 12,
+      "enemies": 240,
+      "survivors": 3
+    },
+    "sha256": "b6db6cffc4940a3b87645b25dbe0b0fb8ea7ade0c5a991959f79fa9c379bfdd7"
+  },
+  {
+    "chapter": 44,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 8,
+      "doors": 2,
+      "props": 16,
+      "enemies": 248,
+      "survivors": 3
+    },
+    "sha256": "6c406a8eac57f93f9ac3ba6868ae0b8797d88a7c607ce449fb9f356626952879"
+  },
+  {
+    "chapter": 45,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 12,
+      "enemies": 247,
+      "survivors": 3
+    },
+    "sha256": "ba6860d0c966f62e1dd5c46cd5374e9edb285f658554189abb34369a282a3e1e"
+  },
+  {
+    "chapter": 46,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 12,
+      "enemies": 247,
+      "survivors": 3
+    },
+    "sha256": "7c2efbe6f85a680ef3b43a724dc7806dfb568732b2e17d34190491f991b546ce"
+  },
+  {
+    "chapter": 47,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 11,
+      "enemies": 247,
+      "survivors": 3
+    },
+    "sha256": "b5e70a6196564d597b9402537f9ed9f27bbe73d975544b5d786731ab70b60efb"
+  },
+  {
+    "chapter": 48,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 13,
+      "enemies": 248,
+      "survivors": 3
+    },
+    "sha256": "460744f9b98b39593ec04c922ffb1aa771cf8468414409f93570fa07d6643600"
+  },
+  {
+    "chapter": 49,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 13,
+      "enemies": 250,
+      "survivors": 3
+    },
+    "sha256": "8971eeeac14c963352a03927e4964ddeea67ba82ba39d5584c39cb1db268d8fc"
+  },
+  {
+    "chapter": 50,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 14,
+      "enemies": 292,
+      "survivors": 3
+    },
+    "sha256": "aeda17d1021568004a0eda5b45adf94d964b885c1f17e678a0ec41af8d9418ec"
+  },
+  {
+    "chapter": 51,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 12,
+      "enemies": 259,
+      "survivors": 3
+    },
+    "sha256": "e878fe50f4e7d9c9a528e186e0b59c5d67853d119d27e5ab2bbd4130c25d460a"
+  },
+  {
+    "chapter": 52,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 8,
+      "doors": 2,
+      "props": 15,
+      "enemies": 262,
+      "survivors": 3
+    },
+    "sha256": "714d95554892b44aa96da035757591f1aea22422b01195c6415551e56641595c"
+  },
+  {
+    "chapter": 53,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 15,
+      "enemies": 292,
+      "survivors": 3
+    },
+    "sha256": "97e0266bcbfd2992fa8dcc8a714574351a053949679c569ddf8329bdbedb26ae"
+  },
+  {
+    "chapter": 54,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 13,
+      "enemies": 292,
+      "survivors": 3
+    },
+    "sha256": "5b3a8dc81f70901833e144cec65cdbaa504755dc48d4b7df047ab59edd60ddec"
+  },
+  {
+    "chapter": 55,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 15,
+      "enemies": 292,
+      "survivors": 3
+    },
+    "sha256": "970226735d61d4dfd4cb41a9675861f82bac0e908cccfae242ef9a355090bfba"
+  },
+  {
+    "chapter": 56,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 14,
+      "enemies": 297,
+      "survivors": 3
+    },
+    "sha256": "abc808e83e7199e5c7717842467cdb6279f43fefc8bc4cc84a75758c29756eaf"
+  },
+  {
+    "chapter": 57,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 13,
+      "enemies": 304,
+      "survivors": 3
+    },
+    "sha256": "61763f4e5f52b202f3502b152ef80555da681292ddf81f0b7d7e19cc44bf41bd"
+  },
+  {
+    "chapter": 58,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 14,
+      "enemies": 306,
+      "survivors": 3
+    },
+    "sha256": "c8897be8a2cf5ac10e8a23d99ea7e47206cd8c6d772759a5a973548f45d971d3"
+  },
+  {
+    "chapter": 59,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 14,
+      "enemies": 306,
+      "survivors": 3
+    },
+    "sha256": "81dc618bce61cb5cf7c0f2a4d99697c3ce93e62ae5a9d20ac3f816fbbb8bd9fc"
+  },
+  {
+    "chapter": 60,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 11,
+      "doors": 3,
+      "props": 16,
+      "enemies": 303,
+      "survivors": 3
+    },
+    "sha256": "909fb0f2704325f1e5271963dea3cbd933d6767b3c0b514af2287b1746359f4a"
+  },
+  {
+    "chapter": 61,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 14,
+      "enemies": 306,
+      "survivors": 3
+    },
+    "sha256": "e3b1543955a5a602c8af8cb209215cb4580a46f14da963d34b8afabe2a1bb658"
+  },
+  {
+    "chapter": 62,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 15,
+      "enemies": 307,
+      "survivors": 3
+    },
+    "sha256": "f7fe080e70c6da591e2dbe26d5b8160b234e8b8e4b47acf72397b47adb829855"
+  },
+  {
+    "chapter": 63,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 13,
+      "enemies": 314,
+      "survivors": 3
+    },
+    "sha256": "1e1e57260fc4c4a6bfdcabbadc98dbef19bc1b12aa1892487cd41227e3787a32"
+  },
+  {
+    "chapter": 64,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 15,
+      "enemies": 315,
+      "survivors": 3
+    },
+    "sha256": "6a3f8c91cf31ca4ada303e8de7ca10ce7787544ca7f508fa7637a5dc3a87d497"
+  },
+  {
+    "chapter": 65,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 16,
+      "enemies": 360,
+      "survivors": 3
+    },
+    "sha256": "51bb6f944557e848c791d2977325ab96a3e9625755f61a17718338c36f386f57"
+  },
+  {
+    "chapter": 66,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 16,
+      "enemies": 360,
+      "survivors": 3
+    },
+    "sha256": "667daea1c150f371441c4561c7c0771711f4b2f170b586c555dd41d18fcc2aa8"
+  },
+  {
+    "chapter": 67,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 16,
+      "enemies": 364,
+      "survivors": 3
+    },
+    "sha256": "d0b13eba71754006fbe2ad712d6457c8f304546f4b708c868b1504dd24cf49dc"
+  },
+  {
+    "chapter": 68,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 11,
+      "doors": 3,
+      "props": 18,
+      "enemies": 318,
+      "survivors": 3
+    },
+    "sha256": "c92e711a5624686fa1495fdab4b2d0f1cdbd4d3aab31604c4952603db91b3c34"
+  },
+  {
+    "chapter": 69,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 15,
+      "enemies": 371,
+      "survivors": 3
+    },
+    "sha256": "8aa00b9d09ed62212719c579adcbb3654d106a3f5a5f453038b769b509ed6cc9"
+  },
+  {
+    "chapter": 70,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 18,
+      "enemies": 414,
+      "survivors": 3
+    },
+    "sha256": "ce4550b9495429382e6bd3407a0c81aacc261bde97e46cf7d4469f4222b594b8"
+  },
+  {
+    "chapter": 71,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 16,
+      "enemies": 372,
+      "survivors": 3
+    },
+    "sha256": "8d37a1a6ebfd822172a2c67b7e27f5124484d3362f26d20c4ec74c12ddc56c45"
+  },
+  {
+    "chapter": 72,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 16,
+      "enemies": 376,
+      "survivors": 3
+    },
+    "sha256": "b22e3ca517fb1d69156f21e836ec74b6cf2dc73f71782875b22f69f40b53eac6"
+  },
+  {
+    "chapter": 73,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 17,
+      "enemies": 378,
+      "survivors": 3
+    },
+    "sha256": "1adb1621f2cbfbf8e0443c455dc151861d40172f8bb1cc827d68d407ebc98eb4"
+  },
+  {
+    "chapter": 74,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 16,
+      "enemies": 378,
+      "survivors": 3
+    },
+    "sha256": "3afc74ac5ceb5cdd7249e6780b8c974e4100bb4aa50f4a316a36c5a708284a4b"
+  },
+  {
+    "chapter": 75,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 17,
+      "enemies": 381,
+      "survivors": 3
+    },
+    "sha256": "63ae8b8f9fbbee2ad2e57ebb33d53235bff629ee34e6e72eb33455511f64ac58"
+  },
+  {
+    "chapter": 76,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 11,
+      "doors": 3,
+      "props": 16,
+      "enemies": 332,
+      "survivors": 3
+    },
+    "sha256": "ff4fb0dc2c624dcfa8ac89a84aa17b3ced39e73d0b9ff9b0692eb4a0dacb078c"
+  },
+  {
+    "chapter": 77,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 17,
+      "enemies": 383,
+      "survivors": 3
+    },
+    "sha256": "e344f876e26bb3e19c550f03b29e566cf94fd972058f5b402c81d5359560fe83"
+  },
+  {
+    "chapter": 78,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 16,
+      "enemies": 387,
+      "survivors": 3
+    },
+    "sha256": "264622855f561edd06447767e732763913fae500f48ca25b39b673f6a7233b90"
+  },
+  {
+    "chapter": 79,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 17,
+      "enemies": 434,
+      "survivors": 3
+    },
+    "sha256": "fb0a7c69b4a8966b9522cd4f5f4e48a6358e529d87eda9ffac80a65dfdc4e42b"
+  },
+  {
+    "chapter": 80,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 3,
+      "props": 19,
+      "enemies": 435,
+      "survivors": 3
+    },
+    "sha256": "572515ef5661e23f0cb3e4b986198d71cc53db6f4b271508abe93b1bd3061e90"
+  },
+  {
+    "chapter": 81,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 19,
+      "enemies": 435,
+      "survivors": 3
+    },
+    "sha256": "48727afdee18e8f1b976b6d966c06075e61753013f9ad182c153d6fb8e9bac60"
+  },
+  {
+    "chapter": 82,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 6,
+      "doors": 2,
+      "props": 17,
+      "enemies": 441,
+      "survivors": 3
+    },
+    "sha256": "5fd78065d1af20e283df66f64006c1ee73d00cf0c94f6eb068cb03ecb96f49e1"
+  },
+  {
+    "chapter": 83,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 19,
+      "enemies": 441,
+      "survivors": 3
+    },
+    "sha256": "b8f78c167c4cd2504f53c777ec7e01398f366b10ffc50734846be588b437f9e2"
+  },
+  {
+    "chapter": 84,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 11,
+      "doors": 3,
+      "props": 19,
+      "enemies": 388,
+      "survivors": 3
+    },
+    "sha256": "fc1f803249e9f01bf0caf8e531f2f93a9655c5d52db1c5de36b6eafcc6659089"
+  },
+  {
+    "chapter": 85,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 18,
+      "enemies": 444,
+      "survivors": 3
+    },
+    "sha256": "a67d2fc133319842812180c1692e74c8d776d3b8bf8b78cafc263bfc4b8e15a7"
+  },
+  {
+    "chapter": 86,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 19,
+      "enemies": 446,
+      "survivors": 3
+    },
+    "sha256": "7aa0b84a2835ac5b0d2e23b63edf7114a9e51d00a8aa7d90fc746ec028abdc2e"
+  },
+  {
+    "chapter": 87,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 17,
+      "enemies": 446,
+      "survivors": 3
+    },
+    "sha256": "d2d95076182f159b27b8d5c47fa27e03e240975ac94cb4930522505666bf863d"
+  },
+  {
+    "chapter": 88,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 18,
+      "enemies": 451,
+      "survivors": 3
+    },
+    "sha256": "8dd241d6440b5072b5402ed833bb0acfece3718d56b596451b11c0a06d949b3f"
+  },
+  {
+    "chapter": 89,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 17,
+      "enemies": 455,
+      "survivors": 3
+    },
+    "sha256": "fb03e49cf4d7a18763bb5c8f63947ee0a33b0003f4ee7acd53dcd711e20e2a74"
+  },
+  {
+    "chapter": 90,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 6,
+      "doors": 3,
+      "props": 21,
+      "enemies": 455,
+      "survivors": 3
+    },
+    "sha256": "5f5f5133b7c6d80e2bf1bf103b584a2faf42a88c3bfbd8d8e2618458133010b2"
+  },
+  {
+    "chapter": 91,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 2,
+      "props": 18,
+      "enemies": 457,
+      "survivors": 3
+    },
+    "sha256": "6fcbb20dbccbb9e31b74ceacd2844397ec345bb059d95457a683233407bd3496"
+  },
+  {
+    "chapter": 92,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 11,
+      "doors": 3,
+      "props": 19,
+      "enemies": 400,
+      "survivors": 3
+    },
+    "sha256": "28dbda9a11a3a388297f5ade59aafc0df8ed76134f4c5e2fcb1658324d857d48"
+  },
+  {
+    "chapter": 93,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 3,
+      "props": 18,
+      "enemies": 461,
+      "survivors": 3
+    },
+    "sha256": "e10e5a59e6d3e92aa4213d09405046d6bff465fcc95bab96faccd70af092f81f"
+  },
+  {
+    "chapter": 94,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 3,
+      "props": 20,
+      "enemies": 465,
+      "survivors": 3
+    },
+    "sha256": "00806b960c0cc5537764d411af478b3d58b1d0e6d617a6e1c281131ccb00bb00"
+  },
+  {
+    "chapter": 95,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 3,
+      "props": 20,
+      "enemies": 467,
+      "survivors": 3
+    },
+    "sha256": "6bab5a9c5e755a473824284dd812d36159f78ee3392e17657e0062d8110378e2"
+  },
+  {
+    "chapter": 96,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 3,
+      "props": 20,
+      "enemies": 468,
+      "survivors": 3
+    },
+    "sha256": "316d5c4b8cd1df6cbd74e8eb577ec79919f859ccc3fb7058d24378c95679ec7c"
+  },
+  {
+    "chapter": 97,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 3,
+      "props": 21,
+      "enemies": 468,
+      "survivors": 3
+    },
+    "sha256": "fb27ab58dfe5fd183b7a00b98a05ac5ab3fc6985bfe6e6d2ce2445558acf2da8"
+  },
+  {
+    "chapter": 98,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 6,
+      "doors": 3,
+      "props": 18,
+      "enemies": 469,
+      "survivors": 3
+    },
+    "sha256": "c0656aa72a041f16984c78bb34d19b726afb824965f4c9e2d0f51532bea49e96"
+  },
+  {
+    "chapter": 99,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 9,
+      "doors": 3,
+      "props": 19,
+      "enemies": 469,
+      "survivors": 3
+    },
+    "sha256": "da78aa3de6298415a4a482b0087cdf92e6f7620b1efdcaf4b540536ae60f0118"
+  },
+  {
+    "chapter": 100,
+    "difficulty": "nightmare",
+    "counts": {
+      "gates": 12,
+      "doors": 3,
+      "props": 19,
+      "enemies": 516,
+      "survivors": 3
+    },
+    "sha256": "05394a9a741db05f8802dbe922661e875174afac81fc74fdf77d86cccc40698f"
+  }
+]

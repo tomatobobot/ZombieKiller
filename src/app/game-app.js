@@ -1,0 +1,511 @@
+import { Assets, preloadGameAssets } from '../assets/asset-store.js';
+import { EventBus, FSM } from '../core/runtime.js';
+import { CONFIG } from '../data/config.js';
+import { THREE } from '../engine/three.js';
+import { BulletPool } from '../entities/bullet-pool.js';
+import { PlayerGroupController } from '../entities/player.js';
+import { LevelBuilder } from '../levels/level-builder.js';
+import { Audio } from '../platform/audio.js';
+import { InputController } from '../platform/input-controller.js';
+import { SaveStore } from '../platform/save-store.js';
+import { disposeBranch } from '../rendering/dispose.js';
+import * as Textures from '../rendering/textures.js';
+import { VFXSystem } from '../rendering/vfx.js';
+import { CombatSystem } from '../systems/combat-system.js';
+import { InteractionSystem } from '../systems/interaction-system.js';
+import { RescueSystem } from '../systems/rescue-system.js';
+import { GameUI } from '../ui/game-ui.js';
+import { HudCanvas } from '../ui/hud-canvas.js';
+import { WorldRenderer } from '../world/world-renderer.js';
+
+class GameApp {
+  constructor({ storage, persist = true, autoStartLoop = true } = {}) {
+    this.config = CONFIG;
+    this.assets = Assets;
+    this.audio = Audio;
+    this.threeCanvas = document.getElementById('three-canvas');
+    this.hudCanvasEl = document.getElementById('hud-canvas');
+
+    if (!THREE) {
+      document.getElementById('three-error-banner').classList.remove('hidden');
+      return;
+    }
+
+    this.events = new EventBus();
+    this.fsm = new FSM();
+    this.subFsm = new FSM();
+    this.hud = new HudCanvas(this.hudCanvasEl);
+
+    this.saveStore = new SaveStore({ storage, enabled: persist });
+    this.saveData = this.saveStore.load();
+    this.selectedChapterId = this.saveData.currentLevel || 1;
+    this.selectedDifficulty = this.saveData.difficulty || 'normal';
+    this.activeDiff = this._getDiff();
+    this.currentChapter = CONFIG.CHAPTERS[0];
+    this.pendingAirstrikes = [];
+    this.pendingMeteors = [];
+    this.skillEnergy = 0;
+    this.surfaceScrollSpeed = 0.14;
+
+    // 渲染器与场景（开启 sRGB 输出与 ACES 电影级色调映射，告别生硬色块）
+    this.renderer = new THREE.WebGLRenderer({
+      canvas: this.threeCanvas,
+      antialias: true,
+      powerPreference: 'high-performance'
+    });
+    this.renderer.setPixelRatio(Math.min(2, globalThis.devicePixelRatio || 1));
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    if (THREE.sRGBEncoding) this.renderer.outputEncoding = THREE.sRGBEncoding;
+    if (THREE.ACESFilmicToneMapping) {
+      this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      this.renderer.toneMappingExposure = 1.12;
+    }
+
+    this.scene = new THREE.Scene();
+    this.scene.background = new THREE.Color('#1B3661');
+    this.scene.fog = new THREE.Fog('#4E82B4', 44, 145);
+
+    this.camera = new THREE.PerspectiveCamera(50, 1, 0.5, 280);
+    this.cameraPos = new THREE.Vector3(0, 9.5, -10.5);
+    this.cameraLook = new THREE.Vector3(0, 1.0, 10);
+    this.shakeTime = 0;
+    this.shakeMag = 0;
+    this.waterTex = null;
+    this.portalRings = [];
+
+    this.world = new WorldRenderer(this);
+    this.ui = new GameUI(this);
+    this.input = new InputController(this);
+    this.rescues = new RescueSystem(this);
+    this.combat = new CombatSystem(this);
+    this.interactions = new InteractionSystem(this);
+    this.levels = new LevelBuilder(this);
+
+    this.world.setupEnvironment();
+    this.world.setupLights();
+
+    // 动态场景容器
+    this.worldGroup = new THREE.Group();
+    this.scene.add(this.worldGroup);
+
+    this.bullets = new BulletPool(this.scene);
+    this.vfx = new VFXSystem(this.scene);
+
+    // 运行时实体集合
+    this.player = null;
+    this.gates = [];
+    this.doors = [];
+    this.props = [];
+    this.enemies = [];
+    this.survivors = [];
+    this.rescuedRoles = [];
+    this.scenery = null;
+    this.boss = null;
+    this.muzzleScratch = [];
+
+    // 局内统计
+    this.runTime = 0;
+    this.kills = 0;
+    this.runGold = 0;
+    this.bossEngaged = false;
+    this.inBossArena = false;
+    this.toastTimer = 0;
+    this.gp2003PhaseLabel = '';
+
+    // 输入状态
+    this.keys = { left: false, right: false };
+    this.pointerActive = false;
+    this.pointerLastX = 0;
+
+    this._initStateMachines();
+    this.ui.bindUI();
+    this.input.bind();
+    this._handleResize();
+
+    preloadGameAssets();
+    this.ui.renderDifficultyPills();
+    this.ui.syncStartOverlay();
+    this.fsm.changeState('LOBBY');
+
+    this._lastTime = performance.now();
+    this._loop = this._loop.bind(this);
+    this._disposed = false;
+    this._frameId = autoStartLoop ? requestAnimationFrame(this._loop) : null;
+  }
+
+  _getDiff() {
+    const diffs = CONFIG.DIFFICULTIES || {};
+    return diffs[this.selectedDifficulty] || diffs.normal || {
+      id: 'normal',
+      name: '普通',
+      hpMult: 1,
+      speedMult: 1,
+      countMult: 1,
+      bossHpMult: 1,
+      propHpMult: 1,
+      goldMult: 1,
+      summonInterval: 4.8
+    };
+  }
+
+  _initStateMachines() {
+    this.fsm
+      .addState('LOBBY', {
+        onEnter: () => {
+          this.selectedChapterId = this.saveData.currentLevel || 1;
+          const ch = CONFIG.CHAPTERS[this.selectedChapterId - 1] || CONFIG.CHAPTERS[0];
+          this.currentChapter = ch;
+          this._clearLevelEntities();
+          this.world.build(ch);
+          this.player = new PlayerGroupController(this.scene, ch.startUnits, () => {});
+          this.ui.showScreen('lobby');
+          this.ui.syncStartOverlay();
+        },
+        onUpdate: (dt) => {
+          // 实时展示整装待发的小队与大桥战场，轻柔呼吸运镜
+          const t = performance.now() * 0.001;
+          const halfW = (this.currentChapter ? this.currentChapter.roadWidth : 8) * 0.5;
+          if (this.player) {
+            this.player.update(dt, t, halfW, 0, 'LOBBY');
+          }
+          if (this.waterTex) {
+            this.waterTex.offset.y -= dt * 0.14;
+          }
+          this.camera.position.set(Math.sin(t * 0.45) * 1.4, 7.6, -9.2 + Math.cos(t * 0.45) * 0.7);
+          this.camera.lookAt(0, 1.15, 11);
+          this.vfx.update(dt);
+        }
+      })
+      .addState('PLAYING', {
+        onEnter: () => {
+          this.ui.showScreen('playing');
+        },
+        onUpdate: (dt) => {
+          this._updatePlaying(dt);
+        }
+      })
+      .addState('PAUSED', {
+        onEnter: () => {
+          this.ui.showScreen('paused');
+        }
+      })
+      .addState('VICTORY', {
+        onEnter: () => {
+          Audio.playVictory();
+          if (!this.saveData.cleared.includes(this.currentChapter.id)) {
+            this.saveData.cleared.push(this.currentChapter.id);
+          }
+          const total = CONFIG.CHAPTERS.length;
+          if (this.currentChapter.id >= (this.saveData.currentLevel || 1)) {
+            this.saveData.currentLevel = Math.min(total, this.currentChapter.id + 1);
+            this.selectedChapterId = this.saveData.currentLevel;
+          }
+          this.saveData.totalGold += this.runGold;
+          this.saveProgress();
+          this.ui.showResult(true);
+        },
+        onUpdate: (dt) => {
+          this.vfx.update(dt);
+        }
+      })
+      .addState('DEFEAT', {
+        onEnter: () => {
+          Audio.playDefeat();
+          this.saveData.totalGold += Math.floor(this.runGold * 0.5);
+          this.saveProgress();
+          this.ui.showResult(false);
+        },
+        onUpdate: (dt) => {
+          this.vfx.update(dt);
+        }
+      });
+
+    // 第 4 关 GP2003 多阶段状态机
+    this.subFsm
+      .addState('GROUND', {
+        onEnter: () => {
+          this.gp2003PhaseLabel = this.currentChapter.mode === 'GP2003' ? '地面突进' : '';
+          if (this.player) {
+            this.player.y = 0;
+            this.player.setSkateboardVisible(false);
+          }
+        }
+      })
+      .addState('SLIDING', {
+        onEnter: () => {
+          this.gp2003PhaseLabel = '滑板疾驰';
+          if (this.player) {
+            this.player.y = 0;
+            this.player.setSkateboardVisible(true);
+          }
+        }
+      })
+      .addState('FLYING', {
+        onEnter: () => {
+          this.gp2003PhaseLabel = '腾空滑翔';
+          Audio.playJump();
+          if (this.player) {
+            this.player.setSkateboardVisible(true);
+            this.vfx.shockwave(this.player.x, 0.2, this.player.z, '#0BF8FE', 3.4, 0.35);
+          }
+        },
+        onUpdate: (dt, sec) => {
+          const flyDuration = 4.6;
+          const p = Math.min(1, sec / flyDuration);
+          if (this.player) {
+            this.player.y = Math.sin(p * Math.PI) * 3.55;
+          }
+          if (p >= 1) {
+            this.subFsm.changeState('LANDING');
+          }
+        }
+      })
+      .addState('LANDING', {
+        onEnter: () => {
+          this.gp2003PhaseLabel = '落地冲击';
+          if (this.player) {
+            this.player.y = 0;
+            this.player.setSkateboardVisible(false);
+            this.vfx.shockwave(this.player.x, 0.1, this.player.z, '#FFD23F', 4.8, 0.4);
+            this.world.shake(0.24, 0.35);
+          }
+        },
+        onUpdate: (_dt, sec) => {
+          if (sec >= 0.45) {
+            this.subFsm.changeState('GROUND');
+          }
+        }
+      });
+  }
+
+  _handleResize() {
+    const w = this.threeCanvas.clientWidth || globalThis.innerWidth;
+    const h = this.threeCanvas.clientHeight || globalThis.innerHeight;
+    this.camera.aspect = w / Math.max(1, h);
+    this.camera.updateProjectionMatrix();
+    this.renderer.setSize(w, h, false);
+    this.hud.resize();
+  }
+
+  _clearLevelEntities() {
+    this.bullets.clear();
+    this.vfx.clear();
+    this.hud.clear();
+
+    if (this.player) {
+      this.player.dispose();
+      this.player = null;
+    }
+    for (const g of this.gates) g.dispose();
+    for (const d of this.doors) d.dispose();
+    for (const p of this.props) p.dispose();
+    for (const e of this.enemies) e.dispose();
+    for (const npc of this.survivors) npc.dispose();
+
+    this.gates.length = 0;
+    this.doors.length = 0;
+    this.props.length = 0;
+    this.enemies.length = 0;
+    this.survivors.length = 0;
+    this.rescuedRoles.length = 0;
+    this.scenery = null;
+    this.radioTimer = 0;
+    this.boss = null;
+
+    disposeBranch(this.worldGroup);
+  }
+
+  startChapter(chapterId) {
+    const ch = CONFIG.CHAPTERS.find((c) => c.id === chapterId) || CONFIG.CHAPTERS[0];
+    this.selectedChapterId = ch.id;
+    this.currentChapter = ch;
+
+    this._clearLevelEntities();
+    this.world.build(ch);
+
+    this.runTime = 0;
+    this.kills = 0;
+    this.runGold = 0;
+    this.bossEngaged = false;
+    this.inBossArena = false;
+    this.toastTimer = 0;
+    this.pendingAirstrikes = [];
+    this.pendingMeteors = [];
+    this.skillEnergy = 0;
+    this.camera.fov = 50;
+    this.camera.updateProjectionMatrix();
+    this.activeDiff = this._getDiff();
+    this.keys.left = false;
+    this.keys.right = false;
+    this.pointerActive = false;
+
+    this.player = new PlayerGroupController(this.scene, ch.startUnits, (cnt) => {
+      this.ui.dom.squadCount.textContent = cnt.toString();
+    });
+
+    this.subFsm.changeState('GROUND');
+
+    // 根据章节生成关卡布局（1~8 关精编 + 9~50 关程序化递进关卡）
+    this.levels.populate(ch);
+    this.rescues.populate(ch);
+
+    this.ui.dom.pauseInfo.textContent = `${ch.name} (${this.activeDiff.name})`;
+    this.ui.syncTopHud();
+    this.cameraPos.set(0, 9.5, -10.5);
+    this.cameraLook.set(0, 1.0, 10);
+    this.camera.position.copy(this.cameraPos);
+    this.camera.lookAt(this.cameraLook);
+
+    this.fsm.changeState('PLAYING');
+  }
+
+  _updatePlaying(dt) {
+    if (!this.player) return;
+    this.runTime += dt;
+
+    if (this.toastTimer > 0) {
+      this.toastTimer -= dt;
+      if (this.toastTimer <= 0) {
+        this.ui.dom.weaponToast.classList.add('hidden');
+      }
+    }
+
+    const ch = this.currentChapter;
+    const halfW = ch.roadWidth / 2;
+
+    // 1. 键盘水平输入
+    const moveInput = (this.keys.left ? 1 : 0) - (this.keys.right ? 1 : 0);
+    if (moveInput !== 0) {
+      this.player.targetX += moveInput * 10.5 * dt;
+    }
+
+    // 2. 前进速度（抵达 Boss 战圈后减速/驻停迎战）
+    const distToBoss = this.boss && !this.boss.dead ? this.boss.z - this.player.z : 999;
+    if (distToBoss < 28) this.bossEngaged = true;
+    if (distToBoss < 13.5) this.inBossArena = true;
+
+    let forwardSpeed = ch.moveSpeed;
+    if (this.player.boostTimer > 0) forwardSpeed *= 1.42;
+    if (this.subFsm.currentStateId === 'SLIDING') forwardSpeed *= 1.18;
+    else if (this.subFsm.currentStateId === 'FLYING') forwardSpeed *= 1.32;
+    if (this.inBossArena && this.boss && !this.boss.dead) {
+      forwardSpeed = Math.max(0, (distToBoss - 11.5) * 1.4);
+    }
+
+    this.player.z += forwardSpeed * dt;
+    this.subFsm.update(dt);
+
+    // 第 4 关前期滑板状态切换
+    if (ch.mode === 'GP2003' && this.subFsm.currentStateId === 'GROUND' && this.player.z > 14 && this.player.z < 95) {
+      this.subFsm.changeState('SLIDING');
+    }
+
+    this.player.update(dt, this.runTime, halfW, forwardSpeed, this.subFsm.currentStateId);
+
+    // 3. 自动开火 (WeaponBase + Tank + Drones)
+    this.combat.updateShooting(dt);
+
+    // 4. 更新子弹并做扫描碰撞
+    this.combat.updateBullets(dt);
+
+    // 5. 更新门、障碍、奖励球、敌人
+    this.interactions.update(dt, halfW);
+    this.rescues.update(dt);
+
+    // 5.5 处理空袭轰炸队列与 BOSS 陨石打击队列
+    if (this.pendingAirstrikes && this.pendingAirstrikes.length > 0) {
+      for (let i = this.pendingAirstrikes.length - 1; i >= 0; i--) {
+        const s = this.pendingAirstrikes[i];
+        s.timer -= dt;
+        if (s.timer <= 0) {
+          this.pendingAirstrikes.splice(i, 1);
+          this.combat.airstrikeDrop(s.x, s.z);
+        }
+      }
+    }
+    if (this.pendingMeteors && this.pendingMeteors.length > 0) {
+      for (let i = this.pendingMeteors.length - 1; i >= 0; i--) {
+        const m = this.pendingMeteors[i];
+        m.timer -= dt;
+        if (m.timer <= 0) {
+          this.pendingMeteors.splice(i, 1);
+          this.combat.meteorImpact(m.x, m.z);
+        }
+      }
+    }
+
+    // 6. VFX 更新
+    this.vfx.update(dt);
+
+    // 7. 相机跟随 + 震动 (CameraFollow + CameraImpulse)
+    this.world.updateCamera(dt);
+
+    // 8. 检查胜负
+    if (this.player.count <= 0) {
+      this.fsm.changeState('DEFEAT');
+      return;
+    }
+    if (this.boss && this.boss.dead) {
+      this.fsm.changeState('VICTORY');
+    }
+  }
+
+  _loop(now) {
+    if (this._disposed) return;
+    const dt = Math.min(0.05, Math.max(0.001, (now - this._lastTime) / 1000));
+    this._lastTime = now;
+
+    if (this.waterTex) {
+      this.waterTex.offset.y -= dt * (this.surfaceScrollSpeed || 0.14);
+      this.waterTex.offset.x += dt * 0.03;
+    }
+    if (this.portalRings && this.portalRings.length >= 2) {
+      this.portalRings[0].rotation.z += dt * 1.1;
+      this.portalRings[1].rotation.z -= dt * 1.8;
+    }
+
+    this.fsm.update(dt);
+    if (this.scenery && (this.fsm.currentStateId === 'PLAYING' || this.fsm.currentStateId === 'LOBBY')) {
+      this.scenery.update(dt, this.runTime, this.player ? this.player.z : 0);
+    }
+    if (this.skyGroup) {
+      this.skyGroup.position.z = this.camera.position.z;
+    }
+    this.renderer.render(this.scene, this.camera);
+
+    const isPlaying = this.fsm.currentStateId === 'PLAYING';
+    this.hud.render(dt, {
+      active: isPlaying && !!this.player,
+      camera: this.camera,
+      player: this.player,
+      boss: this.boss,
+      bossVisible: this.bossEngaged,
+      progress: this.player ? this.player.z / Math.max(1, this.currentChapter.length) : 0,
+      phaseLabel: this.gp2003PhaseLabel,
+      hudTopInset: Math.max(62, (this.ui.dom.topHud.offsetHeight || 0) + 24),
+      radioActive: this.radioTimer > 0,
+      elapsed: this.runTime
+    });
+
+    this._frameId = requestAnimationFrame(this._loop);
+  }
+
+  saveProgress() {
+    this.saveStore.write(this.saveData);
+  }
+
+  destroy() {
+    if (this._disposed) return;
+    this._disposed = true;
+    if (this._frameId !== null) cancelAnimationFrame(this._frameId);
+    this.input.events.dispose();
+    this.ui.dispose();
+    this._clearLevelEntities();
+    disposeBranch(this.scene);
+    this.environmentTarget?.dispose();
+    this.renderer.dispose();
+  }
+}
+
+export { GameApp };

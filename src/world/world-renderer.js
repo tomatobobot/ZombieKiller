@@ -1,0 +1,418 @@
+import { CONFIG } from '../data/config.js';
+import { THREE } from '../engine/three.js';
+import { horizonTexture } from '../rendering/atlas.js';
+import { disposeBranch } from '../rendering/dispose.js';
+import * as Textures from '../rendering/textures.js';
+import { ScenerySystem } from './scenery.js';
+
+class WorldRenderer {
+  constructor(game) {
+    this.game = game;
+  }
+
+  setupEnvironment() {
+    if (!THREE.PMREMGenerator) return;
+    const pmrem = new THREE.PMREMGenerator(this.game.renderer);
+    const envScene = new THREE.Scene();
+    const sky = new THREE.Mesh(
+      new THREE.SphereGeometry(20, 16, 12),
+      new THREE.MeshBasicMaterial({
+        map: Textures.createSkyTexture('#3869A8', '#89C4F4', '#E8F4FF'),
+        side: THREE.BackSide
+      })
+    );
+    const sunBulb = new THREE.Mesh(
+      new THREE.SphereGeometry(2.5, 10, 10),
+      new THREE.MeshBasicMaterial({ color: '#FFF6D6' })
+    );
+    sunBulb.position.set(10, 14, -8);
+    envScene.add(sky, sunBulb);
+
+    const rt = pmrem.fromScene(envScene, 0.04);
+    this.game.scene.environment = rt.texture;
+    this.game.environmentTarget = rt;
+    sky.material.map.userData.levelOwned = true;
+    disposeBranch(envScene);
+    pmrem.dispose();
+  }
+
+  setupLights() {
+    const hemi = new THREE.HemisphereLight('#E4F3FF', '#2C3F5E', 0.95);
+    this.game.scene.add(hemi);
+
+    this.game.sunLight = new THREE.DirectionalLight('#FFF5E0', 1.3);
+    this.game.sunLight.position.set(14, 28, -10);
+    this.game.sunLight.castShadow = true;
+    this.game.sunLight.shadow.mapSize.set(2048, 2048);
+    this.game.sunLight.shadow.bias = -0.0005;
+    this.game.sunLight.shadow.camera.near = 2;
+    this.game.sunLight.shadow.camera.far = 85;
+    const d = 16;
+    this.game.sunLight.shadow.camera.left = -d;
+    this.game.sunLight.shadow.camera.right = d;
+    this.game.sunLight.shadow.camera.top = d;
+    this.game.sunLight.shadow.camera.bottom = -d;
+    this.game.scene.add(this.game.sunLight);
+    this.game.scene.add(this.game.sunLight.target);
+
+    const rim = new THREE.DirectionalLight('#6CC8FF', 0.65);
+    rim.position.set(-14, 14, 24);
+    this.game.scene.add(rim);
+  }
+
+  build(chapter) {
+    disposeBranch(this.game.worldGroup);
+    this.game.portalRings = [];
+
+    const biome = (CONFIG.BIOMES && CONFIG.BIOMES[chapter.biome]) || (CONFIG.BIOMES && CONFIG.BIOMES.harbor) || {
+      id: 'harbor',
+      surface: 'water',
+      railColor: '#AEBBD1',
+      guideColor: '#0BF8FE',
+      lampColor: '#8BF7FF',
+      postColor: '#4E6284',
+      sunColor: '#FFF5E0',
+      skyTop: chapter.skyTop,
+      skyBottom: chapter.skyBottom,
+      fogColor: chapter.fogColor,
+      scrollSpeed: 0.14
+    };
+
+    this.game.scene.background = new THREE.Color(chapter.skyTop || biome.skyTop);
+    this.game.scene.fog = new THREE.Fog(chapter.fogColor || biome.fogColor, 46, 155);
+    if (this.game.sunLight) {
+      this.game.sunLight.color.set(biome.sunColor || '#FFF5E0');
+    }
+    this.game.surfaceScrollSpeed = biome.scrollSpeed || 0.14;
+
+    const totalLen = chapter.length + 45;
+    const roadW = chapter.roadWidth;
+
+    // 天空盒随相机 Z 轴同步移动，避免长关卡裁剪与边缘接缝
+    this.game.skyGroup = new THREE.Group();
+    this.game.worldGroup.add(this.game.skyGroup);
+
+    const skyTex = Textures.createSkyTexture(chapter.skyTop || biome.skyTop, chapter.fogColor || biome.fogColor, chapter.skyBottom || biome.skyBottom);
+    skyTex.userData.levelOwned = true;
+    const skyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(225, 28, 18),
+      new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })
+    );
+    skyDome.position.set(0, 10, 0);
+    this.game.skyGroup.add(skyDome);
+
+    const glowTex = Textures.createGlowSpriteTexture();
+
+    if (biome.id === 'orbital_deck') {
+      // 太空轨道地图：生成环绕 3D 星尘粒子与深空星云光团
+      for (let i = 0; i < 65; i++) {
+        const ang = (i / 65) * Math.PI * 2;
+        const dist = 120 + (i % 5) * 14;
+        const star = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: glowTex,
+            color: i % 3 === 0 ? '#0BF8FE' : i % 5 === 0 ? '#FFD23F' : '#C8E8FF',
+            transparent: true,
+            opacity: 0.55 + (i % 4) * 0.1,
+            fog: false
+          })
+        );
+        const sc = 2.4 + (i % 4) * 1.4;
+        star.scale.set(sc, sc, 1);
+        star.position.set(Math.cos(ang) * dist, 18 + (i % 7) * 9, Math.sin(ang) * dist);
+        this.game.skyGroup.add(star);
+      }
+    }
+
+    const skyHorizon = new THREE.Mesh(
+      new THREE.CylinderGeometry(190, 190, 118, 64, 1, true),
+      new THREE.MeshBasicMaterial({
+        map: horizonTexture(biome.id), side: THREE.BackSide,
+        transparent: true, fog: false, depthWrite: false, toneMapped: false
+      })
+    );
+    skyHorizon.position.set(0, 39, 0);
+    this.game.skyGroup.add(skyHorizon);
+
+    const sunDisc = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: glowTex,
+        color: biome.id === 'lava_foundry' ? '#FF7B00' : biome.id === 'neon_cyber' ? '#FF2A85' : biome.id === 'orbital_deck' ? '#4DE8FF' : '#FFF2CC',
+        transparent: true,
+        opacity: 0.72,
+        fog: false
+      })
+    );
+    sunDisc.scale.set(42, 42, 1);
+    sunDisc.position.set(-28, 42, 170);
+    this.game.skyGroup.add(sunDisc);
+
+    // 动态地形表面（海洋 / 熔岩河 / 冰川 / 赛博网格 / 峡谷 / 沙海 / 酸液 / 星穹深空）
+    this.game.waterTex = Textures.createSurfaceTexture(biome.id);
+    this.game.waterTex.repeat.set(20, (totalLen + 260) / 14);
+    const surfaceMatOpts = {
+      map: this.game.waterTex,
+      roughness: biome.id === 'harbor' || biome.id === 'arctic_glacier' || biome.id === 'neon_cyber' ? 0.22 : 0.72,
+      metalness: biome.id === 'neon_cyber' || biome.id === 'orbital_deck' ? 0.42 : 0.18
+    };
+    if (biome.id === 'lava_foundry') {
+      surfaceMatOpts.emissive = new THREE.Color('#FF4500');
+      surfaceMatOpts.emissiveMap = this.game.waterTex;
+      surfaceMatOpts.emissiveIntensity = 0.55;
+    } else if (biome.id === 'toxic_swamp') {
+      surfaceMatOpts.emissive = new THREE.Color('#1FD655');
+      surfaceMatOpts.emissiveMap = this.game.waterTex;
+      surfaceMatOpts.emissiveIntensity = 0.36;
+    } else if (biome.id === 'neon_cyber') {
+      surfaceMatOpts.emissive = new THREE.Color('#2D186B');
+      surfaceMatOpts.emissiveMap = this.game.waterTex;
+      surfaceMatOpts.emissiveIntensity = 0.45;
+    }
+    const water = new THREE.Mesh(
+      new THREE.PlaneGeometry(360, totalLen + 260),
+      new THREE.MeshStandardMaterial(surfaceMatOpts)
+    );
+    water.rotation.x = -Math.PI / 2;
+    water.position.set(0, -6.5, totalLen / 2);
+    this.game.worldGroup.add(water);
+
+    // 主题化桥面道路
+    const roadTex = Textures.createRoadTexture(chapter.lanes, biome.id);
+    roadTex.repeat.set(1, totalLen / 9);
+    const road = new THREE.Mesh(
+      new THREE.BoxGeometry(roadW, 0.72, totalLen),
+      new THREE.MeshStandardMaterial({ map: roadTex, roughness: biome.id === 'arctic_glacier' ? 0.32 : 0.7, metalness: biome.id === 'orbital_deck' ? 0.3 : 0.1 })
+    );
+    road.position.set(0, -0.36, totalLen / 2 - 14);
+    road.receiveShadow = true;
+    this.game.worldGroup.add(road);
+
+    // 两侧护栏与主题发光导引条
+    const railMat = new THREE.MeshStandardMaterial({ color: biome.railColor, metalness: 0.52, roughness: 0.34 });
+    const guideMat = new THREE.MeshBasicMaterial({ color: biome.guideColor });
+    const curbGeo = new THREE.BoxGeometry(0.42, 0.46, totalLen);
+    const railCylGeo = new THREE.CylinderGeometry(0.08, 0.08, totalLen, 10);
+    railCylGeo.rotateX(Math.PI / 2);
+
+    for (const side of [-1, 1]) {
+      const curb = new THREE.Mesh(curbGeo, railMat);
+      curb.position.set(side * (roadW / 2 + 0.21), 0.22, totalLen / 2 - 14);
+      const topRail = new THREE.Mesh(railCylGeo, railMat);
+      topRail.position.set(side * (roadW / 2 + 0.22), 0.78, totalLen / 2 - 14);
+      const guide = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, totalLen), guideMat);
+      guide.position.set(side * (roadW / 2 + 0.02), 0.44, totalLen / 2 - 14);
+      this.game.worldGroup.add(curb, topRail, guide);
+    }
+
+    // 主题化路灯、桥墩、跨桥门架与沿线地标
+    const postMat = new THREE.MeshStandardMaterial({ color: biome.postColor, metalness: 0.52, roughness: 0.34 });
+    const cableMat = new THREE.MeshStandardMaterial({ color: '#C2D4EC', metalness: 0.72, roughness: 0.25 });
+    const lampMat = new THREE.MeshBasicMaterial({ color: biome.lampColor });
+    const pierMat = new THREE.MeshStandardMaterial({ color: '#2B3852', roughness: 0.75 });
+    const buildingTex = Textures.createBuildingTexture(biome.id);
+    const bldMat = new THREE.MeshStandardMaterial({ map: buildingTex, roughness: 0.45, metalness: 0.25 });
+    const rockMat = new THREE.MeshStandardMaterial({
+      color: biome.id === 'lava_foundry' ? '#2B1B1A' : biome.id === 'desert_ruins' ? '#B98C4B' : '#7D422E',
+      roughness: 0.85,
+      metalness: 0.05
+    });
+    const iceSceneryMat = new THREE.MeshStandardMaterial({
+      color: '#A8F0FF',
+      emissive: '#146B96',
+      emissiveIntensity: 0.25,
+      roughness: 0.16,
+      transparent: true,
+      opacity: 0.9
+    });
+    const bioSiloMat = new THREE.MeshStandardMaterial({
+      color: '#254D32',
+      emissive: '#22FF66',
+      emissiveIntensity: 0.22,
+      roughness: 0.35,
+      metalness: 0.45
+    });
+
+    for (let z = -6; z <= totalLen - 14; z += 16) {
+      for (const side of [-1, 1]) {
+        const px = side * (roadW / 2 + 0.32);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 2.8, 10), postMat);
+        post.position.set(px, 1.4, z);
+        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), lampMat);
+        lamp.position.set(px - side * 0.18, 2.85, z);
+        this.game.worldGroup.add(post, lamp);
+
+        const pier = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.78, 7.2, 12), pierMat);
+        pier.position.set(side * (roadW / 2 - 0.55), -3.8, z);
+        this.game.worldGroup.add(pier);
+      }
+
+      // 每隔 56m 树立主题化桥梁门架（横梁保持 >= 13.4m 高以防滑翔机位遮挡）
+      if (Math.abs((z + 6) % 56) < 1) {
+        const towerH = 14.8;
+        if (biome.id === 'orbital_deck') {
+          const arch = new THREE.Mesh(new THREE.TorusGeometry(roadW * 0.58 + 0.6, 0.22, 10, 28, Math.PI), guideMat);
+          arch.position.set(0, 7.2, z);
+          this.game.worldGroup.add(arch);
+        } else {
+          for (const side of [-1, 1]) {
+            const tx = side * (roadW / 2 + 0.75);
+            const col = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.45, towerH, 12), postMat);
+            col.position.set(tx, towerH / 2 - 0.5, z);
+            const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), lampMat);
+            beacon.position.set(tx, towerH - 0.2, z);
+            this.game.worldGroup.add(col, beacon);
+
+            if (biome.id === 'harbor' || biome.id === 'arctic_glacier') {
+              for (const dir of [-1, 1]) {
+                for (const k of [1, 2]) {
+                  const start = new THREE.Vector3(tx, towerH - 1.4 - k * 1.5, z);
+                  const end = new THREE.Vector3(side * (roadW / 2 + 0.25), 0.75, z + dir * (7 * k));
+                  const len = start.distanceTo(end);
+                  const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, len, 6), cableMat);
+                  cable.position.copy(start).add(end).multiplyScalar(0.5);
+                  cable.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), end.clone().sub(start).normalize());
+                  this.game.worldGroup.add(cable);
+                }
+              }
+            }
+          }
+          const beam = new THREE.Mesh(
+            new THREE.CapsuleGeometry(0.24, roadW + 1.4, 4, 10),
+            biome.id === 'neon_cyber' || biome.id === 'lava_foundry' ? guideMat : postMat
+          );
+          beam.rotation.z = Math.PI / 2;
+          beam.position.set(0, towerH - 1.2, z);
+          this.game.worldGroup.add(beam);
+        }
+      }
+
+      // 远景主题地标群（高楼 / 冰山 / 峡谷岩柱 / 火山锥 / 生化罐 / 太空陨石）
+      if (Math.random() > 0.28) {
+        const side = Math.random() > 0.5 ? 1 : -1;
+        const distX = side * (roadW / 2 + 14 + Math.random() * 18);
+        if (biome.id === 'arctic_glacier') {
+          const ih = 10 + Math.random() * 18;
+          const berg = new THREE.Mesh(new THREE.ConeGeometry(3.2 + Math.random() * 3.5, ih, 6), iceSceneryMat);
+          berg.position.set(distX, ih / 2 - 6.5, z);
+          this.game.worldGroup.add(berg);
+        } else if (biome.id === 'sunset_canyon' || biome.id === 'desert_ruins' || biome.id === 'lava_foundry') {
+          const rh = 11 + Math.random() * 20;
+          const mesa = new THREE.Mesh(new THREE.ConeGeometry(3.8 + Math.random() * 3.6, rh, biome.id === 'desert_ruins' ? 4 : 7), rockMat);
+          mesa.position.set(distX, rh / 2 - 6.5, z);
+          this.game.worldGroup.add(mesa);
+          if (biome.id === 'lava_foundry' && Math.random() > 0.5) {
+            const vent = new THREE.Mesh(new THREE.SphereGeometry(1.1, 8, 6), lampMat);
+            vent.position.set(distX, rh * 0.4 - 4.0, z);
+            this.game.worldGroup.add(vent);
+          }
+        } else if (biome.id === 'toxic_swamp') {
+          const sh = 12 + Math.random() * 14;
+          const silo = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.8, sh, 12), bioSiloMat);
+          silo.position.set(distX, sh / 2 - 6.5, z);
+          this.game.worldGroup.add(silo);
+        } else if (biome.id === 'orbital_deck') {
+          const asteroid = new THREE.Mesh(new THREE.IcosahedronGeometry(2.2 + Math.random() * 3.0, 0), pierMat);
+          asteroid.position.set(distX, (Math.random() - 0.3) * 14, z);
+          asteroid.rotation.set(Math.random() * 2, Math.random() * 2, 0);
+          this.game.worldGroup.add(asteroid);
+        } else {
+          const bh = 14 + Math.random() * 26;
+          const bw = 3.8 + Math.random() * 4.5;
+          const bld = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bw), bldMat);
+          bld.position.set(distX, bh / 2 - 6.5, z);
+          this.game.worldGroup.add(bld);
+        }
+      }
+
+      // 柔和飘浮云团
+      if (biome.id !== 'orbital_deck' && Math.random() > 0.55) {
+        const cloud = new THREE.Sprite(
+          new THREE.SpriteMaterial({ map: glowTex, color: '#FFFFFF', transparent: true, opacity: 0.16, depthWrite: false })
+        );
+        cloud.scale.set(22 + Math.random() * 14, 7 + Math.random() * 4, 1);
+        cloud.position.set((Math.random() - 0.5) * 65, 22 + Math.random() * 10, z);
+        this.game.worldGroup.add(cloud);
+      }
+    }
+
+    // 终点 BOSS 决战台（黄黑警戒纹理）& 旋转双环传送门 (PortalEntity)
+    const bossZ = chapter.length;
+    const arenaTex = Textures.createBossArenaTexture();
+    arenaTex.userData.levelOwned = true;
+    const arena = new THREE.Mesh(
+      new THREE.CylinderGeometry(roadW * 0.78, roadW * 0.85, 0.82, 32),
+      new THREE.MeshStandardMaterial({ map: arenaTex, roughness: 0.45, metalness: 0.22 })
+    );
+    arena.scale.set(1, 1, 1.35);
+    arena.position.set(0, -0.34, bossZ + 3);
+    arena.receiveShadow = true;
+    this.game.worldGroup.add(arena);
+
+    const outerPortal = new THREE.Mesh(
+      new THREE.TorusGeometry(2.8, 0.2, 12, 36),
+      new THREE.MeshBasicMaterial({ color: biome.guideColor || '#0BF8FE' })
+    );
+    outerPortal.position.set(0, 2.9, bossZ + 11.5);
+    const innerPortal = new THREE.Mesh(
+      new THREE.TorusGeometry(2.15, 0.12, 10, 32),
+      new THREE.MeshBasicMaterial({ color: biome.lampColor || '#6CFD0F' })
+    );
+    innerPortal.position.set(0, 2.9, bossZ + 11.5);
+    const vortex = new THREE.Mesh(
+      new THREE.CircleGeometry(2.05, 32),
+      new THREE.MeshBasicMaterial({ color: '#2D91FF', transparent: true, opacity: 0.38, side: THREE.DoubleSide })
+    );
+    vortex.position.set(0, 2.9, bossZ + 11.5);
+    this.game.worldGroup.add(outerPortal, innerPortal, vortex);
+    this.game.portalRings.push(outerPortal, innerPortal);
+    this.game.scenery = new ScenerySystem(this.game.worldGroup, chapter);
+  }
+
+  updateCamera(dt) {
+    if (!this.game.player) return;
+    const isFlying = this.game.subFsm.currentStateId === 'FLYING';
+    const isBoss = this.game.inBossArena;
+
+    const targetCamX = this.game.player.x * 0.48;
+    const targetCamY = isFlying ? 12.2 : isBoss ? 10.6 : 9.4;
+    const targetCamZ = this.game.player.z - (isFlying ? 12.5 : isBoss ? 11.8 : 10.2);
+
+    const alpha = Math.min(1, dt * 6.5);
+    this.game.cameraPos.x += (targetCamX - this.game.cameraPos.x) * alpha;
+    this.game.cameraPos.y += (targetCamY - this.game.cameraPos.y) * alpha;
+    this.game.cameraPos.z += (targetCamZ - this.game.cameraPos.z) * alpha;
+
+    let sx = 0;
+    let sy = 0;
+    if (this.game.shakeTime > 0) {
+      this.game.shakeTime -= dt;
+      sx = (Math.random() - 0.5) * this.game.shakeMag;
+      sy = (Math.random() - 0.5) * this.game.shakeMag;
+      if (this.game.shakeTime <= 0) this.game.shakeMag = 0;
+    }
+
+    this.game.camera.position.set(this.game.cameraPos.x + sx, this.game.cameraPos.y + sy, this.game.cameraPos.z);
+
+    const lookX = this.game.player.x * 0.35;
+    const lookY = this.game.player.y * 0.5 + 1.0;
+    const lookZ = this.game.player.z + (isBoss ? 11.5 : 10.0);
+    this.game.cameraLook.lerp(new THREE.Vector3(lookX, lookY, lookZ), Math.min(1, dt * 8));
+    this.game.camera.lookAt(this.game.cameraLook);
+
+    const targetFov = this.game.player.boostTimer > 0 ? 58 : 50;
+    if (Math.abs(this.game.camera.fov - targetFov) > 0.05) {
+      this.game.camera.fov += (targetFov - this.game.camera.fov) * Math.min(1, dt * 8);
+      this.game.camera.updateProjectionMatrix();
+    }
+
+    this.game.sunLight.position.set(16, 30, this.game.player.z - 8);
+    this.game.sunLight.target.position.set(0, 0, this.game.player.z + 12);
+  }
+
+  shake(mag, duration) {
+    this.game.shakeMag = Math.max(this.game.shakeMag, mag);
+    this.game.shakeTime = Math.max(this.game.shakeTime, duration);
+  }
+}
+
+export { WorldRenderer };

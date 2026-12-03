@@ -1,0 +1,79 @@
+import { THREE } from '../engine/three.js';
+import { propTexture } from '../rendering/atlas.js';
+import * as Textures from '../rendering/textures.js';
+
+class ScenerySystem {
+  constructor(world, chapter) {
+    this.root = new THREE.Group();
+    this.root.name = '沿途场景';
+    world.add(this.root);
+    this.items = [];
+    const biome = chapter.biome;
+    const variants = {
+      harbor: [2, 0, 1], sunset_canyon: [4, 1], arctic_glacier: [3, 1],
+      desert_ruins: [4, 2], neon_cyber: [7, 2, 0], lava_foundry: [5, 2],
+      toxic_swamp: [6, 0, 2], orbital_deck: [7, 2]
+    }[biome] || [2, 1];
+    const plateMat = new THREE.MeshStandardMaterial({ color: '#26364B', roughness: 0.8 });
+    const plateGeo = new THREE.BoxGeometry(5.2, 0.35, 5.4);
+    const planeGeo = new THREE.PlaneGeometry(1, 1);
+    const mats = new Map();
+    for (let i = 0, z = 10; z < chapter.length - 18; i++, z += 30) {
+      const index = variants[i % variants.length];
+      if (!mats.has(index)) mats.set(index, new THREE.MeshBasicMaterial({
+        map: propTexture(index), transparent: true, alphaTest: 0.16, side: THREE.DoubleSide
+      }));
+      const side = i % 2 ? -1 : 1;
+      const height = index === 1 ? 2.2 : index === 2 ? 6.1 : 4.5;
+      const x = side * (chapter.roadWidth * 0.5 + 3.3);
+      const plane = new THREE.Mesh(planeGeo, mats.get(index));
+      // Atlas cells are 384 x 512. Preserve the generated object's proportions.
+      plane.scale.set(height * 0.75, height, 1);
+      plane.rotation.y = Math.PI;
+      plane.position.set(x, height * 0.5 - 0.1, z);
+      const plate = new THREE.Mesh(plateGeo, plateMat);
+      plate.position.set(x, -0.22, z + 0.2);
+      this.root.add(plate, plane);
+      this.items.push({ plane, plate, z });
+    }
+
+    const colors = { sunset_canyon: '#FFD1A1', arctic_glacier: '#D5F8FF', desert_ruins: '#E7BD78', neon_cyber: '#93BBFF', lava_foundry: '#FF993D', toxic_swamp: '#ACFF70', orbital_deck: '#9ACFFF', harbor: '#B9E8F1' };
+    this.weather = biome;
+    const count = biome === 'arctic_glacier' ? 100 : 56;
+    const positions = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      positions[i * 3] = Math.sin(i * 12.9898) * 24;
+      positions[i * 3 + 1] = (i * 1.73) % 17;
+      positions[i * 3 + 2] = (i * 7.31) % 78 - 12;
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    this.particles = new THREE.Points(geometry, new THREE.PointsMaterial({
+      color: colors[biome] || colors.harbor, size: biome === 'arctic_glacier' ? 0.15 : 0.1,
+      map: Textures.createGlowSpriteTexture(), transparent: true, opacity: 0.55,
+      depthWrite: false, sizeAttenuation: true
+    }));
+    this.root.add(this.particles);
+  }
+
+  update(dt, time, playerZ) {
+    // Bounded particles follow the camera; there is no trail of allocated weather objects.
+    this.particles.position.z = playerZ;
+    const position = this.particles.geometry.attributes.position;
+    const rising = this.weather === 'lava_foundry' || this.weather === 'toxic_swamp';
+    for (let i = 0; i < position.count; i++) {
+      let y = position.getY(i) + dt * (rising ? 1.1 : this.weather === 'arctic_glacier' ? -1.5 : -0.25);
+      if (y > 17) y = 0;
+      if (y < 0) y = 17;
+      position.setY(i, y);
+    }
+    position.needsUpdate = true;
+    for (const item of this.items) {
+      const visible = item.z > playerZ - 22 && item.z < playerZ + 120;
+      item.plane.visible = visible;
+      item.plate.visible = visible;
+    }
+  }
+}
+
+export { ScenerySystem };

@@ -15,63 +15,8 @@
   <button id="mobile">切换竖屏</button>
   <button id="play">开始试玩</button>
   <span id="status" role="status">正在加载…</span>
+  <span id="asset-state" role="status"></span>
 </header>
-<iframe id="game" src="../index.html" title="游戏美术预览"></iframe>
-<script>
-  const frame = document.getElementById('game');
-  const selector = document.getElementById('chapter');
-  const status = document.getElementById('status');
-  let app, DLY, THREE;
-  function prepare() {
-    app.startChapter(Number(selector.value));
-    app.fsm.changeState('PAUSED');
-    app.dom.pauseModal.classList.add('hidden');
-    // This isolated QA page never writes campaign progress or gold to localStorage.
-    app._writeSave = () => {};
-  }
-  function render() {
-    app.camera.position.set(0, 7.6, -9.2);
-    app.camera.lookAt(0, 1.15, 12);
-    app.skyGroup.position.z = app.camera.position.z;
-    app.scenery.update(0, 0, 0);
-    app.renderer.render(app.scene, app.camera);
-  }
-  function preview() { prepare(); render(); status.textContent = '已暂停，可检查远景、路边素材与医疗兵'; }
-  frame.addEventListener('load', () => {
-    DLY = frame.contentWindow.DLY;
-    THREE = frame.contentWindow.THREE;
-    app = DLY.game;
-    app._writeSave = () => {};
-    DLY.Audio.muted = true;
-    for (const ch of [...DLY.CONFIG.CHAPTERS.slice(0, 8), DLY.CONFIG.CHAPTERS[99]]) {
-      selector.add(new Option(ch.name, ch.id));
-    }
-    preview();
-    for (const key of ['biome_horizons_v1', 'roadside_props_v1', 'survivors_sheet_v1']) DLY.Assets.onTextureReady(key, render);
-  });
-  document.getElementById('scene').onclick = preview;
-  selector.onchange = preview;
-  document.getElementById('mobile').onclick = () => document.body.classList.toggle('mobile');
-  document.getElementById('rescue').onclick = () => {
-    prepare();
-    const before = app.player.count;
-    for (const npc of app.survivors) { app._rescueSurvivor(npc); app._rescueSurvivor(npc); }
-    for (const npc of app.survivors) npc.update(0.8, app.runTime, app.player);
-    const ok = app.rescuedRoles.length === 3 && app.player.count === before + 6 && app.player.shield === 2 && app.player.droneCount === 1 && app.skillEnergy === 20;
-    status.textContent = ok ? '通过：三类救援各发放一次；+6 人 / 2 盾 / 1 无人机 / 20 充能' : '救援测试失败';
-    render();
-  };
-  document.getElementById('bomber').onclick = () => {
-    prepare();
-    const enemy = new DLY.EnemyEntity(app.scene, 'BomberEnemy', 0, 6);
-    app.enemies.push(enemy);
-    enemy.update(0.01, 0.1, 0, 0, 5, app.vfx);
-    render();
-    status.textContent = '橙色防化服、毒液背包、独立四帧动作';
-  };
-  document.getElementById('play').onclick = () => {
-    app.startChapter(Number(selector.value));
-    status.textContent = '试玩中，A / D 或拖动移动；P 暂停；不保存进度';
-  };
-</script>
+<iframe id="game" src="../index.html?preview=1" title="游戏美术预览"></iframe>
+<script type="module" src="./art-review.js"></script>
 </html>

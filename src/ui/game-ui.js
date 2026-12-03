@@ -1,0 +1,280 @@
+import { CONFIG } from '../data/config.js';
+
+import { Audio } from '../platform/audio.js';
+import { EventScope } from '../platform/event-scope.js';
+
+class GameUI {
+  constructor(game) {
+    this.game = game;
+    this.events = new EventScope();
+    this.difficultyEvents = new EventScope();
+  }
+
+  bindUI() {
+    this.dom = {
+      topHud: document.getElementById('top-hud'),
+      levelText: document.getElementById('hud-level-text'),
+      squadCount: document.getElementById('hud-squad-count'),
+      goldCount: document.getElementById('hud-gold-count'),
+      weaponDot: document.getElementById('hud-weapon-dot'),
+      weaponName: document.getElementById('hud-weapon-name'),
+      shieldPill: document.getElementById('hud-shield-pill'),
+      shieldCount: document.getElementById('hud-shield-count'),
+      dronePill: document.getElementById('hud-drone-pill'),
+      droneCount: document.getElementById('hud-drone-count'),
+      rescueCount: document.getElementById('hud-rescue-count'),
+      radio: document.getElementById('rescue-radio'),
+      radioName: document.getElementById('radio-name'),
+      radioMessage: document.getElementById('radio-message'),
+      radioPortrait: document.getElementById('radio-portrait'),
+      supportRoster: document.getElementById('support-roster'),
+      resRescues: document.getElementById('res-rescues'),
+      skillDock: document.getElementById('skill-dock'),
+      btnSkill: document.getElementById('btn-skill'),
+      skillFill: document.getElementById('skill-fill'),
+      skillText: document.getElementById('skill-text'),
+      btnFormation: document.getElementById('btn-formation'),
+      btnMute: document.getElementById('btn-mute'),
+      btnPause: document.getElementById('btn-pause'),
+      btnHome: document.getElementById('btn-home'),
+      weaponToast: document.getElementById('weapon-toast'),
+      toastBadge: document.getElementById('toast-badge'),
+      toastTitle: document.getElementById('toast-title'),
+      toastDesc: document.getElementById('toast-desc'),
+      startOverlay: document.getElementById('start-overlay'),
+      startStageBadge: document.getElementById('start-stage-badge'),
+      difficultyPills: document.getElementById('difficulty-pills'),
+      btnStartSelected: document.getElementById('btn-start-selected'),
+      btnLobbyMute: document.getElementById('btn-lobby-mute'),
+      pauseModal: document.getElementById('pause-modal'),
+      pauseInfo: document.getElementById('pause-level-info'),
+      btnResume: document.getElementById('btn-resume'),
+      btnRestartPaused: document.getElementById('btn-restart-paused'),
+      btnLobbyPaused: document.getElementById('btn-lobby-paused'),
+      resultModal: document.getElementById('result-modal'),
+      resultBox: document.getElementById('result-box'),
+      resultBadge: document.getElementById('result-badge'),
+      resultTitle: document.getElementById('result-title'),
+      resultSubtitle: document.getElementById('result-subtitle'),
+      resKills: document.getElementById('res-kills'),
+      resMaxSquad: document.getElementById('res-max-squad'),
+      resGold: document.getElementById('res-gold'),
+      resTime: document.getElementById('res-time'),
+      btnNextLevel: document.getElementById('btn-next-level'),
+      btnRetry: document.getElementById('btn-retry'),
+      btnResultLobby: document.getElementById('btn-result-lobby')
+    };
+
+    const syncMuteButtons = () => {
+      const m = Audio.muted;
+      this.dom.btnMute.textContent = m ? '🔇' : '🔊';
+      this.dom.btnLobbyMute.textContent = m ? '🔇' : '🔊';
+    };
+    syncMuteButtons();
+
+    this.events.listen(this.dom.btnMute, 'click', () => {
+      Audio.toggleMute();
+      syncMuteButtons();
+    });
+    this.events.listen(this.dom.btnLobbyMute, 'click', (e) => {
+      e.stopPropagation();
+      Audio.toggleMute();
+      syncMuteButtons();
+    });
+
+    this.events.listen(this.dom.btnFormation, 'click', () => {
+      if (!this.game.player) return;
+      const mode = this.game.player.toggleFormation();
+      this.dom.btnFormation.textContent = mode === 'circle' ? '阵形: 圆形' : '阵形: 三角';
+    });
+
+    this.events.listen(this.dom.btnStartSelected, 'click', (e) => {
+      e.stopPropagation();
+      Audio.unlock();
+      this.game.startChapter(this.game.selectedChapterId);
+    });
+
+    // 点击开始界面任意空白区域立即进入战斗
+    this.events.listen(this.dom.startOverlay, 'pointerdown', (e) => {
+      if (this.game.fsm.currentStateId !== 'LOBBY') return;
+      if (e.target.closest('button') || e.target.closest('.start-bottom')) return;
+      Audio.unlock();
+      this.game.startChapter(this.game.selectedChapterId);
+    });
+
+    this.events.listen(this.dom.btnPause, 'click', () => {
+      if (this.game.fsm.currentStateId === 'PLAYING') {
+        this.game.fsm.changeState('PAUSED');
+      }
+    });
+
+    this.events.listen(this.dom.btnResume, 'click', () => {
+      if (this.game.fsm.currentStateId === 'PAUSED') {
+        this.game.fsm.changeState('PLAYING');
+      }
+    });
+
+    this.events.listen(this.dom.btnRestartPaused, 'click', () => {
+      this.game.startChapter(this.game.currentChapter.id);
+    });
+
+    this.events.listen(this.dom.btnHome, 'click', () => {
+      this.game.fsm.changeState('LOBBY');
+    });
+    this.events.listen(this.dom.btnLobbyPaused, 'click', () => {
+      this.game.fsm.changeState('LOBBY');
+    });
+    this.events.listen(this.dom.btnResultLobby, 'click', () => {
+      this.game.fsm.changeState('LOBBY');
+    });
+
+    this.events.listen(this.dom.btnRetry, 'click', () => {
+      this.game.startChapter(this.game.currentChapter.id);
+    });
+
+    this.events.listen(this.dom.btnNextLevel, 'click', () => {
+      const nextId = (this.game.currentChapter.id % CONFIG.CHAPTERS.length) + 1;
+      this.game.startChapter(nextId);
+    });
+
+    if (this.dom.btnSkill) {
+      this.events.listen(this.dom.btnSkill, 'click', (e) => {
+        e.stopPropagation();
+        this.game.combat.activateSkill();
+      });
+    }
+  }
+
+  showScreen(screen) {
+    this.dom.startOverlay.classList.toggle('hidden', screen !== 'lobby');
+    this.dom.topHud.classList.toggle('hidden', screen === 'lobby');
+    this.dom.pauseModal.classList.toggle('hidden', screen !== 'paused');
+    this.dom.resultModal.classList.toggle('hidden', screen !== 'result');
+    if (this.dom.skillDock) {
+      this.dom.skillDock.classList.toggle('hidden', screen !== 'playing');
+    }
+    if (screen !== 'playing') {
+      this.dom.weaponToast.classList.add('hidden');
+    }
+    this.dom.radio.classList.toggle('hidden', screen !== 'playing' || !(this.game.radioTimer > 0));
+    this.dom.supportRoster.classList.toggle('hidden', screen === 'lobby');
+  }
+
+  renderDifficultyPills() {
+    this.difficultyEvents.dispose();
+    const container = this.dom.difficultyPills;
+    if (!container || !CONFIG.DIFFICULTIES) return;
+    container.innerHTML = '';
+
+    for (const diff of Object.values(CONFIG.DIFFICULTIES)) {
+      const pill = document.createElement('button');
+      pill.type = 'button';
+      pill.dataset.diff = diff.id;
+      pill.className = 'diff-pill' + (diff.id === this.game.selectedDifficulty ? ' active' : '');
+      pill.textContent = diff.name;
+
+      this.difficultyEvents.listen(pill, 'click', (e) => {
+        e.stopPropagation();
+        this.game.selectedDifficulty = diff.id;
+        this.game.saveData.difficulty = diff.id;
+        this.game.saveProgress();
+        this.renderDifficultyPills();
+      });
+      container.appendChild(pill);
+    }
+  }
+
+  syncStartOverlay() {
+    const total = CONFIG.CHAPTERS.length;
+    const lv = Math.max(1, Math.min(total, this.game.saveData.currentLevel || this.game.selectedChapterId || 1));
+    this.game.selectedChapterId = lv;
+    const ch = CONFIG.CHAPTERS[lv - 1] || CONFIG.CHAPTERS[0];
+    const themeTitle = ch.name.replace(/^第\s*\d+\s*关\s*·\s*/, '');
+    if (this.dom.startStageBadge) {
+      this.dom.startStageBadge.textContent = `第 ${ch.id} / ${total} 关 · ${themeTitle}`;
+    }
+    if (this.dom.btnStartSelected) {
+      this.dom.btnStartSelected.textContent = `▶ 开始第 ${ch.id} 关`;
+    }
+  }
+
+  showResult(isVictory) {
+    this.showScreen('result');
+    this.dom.resultBox.classList.toggle('victory', isVictory);
+    this.dom.resultBox.classList.toggle('defeat', !isVictory);
+    this.dom.resultBadge.textContent = isVictory ? 'VICTORY' : 'DEFEAT';
+    this.dom.resultTitle.textContent = isVictory ? '胜利通关！' : '落地成盒';
+    this.dom.resultSubtitle.textContent = isVictory
+      ? `${this.game.currentChapter.name} 挑战成功！`
+      : '小队全员阵亡，重新集结火力再战一次吧！';
+
+    this.dom.resKills.textContent = this.game.kills.toString();
+    this.dom.resMaxSquad.textContent = (this.game.player ? this.game.player.maxReachedCount : 1).toString();
+    this.dom.resGold.textContent = (isVictory ? this.game.runGold : Math.floor(this.game.runGold * 0.5)).toString();
+    this.dom.resTime.textContent = `${this.game.runTime.toFixed(1)}s`;
+    this.dom.resRescues.textContent = `${this.game.rescuedRoles.length} / ${this.game.survivors.length}`;
+
+    this.dom.btnNextLevel.textContent = this.game.currentChapter.id < CONFIG.CHAPTERS.length ? '下一关' : '重玩第 1 关';
+    this.dom.btnNextLevel.classList.toggle('hidden', !isVictory);
+  }
+
+  showToast(badge, title, desc) {
+    this.dom.toastBadge.textContent = badge;
+    this.dom.toastTitle.textContent = title;
+    this.dom.toastDesc.textContent = desc || '';
+    this.dom.weaponToast.style.top = `${Math.max(112, (this.dom.topHud.offsetHeight || 0) + 76)}px`;
+    this.dom.weaponToast.classList.remove('hidden');
+    this.game.toastTimer = 2.4;
+  }
+
+  syncTopHud() {
+    if (!this.game.player) return;
+    const wcfg = CONFIG.WEAPONS[this.game.player.weaponId] || CONFIG.WEAPONS.PuTongiNanAK;
+    const diff = this.game.activeDiff || this.game._getDiff();
+    this.dom.levelText.textContent = `第 ${this.game.currentChapter.id}/${CONFIG.CHAPTERS.length} 关 · ${diff.name}`;
+    this.dom.squadCount.textContent = this.game.player.count.toString();
+    this.dom.goldCount.textContent = this.game.runGold.toString();
+    this.dom.rescueCount.textContent = `${this.game.rescuedRoles.length}/${this.game.survivors.length}`;
+    for (const item of this.dom.supportRoster.querySelectorAll('[data-role]')) {
+      item.classList.toggle('rescued', this.game.rescuedRoles.includes(item.dataset.role));
+    }
+    this.dom.weaponName.textContent = wcfg.name;
+    this.dom.weaponDot.style.background = wcfg.color;
+    this.dom.weaponDot.style.color = wcfg.color;
+    if (this.dom.shieldPill) {
+      this.dom.shieldPill.classList.toggle('hidden', this.game.player.shield <= 0);
+      this.dom.shieldCount.textContent = this.game.player.shield.toString();
+    }
+    if (this.dom.dronePill) {
+      this.dom.dronePill.classList.toggle('hidden', this.game.player.droneCount <= 0);
+      this.dom.droneCount.textContent = this.game.player.droneCount.toString();
+    }
+    this.syncSkillUi();
+    this.dom.btnFormation.textContent = this.game.player.formationMode === 'circle' ? '阵形: 圆形' : '阵形: 三角';
+  }
+
+  syncSkillUi() {
+    if (!this.dom.btnSkill) return;
+    const pct = Math.max(0, Math.min(100, Math.floor(this.game.skillEnergy || 0)));
+    const ready = pct >= 100;
+    if (this.dom.skillFill) this.dom.skillFill.style.width = `${pct}%`;
+    if (this.dom.skillText) this.dom.skillText.textContent = ready ? '⚡ 轨道轰炸 就绪!' : `⚡ 充能 ${pct}%`;
+    this.dom.btnSkill.classList.toggle('ready', ready);
+  }
+
+  showRadio(npc, rescued) {
+    this.dom.radioName.textContent = rescued ? `${npc.spec.name}已归队` : `${npc.spec.name} · 求援信号`;
+    this.dom.radioMessage.textContent = rescued ? npc.spec.reward : npc.spec.radio;
+    this.dom.radioPortrait.dataset.role = npc.role;
+    this.dom.radio.style.setProperty('--radio-color', npc.spec.color);
+    this.dom.radio.classList.remove('hidden');
+    this.game.radioTimer = rescued ? 3.5 : 4.5;
+  }
+
+  dispose() {
+    this.events.dispose();
+    this.difficultyEvents.dispose();
+  }
+}
+
+export { GameUI };

@@ -1,0 +1,33 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { installBrowser, THREE } from './helpers/browser.js';
+import { Assets } from '../src/assets/asset-store.js';
+import { GameApp } from '../src/app/game-app.js';
+
+test('characters created while assets load receive textures after repeated restarts', async () => {
+  installBrowser();
+  const pending = [];
+  THREE.TextureLoader = class {
+    load(url, done) { pending.push({ url, done }); }
+  };
+  const app = new GameApp({ persist: false, autoStartLoop: false });
+  app.startChapter(1);
+  const removedNpc = app.survivors[0];
+  app.startChapter(2);
+  app.startChapter(1);
+  assert.equal(removedNpc.disposed, true);
+  let placeholderReleased = 0;
+  for (const npc of app.survivors) npc.texture.addEventListener('dispose', () => placeholderReleased++);
+  for (const { url, done } of pending) {
+    const png = fs.readFileSync(fileURLToPath(url));
+    done(new THREE.Texture({ width: png.readUInt32BE(16), height: png.readUInt32BE(20) }));
+  }
+  await Assets.preload();
+  for (const npc of app.survivors) assert.equal(npc.texture.image, Assets.textures.survivors_sheet_v1.image);
+  for (const enemy of app.enemies) assert.ok(enemy.sheetTex.image.width > 1);
+  assert.equal(placeholderReleased, 3, 'Release the 1px GPU allocation before uploading full sprite sheets');
+  assert.equal(Assets.listeners.size, 0);
+  app.destroy();
+});

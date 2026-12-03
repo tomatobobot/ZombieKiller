@@ -1,0 +1,98 @@
+import { ObjectPool } from '../core/runtime.js';
+import { THREE } from '../engine/three.js';
+import { getSharedGeos } from '../rendering/entity-resources.js';
+import * as Textures from '../rendering/textures.js';
+
+class BulletPool {
+  constructor(scene) {
+    this.scene = scene;
+    const geos = getSharedGeos();
+    const glowTex = Textures.createGlowSpriteTexture();
+
+    this.pool = new ObjectPool(
+      () => {
+        const coreMat = new THREE.MeshBasicMaterial({ color: '#FFFFFF' });
+        const sheathMat = new THREE.MeshBasicMaterial({ color: '#FFD23F', transparent: true, opacity: 0.65 });
+        const mesh = new THREE.Mesh(geos.bulletCore, coreMat);
+        const sheath = new THREE.Mesh(geos.bulletSheath, sheathMat);
+        const halo = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: glowTex,
+            color: '#FFD23F',
+            transparent: true,
+            opacity: 0.72,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+          })
+        );
+        halo.scale.set(0.65, 0.65, 1);
+        mesh.add(sheath, halo);
+        mesh.visible = false;
+        this.scene.add(mesh);
+
+        return {
+          mesh,
+          sheathMat,
+          halo,
+          x: 0,
+          y: 0,
+          z: 0,
+          prevZ: 0,
+          vx: 0,
+          vz: 0,
+          dmg: 10,
+          life: 0,
+          pierceLeft: 1,
+          splashRadius: 0,
+          slowFactor: 1,
+          slowDuration: 0,
+          chainCount: 0,
+          chainRadius: 0,
+          isTankShell: false,
+          isDroneBolt: false,
+          hitSet: new Set()
+        };
+      },
+      (b) => {
+        b.mesh.visible = false;
+        b.hitSet.clear();
+      }
+    );
+  }
+
+  spawn(opts) {
+    const b = this.pool.acquire();
+    b.x = opts.x;
+    b.y = opts.y;
+    b.z = opts.z;
+    b.prevZ = opts.z;
+    b.vx = opts.vx || 0;
+    b.vz = opts.vz || 44;
+    b.dmg = opts.dmg || 10;
+    b.life = opts.life || 1.25;
+    b.pierceLeft = opts.pierce || 1;
+    b.splashRadius = opts.splashRadius || 0;
+    b.slowFactor = opts.slowFactor || 1;
+    b.slowDuration = opts.slowDuration || 0;
+    b.chainCount = opts.chainCount || 0;
+    b.chainRadius = opts.chainRadius || 0;
+    b.isTankShell = !!opts.isTankShell;
+    b.isDroneBolt = !!opts.isDroneBolt;
+    b.hitSet.clear();
+
+    const col = opts.color || '#FFD23F';
+    b.sheathMat.color.set(col);
+    b.halo.material.color.set(col);
+    const sc = b.isTankShell ? 2.2 : b.isDroneBolt ? 1.25 : 1.0;
+    b.mesh.scale.set(sc, sc, b.isTankShell ? 1.6 : 1.0);
+    b.mesh.position.set(b.x, b.y, b.z);
+    b.mesh.visible = true;
+    return b;
+  }
+
+  clear() {
+    this.pool.clear();
+  }
+}
+
+export { BulletPool };
