@@ -31,7 +31,7 @@
         bossHpMult: 1.0,
         propHpMult: 1.0,
         goldMult: 1.0,
-        summonInterval: 4.8
+        summonInterval: 3.8
       },
       hard: {
         id: 'hard',
@@ -43,7 +43,7 @@
         bossHpMult: 1.5,
         propHpMult: 1.25,
         goldMult: 1.5,
-        summonInterval: 3.6
+        summonInterval: 3.0
       },
       nightmare: {
         id: 'nightmare',
@@ -55,7 +55,7 @@
         bossHpMult: 2.15,
         propHpMult: 1.5,
         goldMult: 2.2,
-        summonInterval: 2.8
+        summonInterval: 2.3
       }
     },
 
@@ -210,8 +210,8 @@
       LittleEnemy: {
         id: 'LittleEnemy',
         name: '疾行丧尸',
-        hp: 34,
-        speed: 4.9,
+        hp: 58,
+        speed: 6.2,
         radius: 0.45,
         scale: 1.0,
         gold: 5,
@@ -221,8 +221,8 @@
       PanHuEnemy: {
         id: 'PanHuEnemy',
         name: '重甲狂尸',
-        hp: 145,
-        speed: 3.1,
+        hp: 290,
+        speed: 3.9,
         radius: 0.72,
         scale: 1.38,
         gold: 16,
@@ -232,8 +232,8 @@
       BOSSEnemy: {
         id: 'BOSSEnemy',
         name: '大桥巨擘 BOSS',
-        hp: 3800,
-        speed: 1.85,
+        hp: 9500,
+        speed: 2.05,
         radius: 1.65,
         scale: 2.65,
         gold: 200,
@@ -253,9 +253,9 @@
         lanes: 4,
         roadWidth: 11.2,
         length: 440,
-        moveSpeed: 9.8,
+        moveSpeed: 10.2,
         startUnits: 2,
-        bossHp: 3800,
+        bossHp: 9500,
         skyTop: '#163561',
         skyBottom: '#7BB6E8',
         fogColor: '#4E82B4'
@@ -270,9 +270,9 @@
         lanes: 2,
         roadWidth: 8.6,
         length: 460,
-        moveSpeed: 10.6,
+        moveSpeed: 10.8,
         startUnits: 3,
-        bossHp: 5200,
+        bossHp: 13500,
         skyTop: '#24184E',
         skyBottom: '#8C62B8',
         fogColor: '#5E428A'
@@ -287,9 +287,9 @@
         lanes: 4,
         roadWidth: 11.2,
         length: 480,
-        moveSpeed: 10.0,
+        moveSpeed: 10.4,
         startUnits: 3,
-        bossHp: 6800,
+        bossHp: 18000,
         skyTop: '#103B4A',
         skyBottom: '#65C5D8',
         fogColor: '#3E8E9E'
@@ -304,9 +304,9 @@
         lanes: 3,
         roadWidth: 9.6,
         length: 520,
-        moveSpeed: 11.4,
+        moveSpeed: 11.6,
         startUnits: 4,
-        bossHp: 8500,
+        bossHp: 24000,
         skyTop: '#3B1E1A',
         skyBottom: '#E0864B',
         fogColor: '#8E4D36'
@@ -323,7 +323,7 @@
         length: 540,
         moveSpeed: 10.6,
         startUnits: 4,
-        bossHp: 11000,
+        bossHp: 30000,
         skyTop: '#0B102E',
         skyBottom: '#4C2885',
         fogColor: '#2E1C5B'
@@ -340,7 +340,7 @@
         length: 580,
         moveSpeed: 11.0,
         startUnits: 4,
-        bossHp: 14000,
+        bossHp: 38000,
         skyTop: '#2E0B0E',
         skyBottom: '#D6552A',
         fogColor: '#7A281A'
@@ -357,7 +357,7 @@
         length: 620,
         moveSpeed: 10.8,
         startUnits: 5,
-        bossHp: 17500,
+        bossHp: 48000,
         skyTop: '#071F33',
         skyBottom: '#7AD8F7',
         fogColor: '#367EA3'
@@ -374,7 +374,7 @@
         length: 680,
         moveSpeed: 11.6,
         startUnits: 5,
-        bossHp: 22000,
+        bossHp: 62000,
         skyTop: '#1C0922',
         skyBottom: '#E65C32',
         fogColor: '#692233'
@@ -400,8 +400,8 @@
     const baseLen = Math.min(820, 440 + Math.floor((id - 1) * 7.8)) + (isMilestone ? 40 : 0);
     const moveSpeed = Number((9.8 + Math.min(3.6, (id - 1) * 0.075)).toFixed(2));
     const startUnits = id < 10 ? 4 : id < 20 ? 5 : id < 35 ? 6 : 7;
-    const bossHp = Math.round((3800 + (id - 1) * 1450 + Math.pow(id - 1, 1.85) * 48) * (isMilestone ? 1.25 : 1.0));
-    const hpScale = Number((1.0 + (id - 1) * 0.14).toFixed(2));
+    const bossHp = Math.round((9500 + (id - 1) * 3200 + Math.pow(id - 1, 1.92) * 72) * (isMilestone ? 1.25 : 1.0));
+    const hpScale = Number((1.15 + (id - 1) * 0.16).toFixed(2));
 
     DLY.CONFIG.CHAPTERS.push({
       id,

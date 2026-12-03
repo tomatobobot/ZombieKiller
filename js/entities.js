@@ -523,7 +523,8 @@
 
     getPowerScale() {
       const vis = Math.max(1, this.visualUnits.length);
-      return (this.count / vis) * this.damageMult;
+      const eff = this.count <= 10 ? this.count : 10 + Math.pow(this.count - 10, 0.78);
+      return (eff / vis) * this.damageMult;
     }
 
     triggerLevelUpRing(color) {
@@ -1003,7 +1004,7 @@
       if (!this.hasScrew || this.consumed) return { hit: false, flipped: false };
       this.flashTimer = 0.08;
       const wasPositive = this.isPositive();
-      this.hitAccum += Math.min(1.5, Math.max(0.55, dmg / 16));
+      this.hitAccum += Math.min(1.15, Math.max(0.42, dmg / 26));
 
       if (this.screwRoot) {
         this.screwHead.rotation.z += 0.9;
@@ -1513,6 +1514,7 @@
       this.hurtFlashTimer = 0;
       this.stompCooldown = 2.6;
       this.summonCooldown = 4.5;
+      this.summonWaveCount = 0;
       this.phase = Math.random() * Math.PI * 2;
       this.stridePhase = Math.floor(Math.random() * 4);
       this.lastFrameIdx = this.stridePhase % 4;
@@ -1630,7 +1632,7 @@
       }
 
       const distZ = this.z - playerZ;
-      const activeMove = distZ < 42 && distZ > -4;
+      const activeMove = distZ < 52 && distZ > -4;
 
       if (activeMove) {
         const dz = playerZ - this.z;

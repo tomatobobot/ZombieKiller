@@ -924,217 +924,220 @@
     }
 
     _populateChapter1(ch) {
-      // 第 1 关 (440m)：GPFourRoad 四路大桥（重压尸潮 + 螺丝门抉择 + 中途精英狂暴尸 + 最终 BOSS）
+      // 第 1 关 (440m)：GPFourRoad 四路大桥（开局2.5秒迎敌 + 高压螺丝门 + 击破解锁武器 + 双精英伏击）
       const x = (i) => this._laneX(ch, i);
       const laneW = ch.roadWidth / ch.lanes - 0.15;
 
-      // 20m~55m：开局增益抉择与首波尸潮
-      this.gates.push(new DLY.BuffGate(this.scene, { x: x(0), z: 22, width: laneW, op: 'subUnit', value: 6, hasScrew: true, hitsPerStep: 2 }));
-      this.gates.push(new DLY.BuffGate(this.scene, { x: x(2), z: 22, width: laneW, op: 'addUnit', value: 3, hasScrew: false }));
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'rewardBubble', x: x(1), z: 32, hp: 28, rewardType: 'units', rewardValue: 3 }));
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'rewardBubble', x: x(3), z: 32, hp: 28, rewardType: 'fireRate', rewardValue: 20 }));
-      this._spawnSwarm(44, 9, ch.roadWidth, 'LittleEnemy', 1.0, 7);
+      // 18m~42m：高压起手门抉择 + 瞬时疾行突袭（开局 2.5 秒交火）
+      this.gates.push(new DLY.BuffGate(this.scene, { x: x(0), z: 18, width: laneW, op: 'subUnit', value: 8, hasScrew: true, hitsPerStep: 4 }));
+      this.gates.push(new DLY.BuffGate(this.scene, { x: x(1), z: 18, width: laneW, op: 'subUnit', value: 5, hasScrew: false }));
+      this.gates.push(new DLY.BuffGate(this.scene, { x: x(2), z: 18, width: laneW, op: 'addUnit', value: 2, hasScrew: false }));
+      this._spawnSwarm(26, 10, ch.roadWidth, 'LittleEnemy', 1.05, 7);
+      this._spawnWaveRow(31, [x(1)], 'PanHuEnemy', 1.0);
 
-      // 72m~115m：木门封锁 + 能量步枪箱 + 混合尸潮
-      this.doors.push(new DLY.DoorEntity(this.scene, { kind: 'WoodenDoor', x: x(0), z: 72, width: laneW, hp: 80, rewardUnits: 3 }));
-      this.doors.push(new DLY.DoorEntity(this.scene, { kind: 'WoodenDoor', x: x(3), z: 72, width: laneW, hp: 80, rewardUnits: 3 }));
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'weaponCrate', x: x(1), z: 80, hp: 65, rewardType: 'weapon', weaponId: 'NengLiangNanNengLiangQiang' }));
-      this._spawnSwarm(98, 11, ch.roadWidth, 'LittleEnemy', 1.15, 8);
-      this._spawnWaveRow(108, [x(1), x(2)], 'PanHuEnemy', 1.05);
+      // 52m~108m：击破解锁能量步枪（木门与地刺掩护）+ 油桶爆破高密度尸潮
+      this.doors.push(new DLY.DoorEntity(this.scene, { kind: 'WoodenDoor', x: x(0), z: 52, width: laneW, hp: this._propHp(145), rewardUnits: 3 }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'weaponCrate', x: x(1), z: 52, hp: this._propHp(155), rewardType: 'weapon', weaponId: 'NengLiangNanNengLiangQiang' }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'spike', x: x(2), z: 54, hp: this._propHp(95) }));
+      this.doors.push(new DLY.DoorEntity(this.scene, { kind: 'WoodenDoor', x: x(3), z: 52, width: laneW, hp: this._propHp(145), rewardUnits: 3 }));
 
-      // 132m~182m：螺丝攻防双门 + 油桶爆炸 + 激光防线
-      this.gates.push(new DLY.BuffGate(this.scene, { x: x(0), z: 132, width: laneW, op: 'mulUnit', value: 2 }));
-      this.gates.push(new DLY.BuffGate(this.scene, { x: x(1), z: 132, width: laneW, op: 'subUnit', value: 8, hasScrew: true, hitsPerStep: 2 }));
-      this.gates.push(new DLY.BuffGate(this.scene, { x: x(3), z: 132, width: laneW, op: 'fireRate', value: 28, hasScrew: true, hitsPerStep: 3 }));
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'oilBarrel', x: x(1), z: 158, hp: 24 }));
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'oilBarrel', x: x(2), z: 158, hp: 24 }));
-      this._spawnSwarm(160, 12, ch.roadWidth, 'LittleEnemy', 1.25, 8);
-      this._spawnWaveRow(172, [x(0), x(3)], 'PanHuEnemy', 1.15);
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'oilBarrel', x: x(1), z: 86, hp: 24 }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'oilBarrel', x: x(2), z: 88, hp: 24 }));
+      this._spawnSwarm(92, 14, ch.roadWidth, 'LittleEnemy', 1.2, 8);
+      this._spawnWaveRow(102, [x(0), x(3)], 'PanHuEnemy', 1.15);
 
-      // 200m~248m：极寒冰枪补给 + 折半危门 + 中途精英狂暴尸！
-      this.doors.push(new DLY.DoorEntity(this.scene, { kind: 'LaserDoor', x: x(1), z: 198, width: laneW, hp: 145, rewardUnits: 4 }));
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'weaponCrate', x: x(2), z: 204, hp: 95, rewardType: 'weapon', weaponId: 'BingNanBingQiang' }));
-      this.gates.push(new DLY.BuffGate(this.scene, { x: x(0), z: 218, width: laneW, op: 'divUnit', value: 2 }));
-      this.gates.push(new DLY.BuffGate(this.scene, { x: x(3), z: 218, width: laneW, op: 'damage', value: 30 }));
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'shieldPickup', x: x(2), z: 224, rewardValue: 2 }));
-      this._spawnMiniBoss(0, 240, 1.35);
-      this._spawnWaveRow(244, [x(0), x(3)], 'LittleEnemy', 1.35);
+      // 128m~186m：-10 螺丝攻坚门 vs +25% 射速 + 激光封锁 + 极寒冰枪 + 折半陷阱
+      this.gates.push(new DLY.BuffGate(this.scene, { x: x(0), z: 128, width: laneW, op: 'subUnit', value: 10, hasScrew: true, hitsPerStep: 4 }));
+      this.gates.push(new DLY.BuffGate(this.scene, { x: x(2), z: 128, width: laneW, op: 'fireRate', value: 25, hasScrew: false }));
+      this.doors.push(new DLY.DoorEntity(this.scene, { kind: 'LaserDoor', x: x(1), z: 162, width: laneW, hp: this._propHp(210), rewardUnits: 4 }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'weaponCrate', x: x(2), z: 164, hp: this._propHp(190), rewardType: 'weapon', weaponId: 'BingNanBingQiang' }));
+      this.gates.push(new DLY.BuffGate(this.scene, { x: x(0), z: 168, width: laneW, op: 'divUnit', value: 2 }));
+      this.gates.push(new DLY.BuffGate(this.scene, { x: x(3), z: 168, width: laneW, op: 'damage', value: 30 }));
 
-      // 270m~325m：高血尸潮冲击 + 赤炎重炮抉择 + 冰霜桶阵
-      this.gates.push(new DLY.BuffGate(this.scene, { x: x(0), z: 274, width: laneW, op: 'subUnit', value: 8, hasScrew: true, hitsPerStep: 2 }));
-      this.gates.push(new DLY.BuffGate(this.scene, { x: x(2), z: 274, width: laneW, op: 'addUnit', value: 5 }));
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'weaponCrate', x: x(1), z: 294, hp: this._propHp(120), rewardType: 'weapon', weaponId: 'NengLiangNanHongQiang' }));
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'cryoBarrel', x: x(3), z: 304, hp: 22 }));
-      this._spawnSwarm(308, 14, ch.roadWidth, 'LittleEnemy', 1.45, 9);
-      this._spawnWaveRow(319, [x(0), x(1), x(2), x(3)], 'PanHuEnemy', 1.25);
+      // 210m~284m：精英#1 双重伏击 + 护盾拾取 + 冰爆桶 + 赤炎重炮 + 四路重甲墙
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'shieldPickup', x: x(2), z: 192, rewardValue: 2 }));
+      this._spawnMiniBoss(0, 210, 1.45);
+      this._spawnSwarm(212, 10, ch.roadWidth, 'LittleEnemy', 1.35, 7);
 
-      // 345m~415m：决战前双门 + 激光防线 + 狂暴空投 + 精英狂暴护卫阵
-      this.gates.push(new DLY.BuffGate(this.scene, { x: x(0), z: 350, width: laneW, op: 'damage', value: 38 }));
-      this.gates.push(new DLY.BuffGate(this.scene, { x: x(2), z: 350, width: laneW, op: 'mulUnit', value: 2 }));
-      this.doors.push(new DLY.DoorEntity(this.scene, { kind: 'LaserDoor', x: x(1), z: 374, width: laneW, hp: this._propHp(180), rewardUnits: 5 }));
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'overdriveBox', x: x(3), z: 380, hp: this._propHp(65) }));
-      this._spawnSwarm(396, 14, ch.roadWidth, 'LittleEnemy', 1.6, 8);
-      this._spawnWaveRow(410, [x(0), x(2), x(3)], 'PanHuEnemy', 1.4);
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'cryoBarrel', x: x(1), z: 256, hp: 24 }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'weaponCrate', x: x(2), z: 262, hp: this._propHp(240), rewardType: 'weapon', weaponId: 'NengLiangNanHongQiang' }));
+      this._spawnSwarm(268, 15, ch.roadWidth, 'LittleEnemy', 1.5, 9);
+      this._spawnWaveRow(278, [x(0), x(1), x(2), x(3)], 'PanHuEnemy', 1.3);
+
+      // 315m~415m：地刺掩护下的高危倍增门 + 精英#2 + 狂暴空投 + 决战重甲潮
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'spike', x: x(1), z: 310, hp: this._propHp(115) }));
+      this.gates.push(new DLY.BuffGate(this.scene, { x: x(1), z: 320, width: laneW, op: 'mulUnit', value: 2 }));
+      this.gates.push(new DLY.BuffGate(this.scene, { x: x(3), z: 320, width: laneW, op: 'subUnit', value: 12, hasScrew: true, hitsPerStep: 4 }));
+      this._spawnMiniBoss(x(0) * 0.5, 354, 1.65);
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'overdriveBox', x: x(3), z: 360, hp: this._propHp(165) }));
+      this.doors.push(new DLY.DoorEntity(this.scene, { kind: 'LaserDoor', x: x(1), z: 382, width: laneW, hp: this._propHp(235), rewardUnits: 5 }));
+      this._spawnSwarm(396, 17, ch.roadWidth, 'LittleEnemy', 1.68, 9);
+      this._spawnWaveRow(410, [x(0), x(1), x(2), x(3)], 'PanHuEnemy', 1.48);
 
       this._spawnBoss(ch);
     }
 
     _populateChapter2(ch) {
-      // 第 2 关 (460m)：GP2000 双门肉鸽冲锋（高风险折半门 vs 倍增/重武器抉择）
+      // 第 2 关 (460m)：GP2000 双门肉鸽冲锋（高风险折半门 vs 极速双线压迫）
       const leftX = this._laneX(ch, 0);
       const rightX = this._laneX(ch, 1);
       const gateW = ch.roadWidth * 0.44;
 
-      // 22m~90m：起手双门与首轮尸潮
-      this.gates.push(new DLY.BuffGate(this.scene, { x: leftX, z: 24, width: gateW, op: 'addUnit', value: 4 }));
-      this.gates.push(new DLY.BuffGate(this.scene, { x: rightX, z: 24, width: gateW, op: 'subUnit', value: 6, hasScrew: true, hitsPerStep: 2 }));
-      this._spawnSwarm(44, 10, ch.roadWidth, 'LittleEnemy', 1.1, 7);
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'weaponCrate', x: leftX, z: 66, hp: 75, rewardType: 'weapon', weaponId: 'BingNanBingQiang' }));
-      this.doors.push(new DLY.DoorEntity(this.scene, { kind: 'WoodenDoor', x: rightX, z: 66, width: gateW, hp: 95, rewardUnits: 4 }));
+      // 18m~95m：开局急袭与击破武器抉择
+      this.gates.push(new DLY.BuffGate(this.scene, { x: leftX, z: 18, width: gateW, op: 'addUnit', value: 2 }));
+      this.gates.push(new DLY.BuffGate(this.scene, { x: rightX, z: 18, width: gateW, op: 'subUnit', value: 8, hasScrew: true, hitsPerStep: 4 }));
+      this._spawnSwarm(28, 11, ch.roadWidth, 'LittleEnemy', 1.15, 7);
+      this._spawnWaveRow(35, [rightX], 'PanHuEnemy', 1.05);
 
-      // 95m~165m：射速强化 vs 倍增 + 狂暴尸重压
-      this.gates.push(new DLY.BuffGate(this.scene, { x: leftX, z: 96, width: gateW, op: 'fireRate', value: 32 }));
-      this.gates.push(new DLY.BuffGate(this.scene, { x: rightX, z: 96, width: gateW, op: 'mulUnit', value: 2 }));
-      this._spawnWaveRow(118, [leftX, rightX], 'PanHuEnemy', 1.15);
-      this._spawnSwarm(126, 12, ch.roadWidth, 'LittleEnemy', 1.25, 8);
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'weaponCrate', x: leftX, z: 62, hp: this._propHp(170), rewardType: 'weapon', weaponId: 'BingNanBingQiang' }));
+      this.doors.push(new DLY.DoorEntity(this.scene, { kind: 'WoodenDoor', x: rightX, z: 62, width: gateW, hp: this._propHp(165), rewardUnits: 4 }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'spike', x: leftX, z: 86, hp: this._propHp(95) }));
 
-      // 155m~230m：赤炎重炮 vs 紫电穿刺双武器抉择 + 螺丝翻转门
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'weaponCrate', x: leftX, z: 158, hp: 110, rewardType: 'weapon', weaponId: 'NengLiangNanHongQiang' }));
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'weaponCrate', x: rightX, z: 158, hp: 110, rewardType: 'weapon', weaponId: 'NengLiangNanZiQiang' }));
-      this.gates.push(new DLY.BuffGate(this.scene, { x: leftX, z: 186, width: gateW, op: 'subUnit', value: 8, hasScrew: true, hitsPerStep: 2 }));
-      this.gates.push(new DLY.BuffGate(this.scene, { x: rightX, z: 186, width: gateW, op: 'damage', value: 42 }));
-      this._spawnSwarm(212, 13, ch.roadWidth, 'LittleEnemy', 1.4, 8);
+      // 102m~200m：射速 vs 倍增 + 双重甲 + 赤炎/紫电武器箱
+      this.gates.push(new DLY.BuffGate(this.scene, { x: leftX, z: 102, width: gateW, op: 'fireRate', value: 30 }));
+      this.gates.push(new DLY.BuffGate(this.scene, { x: rightX, z: 102, width: gateW, op: 'divUnit', value: 2 }));
+      this._spawnWaveRow(124, [leftX, rightX], 'PanHuEnemy', 1.25);
+      this._spawnSwarm(132, 13, ch.roadWidth, 'LittleEnemy', 1.32, 8);
 
-      // 255m：护盾补给 + 中途精英狂暴尸拦截！
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'shieldPickup', x: leftX * 0.6, z: 236, rewardValue: 2 }));
-      this._spawnMiniBoss(0, 255, 1.4);
-      this._spawnWaveRow(260, [leftX, rightX], 'LittleEnemy', 1.45);
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'weaponCrate', x: leftX, z: 162, hp: this._propHp(210), rewardType: 'weapon', weaponId: 'NengLiangNanHongQiang' }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'weaponCrate', x: rightX, z: 162, hp: this._propHp(210), rewardType: 'weapon', weaponId: 'NengLiangNanZiQiang' }));
+      this.gates.push(new DLY.BuffGate(this.scene, { x: leftX, z: 192, width: gateW, op: 'subUnit', value: 10, hasScrew: true, hitsPerStep: 4 }));
+      this.gates.push(new DLY.BuffGate(this.scene, { x: rightX, z: 192, width: gateW, op: 'damage', value: 38 }));
 
-      // 285m~360m：危险折半门 + 油桶炸尸 + 加特林重火力解锁
-      this.gates.push(new DLY.BuffGate(this.scene, { x: leftX, z: 290, width: gateW, op: 'divUnit', value: 2 }));
-      this.gates.push(new DLY.BuffGate(this.scene, { x: rightX, z: 290, width: gateW, op: 'addUnit', value: 6 }));
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'oilBarrel', x: leftX * 0.5, z: 318, hp: 25 }));
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'cryoBarrel', x: rightX * 0.5, z: 318, hp: 25 }));
-      this._spawnSwarm(322, 15, ch.roadWidth, 'LittleEnemy', 1.55, 9);
-      this._spawnWaveRow(334, [leftX, rightX], 'PanHuEnemy', 1.35);
+      // 220m~350m：精英#1 + 折半门 + 油桶/冰爆桶清场
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'shieldPickup', x: leftX * 0.6, z: 208, rewardValue: 2 }));
+      this._spawnMiniBoss(0, 222, 1.55);
+      this._spawnSwarm(226, 12, ch.roadWidth, 'LittleEnemy', 1.48, 8);
 
-      // 365m~435m：终极激光防线 + 加特林箱 + 空袭信标 + 冲刺增幅
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'weaponCrate', x: leftX, z: 368, hp: this._propHp(145), rewardType: 'weapon', weaponId: 'Gatlin' }));
-      this.doors.push(new DLY.DoorEntity(this.scene, { kind: 'LaserDoor', x: rightX, z: 368, width: gateW, hp: this._propHp(195), rewardUnits: 5 }));
-      this.gates.push(new DLY.BuffGate(this.scene, { x: leftX, z: 396, width: gateW, op: 'mulUnit', value: 2 }));
-      this.gates.push(new DLY.BuffGate(this.scene, { x: rightX, z: 396, width: gateW, op: 'fireRate', value: 40 }));
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'airstrikeBeacon', x: 0, z: 408, hp: 35 }));
-      this._spawnSwarm(416, 14, ch.roadWidth, 'LittleEnemy', 1.7, 7);
-      this._spawnWaveRow(426, [leftX, 0, rightX], 'PanHuEnemy', 1.45);
+      this.gates.push(new DLY.BuffGate(this.scene, { x: leftX, z: 276, width: gateW, op: 'divUnit', value: 2 }));
+      this.gates.push(new DLY.BuffGate(this.scene, { x: rightX, z: 276, width: gateW, op: 'mulUnit', value: 2 }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'oilBarrel', x: leftX * 0.5, z: 308, hp: 25 }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'cryoBarrel', x: rightX * 0.5, z: 310, hp: 25 }));
+      this._spawnSwarm(314, 16, ch.roadWidth, 'LittleEnemy', 1.65, 9);
+      this._spawnWaveRow(328, [leftX, rightX], 'PanHuEnemy', 1.45);
+
+      // 360m~435m：精英#2 + 加特林箱 + 激光门 + 空袭信标
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'weaponCrate', x: leftX, z: 356, hp: this._propHp(275), rewardType: 'weapon', weaponId: 'Gatlin' }));
+      this.doors.push(new DLY.DoorEntity(this.scene, { kind: 'LaserDoor', x: rightX, z: 356, width: gateW, hp: this._propHp(245), rewardUnits: 5 }));
+      this._spawnMiniBoss(0, 378, 1.72);
+      this.gates.push(new DLY.BuffGate(this.scene, { x: leftX, z: 400, width: gateW, op: 'mulUnit', value: 2 }));
+      this.gates.push(new DLY.BuffGate(this.scene, { x: rightX, z: 400, width: gateW, op: 'fireRate', value: 38 }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'airstrikeBeacon', x: 0, z: 414, hp: 42 }));
+      this._spawnSwarm(420, 16, ch.roadWidth, 'LittleEnemy', 1.82, 8);
+      this._spawnWaveRow(432, [leftX, 0, rightX], 'PanHuEnemy', 1.55);
 
       this._spawnBoss(ch);
     }
 
     _populateChapter3(ch) {
-      // 第 3 关 (480m)：GP1004 破冰桶阵坦克战（破冰解封 + 铲车/坦克碾压 + 连锁油桶爆炸）
+      // 第 3 关 (480m)：GP1004 破冰桶阵坦克战（高血冰墙 + 连锁桶爆 + 双精英强攻）
       const x = (i) => this._laneX(ch, i);
       const laneW = ch.roadWidth / ch.lanes - 0.15;
 
-      // 22m~78m：开局冰墙解封 + 首轮油桶引爆尸潮
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'iceWall', x: x(1), z: 24, hp: 65, rewardType: 'units', rewardValue: 4 }));
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'iceWall', x: x(2), z: 24, hp: 65, rewardType: 'weapon', weaponId: 'NengLiangNanHongQiang' }));
-      this.gates.push(new DLY.BuffGate(this.scene, { x: x(0), z: 24, width: laneW, op: 'addUnit', value: 4 }));
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'oilBarrel', x: x(1), z: 52, hp: 22 }));
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'oilBarrel', x: x(2), z: 54, hp: 22 }));
-      this._spawnSwarm(56, 12, ch.roadWidth, 'LittleEnemy', 1.25, 8);
-      this._spawnWaveRow(66, [x(1), x(2)], 'PanHuEnemy', 1.15);
+      // 20m~78m：高耐久冰墙封路 + 32m 瞬时突袭 + 油桶
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'iceWall', x: x(1), z: 22, hp: this._propHp(130), rewardType: 'units', rewardValue: 3 }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'iceWall', x: x(2), z: 22, hp: this._propHp(150), rewardType: 'weapon', weaponId: 'NengLiangNanHongQiang' }));
+      this.gates.push(new DLY.BuffGate(this.scene, { x: x(0), z: 22, width: laneW, op: 'subUnit', value: 8, hasScrew: true, hitsPerStep: 4 }));
+      this._spawnSwarm(32, 12, ch.roadWidth, 'LittleEnemy', 1.25, 7);
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'oilBarrel', x: x(1), z: 54, hp: 24 }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'oilBarrel', x: x(2), z: 56, hp: 24 }));
+      this._spawnSwarm(60, 14, ch.roadWidth, 'LittleEnemy', 1.35, 8);
+      this._spawnWaveRow(70, [x(0), x(3)], 'PanHuEnemy', 1.25);
 
-      // 88m~155m：金块铲车 + 破冰解封装甲坦克！
-      this.gates.push(new DLY.BuffGate(this.scene, { x: x(0), z: 90, width: laneW, op: 'bulldozer', value: 1 }));
-      this.gates.push(new DLY.BuffGate(this.scene, { x: x(3), z: 90, width: laneW, op: 'subUnit', value: 8, hasScrew: true, hitsPerStep: 2 }));
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'iceWall', x: x(1), z: 122, hp: 115, rewardType: 'tank', rewardValue: 1 }));
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'iceWall', x: x(2), z: 122, hp: 115, rewardType: 'weapon', weaponId: 'Gatlin' }));
-      this.doors.push(new DLY.DoorEntity(this.scene, { kind: 'LaserDoor', x: x(0), z: 122, width: laneW, hp: 135, rewardUnits: 4 }));
-      this._spawnSwarm(148, 14, ch.roadWidth, 'LittleEnemy', 1.4, 8);
+      // 92m~165m：铲车与破冰解封装甲坦克 + 激光门
+      this.gates.push(new DLY.BuffGate(this.scene, { x: x(0), z: 94, width: laneW, op: 'bulldozer', value: 1 }));
+      this.gates.push(new DLY.BuffGate(this.scene, { x: x(3), z: 94, width: laneW, op: 'subUnit', value: 10, hasScrew: true, hitsPerStep: 4 }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'iceWall', x: x(1), z: 126, hp: this._propHp(220), rewardType: 'tank', rewardValue: 1 }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'iceWall', x: x(2), z: 126, hp: this._propHp(240), rewardType: 'weapon', weaponId: 'Gatlin' }));
+      this.doors.push(new DLY.DoorEntity(this.scene, { kind: 'LaserDoor', x: x(0), z: 126, width: laneW, hp: this._propHp(220), rewardUnits: 4 }));
+      this._spawnSwarm(150, 15, ch.roadWidth, 'LittleEnemy', 1.48, 8);
 
-      // 176m~252m：双油桶连环爆破 + 中途精英狂暴尸压境！
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'oilBarrel', x: x(0), z: 178, hp: 22 }));
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'oilBarrel', x: x(3), z: 180, hp: 22 }));
-      this._spawnWaveRow(184, [x(0), x(1), x(2), x(3)], 'PanHuEnemy', 1.25);
-      this.gates.push(new DLY.BuffGate(this.scene, { x: x(1), z: 214, width: laneW, op: 'mulUnit', value: 2 }));
-      this.gates.push(new DLY.BuffGate(this.scene, { x: x(2), z: 214, width: laneW, op: 'subUnit', value: 10, hasScrew: true, hitsPerStep: 2 }));
-      this._spawnMiniBoss(0, 245, 1.5);
-      this._spawnSwarm(248, 10, ch.roadWidth, 'LittleEnemy', 1.5, 7);
+      // 180m~260m：双油桶爆破 + 四路狂暴 + 精英#1
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'oilBarrel', x: x(0), z: 180, hp: 24 }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'oilBarrel', x: x(3), z: 182, hp: 24 }));
+      this._spawnWaveRow(188, [x(0), x(1), x(2), x(3)], 'PanHuEnemy', 1.35);
+      this.gates.push(new DLY.BuffGate(this.scene, { x: x(1), z: 218, width: laneW, op: 'mulUnit', value: 2 }));
+      this.gates.push(new DLY.BuffGate(this.scene, { x: x(2), z: 218, width: laneW, op: 'subUnit', value: 12, hasScrew: true, hitsPerStep: 4 }));
+      this._spawnMiniBoss(0, 248, 1.65);
+      this._spawnSwarm(252, 12, ch.roadWidth, 'LittleEnemy', 1.58, 7);
 
-      // 280m~358m：紫电穿刺箱 + 冰封装甲群 + 冰冻桶 + 高压尸潮
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'weaponCrate', x: x(0), z: 282, hp: this._propHp(130), rewardType: 'weapon', weaponId: 'NengLiangNanZiQiang' }));
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'iceWall', x: x(2), z: 286, hp: this._propHp(135), rewardType: 'units', rewardValue: 6 }));
-      this.gates.push(new DLY.BuffGate(this.scene, { x: x(1), z: 316, width: laneW, op: 'tank', value: 1 }));
-      this.gates.push(new DLY.BuffGate(this.scene, { x: x(3), z: 316, width: laneW, op: 'shield', value: 3 }));
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'cryoBarrel', x: x(1), z: 344, hp: 24 }));
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'oilBarrel', x: x(2), z: 346, hp: 24 }));
-      this._spawnSwarm(348, 16, ch.roadWidth, 'LittleEnemy', 1.65, 9);
-
-      // 380m~452m：终极门阵 + 狂暴空投 + 狂暴卫队
-      this.gates.push(new DLY.BuffGate(this.scene, { x: x(0), z: 386, width: laneW, op: 'damage', value: 48 }));
-      this.gates.push(new DLY.BuffGate(this.scene, { x: x(3), z: 386, width: laneW, op: 'addUnit', value: 7 }));
-      this.doors.push(new DLY.DoorEntity(this.scene, { kind: 'LaserDoor', x: x(1), z: 412, width: laneW, hp: this._propHp(210), rewardUnits: 5 }));
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'overdriveBox', x: x(2), z: 416, hp: this._propHp(80) }));
-      this._spawnSwarm(428, 15, ch.roadWidth, 'LittleEnemy', 1.8, 8);
-      this._spawnWaveRow(440, [x(0), x(1), x(2), x(3)], 'PanHuEnemy', 1.5);
+      // 285m~452m：紫电/冰爆桶 + 精英#2 + 激光重防线 + 狂暴空投
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'weaponCrate', x: x(0), z: 286, hp: this._propHp(235), rewardType: 'weapon', weaponId: 'NengLiangNanZiQiang' }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'iceWall', x: x(2), z: 290, hp: this._propHp(195), rewardType: 'units', rewardValue: 5 }));
+      this.gates.push(new DLY.BuffGate(this.scene, { x: x(1), z: 320, width: laneW, op: 'tank', value: 1 }));
+      this.gates.push(new DLY.BuffGate(this.scene, { x: x(3), z: 320, width: laneW, op: 'shield', value: 3 }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'cryoBarrel', x: x(1), z: 348, hp: 26 }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'oilBarrel', x: x(2), z: 350, hp: 26 }));
+      this._spawnSwarm(354, 17, ch.roadWidth, 'LittleEnemy', 1.75, 9);
+      this._spawnMiniBoss(x(2) * 0.5, 382, 1.85);
+      this.gates.push(new DLY.BuffGate(this.scene, { x: x(0), z: 404, width: laneW, op: 'damage', value: 45 }));
+      this.gates.push(new DLY.BuffGate(this.scene, { x: x(3), z: 404, width: laneW, op: 'addUnit', value: 6 }));
+      this.doors.push(new DLY.DoorEntity(this.scene, { kind: 'LaserDoor', x: x(1), z: 422, width: laneW, hp: this._propHp(290), rewardUnits: 5 }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'overdriveBox', x: x(2), z: 426, hp: this._propHp(175) }));
+      this._spawnSwarm(436, 17, ch.roadWidth, 'LittleEnemy', 1.9, 8);
+      this._spawnWaveRow(448, [x(0), x(1), x(2), x(3)], 'PanHuEnemy', 1.65);
 
       this._spawnBoss(ch);
     }
 
     _populateChapter4(ch) {
-      // 第 4 关 (520m)：GP2003 滑翔突围冲刺 (滑板冲刺 -> 两段飞跃跳台 & 空中门 -> 中途精英 -> 最终尸潮决战)
+      // 第 4 关 (520m)：GP2003 滑翔突围冲刺 (高速滑板 + 地刺突袭 + 两段飞跃 + 双精英决战)
       const x = (i) => this._laneX(ch, i);
       const laneW = ch.roadWidth / ch.lanes - 0.18;
 
-      // 18m~86m：路边弹药包、地刺阵与首轮尸潮
+      // 18m~88m：瞬时弹药包 + 地刺阵 + 28m 快攻突袭 + 击破紫电穿刺
       this.props.push(new DLY.BreakableProp(this.scene, { kind: 'roadBullet', x: x(0), z: 18, rewardValue: 14 }));
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'roadBullet', x: x(2), z: 24, rewardValue: 14 }));
-      this.gates.push(new DLY.BuffGate(this.scene, { x: x(1), z: 32, width: laneW, op: 'addUnit', value: 5 }));
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'spike', x: x(0), z: 54, hp: 60 }));
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'spike', x: x(2), z: 54, hp: 60 }));
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'weaponCrate', x: x(1), z: 62, hp: 80, rewardType: 'weapon', weaponId: 'NengLiangNanZiQiang' }));
-      this._spawnSwarm(80, 12, ch.roadWidth, 'LittleEnemy', 1.35, 8);
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'roadBullet', x: x(2), z: 22, rewardValue: 14 }));
+      this._spawnSwarm(28, 10, ch.roadWidth, 'LittleEnemy', 1.3, 6);
+      this.gates.push(new DLY.BuffGate(this.scene, { x: x(1), z: 42, width: laneW, op: 'addUnit', value: 4 }));
+      this.gates.push(new DLY.BuffGate(this.scene, { x: x(2), z: 42, width: laneW, op: 'subUnit', value: 9, hasScrew: true, hitsPerStep: 4 }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'spike', x: x(0), z: 58, hp: this._propHp(105) }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'spike', x: x(2), z: 58, hp: this._propHp(105) }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'weaponCrate', x: x(1), z: 64, hp: this._propHp(200), rewardType: 'weapon', weaponId: 'NengLiangNanZiQiang' }));
+      this._spawnSwarm(80, 14, ch.roadWidth, 'LittleEnemy', 1.45, 8);
+      this._spawnWaveRow(88, [x(0), x(2)], 'PanHuEnemy', 1.3);
 
-      // 108m~152m：第一段滑翔跳台 + 空中门 (y = 2.3) + 地面高危激光门
+      // 108m~152m：第一段滑翔跳台 + 空中门 (y = 2.3) + 地面激光防线
       this.props.push(new DLY.BreakableProp(this.scene, { kind: 'jumpRamp', x: x(0), z: 108 }));
       this.props.push(new DLY.BreakableProp(this.scene, { kind: 'jumpRamp', x: x(1), z: 108 }));
       this.props.push(new DLY.BreakableProp(this.scene, { kind: 'jumpRamp', x: x(2), z: 108 }));
-      this.doors.push(new DLY.DoorEntity(this.scene, { kind: 'LaserDoor', x: x(1), z: 128, width: laneW, hp: 240, rewardUnits: 3 }));
+      this.doors.push(new DLY.DoorEntity(this.scene, { kind: 'LaserDoor', x: x(1), z: 128, width: laneW, hp: this._propHp(280), rewardUnits: 3 }));
       this.gates.push(new DLY.BuffGate(this.scene, { x: x(1), y: 2.3, z: 134, width: laneW, op: 'mulUnit', value: 2 }));
       this.gates.push(new DLY.BuffGate(this.scene, { x: x(0), y: 2.3, z: 134, width: laneW, op: 'weapon', weaponId: 'Gatlin' }));
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'rewardBubble', x: x(2), y: 2.2, z: 146, hp: 35, rewardType: 'fireRate', rewardValue: 30 }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'rewardBubble', x: x(2), y: 2.2, z: 146, hp: this._propHp(55), rewardType: 'fireRate', rewardValue: 30 }));
 
-      // 176m~265m：落地油桶阵 + 螺丝负门 + 中途精英狂暴尸！
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'spike', x: x(1), z: 176, hp: 85 }));
+      // 176m~265m：落地油桶阵 + 螺丝负门 + 精英#1
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'spike', x: x(1), z: 176, hp: this._propHp(120) }));
       this.props.push(new DLY.BreakableProp(this.scene, { kind: 'oilBarrel', x: x(0), z: 192, hp: 24 }));
       this.props.push(new DLY.BreakableProp(this.scene, { kind: 'oilBarrel', x: x(2), z: 192, hp: 24 }));
-      this._spawnSwarm(198, 14, ch.roadWidth, 'LittleEnemy', 1.5, 8);
-      this.gates.push(new DLY.BuffGate(this.scene, { x: x(0), z: 228, width: laneW, op: 'subUnit', value: 9, hasScrew: true, hitsPerStep: 2 }));
-      this.gates.push(new DLY.BuffGate(this.scene, { x: x(1), z: 228, width: laneW, op: 'damage', value: 45 }));
-      this.gates.push(new DLY.BuffGate(this.scene, { x: x(2), z: 228, width: laneW, op: 'addUnit', value: 6 }));
-      this.enemies.push(new DLY.EnemyEntity(this.scene, 'PanHuEnemy', 0, 260, 1.55, null, true));
-      this._spawnWaveRow(265, [x(0), x(2)], 'PanHuEnemy', 1.35);
+      this._spawnSwarm(198, 15, ch.roadWidth, 'LittleEnemy', 1.6, 8);
+      this.gates.push(new DLY.BuffGate(this.scene, { x: x(0), z: 228, width: laneW, op: 'subUnit', value: 11, hasScrew: true, hitsPerStep: 4 }));
+      this.gates.push(new DLY.BuffGate(this.scene, { x: x(1), z: 228, width: laneW, op: 'damage', value: 42 }));
+      this.gates.push(new DLY.BuffGate(this.scene, { x: x(2), z: 228, width: laneW, op: 'addUnit', value: 5 }));
+      this._spawnMiniBoss(0, 260, 1.7);
+      this._spawnWaveRow(265, [x(0), x(2)], 'PanHuEnemy', 1.45);
 
       // 296m~356m：第二段飞跃跳台 + 空中坦克/倍增补给
       this.props.push(new DLY.BreakableProp(this.scene, { kind: 'roadBullet', x: x(1), z: 294, rewardValue: 20 }));
       this.props.push(new DLY.BreakableProp(this.scene, { kind: 'jumpRamp', x: x(0), z: 312 }));
       this.props.push(new DLY.BreakableProp(this.scene, { kind: 'jumpRamp', x: x(1), z: 312 }));
       this.props.push(new DLY.BreakableProp(this.scene, { kind: 'jumpRamp', x: x(2), z: 312 }));
-      this.doors.push(new DLY.DoorEntity(this.scene, { kind: 'LaserDoor', x: x(0), z: 332, width: laneW, hp: 250, rewardUnits: 4 }));
+      this.doors.push(new DLY.DoorEntity(this.scene, { kind: 'LaserDoor', x: x(0), z: 332, width: laneW, hp: this._propHp(300), rewardUnits: 4 }));
       this.gates.push(new DLY.BuffGate(this.scene, { x: x(1), y: 2.3, z: 338, width: laneW, op: 'tank', value: 1 }));
       this.gates.push(new DLY.BuffGate(this.scene, { x: x(2), y: 2.3, z: 338, width: laneW, op: 'damage', value: 45 }));
 
-      // 380m~486m：最终狂潮长廊（地刺 + 油桶 + 双重尸潮 + 终极 BOSS）
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'spike', x: x(0), z: 382, hp: 95 }));
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'spike', x: x(2), z: 382, hp: 95 }));
-      this._spawnSwarm(402, 16, ch.roadWidth, 'LittleEnemy', 1.75, 9);
+      // 380m~486m：精英#2 + 地刺 + 狂潮长廊
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'spike', x: x(0), z: 382, hp: this._propHp(135) }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'spike', x: x(2), z: 382, hp: this._propHp(135) }));
+      this._spawnMiniBoss(0, 396, 1.85);
+      this._spawnSwarm(406, 17, ch.roadWidth, 'LittleEnemy', 1.85, 9);
       this.gates.push(new DLY.BuffGate(this.scene, { x: x(0), z: 432, width: laneW, op: 'divUnit', value: 2 }));
       this.gates.push(new DLY.BuffGate(this.scene, { x: x(1), z: 432, width: laneW, op: 'mulUnit', value: 2 }));
       this.gates.push(new DLY.BuffGate(this.scene, { x: x(2), z: 432, width: laneW, op: 'fireRate', value: 40 }));
-      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'airstrikeBeacon', x: x(0), z: 460, hp: 38 }));
+      this.props.push(new DLY.BreakableProp(this.scene, { kind: 'airstrikeBeacon', x: x(0), z: 460, hp: 42 }));
       this.props.push(new DLY.BreakableProp(this.scene, { kind: 'oilBarrel', x: x(1), z: 462, hp: 25 }));
-      this._spawnSwarm(466, 15, ch.roadWidth, 'LittleEnemy', 1.9, 8);
-      this._spawnWaveRow(480, [x(0), x(1), x(2)], 'PanHuEnemy', 1.6);
+      this._spawnSwarm(466, 17, ch.roadWidth, 'LittleEnemy', 2.0, 8);
+      this._spawnWaveRow(480, [x(0), x(1), x(2)], 'PanHuEnemy', 1.75);
 
       this._spawnBoss(ch);
     }
@@ -2026,10 +2029,20 @@
             DLY.Audio.playGatePositive();
             this.hud.spawnFloater(px, py + 2.2, pz, `护盾 +${val}层!`, '#0BF8FE', 21, 1.0);
             this._syncTopHud();
-          } else if (p.kind === 'airstrikeBeacon' || p.kind === 'overdriveBox') {
+          } else if (p.kind === 'airstrikeBeacon') {
             p.kill();
             this._onPropBroken(p);
-          } else if (p.kind === 'rewardBubble' || p.kind === 'weaponCrate') {
+          } else if (p.kind === 'weaponCrate' || p.kind === 'overdriveBox') {
+            // 武器箱/狂暴空投必须靠射击打爆解锁，直接撞击只会损毁并扣员！
+            p.kill();
+            this.vfx.burst(p.x, p.y + 0.8, p.z, '#FF4E4E', 14, 7, 0.9);
+            if (this.player.hasBulldozer) {
+              this.runGold += 10;
+            } else {
+              this._applyPlayerDamage(1, '撞毁补给');
+            }
+            this._syncTopHud();
+          } else if (p.kind === 'rewardBubble') {
             p.kill();
             this.vfx.burst(p.x, p.y + 1.0, p.z, '#0BF8FE', 14, 7, 0.9);
             this._grantPropReward(p);
@@ -2064,27 +2077,32 @@
         }
         e.update(dt, this.runTime, px, pz, halfW, this.vfx);
 
-        // Boss 震地冲击波 + 定期召唤两侧小僵尸潮
+        // Boss 震地冲击波 + 定期召唤两侧小僵尸潮与重甲护卫
         if (e.isBoss && this.bossEngaged) {
           e.stompCooldown -= dt;
           if (e.stompCooldown <= 0) {
-            e.stompCooldown = 3.1;
-            this.vfx.shockwave(e.x, 0.12, e.z, '#FF2A55', 5.5, 0.48);
-            this._triggerShake(0.28, 0.3);
+            e.stompCooldown = 2.4;
+            this.vfx.shockwave(e.x, 0.12, e.z, '#FF2A55', 5.8, 0.48);
+            this._triggerShake(0.32, 0.3);
             DLY.Audio.playExplosion();
-            if (Math.hypot(px - e.x, pz - e.z) < 6.2 && py < 1.2) {
-              this._applyPlayerDamage(2, '震地冲击');
+            if (Math.hypot(px - e.x, pz - e.z) < 6.4 && py < 1.2) {
+              this._applyPlayerDamage(3, '震地冲击');
             }
           }
 
           e.summonCooldown -= dt;
           if (e.summonCooldown <= 0) {
-            e.summonCooldown = diff.summonInterval || 4.6;
-            const spawnOffsets = [-2.6, -1.3, 1.3, 2.6];
+            e.summonCooldown = diff.summonInterval || 3.8;
+            e.summonWaveCount = (e.summonWaveCount || 0) + 1;
+            const spawnOffsets = [-3.0, -1.6, 0, 1.6, 3.0];
             for (const ox of spawnOffsets) {
               const sx = THREE.MathUtils.clamp(e.x + ox, -(halfW - 0.6), halfW - 0.6);
               const minion = new DLY.EnemyEntity(this.scene, 'LittleEnemy', sx, e.z - 2.2, 1.35 * diff.hpMult, null, false, diff.speedMult);
               this.enemies.push(minion);
+            }
+            if (e.summonWaveCount % 2 === 0) {
+              const bx = THREE.MathUtils.clamp(e.x, -(halfW - 0.8), halfW - 0.8);
+              this.enemies.push(new DLY.EnemyEntity(this.scene, 'PanHuEnemy', bx, e.z - 2.6, 1.25 * diff.hpMult, null, false, diff.speedMult));
             }
             this.vfx.shockwave(e.x, 0.14, e.z - 1.5, '#0BF8FE', 4.8, 0.45);
             this.hud.spawnFloater(e.x, 3.1, e.z, 'BOSS 召唤尸潮!', '#FF9E1B', 20, 1.0);
@@ -2100,7 +2118,8 @@
             this._damageEnemy(e, e.hp + 10);
           } else {
             this._damageEnemy(e, e.hp + 10);
-            this._applyPlayerDamage(e.typeId === 'PanHuEnemy' ? 2 : 1);
+            const meleeDmg = e.isMiniBoss ? 4 : e.typeId === 'PanHuEnemy' ? 3 : 1;
+            this._applyPlayerDamage(meleeDmg);
           }
         }
       }
