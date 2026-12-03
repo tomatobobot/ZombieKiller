@@ -13,11 +13,13 @@ const ASSET_MANIFEST = {
   tank_support: asset('tank_support.png', { aspect: 414 / 512 }),
   sky_apocalypse: asset('sky_apocalypse.png', { aspect: 16 / 9 }),
   biome_horizons_v1: asset('biome_horizons_v1.png', { grid: { columns: 4, rows: 2 } }),
+  harbor_horizon_v2: asset('harbor_horizon_v2.png', { grid: { columns: 1, rows: 1 } }),
   roadside_props_v1: asset('roadside_props_v1.png', { grid: { columns: 4, rows: 2 } }),
   survivors_sheet_v1: asset('survivors_sheet_v1.png', { grid: { columns: 4, rows: 3 } }),
   // Preserve generated pixels; normalized UV cells support fractional pixel boundaries.
   specialists_sheet_v1: asset('specialists_sheet_v1.png', { grid: { columns: 5, rows: 3 }, fractionalCells: true }),
-  zombie_bomber_sheet_v1: asset('zombie_bomber_sheet_v1.png', { sheet: { frames: 4, aspect: 0.75 } })
+  zombie_bomber_sheet_v1: asset('zombie_bomber_sheet_v1.png', { sheet: { frames: 4, aspect: 0.75 } }),
+  zombie_variants_v1: asset('zombie_variants_v1.png', { grid: { columns: 8, rows: 4 }, fractionalCells: true, minCellSize: 192 })
 };
 
 export { ASSET_MANIFEST };

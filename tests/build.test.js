@@ -101,6 +101,15 @@ test('the actual obfuscated game starts, resolves its image paths and grants res
     assert.equal(app.assets.ready, true);
     assert.equal(app.config.CHAPTERS.length, 300);
     app.startChapter(1);
+    const boatZ = app.world.river.boats[0].z;
+    app.world.updateEnvironment(0.5);
+    assert.notEqual(app.world.river.boats[0].z, boatZ);
+    assert.equal(app.world.river.water.isReflector, true);
+    const spitter = app.levels.spawnEnemy('SpitterEnemy', 0, 20);
+    assert.ok(spitter.sheetTex.image.width > 1);
+    assert.equal(app.enemyAbilities.cast(spitter, 'spit'), true);
+    assert.equal(app.enemyAbilities.pending.length, 1);
+    app.enemyAbilities.clear();
     const before = app.player.count;
     for (const npc of app.survivors) app.rescues.rescue(npc);
     assert.equal(app.rescuedRoles.length, 3);

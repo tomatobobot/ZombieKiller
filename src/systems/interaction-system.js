@@ -463,10 +463,10 @@ class InteractionSystem {
           // 轻微弹开 Boss 避免单帧秒杀
           e.z += 2.2;
         } else if (this.game.player.hasBulldozer) {
-          this.game.combat.damageEnemy(e, e.hp + 10);
+          this.game.combat.damageEnemy(e, e.hp + e.armor + 10);
         } else {
-          this.game.combat.damageEnemy(e, e.hp + 10);
-          const meleeDmg = e.isMiniBoss ? 4 : e.typeId === 'PanHuEnemy' ? 3 : 1;
+          this.game.combat.damageEnemy(e, e.hp + e.armor + 10);
+          const meleeDmg = e.isMiniBoss ? 4 : e.typeId === 'PanHuEnemy' ? 3 : e.spec.contactDamage || 1;
           this.damagePlayer(meleeDmg);
         }
       }

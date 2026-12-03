@@ -82,15 +82,15 @@ function getTransparentFallbackTex() {
   return tex;
 }
 
-function createSheetCloneTexture(sheetKey, frames) {
+function createSheetCloneTexture(sheetKey, frames, grid = { columns: frames, rows: 1, column: 0, row: 0 }) {
   const tex = new THREE.CanvasTexture(getTransparentFallbackTex().image);
   tex.userData.levelOwned = true;
   tex.wrapS = THREE.ClampToEdgeWrapping;
   tex.wrapT = THREE.ClampToEdgeWrapping;
   tex.minFilter = THREE.LinearFilter;
   tex.magFilter = THREE.LinearFilter;
-  tex.repeat.set(1 / frames, 1);
-  tex.offset.set(0, 0);
+  tex.repeat.set(1 / grid.columns, 1 / grid.rows);
+  tex.offset.set(grid.column / grid.columns, (grid.rows - 1 - grid.row) / grid.rows);
   if (THREE.sRGBEncoding) tex.encoding = THREE.sRGBEncoding;
 
   tex.userData.cancelReady = Assets.onTextureReady(sheetKey, (baseTex) => {

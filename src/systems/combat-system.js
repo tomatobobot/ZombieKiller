@@ -248,7 +248,10 @@ class CombatSystem {
   }
 
   damageEnemy(enemy, dmg, slowFactor = 1, slowDuration = 0) {
+    if (enemy.dead) return;
+    const armor = enemy.armor;
     const killed = enemy.takeDamage(dmg, slowFactor, slowDuration);
+    if (armor > 0 && enemy.armor <= 0) this.game.hud.spawnFloater(enemy.x, enemy.spriteH + 0.6, enemy.z, '护甲击破!', '#6FADDF', 19, 0.9);
     this.game.vfx.burst(enemy.x, 0.9, enemy.z, slowDuration > 0 ? '#6EE7FF' : '#8BFF6B', killed ? 12 : 3, 5.5, enemy.isBoss ? 1.2 : 0.75);
     if (Math.random() < 0.32 || killed || enemy.isBoss) {
       this.game.hud.spawnFloater(

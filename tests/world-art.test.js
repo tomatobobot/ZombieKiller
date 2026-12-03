@@ -192,3 +192,10 @@ test('specialist atlas preserves transparent cutouts with sufficient resolution 
   assert.ok(png.width / 5 >= 256 && png.height / 3 >= 256);
   assert.ok(Math.abs(png.width / 5 - png.height / 3) < 1, 'square cells within source rounding');
 });
+
+test('new monsters have genuine transparent four-frame cutouts', () => {
+  const png = readPng('zombie_variants_v1.png');
+  assert.ok(png.ratio > 0.2, `transparent fraction ${png.ratio}`);
+  assert.ok(png.corners.every(alpha => alpha < 5));
+  assert.ok(png.width / 8 >= 192 && png.height / 4 >= 192);
+});

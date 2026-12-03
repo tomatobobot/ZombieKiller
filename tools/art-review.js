@@ -1,13 +1,35 @@
 import { roles } from '../src/data/survivors.js';
 import { SUPPORT_ITEMS } from '../src/data/support-items.js';
+import { ENEMIES } from '../src/data/enemies.js';
 
 const frame = document.getElementById('game');
 const selector = document.getElementById('chapter');
 const status = document.getElementById('status');
 let app;
 let previewPickup;
+let demoFrame = null;
+
+function stopDemo() {
+  if (demoFrame !== null) cancelAnimationFrame(demoFrame);
+  demoFrame = null;
+  document.getElementById('river-demo').textContent = '播放河流动态';
+}
+
+function animateDemo(update) {
+  stopDemo();
+  let previous = performance.now();
+  const loop = now => {
+    const dt = Math.min(0.05, (now - previous) / 1000);
+    previous = now;
+    if (update(dt) === false) { stopDemo(); return; }
+    // The iframe's own render loop draws these updated scene objects.
+    demoFrame = requestAnimationFrame(loop);
+  };
+  demoFrame = requestAnimationFrame(loop);
+}
 
 function prepare() {
+  stopDemo();
   previewPickup = null;
   app.startChapter(Number(selector.value));
   app.fsm.changeState('PAUSED');
@@ -42,11 +64,18 @@ function initialize(game) {
   if (app.config.CHAPTERS.some(chapter => chapter.id === requestedChapter)) selector.value = String(requestedChapter);
   for (const [id, spec] of Object.entries(roles)) document.getElementById('npc').add(new Option(`${spec.name} · 第 ${spec.unlock} 关解锁`, id));
   for (const [id, spec] of Object.entries(SUPPORT_ITEMS)) document.getElementById('pickup').add(new Option(spec.name, id));
+  for (const [id, spec] of Object.entries(ENEMIES)) document.getElementById('enemy').add(new Option(spec.name, id));
+  document.getElementById('enemy').value = 'BomberEnemy';
   preview();
-  for (const key of ['biome_horizons_v1', 'roadside_props_v1', 'survivors_sheet_v1', 'specialists_sheet_v1']) {
+  for (const key of ['biome_horizons_v1', 'harbor_horizon_v2', 'roadside_props_v1', 'survivors_sheet_v1', 'specialists_sheet_v1', 'zombie_variants_v1']) {
     app.assets.onTextureReady(key, render);
   }
   app.assets.preload().then(render);
+  const requestedEnemy = new URLSearchParams(location.search).get('monster');
+  if (Object.hasOwn(ENEMIES, requestedEnemy)) {
+    document.getElementById('enemy').value = requestedEnemy;
+    previewEnemy();
+  }
 }
 
 function connect() {
@@ -102,16 +131,53 @@ document.getElementById('collect-pickup').onclick = () => {
   status.textContent = collected ? `已拾取 ${SUPPORT_ITEMS[previewPickup.kind].name}，效果已生效` : '该道具已拾取，不会重复发奖';
   render();
 };
-document.getElementById('bomber').onclick = () => {
+function previewEnemy() {
   if (!app) return;
   prepare();
-  const enemy = app.levels.spawnEnemy('BomberEnemy', 0, 6);
+  for (const npc of app.survivors) npc.group.visible = false;
+  app.ui.dom.supportRoster.classList.add('hidden');
+  const id = document.getElementById('enemy').value;
+  const enemy = app.levels.spawnEnemy(id, 0, 10);
   enemy.update(0.01, 0.1, 0, 0, 5, app.vfx);
   render();
-  status.textContent = '橙色防化服、毒液背包、独立四帧动作';
+  status.textContent = `${enemy.spec.name}：${enemy.spec.description || '四帧行走动作与近战攻击'}`;
+  return enemy;
+}
+document.getElementById('bomber').onclick = previewEnemy;
+document.getElementById('enemy-demo').onclick = () => {
+  const enemy = previewEnemy();
+  if (!enemy) return;
+  enemy.z = 21;
+  enemy.abilityCooldown = 0.2;
+  app.player.addUnits(10);
+  app.ui.syncTopHud();
+  if (enemy.spec.ability === 'heal') {
+    const ally = app.levels.spawnEnemy('LittleEnemy', 1.8, 24);
+    ally.hp *= 0.3;
+  }
+  animateDemo(dt => {
+    app.runTime += dt;
+    app.player.update(dt, app.runTime, app.currentChapter.roadWidth / 2, 0);
+    app.interactions.update(dt, app.currentChapter.roadWidth / 2);
+    app.enemyAbilities.update(dt);
+    app.vfx.update(dt);
+    return !enemy.dead && app.player.count > 0 && app.runTime < 20;
+  });
+};
+document.getElementById('river-demo').onclick = () => {
+  if (!app) return;
+  if (demoFrame !== null) { stopDemo(); return; }
+  if (!app.world.river) {
+    status.textContent = '海港主题关卡提供动态河流，可选择第 1 或第 9 关';
+    return;
+  }
+  animateDemo(dt => app.world.river?.update(dt));
+  document.getElementById('river-demo').textContent = '暂停河流动态';
+  status.textContent = '河流动态：波纹、高光、场景倒影；8 艘船双向航行、随波摇摆并留下尾流';
 };
 document.getElementById('play').onclick = () => {
   if (!app) return;
+  stopDemo();
   app.startChapter(Number(selector.value));
   status.textContent = '试玩中，A / D 或拖动移动；P 暂停；不保存进度';
 };

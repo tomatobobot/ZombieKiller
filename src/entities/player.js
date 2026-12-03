@@ -27,6 +27,7 @@ class PlayerGroupController {
     this.vx = 0;
     this.vy = 0;
     this.runDist = 0;
+    this.forwardSpeed = 0;
     this.runBlend = 0;
 
     this.fireTimer = 0;
@@ -51,6 +52,7 @@ class PlayerGroupController {
     this.droneDamageMult = 1.0;
     this.magnetTimer = 0;
     this.boostTimer = 0;
+    this.chillTimer = 0;
 
     // 磁铁能量环（拾取战地磁铁时激活）
     this.magnetRing = new THREE.Mesh(
@@ -280,7 +282,7 @@ class PlayerGroupController {
   }
 
   getEffectiveFireRateMult() {
-    return this.fireRateMult * (this.overdriveTimer > 0 ? 1.75 : 1.0) * (this.boostTimer > 0 ? 1.35 : 1.0);
+    return this.fireRateMult * (this.overdriveTimer > 0 ? 1.75 : 1.0) * (this.boostTimer > 0 ? 1.35 : 1.0) * (this.chillTimer > 0 ? 0.7 : 1);
   }
 
   _rebuildVisualUnits(force) {
@@ -358,6 +360,8 @@ class PlayerGroupController {
   }
 
   update(dt, time, clampHalfWidth, forwardSpeed = 0, moveMode = 'GROUND') {
+    this.forwardSpeed = forwardSpeed;
+    this.chillTimer = Math.max(0, this.chillTimer - dt);
     if (this.invulnTimer > 0) this.invulnTimer -= dt;
     if (this.hurtFlashTimer > 0) this.hurtFlashTimer -= dt;
     if (this.heroUpPopTimer > 0) this.heroUpPopTimer -= dt;

@@ -60,8 +60,8 @@ for (const asset of art.assets) {
   assert.deepEqual(grid, asset.grid, `Atlas metadata differs for ${key}`);
   const data = await fs.readFile(fileURLToPath(spec.url));
   if (spec.fractionalCells) {
-    assert.ok(data.readUInt32BE(16) / grid.columns >= 256);
-    assert.ok(data.readUInt32BE(20) / grid.rows >= 256);
+    assert.ok(data.readUInt32BE(16) / grid.columns >= (spec.minCellSize || 256));
+    assert.ok(data.readUInt32BE(20) / grid.rows >= (spec.minCellSize || 256));
   } else {
     assert.equal(data.readUInt32BE(16) % grid.columns, 0);
     assert.equal(data.readUInt32BE(20) % grid.rows, 0);

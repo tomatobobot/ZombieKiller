@@ -34,6 +34,8 @@ DOM 引用归 `GameUI.dom` 管理。实体类负责自身状态和显示对象�
 
 `levels/support-pickups.js` 在战斗布局生成后追加新补给，再由 `RescueSystem` 安置本关幸存者；两者都绕开已有静态障碍和滑翔走廊。NPC 配置保存在 `data/survivors.js`，补给配置在 `data/support-items.js`，共有奖励由 `systems/support-rewards.js` 执行。新增角色或补给优先扩展配置；新增奖励机制在共享服务中实现。原有射击箱与机关仍由 `InteractionSystem` 处理。
 
+`levels/enemy-variety.js` 在原有尸潮后追加小规模特色编组，按 `data/enemies.js` 的解锁级别选择怪物，不修改既有基础波次。`EnemyEntity` 管理护甲、冲锋、蛇形移动与图集帧；`EnemyAbilitySystem` 管理毒液/冰弹、治疗、召唤的预警、延迟命中、打断与释放。远程攻击锁定预警位置，可以横移或腾空躲避；治疗/召唤在施法者死亡时取消。单名唤者最多召唤 6 个敌人，场景敌人和待命技能均有预算。霜蚀只影响射速，护盾格挡时不施加状态。
+
 `destroy()` 是应用的终止操作：取消动画帧、移除输入和 UI 事件、释放关卡对象、释放渲染器及环境贴图目标。需要再次挂载时创建新的 `GameApp`。输入在窗口失焦时清除按键与拖动状态，防止返回页面后继续移动。
 
 ## 资源归属
@@ -43,6 +45,8 @@ DOM 引用归 `GameUI.dom` 管理。实体类负责自身状态和显示对象�
 | PNG 源纹理、图集切片、公共程序纹理 | 页面级仓库/缓存，跨关卡复用 |
 | 公共实体几何体 | 标记 `userData.shared`，实体销毁时保留 |
 | 关卡几何体、材质、天空和决战台贴图 | 关卡切换时由 `disposeBranch()` 释放 |
+| 河流反射目标、船体、尾流 | 河流归 `WorldRenderer.river` 所有，场景释放钩子销毁反射目标，分支释放销毁其余资源 |
+| 怪物技能预警与投射物 | `EnemyAbilitySystem.clear()` 在切关/重开时取消，命中或打断时立即释放 |
 | 私有动画纹理、道具贴图和标签 | 标记 `userData.levelOwned`，实体销毁时释放 |
 | 资源加载订阅 | 保留 `onTextureReady()` 返回的取消函数，销毁实体时取消 |
 | DOM / 窗口事件 | 使用 `EventScope`，界面重新生成或应用销毁时清理 |
@@ -53,12 +57,19 @@ DOM 引用归 `GameUI.dom` 管理。实体类负责自身状态和显示对象�
 
 新增角色使用 `specialists_sheet_v1.png` 的 5×3 独立人物图集，保留原始 RGBA 像素；源图边长带像素舍入，因此声明 `fractionalCells` 并使用归一化 UV。原三种角色继续使用四帧动作。头像与世界角色共用 `survivorArt()` 元数据，支援栏按本关 3～5 人动态生成。新道具由 `rendering/support-item-models.js` 创建不同几何轮廓、光环与拾取标签。
 
+新增怪物共用 `zombie_variants_v1.png` 的 8×4 图集，每行两个角色、每个角色连续四帧。`createSheetCloneTexture()` 支持列、行和帧组起点，避免动画越入其他怪物。`harbor_horizon_v2.png` 只含无船港口背景，替换海港旧图格；水面上的可见船舶用模型独立渲染。
+
+`world/river.js` 只用于海港，其他主题保留各自地形。反射依赖 npm Three.js 的 `Reflector` addon，经统一引擎边界打包；本地 `rendering/river-shader.js` 负责波纹、菲涅耳反射和高光，反射目标固定 512×512。8 艘船在固定航道内循环，波浪高度与船体浮动共用同一函数。`WorldRenderer.updateEnvironment()` 在大厅/游戏状态每帧调用一次，暂停时不推进。验收页通过显式动态预览单独推进河流。
+
 ## 常见修改位置
 
 | 修改内容 | 入口 |
 | --- | --- |
 | 武器伤害、射速与弹道参数 | `src/data/weapons.js` |
 | 敌人基础属性 | `src/data/enemies.js` |
+| 新怪物编组、解锁 | `src/levels/enemy-variety.js` |
+| 新怪物技能与预警 | `src/systems/enemy-abilities.js` |
+| 河流反射、航道与船体 | `src/world/river.js`、`src/rendering/river-shader.js`、`src/rendering/boat-models.js` |
 | 难度倍率 | `src/data/difficulties.js` |
 | 地图主题颜色与地形 | `src/data/biomes.js`、`src/world/world-renderer.js` |
 | 战役长度、速度、起始人数和 Boss 血量 | `src/data/campaign.js` |
@@ -84,11 +95,11 @@ DOM 引用归 `GameUI.dom` 管理。实体类负责自身状态和显示对象�
 
 `tests/fixtures/campaign-layouts.json` 在此次重构前从旧版本采集，记录 300 组实体数量与布局/数值摘要；排除了随机出生偏移和纯装饰相位。计划调整玩法数值时，应同时审查并更新相关基线，不能为让测试通过而直接用当前实现覆盖它。视觉变化仍应通过美术验收页检查。
 
-扩展战役保留原快照文件。回归快照时排除新增补给，并用原三人救援配置重建原始摘要，继续验证前百关原有门、箱、尸潮和 Boss 数值；新的 NPC 轮换和补给由 `tests/expansion.test.js` 独立覆盖全部 300 关、三种难度、逐项奖励、幂等、上限、冻结范围和跨战区存档进度。
+扩展战役保留原快照文件。回归快照时排除新增补给与特色怪物编组，并用原三人救援配置重建原始摘要，继续验证前百关原有门、箱、尸潮和 Boss 数值；新的 NPC、道具与怪物解锁由 `tests/expansion.test.js` 覆盖全部 300 关、三种难度。`tests/enemy-variety.test.js` 验证护甲、冲锋、投射预警、治疗/召唤及打断；`tests/river.test.js` 验证双向航行、状态冻结、循环预算、岸边建筑和反射目标释放。
 
 ## 生产构建
 
-源码仍使用原生 ES 模块，开发服务直接提供源码；`index.html` 的 import map 将 `three` 映射到 `node_modules/three/build/three.module.js`，Node 测试直接解析 npm 包。首次开发也需执行 `npm ci`。只有 `npm run build` 生成的发布文件会被合并、压缩和混淆。
+源码仍使用原生 ES 模块，开发服务直接提供源码；`index.html` 的 import map 将 `three` 映射到 `node_modules/three/build/three.module.js`，将 `three/addons/` 映射到安装包的 `examples/jsm/`，Node 测试直接解析 npm 包。首次开发也需执行 `npm ci`。只有 `npm run build` 生成的发布文件会被合并、压缩和混淆。
 
 `scripts/build.js` 先将运行时 PNG 按内容哈希复制到临时目录，再从 npm 包打包独立的 Three.js ESM 压缩模块，以及游戏和验收工具的两个混淆包。构建插件将引擎引用指向同一个打包模块，并替换资源清单，将资源 URL 相对于最终游戏包解析。发布 HTML 移除开发 import map，发布文件包含引擎代码与许可证，可独立部署。
 

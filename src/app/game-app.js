@@ -14,6 +14,7 @@ import { VFXSystem } from '../rendering/vfx.js';
 import { CombatSystem } from '../systems/combat-system.js';
 import { InteractionSystem } from '../systems/interaction-system.js';
 import { RescueSystem } from '../systems/rescue-system.js';
+import { EnemyAbilitySystem } from '../systems/enemy-abilities.js';
 import { GameUI } from '../ui/game-ui.js';
 import { HudCanvas } from '../ui/hud-canvas.js';
 import { WorldRenderer } from '../world/world-renderer.js';
@@ -81,6 +82,7 @@ class GameApp {
     this.combat = new CombatSystem(this);
     this.interactions = new InteractionSystem(this);
     this.levels = new LevelBuilder(this);
+    this.enemyAbilities = new EnemyAbilitySystem(this);
 
     this.world.setupEnvironment();
     this.world.setupLights();
@@ -168,9 +170,6 @@ class GameApp {
           const halfW = (this.currentChapter ? this.currentChapter.roadWidth : 8) * 0.5;
           if (this.player) {
             this.player.update(dt, t, halfW, 0, 'LOBBY');
-          }
-          if (this.waterTex) {
-            this.waterTex.offset.y -= dt * 0.14;
           }
           this.camera.position.set(Math.sin(t * 0.45) * 1.4, 7.6, -9.2 + Math.cos(t * 0.45) * 0.7);
           this.camera.lookAt(0, 1.15, 11);
@@ -289,6 +288,7 @@ class GameApp {
   }
 
   _clearLevelEntities() {
+    this.enemyAbilities.clear();
     this.bullets.clear();
     this.vfx.clear();
     this.hud.clear();
@@ -314,6 +314,7 @@ class GameApp {
     this.boss = null;
 
     disposeBranch(this.worldGroup);
+    this.world.river = null;
   }
 
   startChapter(chapterId) {
@@ -413,6 +414,7 @@ class GameApp {
 
     // 5. 更新门、障碍、奖励球、敌人
     this.interactions.update(dt, halfW);
+    this.enemyAbilities.update(dt);
     this.rescues.update(dt);
 
     // 5.5 处理空袭轰炸队列与 BOSS 陨石打击队列
@@ -458,16 +460,13 @@ class GameApp {
     const dt = Math.min(0.05, Math.max(0.001, (now - this._lastTime) / 1000));
     this._lastTime = now;
 
-    if (this.waterTex) {
-      this.waterTex.offset.y -= dt * (this.surfaceScrollSpeed || 0.14);
-      this.waterTex.offset.x += dt * 0.03;
-    }
     if (this.portalRings && this.portalRings.length >= 2) {
       this.portalRings[0].rotation.z += dt * 1.1;
       this.portalRings[1].rotation.z -= dt * 1.8;
     }
 
     this.fsm.update(dt);
+    this.world.updateEnvironment(dt);
     if (this.scenery && (this.fsm.currentStateId === 'PLAYING' || this.fsm.currentStateId === 'LOBBY')) {
       this.scenery.update(dt, this.runTime, this.player ? this.player.z : 0);
     }

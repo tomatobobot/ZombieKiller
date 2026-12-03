@@ -8,6 +8,9 @@ class EnemyEntity {
   constructor(scene, typeId, x, z, hpScale = 1, customHp = null, isMiniBoss = false, speedScale = 1) {
     const spec = CONFIG.ENEMIES[typeId] || CONFIG.ENEMIES.LittleEnemy;
     this.scene = scene;
+    this.spec = spec;
+    this.hpScale = hpScale;
+    this.speedScale = speedScale;
     this.typeId = typeId;
     this.isBoss = typeId === 'BOSSEnemy';
     this.isBomber = typeId === 'BomberEnemy';
@@ -34,20 +37,29 @@ class EnemyEntity {
     this.stridePhase = Math.floor(Math.random() * 4);
     this.lastFrameIdx = this.stridePhase % 4;
     this.yaw = 0;
+    this.abilityCooldown = 2.0 + (typeId.length % 4) * 0.35;
+    this.summons = 0;
+    this.armor = spec.ability === 'shield' ? this.maxHp * 0.45 : 0;
+    this.chargeState = 'ready';
+    this.chargeTimer = 1.8;
+    this.chargeX = 0;
+    this.chargeZ = -1;
 
     this.group = new THREE.Group();
     this.group.position.set(this.x, 0, this.z);
     this.group.scale.setScalar(this.baseScale);
 
     const geos = getSharedGeos();
-    const sheetKey = this.isBoss ? 'zombie_boss_sheet' : this.isBomber ? 'zombie_bomber_sheet_v1' : typeId === 'PanHuEnemy' ? 'zombie_brute_sheet' : 'zombie_normal_sheet';
-    const meta = (Assets && Assets.sheetMeta && Assets.sheetMeta[sheetKey]) || { frames: 4, aspect: 0.85 };
+    const sheetKey = spec.atlas?.key || (this.isBoss ? 'zombie_boss_sheet' : this.isBomber ? 'zombie_bomber_sheet_v1' : typeId === 'PanHuEnemy' ? 'zombie_brute_sheet' : 'zombie_normal_sheet');
+    const meta = spec.atlas || Assets.sheetMeta[sheetKey] || { frames: 4, aspect: 0.85 };
     this.frames = meta.frames || 4;
-    this.spriteH = this.isBoss ? 4.45 : typeId === 'PanHuEnemy' ? 2.28 : this.isBomber ? 1.92 : 1.72;
+    this.atlasColumns = meta.columns || this.frames;
+    this.atlasColumn = meta.column || 0;
+    this.spriteH = spec.spriteH || (this.isBoss ? 4.45 : typeId === 'PanHuEnemy' ? 2.28 : this.isBomber ? 1.92 : 1.72);
     const spriteW = this.spriteH * meta.aspect;
 
-    this.sheetTex = createSheetCloneTexture(sheetKey, this.frames);
-    this.sheetTex.offset.x = (this.lastFrameIdx % this.frames) / this.frames;
+    this.sheetTex = createSheetCloneTexture(sheetKey, this.frames, spec.atlas);
+    this.sheetTex.offset.x = (this.atlasColumn + this.lastFrameIdx % this.frames) / this.atlasColumns;
 
     this.spriteMat = new THREE.MeshBasicMaterial({
       map: this.sheetTex,
@@ -64,6 +76,13 @@ class EnemyEntity {
 
     this.shadow = createContactShadow(this.isBoss ? 1.85 : typeId === 'PanHuEnemy' ? 1.05 : 0.72);
     this.group.add(this.shadow, this.spriteMesh);
+
+    if (spec.variant) {
+      this.intentRing = new THREE.Mesh(new THREE.RingGeometry(this.radius + 0.1, this.radius + 0.19, 28), new THREE.MeshBasicMaterial({ color: spec.accentColor, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false }));
+      this.intentRing.rotation.x = -Math.PI / 2;
+      this.intentRing.position.y = 0.035;
+      this.group.add(this.intentRing);
+    }
 
     if (this.isBomber) {
       this.volatileOrb = new THREE.Mesh(
@@ -117,6 +136,12 @@ class EnemyEntity {
 
   takeDamage(dmg, slowFactor = 1, slowDuration = 0) {
     if (this.dead) return false;
+    if (this.armor > 0 && dmg > 0) {
+      const absorbed = Math.min(this.armor, dmg * 0.65);
+      this.armor -= absorbed;
+      dmg -= absorbed;
+      if (this.armor <= 0 && this.intentRing) this.intentRing.visible = false;
+    }
     this.hp -= dmg;
     this.hurtFlashTimer = 0.09;
     if (slowDuration > 0 && slowFactor < 1) {
@@ -135,6 +160,18 @@ class EnemyEntity {
       return true;
     }
     return false;
+  }
+
+  heal(amount) {
+    if (this.dead) return 0;
+    const before = this.hp;
+    this.hp = Math.min(this.maxHp, this.hp + Math.max(0, amount));
+    if (this.hpBarFill) {
+      const ratio = Math.max(0.01, this.hp / this.maxHp);
+      this.hpBarFill.scale.x = ratio;
+      this.hpBarFill.position.x = (1 - ratio) * (this.barHalfW || 0.45);
+    }
+    return this.hp - before;
   }
 
   update(dt, time, playerX, playerZ, halfWidth, vfx) {
@@ -164,12 +201,30 @@ class EnemyEntity {
 
     if (activeMove) {
       const dz = playerZ - this.z;
-      const dx = playerX - this.x;
+      let dx = playerX - this.x;
+      if (this.spec.ability === 'weave') dx += Math.sin(time * 4 + this.phase) * 2.0;
       const len = Math.hypot(dx, dz) || 1;
-      const stepDist = this.speed * this.slowFactor * dt;
+      let stepDist = this.speed * this.slowFactor * dt;
+      let directionX = dx / len, directionZ = dz / len;
+      if (this.spec.ability === 'runner' && distZ < 14) stepDist *= 1.35;
+      if (['spit', 'frost', 'heal', 'summon'].includes(this.spec.ability) && distZ > 9 && distZ < 25) stepDist *= 0.18;
+      if (this.spec.ability === 'charge') {
+        this.chargeTimer -= dt;
+        if (this.chargeState === 'ready' && this.chargeTimer <= 0 && distZ < 26) {
+          this.chargeState = 'windup'; this.chargeTimer = 0.85;
+          this.chargeX = directionX; this.chargeZ = directionZ;
+        } else if (this.chargeState === 'windup' && this.chargeTimer <= 0) {
+          this.chargeState = 'dash'; this.chargeTimer = 0.65;
+        } else if (this.chargeState === 'dash' && this.chargeTimer <= 0) {
+          this.chargeState = 'ready'; this.chargeTimer = 3.2;
+        }
+        if (this.chargeState === 'windup') stepDist = 0;
+        if (this.chargeState === 'dash') { stepDist *= 3.8; directionX = this.chargeX; directionZ = this.chargeZ; }
+        this.intentRing.scale.setScalar(this.chargeState === 'windup' ? 1.3 + Math.sin(time * 18) * 0.15 : 1);
+      }
 
-      this.z += (dz / len) * stepDist;
-      this.x += (dx / len) * stepDist * (this.isBoss ? 0.52 : 0.72);
+      this.z += directionZ * stepDist;
+      this.x += directionX * stepDist * (this.isBoss ? 0.52 : 0.72);
       const lim = halfWidth - this.radius;
       this.x = Math.max(-lim, Math.min(lim, this.x));
 
@@ -178,7 +233,7 @@ class EnemyEntity {
       const frameIdx = Math.floor(this.stridePhase) % this.frames;
       if (frameIdx !== this.lastFrameIdx) {
         this.lastFrameIdx = frameIdx;
-        this.sheetTex.offset.x = frameIdx / this.frames;
+        this.sheetTex.offset.x = (this.atlasColumn + frameIdx) / this.atlasColumns;
         if (vfx && (frameIdx === 0 || frameIdx === 2)) {
           const isHeavy = this.isBoss || this.isMiniBoss || this.typeId === 'PanHuEnemy';
           if (isHeavy || Math.random() < 0.45) {

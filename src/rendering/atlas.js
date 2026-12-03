@@ -8,7 +8,7 @@ function atlasCell(key, columns, rows, column, row, horizon) {
   const id = `${key}:${column}:${row}`;
   if (cells.has(id)) return cells.get(id);
   const canvas = document.createElement('canvas');
-  canvas.width = horizon ? 384 : 288;
+  canvas.width = key === 'harbor_horizon_v2' ? 1536 : horizon ? 384 : 288;
   canvas.height = horizon ? 512 : 384;
   const tex = new THREE.CanvasTexture(canvas);
   tex.encoding = THREE.sRGBEncoding;
@@ -40,9 +40,10 @@ function atlasCell(key, columns, rows, column, row, horizon) {
 
 function horizonTexture(biome) {
   const index = Math.max(0, themeOrder.indexOf(biome));
-  const texture = atlasCell('biome_horizons_v1', 4, 2, index % 4, Math.floor(index / 4), true);
+  const texture = biome === 'harbor' ? atlasCell('harbor_horizon_v2', 1, 1, 0, 0, true)
+    : atlasCell('biome_horizons_v1', 4, 2, index % 4, Math.floor(index / 4), true);
   texture.wrapS = THREE.MirroredRepeatWrapping;
-  texture.repeat.set(8, 1);
+  texture.repeat.set(biome === 'harbor' ? 3 : 8, 1);
   return texture;
 }
 

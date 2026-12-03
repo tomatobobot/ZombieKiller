@@ -4,6 +4,7 @@ import { horizonTexture } from '../rendering/atlas.js';
 import { disposeBranch } from '../rendering/dispose.js';
 import * as Textures from '../rendering/textures.js';
 import { ScenerySystem } from './scenery.js';
+import { RiverSystem } from './river.js';
 
 class WorldRenderer {
   constructor(game) {
@@ -62,6 +63,7 @@ class WorldRenderer {
 
   build(chapter) {
     disposeBranch(this.game.worldGroup);
+    this.river = null;
     this.game.portalRings = [];
 
     const biome = (CONFIG.BIOMES && CONFIG.BIOMES[chapter.biome]) || (CONFIG.BIOMES && CONFIG.BIOMES.harbor) || {
@@ -148,33 +150,38 @@ class WorldRenderer {
     this.game.skyGroup.add(sunDisc);
 
     // 动态地形表面（海洋 / 熔岩河 / 冰川 / 赛博网格 / 峡谷 / 沙海 / 酸液 / 星穹深空）
-    this.game.waterTex = Textures.createSurfaceTexture(biome.id);
-    this.game.waterTex.repeat.set(20, (totalLen + 260) / 14);
-    const surfaceMatOpts = {
-      map: this.game.waterTex,
-      roughness: biome.id === 'harbor' || biome.id === 'arctic_glacier' || biome.id === 'neon_cyber' ? 0.22 : 0.72,
-      metalness: biome.id === 'neon_cyber' || biome.id === 'orbital_deck' ? 0.42 : 0.18
-    };
-    if (biome.id === 'lava_foundry') {
-      surfaceMatOpts.emissive = new THREE.Color('#FF4500');
-      surfaceMatOpts.emissiveMap = this.game.waterTex;
-      surfaceMatOpts.emissiveIntensity = 0.55;
-    } else if (biome.id === 'toxic_swamp') {
-      surfaceMatOpts.emissive = new THREE.Color('#1FD655');
-      surfaceMatOpts.emissiveMap = this.game.waterTex;
-      surfaceMatOpts.emissiveIntensity = 0.36;
-    } else if (biome.id === 'neon_cyber') {
-      surfaceMatOpts.emissive = new THREE.Color('#2D186B');
-      surfaceMatOpts.emissiveMap = this.game.waterTex;
-      surfaceMatOpts.emissiveIntensity = 0.45;
+    if (biome.id === 'harbor') {
+      this.game.waterTex = null;
+      this.river = new RiverSystem(this.game.worldGroup, chapter);
+    } else {
+      this.game.waterTex = Textures.createSurfaceTexture(biome.id);
+      this.game.waterTex.repeat.set(20, (totalLen + 260) / 14);
+      const surfaceMatOpts = {
+        map: this.game.waterTex,
+        roughness: biome.id === 'harbor' || biome.id === 'arctic_glacier' || biome.id === 'neon_cyber' ? 0.22 : 0.72,
+        metalness: biome.id === 'neon_cyber' || biome.id === 'orbital_deck' ? 0.42 : 0.18
+      };
+      if (biome.id === 'lava_foundry') {
+        surfaceMatOpts.emissive = new THREE.Color('#FF4500');
+        surfaceMatOpts.emissiveMap = this.game.waterTex;
+        surfaceMatOpts.emissiveIntensity = 0.55;
+      } else if (biome.id === 'toxic_swamp') {
+        surfaceMatOpts.emissive = new THREE.Color('#1FD655');
+        surfaceMatOpts.emissiveMap = this.game.waterTex;
+        surfaceMatOpts.emissiveIntensity = 0.36;
+      } else if (biome.id === 'neon_cyber') {
+        surfaceMatOpts.emissive = new THREE.Color('#2D186B');
+        surfaceMatOpts.emissiveMap = this.game.waterTex;
+        surfaceMatOpts.emissiveIntensity = 0.45;
+      }
+      const water = new THREE.Mesh(
+        new THREE.PlaneGeometry(360, totalLen + 260),
+        new THREE.MeshStandardMaterial(surfaceMatOpts)
+      );
+      water.rotation.x = -Math.PI / 2;
+      water.position.set(0, -6.5, totalLen / 2);
+      this.game.worldGroup.add(water);
     }
-    const water = new THREE.Mesh(
-      new THREE.PlaneGeometry(360, totalLen + 260),
-      new THREE.MeshStandardMaterial(surfaceMatOpts)
-    );
-    water.rotation.x = -Math.PI / 2;
-    water.position.set(0, -6.5, totalLen / 2);
-    this.game.worldGroup.add(water);
 
     // 主题化桥面道路
     const roadTex = Textures.createRoadTexture(chapter.lanes, biome.id);
@@ -289,7 +296,7 @@ class WorldRenderer {
       // 远景主题地标群（高楼 / 冰山 / 峡谷岩柱 / 火山锥 / 生化罐 / 太空陨石）
       if (Math.random() > 0.28) {
         const side = Math.random() > 0.5 ? 1 : -1;
-        const distX = side * (roadW / 2 + 14 + Math.random() * 18);
+        const distX = side * (biome.id === 'harbor' ? 79 + Math.random() * 26 : roadW / 2 + 14 + Math.random() * 18);
         if (biome.id === 'arctic_glacier') {
           const ih = 10 + Math.random() * 18;
           const berg = new THREE.Mesh(new THREE.ConeGeometry(3.2 + Math.random() * 3.5, ih, 6), iceSceneryMat);
@@ -319,7 +326,8 @@ class WorldRenderer {
           const bh = 14 + Math.random() * 26;
           const bw = 3.8 + Math.random() * 4.5;
           const bld = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bw), bldMat);
-          bld.position.set(distX, bh / 2 - 6.5, z);
+          bld.name = biome.id === 'harbor' ? '滨水建筑' : '主题建筑';
+          bld.position.set(distX, bh / 2 - (biome.id === 'harbor' ? 5.5 : 6.5), z);
           this.game.worldGroup.add(bld);
         }
       }
@@ -366,6 +374,15 @@ class WorldRenderer {
     this.game.worldGroup.add(outerPortal, innerPortal, vortex);
     this.game.portalRings.push(outerPortal, innerPortal);
     this.game.scenery = new ScenerySystem(this.game.worldGroup, chapter);
+  }
+
+  updateEnvironment(dt) {
+    if (!['PLAYING', 'LOBBY'].includes(this.game.fsm.currentStateId)) return;
+    if (this.river) this.river.update(dt);
+    if (this.game.waterTex) {
+      this.game.waterTex.offset.y -= dt * (this.game.surfaceScrollSpeed || 0.14);
+      this.game.waterTex.offset.x += dt * 0.03;
+    }
   }
 
   updateCamera(dt) {

@@ -89,6 +89,35 @@
       "prompt": "Use case: stylized-concept\nAsset type: production transparent NPC sprite atlas for a stylized 3D zombie bridge survival game.\nPrimary request: exactly FIFTEEN DIFFERENT full-body living human rescue specialists in one perfectly regular FIVE columns by THREE rows grid. Overall landscape 5:3 aspect, equal square cells. Each individual centered inside their cell, boots at 94% height, head at 9%, 15% empty horizontal margin. No repeated frames: one distinct character per cell. Friendly determined faces and a raised hand signaling rescue, varied genders, ages and skin tones.\nStyle: premium stylized 3D mobile game render, rounded heroic proportions, readable equipment silhouettes, detailed blue-steel sci-fi tactical armor, soft upper-left lighting, near-frontal orthographic camera slightly above. Match the previous game's friendly medic/engineer/scout aesthetic.\nExact cell order left to right, top to bottom: Row 1: green hooded sniper with scoped rifle safely slung on back; red armored heavy gunner with ammo belts; orange grenadier with closed grenade pouches; tan quartermaster carrying supply satchel; blue heavily plated armorer with shield pack. Row 2: cyan drone pilot with a small folded quadcopter; olive tank driver in padded helmet; yellow sapper with pliers and disarmed tool pack; pale blue cryogenic specialist with insulated frost canister; lime hazmat chemist with raised clear visor and antidote vials. Row 3: violet signal officer with antenna backpack; rust-red mechanic with wrench and welding goggles; forest green ranger with compass and cloak; white-and-gold captain with officer cap; silver-purple scientist with tablet and energy battery.\nConstraints: real transparent alpha background, clean transparent gaps, no ground or shadows, no scenery, no labels or text, no grid lines, no borders, no watermark. All characters complete from head to boot, remain inside their own equal grid cells. Exactly 5 columns and 3 rows.",
       "editPrompt": "Use case: background-extraction\nEdit target: the attached 15-character sprite atlas. Remove ONLY the white background and all ground/contact shadows, replace with genuine transparent alpha pixels (alpha=0 in every empty area). Preserve all 15 character identities, poses, equipment, colors and silhouettes exactly. Preserve the regular FIVE columns by THREE rows layout, all characters inside their original cell. Production game cutout atlas: a white rectangular background is not usable. No checkerboard pattern painted into the pixels, no matte. Output true RGBA transparency. If resizing is needed choose 1620 by 972 pixels, width divisible by 5, height divisible by 3, preserve composition and margins. No captions, no labels.",
       "notes": "Original RGBA pixels preserved; 5×3 normalized UV cells, fractional pixel boundaries."
+    },
+    {
+      "file": "zombie_variants_v1.png",
+      "grid": {
+        "columns": 8,
+        "rows": 4
+      },
+      "cells": [
+        "row 0 columns 0-3: RunnerEnemy",
+        "row 0 columns 4-7: ShieldEnemy",
+        "row 1 columns 0-3: SpitterEnemy",
+        "row 1 columns 4-7: ChargerEnemy",
+        "row 2 columns 0-3: PlagueMedicEnemy",
+        "row 2 columns 4-7: SummonerEnemy",
+        "row 3 columns 0-3: FrostEnemy",
+        "row 3 columns 4-7: StalkerEnemy"
+      ],
+      "prompt": "Use case: stylized-concept\nAsset type: production monster walk-cycle sprite atlas for a stylized 3D zombie bridge survival mobile game.\nPrimary request: one perfect regular EIGHT columns by FOUR rows atlas. 32 full-body sprites, genuine TRANSPARENT alpha background, no white matte. Overall wide landscape 2:1 aspect, equal portrait cells. Eight distinct monsters, FOUR animation frames per monster. Each ROW contains two monsters: columns 1-4 first monster walk frames; columns 5-8 second monster walk frames. Characters centered within their own equal cell, head at 10%, boots at 93%, 14% side margins, no crossing cell edges. Alternating left foot, neutral, right foot, neutral walk poses; consistent identity and baseline within each group of four.\nExact row order: Row1 left half: thin red-eyed feral runner zombie, torn red sports jacket, long clawed hands, hunched fast pose; right half: bulky blue riot-shield zombie, cracked metal shield on arm, battered navy helmet, visible undead face. Row2 left half: bloated green acid spitter, lime fluid sacs and respirator, no gore; right half: orange armored charging brute, heavy shoulder plates, forward leaning posture, horn-like metal helmet. Row3 left half: purple plague healer zombie, old medical coat and glowing violet infusion backpack; right half: sinister hooded necromancer zombie, charcoal and crimson robes, skull-topped signal staff. Row4 left half: pale cyan frost zombie, icy crystal shoulders and frozen tactical armor; right half: lean dark teal mutant stalker, elongated limbs and crouching stealth posture, unmistakably humanoid.\nStyle: premium stylized 3D game renders, exaggerated readable silhouettes, detailed worn fabric and metal, same art quality as friendly rescue specialists but clearly undead, frontal orthographic camera slightly above eye level, upper-left studio lighting. No blood, no exposed organs. Strong distinctive colors and equipment for tactical identification.\nConstraints: genuine transparent empty pixels, no scenery, no cast shadow, no checkerboard painted into image, no grid lines, no text or labels, no watermark. Exactly 8 columns × 4 rows. All 32 figures complete and separate."
+    },
+    {
+      "file": "harbor_horizon_v2.png",
+      "grid": {
+        "columns": 1,
+        "rows": 1
+      },
+      "cells": [
+        "vessel-free harbor skyline"
+      ],
+      "prompt": "Use case: stylized-concept\nAsset type: wide distant harbor horizon environment texture for an existing stylized 3D zombie bridge runner.\nPrimary request: one single seamless-feeling panoramic harbor skyline, very wide 3:1 landscape composition. Blue hour with soft warm dawn light. A distant waterfront city, industrial port warehouses, small cargo cranes, communications towers, distant low hills and a calm misty horizon. Nearly 70% open atmospheric sky above, distant shoreline landmarks in lower 30%. Shoreline along lower edge with only a narrow strip of water. Keep everything distant and modest in scale, no large foreground objects.\nStyle: polished premium game matte painting, detailed but restrained, blue-gray industrial survival world, muted teal and slate water, peach dawn glow, cool realistic atmospheric perspective. Match a stylized 3D game without saturated neon.\nConstraints: ABSOLUTELY NO ships, boats, ferries or vessels anywhere; all moving boats will be rendered separately by the game. No bridge in foreground, no people, no roads facing camera, no lettering, no text, no logos, no watermark. No giant repeated sun discs, no strong reflections painted on the water. Distant shore buildings should look anchored on solid land, not floating in water. Left and right edges should have similar sky and distant shore colors for tiling."
     }
   ]
 }

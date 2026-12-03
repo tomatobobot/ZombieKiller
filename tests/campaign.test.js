@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { installBrowser } from './helpers/browser.js';
 import { GameApp } from '../src/app/game-app.js';
 import { SUPPORT_ITEMS } from '../src/data/support-items.js';
+import { ENEMIES } from '../src/data/enemies.js';
 
 installBrowser();
 
@@ -26,7 +27,7 @@ test('first 100 chapters retain their original combat layouts and stats alongsid
       app.selectedDifficulty = expected.difficulty;
       app.startChapter(expected.chapter);
       const layout = Object.fromEntries(Object.entries(fields).map(([group, keys]) => [group,
-        app[group].filter(entity => group !== 'props' || !SUPPORT_ITEMS[entity.kind])
+        app[group].filter(entity => (group !== 'props' || !SUPPORT_ITEMS[entity.kind]) && (group !== 'enemies' || !ENEMIES[entity.typeId].variant))
           .map(entity => Object.fromEntries(keys.map(key => [key, entity[key]])))
       ]));
       const counts = Object.fromEntries(Object.entries(layout).map(([key, entities]) => [key, entities.length]));

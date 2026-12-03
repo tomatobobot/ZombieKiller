@@ -31,7 +31,7 @@ function rewardState() {
 test('all 300 chapters generate in three difficulties with bounded enemies, valid rescues and unlocked pickups', () => {
   assert.equal(CONFIG.TOTAL_CHAPTERS, 300);
   assert.equal(CONFIG.CHAPTERS.length, 300);
-  const foundRoles = new Set(), foundItems = new Set();
+  const foundRoles = new Set(), foundItems = new Set(), foundMonsters = new Set();
   for (const difficulty of Object.keys(CONFIG.DIFFICULTIES)) {
     app.selectedDifficulty = difficulty;
     for (const chapter of CONFIG.CHAPTERS) {
@@ -40,6 +40,10 @@ test('all 300 chapters generate in three difficulties with bounded enemies, vali
       assert.equal(app.enemies.filter(enemy => enemy.isBoss).length, 1);
       assert.ok(app.boss.maxHp > 0 && Number.isFinite(app.boss.maxHp));
       assert.ok(app.enemies.length < 850, `chapter ${chapter.id}/${difficulty}: ${app.enemies.length} enemies`);
+      for (const enemy of app.enemies.filter(enemy => enemy.spec.variant)) {
+        assert.ok(enemy.spec.unlock <= chapter.id);
+        foundMonsters.add(enemy.typeId);
+      }
       assert.deepEqual(app.survivors.map(npc => npc.role), chapterRoles(chapter));
       for (const npc of app.survivors) {
         assert.ok(npc.spec.unlock <= chapter.id);
@@ -62,6 +66,7 @@ test('all 300 chapters generate in three difficulties with bounded enemies, vali
   }
   assert.deepEqual(foundRoles, new Set(Object.keys(roles)));
   assert.deepEqual(foundItems, new Set(Object.keys(SUPPORT_ITEMS)));
+  assert.equal(foundMonsters.size, 8);
   for (const id of [100, 200, 300]) assert.equal(CONFIG.CHAPTERS[id - 1].mode, 'GPOrbital');
   assert.ok(CONFIG.CHAPTERS[299].name.includes('最终决战'));
   assert.ok(!CONFIG.CHAPTERS[99].name.includes('最终决战'));

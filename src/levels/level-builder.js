@@ -10,6 +10,7 @@ import { populateChapter8 } from './chapters/chapter-08.js';
 import { populateProceduralChapter } from './procedural.js';
 import { populateSupportPickups } from './support-pickups.js';
 import { BreakableProp } from '../entities/prop.js';
+import { populateEnemyVariety } from './enemy-variety.js';
 
 const authoredChapters = [null, populateChapter1, populateChapter2, populateChapter3, populateChapter4, populateChapter5, populateChapter6, populateChapter7, populateChapter8];
 
@@ -65,6 +66,7 @@ class LevelBuilder {
   populate(chapter) {
     const build = authoredChapters[chapter.id] || populateProceduralChapter;
     build(this, chapter);
+    populateEnemyVariety(this, chapter);
     populateSupportPickups(this, chapter);
   }
 
@@ -74,8 +76,8 @@ class LevelBuilder {
     return prop;
   }
 
-  spawnEnemy(type, x, z) {
-    const enemy = new EnemyEntity(this.game.scene, type, x, z);
+  spawnEnemy(type, x, z, hpScale = 1, speedScale = 1) {
+    const enemy = new EnemyEntity(this.game.scene, type, x, z, hpScale, null, false, speedScale);
     this.game.enemies.push(enemy);
     return enemy;
   }
