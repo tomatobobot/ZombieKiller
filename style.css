@@ -641,3 +641,193 @@ body {
     font-size: 12px;
   }
 }
+
+/* Expedition objectives and between-encounter choices. */
+#game-shell.choosing {
+  touch-action: pan-y;
+}
+#expedition-hud {
+  position: absolute;
+  z-index: 12;
+  left: 18px;
+  top: 88px;
+  width: min(370px, calc(100% - 36px));
+  padding: 13px 16px;
+  background: rgba(9, 23, 36, .88);
+  border: 1px solid rgba(115, 199, 211, .3);
+  border-radius: 12px;
+  pointer-events: none;
+}
+.objective-heading {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+}
+.objective-heading strong {
+  font-size: 15px;
+  color: #d5f3ef;
+}
+.objective-heading span {
+  font-size: 11px;
+  color: #98b9c5;
+  white-space: nowrap;
+}
+#objective-detail {
+  font-size: 12px;
+  line-height: 1.65;
+  color: #a8c0cc;
+  margin-top: 5px;
+}
+.route-track {
+  height: 3px;
+  background: #243b4b;
+  margin-top: 10px;
+  border-radius: 3px;
+  overflow: hidden;
+}
+#route-progress {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: #7ed7c4;
+}
+.upgrade-panel {
+  width: min(920px, calc(100vw - 40px));
+  max-height: 90dvh;
+  overflow: auto;
+  padding: 32px;
+  background:
+    linear-gradient(
+      140deg,
+      #152c3c,
+      #101c2b);
+  border: 1px solid #466674;
+  border-radius: 22px;
+  box-shadow: 0 26px 90px #0008;
+}
+.upgrade-kicker {
+  font-size: 11px;
+  letter-spacing: .18em;
+  color: #85ccb9;
+}
+.upgrade-panel h2 {
+  font-size: 28px;
+  margin: 10px 0;
+}
+.upgrade-panel > p {
+  font-size: 14px;
+  color: #acc3ce;
+}
+.upgrade-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 26px 0 22px;
+}
+.upgrade-card {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  color: #e8f3f4;
+  background:
+    linear-gradient(
+      155deg,
+      #223f50,
+      #172d3e);
+  border: 1px solid #456677;
+  border-radius: 14px;
+  padding: 20px;
+  cursor: pointer;
+  min-height: 230px;
+  touch-action: manipulation;
+}
+.upgrade-card:hover {
+  border-color: #9adbc8;
+  background: #284d5e;
+}
+.upgrade-card:focus-visible {
+  outline: 3px solid #a2e4cf;
+  outline-offset: 4px;
+}
+.upgrade-tag {
+  color: #a1b8c9;
+  font-size: 11px;
+  letter-spacing: .08em;
+}
+.upgrade-icon {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border: 1px solid #537e89;
+  border-radius: 16px;
+  font-size: 33px;
+  color: #b8f3d8;
+  background: #284d57;
+  margin: 20px 0;
+}
+.upgrade-card strong {
+  font-size: 19px;
+}
+.upgrade-description {
+  font-size: 13px;
+  line-height: 1.75;
+  color: #b5cbd4;
+  margin-top: 10px;
+}
+.upgrade-panel .upgrade-hint {
+  font-size: 12px;
+  color: #789baa;
+  text-align: center;
+}
+@media (max-width: 700px) {
+  #expedition-hud {
+    top: 112px;
+    width: min(330px, calc(100% - 28px));
+    left: 14px;
+    padding: 10px 12px;
+  }
+  .upgrade-panel {
+    padding: 20px;
+    width: calc(100vw - 24px);
+  }
+  .upgrade-panel h2 {
+    font-size: 23px;
+  }
+  .upgrade-choices {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin: 18px 0;
+  }
+  .upgrade-card {
+    display: grid;
+    grid-template-columns: 42px 1fr;
+    gap: 5px 12px;
+    min-height: 110px;
+    padding: 14px;
+  }
+  .upgrade-icon {
+    grid-row: 1/4;
+    width: 42px;
+    height: 42px;
+    margin: 0;
+    align-self: center;
+    font-size: 26px;
+    border-radius: 12px;
+  }
+  .upgrade-tag {
+    grid-column: 2;
+  }
+  .upgrade-card strong {
+    grid-column: 2;
+    font-size: 17px;
+  }
+  .upgrade-description {
+    grid-column: 2;
+    margin: 0;
+    font-size: 12px;
+  }
+}

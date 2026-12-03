@@ -1,0 +1,151 @@
+import { THREE } from '../engine/three.js';
+import { ENCOUNTERS, UPGRADES, encounterPlan, upgradeChoices } from '../data/expeditions.js';
+import { grantSupport } from './support-rewards.js';
+
+class ExpeditionSystem {
+  constructor(game) { this.game = game; this.clear(); }
+
+  clear() {
+    this.stages = []; this.active = null; this.pendingChoices = [];
+    this.elapsed = 0; this.wave = 0; this.enemies = []; this.strikes = [];
+    this.completed = 0; this.selected = []; this.lastPatrolZ = 0;
+    this.hit = false; this.raidClock = 0; this.raidCount = 0;
+  }
+
+  build(chapter) {
+    this.clear();
+    this.seed = Math.floor(Math.random() * 6);
+    this.stages = encounterPlan(chapter, this.seed);
+    this.lastPatrolZ = chapter.baseLength;
+    const root = new THREE.Group(); root.name = '远征任务点';
+    this.game.worldGroup.add(root);
+    for (const stage of this.stages) {
+      const marker = new THREE.Group(); marker.position.z = stage.z;
+      marker.name = stage.name;
+      const ring = new THREE.Mesh(new THREE.RingGeometry(1.3,1.55,40),new THREE.MeshBasicMaterial({color:stage.color,side:THREE.DoubleSide,transparent:true,opacity:0.65,depthWrite:false}));
+      ring.rotation.x = -Math.PI/2; ring.position.set(chapter.roadWidth/2+1,0.06,0);
+      const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.4,3.2,12),new THREE.MeshStandardMaterial({color:'#CBDCD8',emissive:stage.color,emissiveIntensity:0.35}));
+      beacon.position.set(chapter.roadWidth/2+1,1.6,0);
+      marker.add(ring,beacon);root.add(marker);stage.marker=marker;
+    }
+  }
+
+  clampAdvance(from, proposed) {
+    const stage = this.stages.find(s=>s.state!=='done');
+    if (!stage || stage.kind==='airraid') return proposed;
+    return from<=stage.z ? Math.min(proposed,stage.z) : from;
+  }
+
+  begin(stage) {
+    stage.state='active';this.active=stage;this.elapsed=0;this.wave=0;this.enemies=[];
+    this.strikes=[];this.raidClock=0;this.raidCount=0;this.hit=false;
+    this.game.ui.showToast(`遭遇 ${stage.index+1}/3`,stage.name,stage.instruction);
+    if(stage.kind!=='airraid') this.spawnWave();
+  }
+
+  spawnWave() {
+    const {game}=this, stage=this.active, ch=game.currentChapter;
+    const hp=(ch.hpScale || 1+(ch.id-1)*0.14)*0.65;
+    const count=stage.kind==='hunt'?5:6+Math.min(4,Math.floor(ch.id/40));
+    for(let i=0;i<count;i++) {
+      const x=(i/(count-1)-0.5)*ch.roadWidth*0.72;
+      const elite=stage.kind==='hunt' && i===Math.floor(count/2);
+      const type=elite?'PanHuEnemy':ch.id>=9 && i===0?'RunnerEnemy':'LittleEnemy';
+      const e=elite?game.levels.spawnMiniBoss(x,game.player.z+23,hp):game.levels.spawnEnemy(type,x,game.player.z+21+(i%3)*2,hp*game.activeDiff.hpMult,game.activeDiff.speedMult);
+      e.expedition=true;this.enemies.push(e);
+    }
+    this.wave++;
+  }
+
+  update(dt) {
+    const {game}=this;
+    if(game.fsm.currentStateId!=='PLAYING' || !game.player || game.player.count<=0) return;
+    for(let i=game.enemies.length-1;i>=0;i--) {
+      const enemy=game.enemies[i];
+      if(enemy.expedition && (enemy.dead || enemy.z<game.player.z-12)) {
+        enemy.kill();enemy.dispose();game.enemies.splice(i,1);
+      }
+    }
+    const stage=this.stages.find(s=>s.state!=='done');
+    if(stage && !this.active && game.player.z>=stage.z-0.1) this.begin(stage);
+    if(this.active) {
+      this.elapsed+=dt;
+      if(this.active.kind==='airraid') this.updateRaid(dt);
+      else if(this.wave<this.active.waves && this.elapsed>=this.wave*4) this.spawnWave();
+      const cleared=this.active.kind==='airraid' ? this.strikes.length===0 && this.raidCount>=4 : this.wave>=this.active.waves && this.enemies.every(e=>e.dead);
+      if(this.elapsed>=this.active.duration && cleared && game.player.count>0) this.complete();
+    } else if(game.player.z>game.currentChapter.baseLength-35 && game.player.z<game.currentChapter.length-65 && game.player.z-this.lastPatrolZ>=48) {
+      this.lastPatrolZ=game.player.z;
+      // Spawn near the player rather than allocating an entire extra campaign up front.
+      const alive=game.enemies.filter(e=>e.expedition && !e.dead && e.z>game.player.z-5).length;
+      if(alive<24 && (!stage || stage.z-game.player.z>55)) {
+        const ch=game.currentChapter;
+        for(let i=0;i<5;i++) {
+          const e=game.levels.spawnEnemy(i===0 && ch.id>=9?'RunnerEnemy':'LittleEnemy',(i-2)*ch.roadWidth*0.15,game.player.z+34+i%2*3,(ch.hpScale||1)*0.55*game.activeDiff.hpMult,game.activeDiff.speedMult);
+          e.expedition=true;
+        }
+      }
+    }
+    this.syncHud();
+  }
+
+  updateRaid(dt) {
+    const {game}=this;
+    this.raidClock-=dt;
+    if(this.raidCount<4 && this.raidClock<=0) {
+      const ch=game.currentChapter, lane=(ch.id+this.raidCount)%ch.lanes;
+      const x=game.levels.laneX(ch,lane), z=game.player.z+ch.moveSpeed*1.4;
+      this.strikes.push({x,z,timer:1.4});this.raidClock=2.1;this.raidCount++;
+      game.vfx.spawnAirstrikeTelegraph(x,z,1.4);
+    }
+    for(let i=this.strikes.length-1;i>=0;i--) {
+      const strike=this.strikes[i];strike.timer-=dt;
+      if(strike.timer>0) continue;
+      this.strikes.splice(i,1);
+      game.vfx.explode(strike.x,0.1,strike.z,{type:'fire',radius:1.8,scale:0.7});
+      if(game.player.y<1.2 && Math.hypot(game.player.x-strike.x,game.player.z-strike.z)<1.8) {
+        const result=game.interactions.damagePlayer(2,'空袭');
+        if(result) this.hit=true;
+      }
+    }
+  }
+
+  complete() {
+    const stage=this.active;
+    if(!stage || stage.state!=='active') return;
+    stage.state='done';stage.marker.visible=false;this.completed++;
+    this.game.runGold+=50+(stage.kind==='airraid'&&!this.hit?40:0);
+    this.game.skillEnergy=Math.min(100,this.game.skillEnergy+20);
+    this.pendingChoices=upgradeChoices(this.game.currentChapter.id,stage.index,this.seed);
+    this.active=null;this.strikes=[];
+    this.game.keys.left=this.game.keys.right=false;this.game.pointerActive=false;
+    this.game.fsm.changeState('CHOOSING');
+    this.game.ui.showUpgrades(this.pendingChoices,stage.name);
+    this.game.ui.syncTopHud();
+  }
+
+  choose(id) {
+    if(this.game.fsm.currentStateId!=='CHOOSING' || !this.pendingChoices.includes(id) || this.game.player.count<=0) return false;
+    if(!grantSupport(this.game,UPGRADES[id].effects)) return false;
+    this.selected.push(id);this.pendingChoices=[];
+    this.game.fsm.changeState('PLAYING');
+    this.game.threeCanvas.focus?.();
+    this.game.ui.showToast('强化已装配',UPGRADES[id].name,UPGRADES[id].description);
+    this.game.ui.syncTopHud();this.syncHud();return true;
+  }
+
+  syncHud() {
+    const stage=this.active || this.stages.find(s=>s.state!=='done');
+    const progress=Math.min(100,Math.max(0,this.game.player.z/this.game.currentChapter.length*100));
+    let detail;
+    if(this.active) {
+      const remaining=this.enemies.filter(e=>!e.dead).length;
+      if (this.active.kind === 'airraid') detail = `穿越 ${Math.max(0,Math.ceil(this.active.duration-this.elapsed))} 秒 · 全程闪避额外 +40 金币`;
+      else if (this.active.kind === 'hunt') detail = `重装精英与护卫剩余 ${remaining} · 清除后立即进入整备`;
+      else detail = `第 ${this.wave}/${this.active.waves} 波 · 剩余 ${remaining} · 坚守 ${Math.max(0,Math.ceil(this.active.duration-this.elapsed))} 秒`;
+    } else detail=stage?`前方 ${Math.max(0,Math.ceil(stage.z-this.game.player.z))}m · ${stage.instruction}`:'前往终点，击败最终首领';
+    this.game.ui.syncExpedition({title:stage?stage.name:'首领决战',detail,progress,completed:this.completed});
+  }
+}
+
+export { ExpeditionSystem, ENCOUNTERS };

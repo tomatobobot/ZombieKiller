@@ -38,6 +38,13 @@ class InputController {
     this.events.listen(globalThis, 'pointercancel', endPointer);
 
     this.events.listen(globalThis, 'keydown', (e) => {
+      if (this.game.fsm.currentStateId === 'CHOOSING') {
+        if (!e.repeat && /^Digit[123]$/.test(e.code)) {
+          e.preventDefault();
+          this.game.expedition.choose(this.game.expedition.pendingChoices[Number(e.code.slice(-1)) - 1]);
+        }
+        return;
+      }
       if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat && this.game.fsm.currentStateId === 'LOBBY') {
         e.preventDefault();
         Audio.unlock();

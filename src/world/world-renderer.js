@@ -6,6 +6,7 @@ import * as Textures from '../rendering/textures.js';
 import { ScenerySystem } from './scenery.js';
 import { RiverSystem } from './river.js';
 import { VesselLibrary } from '../rendering/vessel-library.js';
+import { TerrainScenery, terrainCells } from './terrain-scenery.js';
 
 class WorldRenderer {
   constructor(game) {
@@ -100,7 +101,7 @@ class WorldRenderer {
     skyTex.userData.levelOwned = true;
     const skyDome = new THREE.Mesh(
       new THREE.SphereGeometry(225, 28, 18),
-      new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })
+      new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false })
     );
     skyDome.position.set(0, 10, 0);
     this.game.skyGroup.add(skyDome);
@@ -128,14 +129,15 @@ class WorldRenderer {
       }
     }
 
+    const mountainBackdrop = Object.hasOwn(terrainCells, biome.id);
     const skyHorizon = new THREE.Mesh(
-      new THREE.CylinderGeometry(190, 190, 118, 64, 1, true),
+      mountainBackdrop ? new THREE.PlaneGeometry(570, 190) : new THREE.CylinderGeometry(190, 190, 118, 64, 1, true),
       new THREE.MeshBasicMaterial({
-        map: horizonTexture(biome.id), side: THREE.BackSide,
+        map: horizonTexture(biome.id), side: mountainBackdrop ? THREE.DoubleSide : THREE.BackSide,
         transparent: true, fog: false, depthWrite: false, toneMapped: false
       })
     );
-    skyHorizon.position.set(0, 39, 0);
+    skyHorizon.position.set(0, mountainBackdrop ? 5 : 39, mountainBackdrop ? 190 : 0);
     this.game.skyGroup.add(skyHorizon);
 
     const sunDisc = new THREE.Sprite(
@@ -220,19 +222,6 @@ class WorldRenderer {
     const pierMat = new THREE.MeshStandardMaterial({ color: '#2B3852', roughness: 0.75 });
     const buildingTex = Textures.createBuildingTexture(biome.id);
     const bldMat = new THREE.MeshStandardMaterial({ map: buildingTex, roughness: 0.45, metalness: 0.25 });
-    const rockMat = new THREE.MeshStandardMaterial({
-      color: biome.id === 'lava_foundry' ? '#2B1B1A' : biome.id === 'desert_ruins' ? '#B98C4B' : '#7D422E',
-      roughness: 0.85,
-      metalness: 0.05
-    });
-    const iceSceneryMat = new THREE.MeshStandardMaterial({
-      color: '#A8F0FF',
-      emissive: '#146B96',
-      emissiveIntensity: 0.25,
-      roughness: 0.16,
-      transparent: true,
-      opacity: 0.9
-    });
     const bioSiloMat = new THREE.MeshStandardMaterial({
       color: '#254D32',
       emissive: '#22FF66',
@@ -295,26 +284,11 @@ class WorldRenderer {
         }
       }
 
-      // 远景主题地标群（高楼 / 冰山 / 峡谷岩柱 / 火山锥 / 生化罐 / 太空陨石）
-      if (Math.random() > 0.28) {
+      // 城市与工业地标；山地主题由独立的高清素材池负责。
+      if (!Object.hasOwn(terrainCells, biome.id) && Math.random() > 0.28) {
         const side = Math.random() > 0.5 ? 1 : -1;
         const distX = side * (biome.id === 'harbor' ? 79 + Math.random() * 26 : roadW / 2 + 14 + Math.random() * 18);
-        if (biome.id === 'arctic_glacier') {
-          const ih = 10 + Math.random() * 18;
-          const berg = new THREE.Mesh(new THREE.ConeGeometry(3.2 + Math.random() * 3.5, ih, 6), iceSceneryMat);
-          berg.position.set(distX, ih / 2 - 6.5, z);
-          this.game.worldGroup.add(berg);
-        } else if (biome.id === 'sunset_canyon' || biome.id === 'desert_ruins' || biome.id === 'lava_foundry') {
-          const rh = 11 + Math.random() * 20;
-          const mesa = new THREE.Mesh(new THREE.ConeGeometry(3.8 + Math.random() * 3.6, rh, biome.id === 'desert_ruins' ? 4 : 7), rockMat);
-          mesa.position.set(distX, rh / 2 - 6.5, z);
-          this.game.worldGroup.add(mesa);
-          if (biome.id === 'lava_foundry' && Math.random() > 0.5) {
-            const vent = new THREE.Mesh(new THREE.SphereGeometry(1.1, 8, 6), lampMat);
-            vent.position.set(distX, rh * 0.4 - 4.0, z);
-            this.game.worldGroup.add(vent);
-          }
-        } else if (biome.id === 'toxic_swamp') {
+        if (biome.id === 'toxic_swamp') {
           const sh = 12 + Math.random() * 14;
           const silo = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.8, sh, 12), bioSiloMat);
           silo.position.set(distX, sh / 2 - 6.5, z);
@@ -376,11 +350,13 @@ class WorldRenderer {
     this.game.worldGroup.add(outerPortal, innerPortal, vortex);
     this.game.portalRings.push(outerPortal, innerPortal);
     this.game.scenery = new ScenerySystem(this.game.worldGroup, chapter);
+    this.terrain = new TerrainScenery(this.game.worldGroup, chapter);
   }
 
   updateEnvironment(dt) {
     if (!['PLAYING', 'LOBBY'].includes(this.game.fsm.currentStateId)) return;
     if (this.river) this.river.update(dt);
+    this.terrain?.update(this.game.player?.z || 0);
     if (this.game.waterTex) {
       this.game.waterTex.offset.y -= dt * (this.game.surfaceScrollSpeed || 0.14);
       this.game.waterTex.offset.x += dt * 0.03;

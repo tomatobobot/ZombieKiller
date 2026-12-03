@@ -9,6 +9,7 @@ const status = document.getElementById('status');
 let app;
 let previewPickup;
 let previewBoat = null;
+let previewEncounterMode = false;
 let demoFrame = null;
 
 function stopDemo() {
@@ -34,6 +35,7 @@ function prepare() {
   stopDemo();
   previewPickup = null;
   previewBoat = null;
+  previewEncounterMode = false;
   app.startChapter(Number(selector.value));
   app.fsm.changeState('PAUSED');
   app.ui.dom.pauseModal.classList.add('hidden');
@@ -43,13 +45,17 @@ function render() {
   if (previewBoat) {
     app.camera.position.set(-6, 7, -1);
     app.camera.lookAt(-22, -4, 32);
+  } else if (previewEncounterMode) {
+    app.camera.position.copy(app.cameraPos);
+    app.camera.lookAt(app.cameraLook);
   } else {
     app.camera.position.set(0, 7.6, -9.2);
     app.camera.lookAt(0, 1.15, 12);
   }
   app.skyGroup.position.z = app.camera.position.z;
   app.world.river?.update(0);
-  app.scenery.update(0, 0, 0);
+  app.scenery.update(0, 0, previewEncounterMode ? app.player.z : 0);
+  app.world.terrain?.update(previewEncounterMode ? app.player.z : 0);
   app.renderer.render(app.scene, app.camera);
   const image = app.survivors[0]?.texture.image;
   document.getElementById('asset-state').textContent = `资源 ${app.assets.status} · ${Object.keys(app.assets.loadedKeys).length}/${Object.keys(app.assets.manifest).length} · NPC ${image?.width || 0}×${image?.height || 0}${Object.keys(app.assets.errors).length ? ' · 失败：' + Object.keys(app.assets.errors).join(', ') : ''}`;
@@ -81,6 +87,13 @@ function initialize(game) {
     app.assets.onTextureReady(key, render);
   }
   app.assets.preload().then(render);
+  for (const key of ['canyon_horizon_v2','glacier_horizon_v2','desert_horizon_v2','volcanic_horizon_v2','terrain_cliffs_v1']) app.assets.onTextureReady(key, render);
+  const requestedEncounter = new URLSearchParams(location.search).get('encounter');
+  if (['holdout','hunt','airraid'].includes(requestedEncounter)) {
+    document.getElementById('encounter').value = requestedEncounter;
+    previewEncounter();
+  }
+  if (new URLSearchParams(location.search).has('upgrade')) previewUpgrade();
   const requestedVessel = new URLSearchParams(location.search).get('vessel');
   if (Object.hasOwn(VESSELS, requestedVessel)) {
     document.getElementById('vessel').value = requestedVessel;
@@ -206,6 +219,39 @@ function previewVessel() {
   status.textContent = `${boat.spec.name} · 船首与航向一致，可播放河流动态检查连续运动`;
 }
 document.getElementById('preview-vessel').onclick = previewVessel;
+function previewEncounter() {
+  if (!app) return;
+  prepare();
+  previewEncounterMode = true;
+  const kind = document.getElementById('encounter').value;
+  const stage = app.expedition.stages.find(s => s.kind === kind);
+  for (const previous of app.expedition.stages) if (previous.index < stage.index) {
+    previous.state = 'done';previous.marker.visible = false;
+  }
+  app.expedition.completed = stage.index;
+  app.player.z = stage.z;
+  app.player.addUnits(10);app.player.addShield(4);
+  app.cameraPos.z = app.player.z - 10.5;
+  app.cameraLook.z = app.player.z + 10;
+  app.camera.position.copy(app.cameraPos);app.camera.lookAt(app.cameraLook);
+  app.fsm.changeState('PLAYING');app.expedition.update(0);
+  status.textContent = `${stage.name}试玩：A / D 或拖动闪避，空格释放充能技能；任务结束可选强化`;
+}
+function previewUpgrade() {
+  previewEncounter();
+  if (!app) return;
+  const mission = app.expedition;
+  for (let i = 0; i < 3; i++) {
+    mission.enemies.forEach(e => e.kill());
+    mission.update(4.1);
+  }
+  if (app.fsm.currentStateId !== 'CHOOSING') {
+    mission.strikes = [];mission.raidCount = 4;mission.elapsed = 12;mission.update(0);
+  }
+  status.textContent = '战术强化预览：点击卡片或按 1 / 2 / 3，效果立即应用并恢复战斗';
+}
+document.getElementById('preview-encounter').onclick = previewEncounter;
+document.getElementById('preview-upgrade').onclick = previewUpgrade;
 document.getElementById('play').onclick = () => {
   if (!app) return;
   stopDemo();

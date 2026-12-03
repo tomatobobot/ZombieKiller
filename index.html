@@ -8,7 +8,7 @@
 </head>
 <body>
   <div id="game-shell">
-    <canvas id="three-canvas"></canvas>
+    <canvas id="three-canvas" tabindex="-1"></canvas>
     <canvas id="hud-canvas"></canvas>
 
     <!-- 顶部游戏 HUD -->
@@ -52,6 +52,12 @@
       </div>
     </header>
 
+    <aside id="expedition-hud" class="hidden" aria-label="远征进度">
+      <div class="objective-heading"><strong id="objective-title">前往任务点</strong><span id="route-stage">任务 0/3</span></div>
+      <p id="objective-detail">推进并接应沿途幸存者</p>
+      <div class="route-track"><span id="route-progress"></span></div>
+    </aside>
+
     <aside id="rescue-radio" class="hidden" role="status" aria-live="polite">
       <div id="radio-portrait" class="survivor-portrait" data-role="medic"></div>
       <div class="radio-copy">
@@ -87,7 +93,7 @@
         <div class="start-kicker">MINIGAME_1022</div>
         <h1 class="start-title">大乐园 · 桥梁突围</h1>
         <div id="start-stage-badge" class="start-stage-badge">第 1 / 300 关 · 四路大桥</div>
-        <p class="start-rescue-hint">穿越八大禁区 · 接应幸存者 · 集结支援小队</p>
+        <p class="start-rescue-hint">约 2–3 分钟 · 随机遭遇 · 战术强化三选一</p>
       </div>
 
       <div class="start-center">
@@ -100,6 +106,16 @@
           <div id="difficulty-pills" class="difficulty-pills"></div>
         </div>
         <button id="btn-lobby-mute" class="icon-btn" title="音效">🔊</button>
+      </div>
+    </section>
+
+    <section id="upgrade-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="upgrade-title" aria-describedby="upgrade-subtitle">
+      <div class="upgrade-panel">
+        <span class="upgrade-kicker">战地整备 / FIELD UPGRADE</span>
+        <h2 id="upgrade-title">选择你的战术强化</h2>
+        <p id="upgrade-subtitle">完成遭遇后选择一项强化</p>
+        <div id="upgrade-choices" class="upgrade-choices"></div>
+        <p class="upgrade-hint">战场已暂停 · 点击卡片或按 1 / 2 / 3 继续</p>
       </div>
     </section>
 

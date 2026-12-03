@@ -15,6 +15,8 @@ import { CombatSystem } from '../systems/combat-system.js';
 import { InteractionSystem } from '../systems/interaction-system.js';
 import { RescueSystem } from '../systems/rescue-system.js';
 import { EnemyAbilitySystem } from '../systems/enemy-abilities.js';
+import { ExpeditionSystem } from '../systems/expedition-system.js';
+import { expeditionChapter } from '../data/expeditions.js';
 import { GameUI } from '../ui/game-ui.js';
 import { HudCanvas } from '../ui/hud-canvas.js';
 import { WorldRenderer } from '../world/world-renderer.js';
@@ -83,6 +85,7 @@ class GameApp {
     this.interactions = new InteractionSystem(this);
     this.levels = new LevelBuilder(this);
     this.enemyAbilities = new EnemyAbilitySystem(this);
+    this.expedition = new ExpeditionSystem(this);
 
     this.world.setupEnvironment();
     this.world.setupLights();
@@ -189,6 +192,9 @@ class GameApp {
           this.ui.showScreen('paused');
         }
       })
+      .addState('CHOOSING', {
+        onEnter: () => this.ui.showScreen('choosing')
+      })
       .addState('VICTORY', {
         onEnter: () => {
           Audio.playVictory();
@@ -288,6 +294,7 @@ class GameApp {
   }
 
   _clearLevelEntities() {
+    this.expedition.clear();
     this.enemyAbilities.clear();
     this.bullets.clear();
     this.vfx.clear();
@@ -318,7 +325,8 @@ class GameApp {
   }
 
   startChapter(chapterId) {
-    const ch = CONFIG.CHAPTERS.find((c) => c.id === chapterId) || CONFIG.CHAPTERS[0];
+    const base = CONFIG.CHAPTERS.find((c) => c.id === chapterId) || CONFIG.CHAPTERS[0];
+    const ch = expeditionChapter(base);
     this.selectedChapterId = ch.id;
     this.currentChapter = ch;
 
@@ -349,8 +357,11 @@ class GameApp {
     this.subFsm.changeState('GROUND');
 
     // 1~8 关精编 + 9~300 关确定性递进；救援和补给随后按解锁配置生成。
-    this.levels.populate(ch);
-    this.rescues.populate(ch);
+    this.levels.populate(base);
+    this.rescues.populate(base);
+    this.boss.z = ch.length;
+    this.boss.group.position.z = ch.length;
+    this.expedition.build(ch);
     this.ui.renderSupportRoster();
 
     this.ui.dom.pauseInfo.textContent = `${ch.name} (${this.activeDiff.name})`;
@@ -361,6 +372,7 @@ class GameApp {
     this.camera.lookAt(this.cameraLook);
 
     this.fsm.changeState('PLAYING');
+    this.expedition.syncHud();
   }
 
   _updatePlaying(dt) {
@@ -396,7 +408,7 @@ class GameApp {
       forwardSpeed = Math.max(0, (distToBoss - 11.5) * 1.4);
     }
 
-    this.player.z += forwardSpeed * dt;
+    this.player.z = this.expedition.clampAdvance(this.player.z, this.player.z + forwardSpeed * dt);
     this.subFsm.update(dt);
 
     // 第 4 关前期滑板状态切换
@@ -416,6 +428,7 @@ class GameApp {
     this.interactions.update(dt, halfW);
     this.enemyAbilities.update(dt);
     this.rescues.update(dt);
+    this.expedition.update(dt);
 
     // 5.5 处理空袭轰炸队列与 BOSS 陨石打击队列
     if (this.pendingAirstrikes && this.pendingAirstrikes.length > 0) {
@@ -483,6 +496,7 @@ class GameApp {
       boss: this.boss,
       bossVisible: this.bossEngaged,
       progress: this.player ? this.player.z / Math.max(1, this.currentChapter.length) : 0,
+      expeditionActive: this.expedition.stages.length > 0,
       phaseLabel: this.gp2003PhaseLabel,
       hudTopInset: Math.max(62, (this.ui.dom.topHud.offsetHeight || 0) + 24),
       radioActive: this.radioTimer > 0,

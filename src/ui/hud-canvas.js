@@ -114,7 +114,7 @@ class HudCanvas {
     }
 
     // 3. 顶部桥梁进度条
-    this._drawBridgeProgress(ctx, state);
+    if (!state.expeditionActive) this._drawBridgeProgress(ctx, state);
 
     // 4. BOSS 血条
     if (state.boss && !state.boss.dead && state.bossVisible) {

@@ -388,6 +388,59 @@
       },
       "mode": "builtin",
       "usage": "Shared high-resolution material for true 3D vessels"
+    },
+    {
+      "file": "canyon_horizon_v2.png",
+      "prompt": "Use case: stylized-concept\nAsset type: premium detailed landscape matte painting panorama for a 3D bridge survival game. Wide 3:1 landscape, 3072x1024 or highest landscape resolution. View from a bridge across a vast sunset canyon: layered naturally eroded red sandstone mesas and striated cliffs, complex irregular ridgelines, rocky ledges, dust haze, distant warm violet ranges. Lower 45% landforms and canyon depth, upper 55% rich quiet orange twilight sky. Fine believable rock strata and weathering; sophisticated smooth painterly game realism, cinematic atmospheric depth. Near cliffs at left and right, far central gap. No road, no bridge, no buildings, no people, no mountains made from simple cones, no polygons or pixel art. No text, borders or watermark. Opaque background.",
+      "grid": {
+        "columns": 1,
+        "rows": 1
+      },
+      "mode": "builtin"
+    },
+    {
+      "file": "glacier_horizon_v2.png",
+      "prompt": "Use case: stylized-concept\nAsset type: premium detailed landscape matte painting panorama for a 3D bridge survival game. Wide 3:1 landscape, 3072x1024 or highest landscape resolution. Vast Arctic glacier valley with physically believable jagged snow covered ranges, fractured blue ice walls and crevasses, striated glaciers, wisps of wind blown snow, distant layered peaks under luminous cyan overcast blue sky. Lower 45% mountains and ice, upper 55% open quiet sky; irregular naturally sculpted silhouettes. Detailed rock and ice, cinematic painterly game realism, soft cold lighting and atmospheric depth. No bridge or road, no people or buildings, no polygon cones, no geometric crystal pyramids, no pixel art, no text or watermark. Opaque background.",
+      "grid": {
+        "columns": 1,
+        "rows": 1
+      },
+      "mode": "builtin"
+    },
+    {
+      "file": "desert_horizon_v2.png",
+      "prompt": "Use case: stylized-concept\nAsset type: premium detailed landscape matte painting panorama for a 3D bridge survival game. Wide 3:1 landscape, 3072x1024 or highest landscape resolution. Ancient desert basin with sweeping sunlit golden dunes, weathered limestone escarpments, naturally broken arches and layered distant sandstone ridges. Restrained half buried ruined stone structures far in distance, drifting sand haze. Lower 45% dunes, cliffs and terrain, upper 55% quiet pale honey sky. Fine sand ripples, rock erosion, realistic irregular silhouettes, polished painterly game realism with cinematic atmosphere. No bridge or road, no people, no huge close objects, no cone mountains, no polygon art, no pixel art, no text or watermark. Opaque background.",
+      "grid": {
+        "columns": 1,
+        "rows": 1
+      },
+      "mode": "builtin"
+    },
+    {
+      "file": "volcanic_horizon_v2.png",
+      "prompt": "Use case: stylized-concept\nAsset type: premium detailed landscape matte painting panorama for a 3D bridge survival game. Wide 3:1 landscape, 3072x1024 or highest landscape resolution. Vast volcanic caldera with rugged craggy basalt ranges, intricate weathered black rock faces and talus fields, glowing lava rivers deep below, diffuse orange light through ash haze and faint steam. Lower 45% complex volcanic landforms, upper 55% quiet deep smoky crimson sky. Naturally broken irregular ridgelines, sophisticated fine rock texture, cinematic atmospheric perspective, polished painterly game realism. No simple conical mountain, no perfect pyramids, no bridge or road, no people, no pixel art, no low poly style, no text or watermark. Opaque background.",
+      "grid": {
+        "columns": 1,
+        "rows": 1
+      },
+      "mode": "builtin"
+    },
+    {
+      "file": "terrain_cliffs_v1.png",
+      "prompt": "Use case: stylized-concept\nAsset type: transparent game environment rock landmark atlas, one EXACT 2 column by 2 row grid, landscape 2:1 image at 3072x1536 or maximum resolution. Four distinct detailed landscape cutout landform groups, each cell wide 2:1, ALL empty areas genuine alpha transparency, no sky or ground plane. Each group fully within cell with generous 8 percent transparent padding, baseline at 90 percent cell height. Top left: broad eroded terracotta sandstone mesa with layered cliff strata, broken ledges, irregular vertical fissures, not conical. Top right: wide fractured blue glacier face with snow cornices, crevasses and rugged low snow peaks, not crystal pyramids. Bottom left: broad warm golden desert limestone outcrop with one weathered natural arch and wind carved layered ridges. Bottom right: rugged broad black basalt ridge with fractured columns and restrained orange lava fissures. Eye-level view slightly from above, polished highly detailed realistic painterly 3D game render, soft diffuse lighting, cohesive refined game art. Natural complex silhouettes, no primitive geometry, no pixel art, no ground shadows, no people, no lettering, labels, grid borders, or watermark. True RGBA transparent backgrounds.",
+      "grid": {
+        "columns": 2,
+        "rows": 2
+      },
+      "mode": "builtin",
+      "cells": [
+        "sunset_canyon",
+        "arctic_glacier",
+        "desert_ruins",
+        "lava_foundry"
+      ],
+      "editPrompt": "Use case: background-extraction\nEdit target: the attached four-terrain atlas. Keep the four landform identities, realistic surface detail, colors and two-column by two-row arrangement. Clean the cutouts professionally: remove ALL red, green, cyan, blue and yellow edge fringes and detached speckles, all empty background and cast shadows. All empty areas must be actual alpha=0 transparency, no colored matte, no painted checkerboard. Shrink each landform uniformly slightly within its own cell to leave generous 8 percent clean transparent padding on EVERY side, including left/right and between neighboring cells. Each landform must be completely contained in its cell; no adjacent groups may touch. Preserve the desert arch opening as true transparency. Do not alter the detailed natural rock and glacier art, do not add objects. Exact 2-column by 2-row grid, landscape 2:1 image. No text, no border, no shadow. Output clean RGBA with smooth uncontaminated edges suitable for a production game.",
+      "cleanupPrompt": "Use case: precise-object-edit\nEdit the attached terrain atlas. It has a visible BUG: extremely saturated pure RED and BLUE/CYAN/YELLOW colored matte fringes, red specks and detached artifacts surround the cliffs and inside the sandstone arch opening. They are not part of the rocks. Remove every single saturated matte pixel and the colored edge outlines completely, rebuild those edges in the actual local natural rock or white-blue ice color with anti-aliasing and true transparent alpha outside. Red RGB around 255,0,0 is NEVER allowed anywhere in this image. Pure blue 0,0,255 and cyan 0,255,255 and yellow 255,255,0 are NEVER allowed anywhere. Preserve the natural terracotta, beige, gray, white snow, slate blue ice colors, and only subdued orange lava seams. Preserve the 2x2 grid of all four full detailed landform groups and 8 percent padding. Background fully alpha zero including all gaps and arch opening. No colored fringe, no solid matte, no shadow, no text, no watermark. The final cutouts must be clean professional game assets."
     }
   ]
 }

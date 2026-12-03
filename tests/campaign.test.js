@@ -6,6 +6,7 @@ import { installBrowser } from './helpers/browser.js';
 import { GameApp } from '../src/app/game-app.js';
 import { SUPPORT_ITEMS } from '../src/data/support-items.js';
 import { ENEMIES } from '../src/data/enemies.js';
+import { CONFIG } from '../src/data/config.js';
 
 installBrowser();
 
@@ -35,7 +36,8 @@ test('first 100 chapters retain their original combat layouts and stats alongsid
       assert.deepEqual(counts, combatCounts, `chapter ${expected.chapter}/${expected.difficulty}`);
       // Reinsert the old rescue layout only when hashing the original combat baseline.
       // New role rotation and pickups are validated independently in expansion.test.js.
-      const chapter = app.currentChapter;
+      // The authored opening is unchanged; the expedition and final arena extend beyond it.
+      const chapter = CONFIG.CHAPTERS[expected.chapter - 1];
       const oldSurvivors = app.survivors;
       const oldProps = app.props;
       app.survivors = [];

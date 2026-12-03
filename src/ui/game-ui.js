@@ -3,17 +3,28 @@ import { CONFIG } from '../data/config.js';
 import { Audio } from '../platform/audio.js';
 import { EventScope } from '../platform/event-scope.js';
 import { setSurvivorPortrait } from './survivor-portrait.js';
+import { UPGRADES } from '../data/expeditions.js';
 
 class GameUI {
   constructor(game) {
     this.game = game;
     this.events = new EventScope();
     this.difficultyEvents = new EventScope();
+    this.upgradeEvents = new EventScope();
   }
 
   bindUI() {
     this.dom = {
+      shell: document.getElementById('game-shell'),
       topHud: document.getElementById('top-hud'),
+      expeditionHud: document.getElementById('expedition-hud'),
+      objectiveTitle: document.getElementById('objective-title'),
+      objectiveDetail: document.getElementById('objective-detail'),
+      routeProgress: document.getElementById('route-progress'),
+      routeStage: document.getElementById('route-stage'),
+      upgradeModal: document.getElementById('upgrade-modal'),
+      upgradeChoices: document.getElementById('upgrade-choices'),
+      upgradeSubtitle: document.getElementById('upgrade-subtitle'),
       levelText: document.getElementById('hud-level-text'),
       squadCount: document.getElementById('hud-squad-count'),
       goldCount: document.getElementById('hud-gold-count'),
@@ -148,6 +159,10 @@ class GameUI {
   }
 
   showScreen(screen) {
+    this.dom.shell.classList.toggle('choosing', screen === 'choosing');
+    if (screen !== 'choosing') this.upgradeEvents.dispose();
+    this.dom.upgradeModal.classList.toggle('hidden', screen !== 'choosing');
+    this.dom.expeditionHud.classList.toggle('hidden', !['playing', 'paused', 'choosing'].includes(screen));
     this.dom.startOverlay.classList.toggle('hidden', screen !== 'lobby');
     this.dom.topHud.classList.toggle('hidden', screen === 'lobby');
     this.dom.pauseModal.classList.toggle('hidden', screen !== 'paused');
@@ -186,6 +201,39 @@ class GameUI {
     }
   }
 
+  syncExpedition({ title, detail, progress, completed }) {
+    this.dom.expeditionHud.classList.toggle('hidden', this.game.bossEngaged || !['PLAYING','PAUSED','CHOOSING'].includes(this.game.fsm.currentStateId));
+    this.dom.expeditionHud.style.top = `${Math.max(100, (this.dom.topHud.offsetHeight || 0) + 64)}px`;
+    this.dom.objectiveTitle.textContent = title;
+    this.dom.objectiveDetail.textContent = detail;
+    this.dom.routeProgress.style.width = `${progress}%`;
+    this.dom.routeStage.textContent = `任务 ${completed}/3 · 路程 ${Math.floor(progress)}%`;
+  }
+
+  showUpgrades(ids, encounterName) {
+    this.upgradeEvents.dispose();
+    this.dom.upgradeChoices.innerHTML = '';
+    this.dom.upgradeSubtitle.textContent = `${encounterName}完成 · 选择一项，整备小队后继续前进`;
+    const buttons = ids.map((id, index) => {
+      const spec = UPGRADES[id];
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = 'upgrade-card';
+      const badge = document.createElement('span');badge.className = 'upgrade-tag';badge.textContent = `${index+1} / ${spec.tag}`;
+      const icon = document.createElement('span');icon.className = 'upgrade-icon';icon.textContent = spec.icon;
+      const name = document.createElement('strong');name.textContent = spec.name;
+      const description = document.createElement('span');description.className = 'upgrade-description';description.textContent = spec.description;
+      for (const node of [badge,icon,name,description]) button.appendChild(node);
+      this.upgradeEvents.listen(button,'click',()=>this.game.expedition.choose(id));
+      this.dom.upgradeChoices.appendChild(button);return button;
+    });
+    this.upgradeEvents.listen(this.dom.upgradeModal,'keydown',event=>{
+      if(event.key !== 'Tab') return;
+      const index=buttons.indexOf(document.activeElement);
+      event.preventDefault();buttons[(index+(event.shiftKey?-1:1)+buttons.length)%buttons.length].focus?.();
+    });
+    buttons[0]?.focus?.();
+  }
+
   syncStartOverlay() {
     const total = CONFIG.CHAPTERS.length;
     const lv = Math.max(1, Math.min(total, this.game.saveData.currentLevel || this.game.selectedChapterId || 1));
@@ -207,7 +255,7 @@ class GameUI {
     this.dom.resultBadge.textContent = isVictory ? 'VICTORY' : 'DEFEAT';
     this.dom.resultTitle.textContent = isVictory ? '胜利通关！' : '落地成盒';
     this.dom.resultSubtitle.textContent = isVictory
-      ? `${this.game.currentChapter.name} 挑战成功！`
+      ? `${this.game.currentChapter.name} 挑战成功！完成 ${this.game.expedition.completed}/3 项任务`
       : '小队全员阵亡，重新集结火力再战一次吧！';
 
     this.dom.resKills.textContent = this.game.kills.toString();
@@ -292,6 +340,7 @@ class GameUI {
   }
 
   dispose() {
+    this.upgradeEvents.dispose();
     this.events.dispose();
     this.difficultyEvents.dispose();
   }
