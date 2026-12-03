@@ -24,7 +24,7 @@ flowchart TD
 
 服务通过构造函数获得同一个 `game` 运行上下文，显式读取其中的玩家、实体数组和统计值。这是当前的状态边界；跨服务调用写出服务名，例如 `game.combat.damageEnemy()`、`game.ui.syncTopHud()`，不使用原型混入或动态挂载方法。依赖检查会拒绝循环导入。
 
-DOM 引用归 `GameUI.dom` 管理。实体类负责自身状态和显示对象；它们不查询页面控件或存档。`engine/three.js` 是唯一的引擎边界，保留本地 r147 文件原样，并兼容浏览器模块与 Node 测试环境。
+DOM 引用归 `GameUI.dom` 管理。实体类负责自身状态和显示对象；它们不查询页面控件或存档。`engine/three.js` 是唯一的引擎边界，通过 `import` 加载 npm 包 `three@0.147.0` 的 ESM 入口，再导出可替换浏览器适配器的统一对象供游戏和测试使用。引擎不依赖全局 `THREE`，版本由 `package.json` 与锁文件固定。
 
 ## 一帧与生命周期
 
@@ -76,3 +76,17 @@ DOM 引用归 `GameUI.dom` 管理。实体类负责自身状态和显示对象�
 `tests/helpers/browser.js` 提供浏览器替身；测试直接导入生产模块，不读取源码字符串再通过 VM 执行。`loading.test.js` 使用延迟完成的加载器覆盖素材到达前重开关卡的情况。
 
 `tests/fixtures/campaign-layouts.json` 在此次重构前从旧版本采集，记录 300 组实体数量与布局/数值摘要；排除了随机出生偏移和纯装饰相位。计划调整玩法数值时，应同时审查并更新相关基线，不能为让测试通过而直接用当前实现覆盖它。视觉变化仍应通过美术验收页检查。
+
+## 生产构建
+
+源码仍使用原生 ES 模块，开发服务直接提供源码；`index.html` 的 import map 将 `three` 映射到 `node_modules/three/build/three.module.js`，Node 测试直接解析 npm 包。首次开发也需执行 `npm ci`。只有 `npm run build` 生成的发布文件会被合并、压缩和混淆。
+
+`scripts/build.js` 先将运行时 PNG 按内容哈希复制到临时目录，再从 npm 包打包独立的 Three.js ESM 压缩模块，以及游戏和验收工具的两个混淆包。构建插件将引擎引用指向同一个打包模块，并替换资源清单，将资源 URL 相对于最终游戏包解析。发布 HTML 移除开发 import map，发布文件包含引擎代码与许可证，可独立部署。
+
+混淆参数由 `scripts/build-config.js` 管理。DOM、Three.js 和验收页通过属性名交互，因此不重命名对象属性；标识符与字符串仍会混淆。固定随机种子支持重复构建相同内容哈希。控制流平坦化、垃圾代码注入、反调试与自保护均关闭，避免额外影响游戏更新和诊断。
+
+HTML/CSS 压缩后引用最终哈希文件名。JS/HTML/CSS 生成 gzip 与 Brotli 文件，预览服务通过 `scripts/http-compression.js` 协商编码，并保留原始 MIME 类型；不支持压缩编码时使用普通压缩混淆文件。PNG 已是压缩格式，发布时保留其原始字节与透明通道。
+
+发布目录不复制 `src/`、测试、文档、`node_modules/`、source map 或 `generated-art.json`。编译及资源处理成功后才替换原来的 `dist/`。首次使用构建工具需运行 `npm ci`，CI 使用相同锁文件。
+
+`tests/build.test.js` 构建临时发布目录，检查哈希和资源引用、排除源码与映射文件、验证压缩数据及 PNG 内容，并实际启动混淆入口、测试救援。`tests/http-compression.test.js` 覆盖编码优先级、禁用编码及缺少压缩副本时的回退。

@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "description": "Three.js bridge survival game with a 100-chapter campaign",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "node scripts/serve.js",
     "check": "node scripts/check.js",
@@ -12,5 +14,18 @@
     "build": "node scripts/build.js",
     "preview": "node scripts/serve.js --dir dist",
     "validate": "npm run check && npm test && npm run build"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "html-minifier-terser": "7.2.0",
+    "javascript-obfuscator": "5.9.1"
+  },
+  "overrides": {
+    "@vercel/cli-config": {
+      "zod": "4.6.6"
+    }
+  },
+  "dependencies": {
+    "three": "0.147.0"
   }
 }

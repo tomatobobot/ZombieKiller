@@ -3,6 +3,7 @@ import { createReadStream } from 'node:fs';
 import { realpath, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { selectRepresentation } from './http-compression.js';
 
 const args = process.argv.slice(2);
 const option = (name, fallback) => args.includes(name) ? args[args.indexOf(name) + 1] : fallback;
@@ -30,14 +31,17 @@ const server = http.createServer(async (request, response) => {
     filename = await realpath(filename);
     if (!inside(filename)) { response.writeHead(403).end(); return; }
     if (!info.isFile()) { response.writeHead(404).end(); return; }
+    const representation = await selectRepresentation(filename, request.headers['accept-encoding'], inside);
     response.writeHead(200, {
       'Content-Type': types[path.extname(filename)] || 'application/octet-stream',
-      'Content-Length': info.size,
+      'Content-Length': representation.size,
+      ...(representation.encoding ? { 'Content-Encoding': representation.encoding } : {}),
+      Vary: 'Accept-Encoding',
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff'
     });
     if (request.method === 'HEAD') response.end();
-    else createReadStream(filename).on('error', () => response.destroy()).pipe(response);
+    else createReadStream(representation.filename).on('error', () => response.destroy()).pipe(response);
   } catch (error) {
     response.writeHead(error instanceof URIError ? 400 : 404).end();
   }
