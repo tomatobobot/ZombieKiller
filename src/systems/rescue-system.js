@@ -1,17 +1,18 @@
-import { roles } from '../data/survivors.js';
+import { chapterRoles } from '../data/survivors.js';
 import { SurvivorEntity } from '../entities/survivor.js';
 import { Audio } from '../platform/audio.js';
+import { grantSupport } from './support-rewards.js';
 
 class RescueSystem {
   constructor(game) {
     this.game = game;
   }
 
-  populate(ch) {
-    const roles = ['medic', 'engineer', 'scout'];
-    const targets = [10, ch.length * 0.37, ch.length * 0.68];
+  populate(ch, roster = chapterRoles(ch)) {
+    const targets = roster.length === 3 ? [10, ch.length * 0.37, ch.length * 0.68]
+      : roster.map((_, index) => index === 0 ? 10 : ch.length * (0.25 + (index - 1) * 0.54 / (roster.length - 2)));
     const blockers = [...this.game.gates, ...this.game.doors, ...this.game.props];
-    roles.forEach((role, index) => {
+    roster.forEach((role, index) => {
       let spot = null;
       const laneOrder = Array.from({ length: ch.lanes }, (_, lane) => (lane + ch.id + index) % ch.lanes);
       // The first rescue is a safe, central introduction before the opening gates.
@@ -33,24 +34,23 @@ class RescueSystem {
           }
         }
       }
-      if (spot) this.game.survivors.push(new SurvivorEntity(this.game.scene, role, spot.x, spot.z));
+      if (spot) {
+        const npc = this.spawn(role, spot.x, spot.z);
+        blockers.push(npc);
+      }
     });
+  }
+
+  spawn(role, x, z) {
+    const npc = new SurvivorEntity(this.game.scene, role, x, z);
+    this.game.survivors.push(npc);
+    return npc;
   }
 
   rescue(npc) {
     if (!this.game.player || this.game.player.count <= 0 || !npc.rescue()) return;
     this.game.rescuedRoles.push(npc.role);
-    if (npc.role === 'medic') {
-      this.game.player.addUnits(3);
-      this.game.player.addShield(2);
-    } else if (npc.role === 'engineer') {
-      this.game.player.addUnits(1);
-      this.game.player.enableDrone();
-    } else {
-      this.game.player.addUnits(2);
-      this.game.player.fireRateMult = Math.min(2.6, this.game.player.fireRateMult + 0.15);
-      this.game.skillEnergy = Math.min(100, this.game.skillEnergy + 20);
-    }
+    grantSupport(this.game, npc.spec.effects);
     Audio.playGatePositive();
     this.game.vfx.shockwave(npc.x, 0.1, npc.z, npc.spec.color, 2.6, 0.4);
     this.game.hud.spawnFloater(npc.x, 2.5, npc.z, `${npc.spec.name}归队!`, npc.spec.color, 20, 1.1);

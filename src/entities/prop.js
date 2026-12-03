@@ -4,6 +4,8 @@ import { THREE } from '../engine/three.js';
 import { disposeBranch } from '../rendering/dispose.js';
 import { getSharedGeos, createContactShadow, getTransparentFallbackTex } from '../rendering/entity-resources.js';
 import * as Textures from '../rendering/textures.js';
+import { SUPPORT_ITEMS } from '../data/support-items.js';
+import { buildSupportItem } from '../rendering/support-item-models.js';
 
 class BreakableProp {
   constructor(scene, cfg) {
@@ -31,7 +33,13 @@ class BreakableProp {
     this.group.position.set(this.x, this.y, this.z);
     const geos = getSharedGeos();
 
-    if (this.kind === 'oilBarrel') {
+    this.supportSpec = SUPPORT_ITEMS[this.kind];
+    if (this.supportSpec) {
+      const model = buildSupportItem(this.group, this.supportSpec);
+      this.mainMat = model.material;
+      this.innerMesh = model.core;
+      this.orbitMesh = model.halo;
+    } else if (this.kind === 'oilBarrel') {
       const tex = Textures.createBarrelTexture();
       this.mainMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35, metalness: 0.35 });
       const body = new THREE.Mesh(geos.barrelBody, this.mainMat);
@@ -460,7 +468,7 @@ class BreakableProp {
   }
 
   update(dt, time, halfWidth) {
-    if (this.kind === 'rewardBubble' || this.kind === 'shieldPickup' || this.kind === 'empBomb' || this.kind === 'magnetCore') {
+    if (this.supportSpec || this.kind === 'rewardBubble' || this.kind === 'shieldPickup' || this.kind === 'empBomb' || this.kind === 'magnetCore') {
       this.group.position.y = this.y + Math.sin(time * 3.5 + this.phase) * 0.18;
       if (this.innerMesh) this.innerMesh.rotation.y += dt * 2.6;
       if (this.orbitMesh) this.orbitMesh.rotation.z += dt * 2.4;

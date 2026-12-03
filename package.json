@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Three.js bridge survival game with a 100-chapter campaign",
+  "description": "Three.js bridge survival game with a 300-chapter campaign",
   "engines": {
     "node": ">=20"
   },

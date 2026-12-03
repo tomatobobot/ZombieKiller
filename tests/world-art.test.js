@@ -12,21 +12,22 @@ import { disposeBranch } from '../src/rendering/dispose.js';
 import { ScenerySystem } from '../src/world/scenery.js';
 import { EnemyEntity } from '../src/entities/enemy.js';
 import { GameApp } from '../src/app/game-app.js';
+import { chapterRoles } from '../src/data/survivors.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 installBrowser();
 const app = new GameApp({ persist: false, autoStartLoop: false });
 
-test('all 100 chapters have three reachable ground rescues clear of static obstacles', () => {
+test('all 300 chapters have their full rescue roster reachable and clear of static obstacles', () => {
   for (const ch of CONFIG.CHAPTERS) {
     app.startChapter(ch.id);
-    assert.equal(app.survivors.length, 3, `chapter ${ch.id}`);
-    assert.equal(new Set(app.survivors.map(n => n.role)).size, 3);
+    assert.deepEqual(app.survivors.map(n => n.role), chapterRoles(ch), `chapter ${ch.id}`);
+    assert.equal(new Set(app.survivors.map(n => n.role)).size, app.survivors.length);
     const blockers = [...app.gates, ...app.doors, ...app.props];
     for (const npc of app.survivors) {
       assert.ok(Math.abs(npc.x) < ch.roadWidth / 2 - 0.6);
       assert.ok(npc.z >= 10 && npc.z < ch.length - 40);
-      if (npc.role !== 'medic') {
+      if (npc.z !== 10) {
         const collision = blockers.some(b => Math.abs(b.z - npc.z) < 9 && Math.abs(b.x - npc.x) < (b.width ? b.width / 2 + 1 : (b.radius || 0.8) + 1));
         assert.equal(collision, false, `chapter ${ch.id} / ${npc.role}`);
       }
@@ -182,4 +183,12 @@ test('generated cutout assets have genuine alpha and exact atlas divisions', () 
     assert.ok(png.ratio > 0.2, `${file}: transparent fraction ${png.ratio}`);
     assert.ok(png.corners.every(alpha => alpha < 5), `${file}: corner alpha ${png.corners}`);
   }
+});
+
+test('specialist atlas preserves transparent cutouts with sufficient resolution per normalized UV cell', () => {
+  const png = readPng('specialists_sheet_v1.png');
+  assert.ok(png.ratio > 0.2, `transparent fraction ${png.ratio}`);
+  assert.ok(png.corners.every(alpha => alpha < 5));
+  assert.ok(png.width / 5 >= 256 && png.height / 3 >= 256);
+  assert.ok(Math.abs(png.width / 5 - png.height / 3) < 1, 'square cells within source rounding');
 });

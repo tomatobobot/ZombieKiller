@@ -1,9 +1,14 @@
+import { roles } from '../src/data/survivors.js';
+import { SUPPORT_ITEMS } from '../src/data/support-items.js';
+
 const frame = document.getElementById('game');
 const selector = document.getElementById('chapter');
 const status = document.getElementById('status');
 let app;
+let previewPickup;
 
 function prepare() {
+  previewPickup = null;
   app.startChapter(Number(selector.value));
   app.fsm.changeState('PAUSED');
   app.ui.dom.pauseModal.classList.add('hidden');
@@ -22,7 +27,7 @@ function render() {
 function preview() {
   prepare();
   render();
-  status.textContent = '已暂停，可检查远景、路边素材与医疗兵';
+  status.textContent = `已暂停：${app.currentChapter.name} · ${app.survivors.length} 位幸存者`;
 }
 
 function initialize(game) {
@@ -30,11 +35,15 @@ function initialize(game) {
   app = game;
   app.audio.muted = true;
   selector.replaceChildren();
-  for (const chapter of [...app.config.CHAPTERS.slice(0, 8), app.config.CHAPTERS[99]]) {
+  for (const chapter of app.config.CHAPTERS) {
     selector.add(new Option(chapter.name, chapter.id));
   }
+  const requestedChapter = Number(new URLSearchParams(location.search).get('chapter'));
+  if (app.config.CHAPTERS.some(chapter => chapter.id === requestedChapter)) selector.value = String(requestedChapter);
+  for (const [id, spec] of Object.entries(roles)) document.getElementById('npc').add(new Option(`${spec.name} · 第 ${spec.unlock} 关解锁`, id));
+  for (const [id, spec] of Object.entries(SUPPORT_ITEMS)) document.getElementById('pickup').add(new Option(spec.name, id));
   preview();
-  for (const key of ['biome_horizons_v1', 'roadside_props_v1', 'survivors_sheet_v1']) {
+  for (const key of ['biome_horizons_v1', 'roadside_props_v1', 'survivors_sheet_v1', 'specialists_sheet_v1']) {
     app.assets.onTextureReady(key, render);
   }
   app.assets.preload().then(render);
@@ -57,12 +66,40 @@ document.getElementById('rescue').onclick = () => {
   const before = app.player.count;
   for (const npc of app.survivors) {
     app.rescues.rescue(npc);
-    app.rescues.rescue(npc);
     npc.update(0.8, app.runTime, app.player);
   }
-  const ok = app.rescuedRoles.length === 3 && app.player.count === before + 6
-    && app.player.shield === 2 && app.player.droneCount === 1 && app.skillEnergy === 20;
-  status.textContent = ok ? '通过：三类救援各发放一次；+6 人 / 2 盾 / 1 无人机 / 20 充能' : '救援测试失败';
+  const rewardState = () => JSON.stringify([app.player.count, app.player.shield, app.player.droneCount, app.player.damageMult, app.player.fireRateMult, app.skillEnergy, app.runGold, app.pendingAirstrikes.length]);
+  const once = rewardState();
+  for (const npc of app.survivors) app.rescues.rescue(npc);
+  const ok = app.rescuedRoles.length === app.survivors.length && once === rewardState();
+  status.textContent = ok ? `通过：${app.survivors.length} 类救援各发放一次；+${app.player.count - before} 人 / ${app.player.shield} 盾 / ${app.player.droneCount} 无人机 / ${app.skillEnergy} 充能` : '救援测试失败';
+  render();
+};
+document.getElementById('preview-npc').onclick = () => {
+  if (!app) return;
+  prepare();
+  const old = app.survivors.shift();
+  old?.dispose();
+  const role = document.getElementById('npc').value;
+  const npc = app.rescues.spawn(role, 0, 7);
+  app.ui.renderSupportRoster();
+  app.ui.showRadio(npc, false);
+  app.ui.syncTopHud();
+  status.textContent = `${npc.spec.name}：${npc.spec.reward}`;
+  render();
+};
+document.getElementById('preview-pickup').onclick = () => {
+  if (!app) return;
+  prepare();
+  const kind = document.getElementById('pickup').value;
+  previewPickup = app.levels.spawnProp(kind, 0, 7);
+  status.textContent = `${SUPPORT_ITEMS[kind].name}：${SUPPORT_ITEMS[kind].reward}`;
+  render();
+};
+document.getElementById('collect-pickup').onclick = () => {
+  if (!previewPickup) return;
+  const collected = app.interactions.collectSupportItem(previewPickup);
+  status.textContent = collected ? `已拾取 ${SUPPORT_ITEMS[previewPickup.kind].name}，效果已生效` : '该道具已拾取，不会重复发奖';
   render();
 };
 document.getElementById('bomber').onclick = () => {

@@ -16,7 +16,7 @@ test('characters created while assets load receive textures after repeated resta
   app.startChapter(1);
   const removedNpc = app.survivors[0];
   app.startChapter(2);
-  app.startChapter(1);
+  app.startChapter(65);
   assert.equal(removedNpc.disposed, true);
   let placeholderReleased = 0;
   for (const npc of app.survivors) npc.texture.addEventListener('dispose', () => placeholderReleased++);
@@ -25,9 +25,9 @@ test('characters created while assets load receive textures after repeated resta
     done(new THREE.Texture({ width: png.readUInt32BE(16), height: png.readUInt32BE(20) }));
   }
   await Assets.preload();
-  for (const npc of app.survivors) assert.equal(npc.texture.image, Assets.textures.survivors_sheet_v1.image);
+  for (const npc of app.survivors) assert.equal(npc.texture.image, Assets.textures[npc.art.asset].image);
   for (const enemy of app.enemies) assert.ok(enemy.sheetTex.image.width > 1);
-  assert.equal(placeholderReleased, 3, 'Release the 1px GPU allocation before uploading full sprite sheets');
+  assert.equal(placeholderReleased, 4, 'Release the 1px GPU allocation before uploading both survivor sprite sheets');
   assert.equal(Assets.listeners.size, 0);
   app.destroy();
 });

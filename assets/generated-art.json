@@ -62,6 +62,33 @@
         "walk frames 0-3"
       ],
       "prompt": "Use case: stylized-concept\nAsset type: horizontal four-frame transparent walk-cycle sprite sheet for existing 3D game.\nPrimary request: exactly FOUR equally wide cells in ONE horizontal row, wide 3:1 image. Same full-body toxic bomber mutant in all four cells, facing the camera and walking forward. Frame poses: left foot forward, neutral contact, right foot forward, neutral contact. Head, boots and torso aligned consistently in each cell. Full silhouette isolated, 12% margins, boots at 95% height.\nCharacter: stocky sickly green zombie in a torn orange hazmat suit, black utility boots, bulky two-cylinder chemical backpack with luminous lime liquid, round cracked respirator and glowing green eyes, green vapor contained close to backpack, visibly very different from an ordinary soldier zombie. Menacing but stylized and readable, no gore, no exposed organs.\nStyle: polished stylized 3D render for sci-fi survival mobile game, detailed fabric and metal, strong silhouette, frontal orthographic camera slightly above eye level, soft top-left lighting. Match the scale and finish of existing green military zombie sprite sheet.\nConstraints: genuinely transparent background, no ground or shadows, no fog background, no letters, no grid borders, no extra characters, no watermark. Exactly 4 aligned complete sprites."
+    },
+    {
+      "file": "specialists_sheet_v1.png",
+      "grid": {
+        "columns": 5,
+        "rows": 3
+      },
+      "cells": [
+        "sniper",
+        "gunner",
+        "grenadier",
+        "quartermaster",
+        "armorer",
+        "dronePilot",
+        "tankDriver",
+        "sapper",
+        "cryoSpecialist",
+        "chemist",
+        "signaler",
+        "mechanic",
+        "ranger",
+        "captain",
+        "scientist"
+      ],
+      "prompt": "Use case: stylized-concept\nAsset type: production transparent NPC sprite atlas for a stylized 3D zombie bridge survival game.\nPrimary request: exactly FIFTEEN DIFFERENT full-body living human rescue specialists in one perfectly regular FIVE columns by THREE rows grid. Overall landscape 5:3 aspect, equal square cells. Each individual centered inside their cell, boots at 94% height, head at 9%, 15% empty horizontal margin. No repeated frames: one distinct character per cell. Friendly determined faces and a raised hand signaling rescue, varied genders, ages and skin tones.\nStyle: premium stylized 3D mobile game render, rounded heroic proportions, readable equipment silhouettes, detailed blue-steel sci-fi tactical armor, soft upper-left lighting, near-frontal orthographic camera slightly above. Match the previous game's friendly medic/engineer/scout aesthetic.\nExact cell order left to right, top to bottom: Row 1: green hooded sniper with scoped rifle safely slung on back; red armored heavy gunner with ammo belts; orange grenadier with closed grenade pouches; tan quartermaster carrying supply satchel; blue heavily plated armorer with shield pack. Row 2: cyan drone pilot with a small folded quadcopter; olive tank driver in padded helmet; yellow sapper with pliers and disarmed tool pack; pale blue cryogenic specialist with insulated frost canister; lime hazmat chemist with raised clear visor and antidote vials. Row 3: violet signal officer with antenna backpack; rust-red mechanic with wrench and welding goggles; forest green ranger with compass and cloak; white-and-gold captain with officer cap; silver-purple scientist with tablet and energy battery.\nConstraints: real transparent alpha background, clean transparent gaps, no ground or shadows, no scenery, no labels or text, no grid lines, no borders, no watermark. All characters complete from head to boot, remain inside their own equal grid cells. Exactly 5 columns and 3 rows.",
+      "editPrompt": "Use case: background-extraction\nEdit target: the attached 15-character sprite atlas. Remove ONLY the white background and all ground/contact shadows, replace with genuine transparent alpha pixels (alpha=0 in every empty area). Preserve all 15 character identities, poses, equipment, colors and silhouettes exactly. Preserve the regular FIVE columns by THREE rows layout, all characters inside their original cell. Production game cutout atlas: a white rectangular background is not usable. No checkerboard pattern painted into the pixels, no matte. Output true RGBA transparency. If resizing is needed choose 1620 by 972 pixels, width divisible by 5, height divisible by 3, preserve composition and margins. No captions, no labels.",
+      "notes": "Original RGBA pixels preserved; 5×3 normalized UV cells, fractional pixel boundaries."
     }
   ]
 }

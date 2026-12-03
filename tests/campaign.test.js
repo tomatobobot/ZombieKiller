@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { createHash } from 'node:crypto';
 import { installBrowser } from './helpers/browser.js';
 import { GameApp } from '../src/app/game-app.js';
+import { SUPPORT_ITEMS } from '../src/data/support-items.js';
 
 installBrowser();
 
@@ -14,11 +15,10 @@ const fields = {
   gates: ['x', 'y', 'z', 'width', 'op', 'value', 'weaponId', 'hasScrew', 'hitsPerStep', 'moveAmp', 'moveSpeed'],
   doors: ['x', 'y', 'z', 'kind', 'width', 'maxHp', 'rewardUnits', 'penaltyUnits'],
   props: ['x', 'y', 'z', 'kind', 'maxHp', 'rewardType', 'rewardValue', 'weaponId', 'moveAmp', 'moveSpeed'],
-  enemies: ['typeId', 'maxHp', 'speed', 'gold', 'isBoss', 'isMiniBoss'],
-  survivors: ['role', 'x', 'z']
+  enemies: ['typeId', 'maxHp', 'speed', 'gold', 'isBoss', 'isMiniBoss']
 };
 
-test('100 chapters in all 3 difficulties retain the original layout, rewards and enemy stats', () => {
+test('first 100 chapters retain their original combat layouts and stats alongside expanded support content', () => {
   assert.equal(baseline.length, 300);
   const app = new GameApp({ persist: false, autoStartLoop: false });
   try {
@@ -26,12 +26,27 @@ test('100 chapters in all 3 difficulties retain the original layout, rewards and
       app.selectedDifficulty = expected.difficulty;
       app.startChapter(expected.chapter);
       const layout = Object.fromEntries(Object.entries(fields).map(([group, keys]) => [group,
-        app[group].map(entity => Object.fromEntries(keys.map(key => [key, entity[key]])))
+        app[group].filter(entity => group !== 'props' || !SUPPORT_ITEMS[entity.kind])
+          .map(entity => Object.fromEntries(keys.map(key => [key, entity[key]])))
       ]));
       const counts = Object.fromEntries(Object.entries(layout).map(([key, entities]) => [key, entities.length]));
+      const { survivors, ...combatCounts } = expected.counts;
+      assert.deepEqual(counts, combatCounts, `chapter ${expected.chapter}/${expected.difficulty}`);
+      // Reinsert the old rescue layout only when hashing the original combat baseline.
+      // New role rotation and pickups are validated independently in expansion.test.js.
+      const chapter = app.currentChapter;
+      const oldSurvivors = app.survivors;
+      const oldProps = app.props;
+      app.survivors = [];
+      app.props = oldProps.filter(entity => !SUPPORT_ITEMS[entity.kind]);
+      app.rescues.populate(chapter, ['medic', 'engineer', 'scout']);
+      const legacySurvivors = app.survivors;
+      app.survivors = oldSurvivors;
+      app.props = oldProps;
+      layout.survivors = legacySurvivors.map(({ role, x, z }) => ({ role, x, z }));
       const hash = createHash('sha256').update(JSON.stringify(layout)).digest('hex');
-      assert.deepEqual(counts, expected.counts, `chapter ${expected.chapter}/${expected.difficulty}`);
-      assert.equal(hash, expected.sha256, `chapter ${expected.chapter}/${expected.difficulty} changed`);
+      legacySurvivors.forEach(npc => npc.dispose());
+      assert.equal(hash, expected.sha256, `original combat layout ${expected.chapter}/${expected.difficulty} changed`);
     }
   } finally { app.destroy(); }
 });

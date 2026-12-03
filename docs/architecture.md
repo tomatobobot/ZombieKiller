@@ -30,7 +30,9 @@ DOM 引用归 `GameUI.dom` 管理。实体类负责自身状态和显示对象�
 
 战斗状态依次执行：输入和前进 → 玩家动画 → 自动射击 → 子弹碰撞 → 场景交互 → 救援 → 延迟打击 → 特效 → 相机 → 胜负判断。暂停状态不执行这些战斗更新，结算与大厅保留原有展示行为。
 
-`startChapter()` 清理旧局、构建地图、重置统计、创建玩家和关卡实体，然后进入战斗。前八关分别位于 `levels/chapters/`，第 9～100 关复用 `levels/procedural.js`；难度仍来自原来的三套倍率。
+`startChapter()` 清理旧局、构建地图、重置统计、创建玩家和关卡实体，然后进入战斗。前八关分别位于 `levels/chapters/`，第 9～300 关复用 `levels/procedural.js`；难度仍来自原来的三套倍率。第 100、200、300 关固定轨道决战，前两者继续解锁下一战区。百关后血量增长放缓、初始火力逐步提高，尸潮密度限制在第 140 关的水平。
+
+`levels/support-pickups.js` 在战斗布局生成后追加新补给，再由 `RescueSystem` 安置本关幸存者；两者都绕开已有静态障碍和滑翔走廊。NPC 配置保存在 `data/survivors.js`，补给配置在 `data/support-items.js`，共有奖励由 `systems/support-rewards.js` 执行。新增角色或补给优先扩展配置；新增奖励机制在共享服务中实现。原有射击箱与机关仍由 `InteractionSystem` 处理。
 
 `destroy()` 是应用的终止操作：取消动画帧、移除输入和 UI 事件、释放关卡对象、释放渲染器及环境贴图目标。需要再次挂载时创建新的 `GameApp`。输入在窗口失焦时清除按键与拖动状态，防止返回页面后继续移动。
 
@@ -49,6 +51,8 @@ DOM 引用归 `GameUI.dom` 管理。实体类负责自身状态和显示对象�
 
 图集使用前先检查格数、行列顺序及透明通道。角色在源图到达前使用透明占位纹理；替换大图统一调用 `bindTextureImage()`，先释放占位图的 GPU 分配，避免 r147 在延迟加载时出现角色透明的问题。
 
+新增角色使用 `specialists_sheet_v1.png` 的 5×3 独立人物图集，保留原始 RGBA 像素；源图边长带像素舍入，因此声明 `fractionalCells` 并使用归一化 UV。原三种角色继续使用四帧动作。头像与世界角色共用 `survivorArt()` 元数据，支援栏按本关 3～5 人动态生成。新道具由 `rendering/support-item-models.js` 创建不同几何轮廓、光环与拾取标签。
+
 ## 常见修改位置
 
 | 修改内容 | 入口 |
@@ -62,6 +66,9 @@ DOM 引用归 `GameUI.dom` 管理。实体类负责自身状态和显示对象�
 | 后续关卡的生成规则 | `src/levels/procedural.js` |
 | 救援位置与奖励流程 | `src/systems/rescue-system.js` |
 | NPC 名称、图集行与无线电文案 | `src/data/survivors.js` |
+| 新补给名称、解锁关卡与奖励 | `src/data/support-items.js` |
+| NPC / 新补给共有奖励机制 | `src/systems/support-rewards.js` |
+| 新补给摆放与模型 | `src/levels/support-pickups.js`、`src/rendering/support-item-models.js` |
 | 子弹碰撞与技能 | `src/systems/combat-system.js` |
 | 道具碰撞、破坏与奖励 | `src/systems/interaction-system.js` |
 | HUD、弹窗和控件事件 | `src/ui/game-ui.js`、`src/ui/hud-canvas.js` |
@@ -76,6 +83,8 @@ DOM 引用归 `GameUI.dom` 管理。实体类负责自身状态和显示对象�
 `tests/helpers/browser.js` 提供浏览器替身；测试直接导入生产模块，不读取源码字符串再通过 VM 执行。`loading.test.js` 使用延迟完成的加载器覆盖素材到达前重开关卡的情况。
 
 `tests/fixtures/campaign-layouts.json` 在此次重构前从旧版本采集，记录 300 组实体数量与布局/数值摘要；排除了随机出生偏移和纯装饰相位。计划调整玩法数值时，应同时审查并更新相关基线，不能为让测试通过而直接用当前实现覆盖它。视觉变化仍应通过美术验收页检查。
+
+扩展战役保留原快照文件。回归快照时排除新增补给，并用原三人救援配置重建原始摘要，继续验证前百关原有门、箱、尸潮和 Boss 数值；新的 NPC 轮换和补给由 `tests/expansion.test.js` 独立覆盖全部 300 关、三种难度、逐项奖励、幂等、上限、冻结范围和跨战区存档进度。
 
 ## 生产构建
 

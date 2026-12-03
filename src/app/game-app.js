@@ -343,12 +343,14 @@ class GameApp {
     this.player = new PlayerGroupController(this.scene, ch.startUnits, (cnt) => {
       this.ui.dom.squadCount.textContent = cnt.toString();
     });
+    this.player.damageMult = ch.startingDamage || 1;
 
     this.subFsm.changeState('GROUND');
 
-    // 根据章节生成关卡布局（1~8 关精编 + 9~50 关程序化递进关卡）
+    // 1~8 关精编 + 9~300 关确定性递进；救援和补给随后按解锁配置生成。
     this.levels.populate(ch);
     this.rescues.populate(ch);
+    this.ui.renderSupportRoster();
 
     this.ui.dom.pauseInfo.textContent = `${ch.name} (${this.activeDiff.name})`;
     this.ui.syncTopHud();

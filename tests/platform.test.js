@@ -21,9 +21,9 @@ test('malformed and out-of-range saves fall back to valid values', () => {
   for (const raw of ['null', '{broken', JSON.stringify({ cleared: [1, 1, -1, 1000, '3'], totalGold: -5, difficulty: 'toString', currentLevel: 999 })]) {
     const save = new SaveStore({ storage: { getItem: () => raw } }).load();
     assert.equal(save.difficulty, 'normal');
-    assert.ok(save.currentLevel >= 1 && save.currentLevel <= 100);
+    assert.ok(save.currentLevel >= 1 && save.currentLevel <= CONFIG.TOTAL_CHAPTERS);
     assert.equal(save.totalGold, 0);
-    assert.ok(save.cleared.every(id => Number.isInteger(id) && id >= 1 && id <= 100));
+    assert.ok(save.cleared.every(id => Number.isInteger(id) && id >= 1 && id <= CONFIG.TOTAL_CHAPTERS));
   }
   const restricted = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('full'); } };
   const store = new SaveStore({ storage: restricted });

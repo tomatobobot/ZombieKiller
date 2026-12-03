@@ -1,6 +1,6 @@
 import { BIOMES } from './biomes.js';
 
-const TOTAL_CHAPTERS = 100;
+const TOTAL_CHAPTERS = 300;
 
 const CHAPTERS = [
   {
@@ -149,7 +149,7 @@ const CHAPTERS = [
   }
 ];
 
-// 自动拓展第 9~100 关递进战役与 8 大主题地图轮换
+// 三个百关战区；每十关首领要塞，每百关轨道决战。
 const CHAPTER_THEMES = [
   { mode: 'GPFourRoad', biome: 'harbor', title: '海港大桥', lanes: 4, roadWidth: 11.2 },
   { mode: 'GP2000', biome: 'sunset_canyon', title: '落日峡谷', lanes: 2, roadWidth: 8.6 },
@@ -163,16 +163,19 @@ const CHAPTER_THEMES = [
 
 for (let id = 9; id <= TOTAL_CHAPTERS; id++) {
   const isFinal = id === TOTAL_CHAPTERS;
+  const isSectorFinal = id % 100 === 0;
   const isMilestone = id % 10 === 0;
-  const t = isFinal ? CHAPTER_THEMES[CHAPTER_THEMES.length - 1] : CHAPTER_THEMES[(id - 1) % CHAPTER_THEMES.length];
+  const t = isSectorFinal ? CHAPTER_THEMES[CHAPTER_THEMES.length - 1] : CHAPTER_THEMES[(id - 1) % CHAPTER_THEMES.length];
   const b = BIOMES[t.biome];
+  // Keep the first hundred chapters' combat curve, then grow more gradually.
+  const threatLevel = id <= 100 ? id : 100 + (id - 100) * 0.35;
   const baseLen = Math.min(860, 440 + Math.floor((id - 1) * 4.4)) + (isMilestone ? 50 : 0);
   const moveSpeed = Number((10.0 + Math.min(4.2, (id - 1) * 0.045)).toFixed(2));
-  const startUnits = id < 10 ? 4 : id < 25 ? 5 : id < 50 ? 6 : id < 75 ? 7 : 8;
-  const bossHp = Math.round((9500 + (id - 1) * 3800 + Math.pow(id - 1, 1.82) * 85) * (isFinal ? 1.45 : isMilestone ? 1.25 : 1.0));
-  const hpScale = Number((1.15 + (id - 1) * 0.14 + Math.pow(Math.max(0, id - 20), 1.35) * 0.025).toFixed(2));
-  const suffix = isFinal ? '【最终决战】' : isMilestone ? '【首领要塞】' : '';
-  const title = isFinal ? '终焉星穹' : t.title;
+  const startUnits = id < 10 ? 4 : id < 25 ? 5 : id < 50 ? 6 : id < 75 ? 7 : 8 + Math.floor((id - 1) / 100) * 2;
+  const bossHp = Math.round((9500 + (threatLevel - 1) * 3800 + Math.pow(threatLevel - 1, 1.82) * 85) * (isSectorFinal ? 1.45 : isMilestone ? 1.25 : 1.0));
+  const hpScale = Number((1.15 + (threatLevel - 1) * 0.14 + Math.pow(Math.max(0, threatLevel - 20), 1.35) * 0.025).toFixed(2));
+  const suffix = isFinal ? '【最终决战】' : isSectorFinal ? '【战区决战】' : isMilestone ? '【首领要塞】' : '';
+  const title = isSectorFinal ? '终焉星穹' : t.title;
 
   CHAPTERS.push({
     id,
@@ -189,6 +192,8 @@ for (let id = 9; id <= TOTAL_CHAPTERS; id++) {
     startUnits,
     bossHp,
     hpScale,
+    sector: Math.ceil(id / 100),
+    startingDamage: Number((1 + Math.max(0, id - 100) * 0.003).toFixed(3)),
     skyTop: b.skyTop,
     skyBottom: b.skyBottom,
     fogColor: b.fogColor

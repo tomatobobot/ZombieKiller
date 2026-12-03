@@ -15,6 +15,8 @@ const ASSET_MANIFEST = {
   biome_horizons_v1: asset('biome_horizons_v1.png', { grid: { columns: 4, rows: 2 } }),
   roadside_props_v1: asset('roadside_props_v1.png', { grid: { columns: 4, rows: 2 } }),
   survivors_sheet_v1: asset('survivors_sheet_v1.png', { grid: { columns: 4, rows: 3 } }),
+  // Preserve generated pixels; normalized UV cells support fractional pixel boundaries.
+  specialists_sheet_v1: asset('specialists_sheet_v1.png', { grid: { columns: 5, rows: 3 }, fractionalCells: true }),
   zombie_bomber_sheet_v1: asset('zombie_bomber_sheet_v1.png', { sheet: { frames: 4, aspect: 0.75 } })
 };
 

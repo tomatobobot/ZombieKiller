@@ -1,5 +1,5 @@
 import { Assets } from '../assets/asset-store.js';
-import { roles } from '../data/survivors.js';
+import { roles, survivorArt } from '../data/survivors.js';
 import { THREE } from '../engine/three.js';
 import { disposeBranch } from '../rendering/dispose.js';
 import { bindTextureImage } from '../rendering/texture-image.js';
@@ -10,6 +10,8 @@ class SurvivorEntity {
     this.scene = scene;
     this.role = role;
     this.spec = roles[role];
+    if (!this.spec) throw new Error(`Unknown survivor role: ${role}`);
+    this.art = survivorArt(role);
     this.x = x;
     this.z = z;
     this.rescued = false;
@@ -28,9 +30,9 @@ class SurvivorEntity {
     this.texture.minFilter = THREE.LinearFilter;
     this.texture.magFilter = THREE.LinearFilter;
     this.texture.generateMipmaps = false;
-    this.texture.repeat.set(0.25, 1 / 3);
-    this.texture.offset.set(0, (2 - this.spec.row) / 3);
-    this.cancelReady = Assets.onTextureReady('survivors_sheet_v1', (base) => {
+    this.texture.repeat.set(1 / this.art.columns, 1 / this.art.rows);
+    this.texture.offset.set(this.art.column / this.art.columns, (this.art.rows - 1 - this.art.row) / this.art.rows);
+    this.cancelReady = Assets.onTextureReady(this.art.asset, (base) => {
       if (this.disposed) return;
       bindTextureImage(this.texture, base);
     });
@@ -78,7 +80,7 @@ class SurvivorEntity {
     const nearby = this.z - player.z < 64;
     this.group.visible = nearby;
     if (!nearby) return;
-    this.texture.offset.x = Math.floor(time * 4 + this.spec.row) % 4 / 4;
+    if (this.art.frames > 1) this.texture.offset.x = Math.floor(time * 4 + this.art.row) % this.art.frames / this.art.columns;
     const breath = 1 + Math.sin(time * 2.6) * 0.012;
     this.figure.scale.y = breath;
     this.figure.position.y = 0.98 * breath;

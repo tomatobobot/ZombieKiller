@@ -4,13 +4,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>桥梁突围 · 美术与救援验收</title>
 <style>
-  *{box-sizing:border-box}body{margin:0;background:#0b1522;color:#deebf3;font:13px system-ui}header{padding:12px 18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}strong{margin-right:12px}button,select{background:#23364a;color:#e4f4ff;border:1px solid #456078;border-radius:6px;padding:7px 10px}button{cursor:pointer}#status{color:#92d8c1}iframe{display:block;border:0;width:100%;height:calc(100dvh - 62px);margin:auto}body.mobile iframe{width:390px;height:780px;max-width:100%;max-height:calc(100dvh - 100px)}
+  *{box-sizing:border-box}body{margin:0;background:#0b1522;color:#deebf3;font:13px system-ui;height:100dvh;display:flex;flex-direction:column;overflow:hidden}header{padding:12px 18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;flex-shrink:0}strong{margin-right:12px}button,select{background:#23364a;color:#e4f4ff;border:1px solid #456078;border-radius:6px;padding:7px 10px;max-width:100%}button{cursor:pointer}#status{color:#92d8c1}iframe{display:block;border:0;width:100%;flex:1;min-height:0;margin:auto}body.mobile iframe{width:390px;max-width:100%}
 </style>
 <header>
   <strong>美术与救援验收</strong>
   <select id="chapter" aria-label="地图主题"></select>
   <button id="scene">场景预览</button>
-  <button id="rescue">测试三类救援</button>
+  <button id="rescue">测试本关救援</button>
+  <select id="npc" aria-label="NPC 角色"></select>
+  <button id="preview-npc">查看 NPC</button>
+  <select id="pickup" aria-label="新增道具"></select>
+  <button id="preview-pickup">查看道具</button>
+  <button id="collect-pickup">拾取道具</button>
   <button id="bomber">查看防化自爆尸</button>
   <button id="mobile">切换竖屏</button>
   <button id="play">开始试玩</button>

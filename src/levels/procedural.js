@@ -3,7 +3,7 @@ import { BuffGate } from '../entities/gate.js';
 import { BreakableProp } from '../entities/prop.js';
 
 function populateProceduralChapter(builder, ch) {
-  // 第 9~100 关确定性递进生成器（全武器 / 新道具 / 移动门 / 锯齿陷阱 / 自爆尸潮）
+  // 第 9~300 关确定性递进生成器。百关后限制波次规模以控制场景开销。
   let seed = ch.id * 9301 + 49297;
   const rand = () => {
     seed = (seed * 16807) % 2147483647;
@@ -13,6 +13,7 @@ function populateProceduralChapter(builder, ch) {
   const x = (i) => builder.laneX(ch, ((i % lanes) + lanes) % lanes);
   const laneW = ch.roadWidth / lanes - 0.16;
   const hpScale = ch.hpScale || 1 + (ch.id - 1) * 0.14;
+  const densityLevel = Math.min(ch.id, 140);
   const weaponsTier = [
     'NengLiangNanNengLiangQiang',
     'BingNanBingQiang',
@@ -38,7 +39,7 @@ function populateProceduralChapter(builder, ch) {
   let cursor = 56;
   if (ch.mode === 'GP2003') {
     builder.game.props.push(new BreakableProp(builder.game.scene, { kind: 'weaponCrate', x: x(1), z: 58, hp: builder.propHp(80 + ch.id * 2), rewardType: 'weapon', weaponId: 'TeslaArc' }));
-    builder.spawnSwarm(78, 12 + Math.floor(ch.id / 8), ch.roadWidth, 'LittleEnemy', hpScale * 0.9, 8);
+    builder.spawnSwarm(78, 12 + Math.floor(densityLevel / 8), ch.roadWidth, 'LittleEnemy', hpScale * 0.9, 8);
     for (let l = 0; l < lanes; l++) {
       builder.game.props.push(new BreakableProp(builder.game.scene, { kind: 'jumpRamp', x: x(l), z: 108 }));
     }
@@ -67,7 +68,7 @@ function populateProceduralChapter(builder, ch) {
     if (!spawnedMidMini && cursor >= midMiniZ) {
       spawnedMidMini = true;
       builder.spawnMiniBoss(0, cursor, localHp * 1.15);
-      builder.spawnSwarm(cursor + 4, 10 + Math.floor(ch.id / 8), ch.roadWidth, 'LittleEnemy', localHp, 7);
+      builder.spawnSwarm(cursor + 4, 10 + Math.floor(densityLevel / 8), ch.roadWidth, 'LittleEnemy', localHp, 7);
       cursor += 48;
       continue;
     }
@@ -77,7 +78,7 @@ function populateProceduralChapter(builder, ch) {
       if (ch.id % 10 === 0 || ch.id >= 30) {
         builder.spawnMiniBoss(x(lanes - 1) * 0.6, cursor + 5, localHp * 1.25);
       }
-      builder.spawnSwarm(cursor + 6, 12 + Math.floor(ch.id / 7), ch.roadWidth, 'LittleEnemy', localHp, 8);
+      builder.spawnSwarm(cursor + 6, 12 + Math.floor(densityLevel / 7), ch.roadWidth, 'LittleEnemy', localHp, 8);
       cursor += 50;
       continue;
     }
@@ -142,18 +143,18 @@ function populateProceduralChapter(builder, ch) {
         const extraOp = rand() > 0.55 ? 'fireRate' : rand() > 0.4 ? 'drone' : 'bulldozer';
         builder.game.gates.push(new BuffGate(builder.game.scene, { x: x(l2), z: cursor, width: laneW, op: extraOp, value: extraOp === 'fireRate' ? 35 : 1 }));
       }
-      builder.spawnSwarm(cursor + 18, 12 + Math.floor(ch.id * 0.14), ch.roadWidth, 'LittleEnemy', localHp, 7);
+      builder.spawnSwarm(cursor + 18, 12 + Math.floor(densityLevel * 0.14), ch.roadWidth, 'LittleEnemy', localHp, 7);
     } else if (roll === 3) {
       // 加速带 + 巡逻锯齿机关 / 医疗增援
       builder.game.props.push(new BreakableProp(builder.game.scene, { kind: 'speedPad', x: x(l0), z: cursor }));
       builder.game.props.push(new BreakableProp(builder.game.scene, { kind: 'sawBlade', x: 0, z: cursor + 16, hp: builder.propHp(120 + ch.id * 2), moveAmp: Math.min(3.2, ch.roadWidth * 0.28), moveSpeed: 1.8 + Math.min(1.4, ch.id * 0.02) }));
-      builder.spawnSwarm(cursor + 24, 14 + Math.floor(ch.id * 0.16), ch.roadWidth, 'LittleEnemy', localHp, 8);
+      builder.spawnSwarm(cursor + 24, 14 + Math.floor(densityLevel * 0.16), ch.roadWidth, 'LittleEnemy', localHp, 8);
     } else {
       // 空袭信标 / 狂暴空投 / 地刺障碍阵
       const special = rand() > 0.48 ? 'airstrikeBeacon' : 'overdriveBox';
       builder.game.props.push(new BreakableProp(builder.game.scene, { kind: special, x: x(l1), z: cursor, hp: builder.propHp(45 + ch.id * 1.6) }));
       builder.game.props.push(new BreakableProp(builder.game.scene, { kind: 'spike', x: x(l0), z: cursor + 6, hp: builder.propHp(70 + ch.id * 2) }));
-      builder.spawnSwarm(cursor + 16, 15 + Math.floor(ch.id * 0.18), ch.roadWidth, 'LittleEnemy', localHp * 1.05, 9);
+      builder.spawnSwarm(cursor + 16, 15 + Math.floor(densityLevel * 0.18), ch.roadWidth, 'LittleEnemy', localHp * 1.05, 9);
       builder.spawnWaveRow(cursor + 26, [x(l0), x(l2)], 'PanHuEnemy', localHp);
     }
 

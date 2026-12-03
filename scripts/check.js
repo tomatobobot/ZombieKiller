@@ -59,8 +59,13 @@ for (const asset of art.assets) {
   const grid = spec.grid || { columns: spec.sheet.frames, rows: 1 };
   assert.deepEqual(grid, asset.grid, `Atlas metadata differs for ${key}`);
   const data = await fs.readFile(fileURLToPath(spec.url));
-  assert.equal(data.readUInt32BE(16) % grid.columns, 0);
-  assert.equal(data.readUInt32BE(20) % grid.rows, 0);
+  if (spec.fractionalCells) {
+    assert.ok(data.readUInt32BE(16) / grid.columns >= 256);
+    assert.ok(data.readUInt32BE(20) / grid.rows >= 256);
+  } else {
+    assert.equal(data.readUInt32BE(16) % grid.columns, 0);
+    assert.equal(data.readUInt32BE(20) % grid.rows, 0);
+  }
 }
 for (const htmlFile of ['index.html', 'tools/art-review.html']) {
   const html = await fs.readFile(path.join(root, htmlFile), 'utf8');
@@ -68,4 +73,4 @@ for (const htmlFile of ['index.html', 'tools/art-review.html']) {
     await fs.access(path.resolve(root, path.dirname(htmlFile), match[1].split('?')[0]));
   }
 }
-console.log(`Checked ${files.length} JS modules, import paths/cycles, 100 chapters and ${Object.keys(ASSET_MANIFEST).length} assets.`);
+console.log(`Checked ${files.length} JS modules, import paths/cycles, ${CONFIG.TOTAL_CHAPTERS} chapters and ${Object.keys(ASSET_MANIFEST).length} assets.`);

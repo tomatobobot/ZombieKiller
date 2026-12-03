@@ -99,7 +99,7 @@ test('the actual obfuscated game starts, resolves its image paths and grants res
     const app = await ready;
     await app.assets.preload();
     assert.equal(app.assets.ready, true);
-    assert.equal(app.config.CHAPTERS.length, 100);
+    assert.equal(app.config.CHAPTERS.length, 300);
     app.startChapter(1);
     const before = app.player.count;
     for (const npc of app.survivors) app.rescues.rescue(npc);
@@ -107,6 +107,21 @@ test('the actual obfuscated game starts, resolves its image paths and grants res
     assert.equal(app.player.count, before + 6);
     assert.equal(app.player.droneCount, 1);
     assert.equal(app.skillEnergy, 20);
+    app.startChapter(300);
+    assert.equal(app.currentChapter.id, 300);
+    assert.equal(app.survivors.length, 5);
+    for (const npc of app.survivors) {
+      assert.equal(npc.texture.image.width, 1619);
+      app.rescues.rescue(npc);
+      app.rescues.rescue(npc);
+    }
+    assert.equal(app.rescuedRoles.length, 5);
+    const cell = app.levels.spawnProp('energyCell', 0, 0);
+    assert.equal(app.interactions.collectSupportItem(cell), true);
+    assert.equal(app.interactions.collectSupportItem(cell), false);
+    assert.equal(app.skillEnergy, 40);
+    app._updatePlaying(1 / 60);
+    assert.ok(Number.isFinite(app.player.z));
     app.destroy();
   } finally { clearTimeout(timer); delete globalThis.gameApp; }
 });

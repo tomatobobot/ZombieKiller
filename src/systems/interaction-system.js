@@ -2,10 +2,25 @@ import { CONFIG } from '../data/config.js';
 import { THREE } from '../engine/three.js';
 import { EnemyEntity } from '../entities/enemy.js';
 import { Audio } from '../platform/audio.js';
+import { SUPPORT_ITEMS } from '../data/support-items.js';
+import { grantSupport } from './support-rewards.js';
 
 class InteractionSystem {
   constructor(game) {
     this.game = game;
+  }
+
+  collectSupportItem(prop) {
+    const spec = SUPPORT_ITEMS[prop.kind];
+    if (!spec || prop.dead || !this.game.player || this.game.player.count <= 0) return false;
+    prop.kill();
+    grantSupport(this.game, spec.effects);
+    Audio.playGatePositive();
+    this.game.vfx.burst(prop.x, prop.y + 0.9, prop.z, spec.color, 16, 7, 1);
+    this.game.hud.spawnFloater(prop.x, 2.2, prop.z, spec.reward, spec.color, 20, 1.1);
+    this.game.ui.showToast('战术补给', spec.name, spec.reward);
+    this.game.ui.syncTopHud();
+    return true;
   }
 
   damagePlayer(amount, labelPrefix) {
@@ -281,7 +296,7 @@ class InteractionSystem {
       p.update(dt, this.game.runTime, halfW);
       if (Math.abs(py - p.y) > 1.8) continue;
 
-      if (magnetActive && (p.kind === 'roadBullet' || p.kind === 'shieldPickup' || p.kind === 'medKit' || p.kind === 'magnetCore' || p.kind === 'rewardBubble')) {
+      if (magnetActive && (p.supportSpec || p.kind === 'roadBullet' || p.kind === 'shieldPickup' || p.kind === 'medKit' || p.kind === 'magnetCore' || p.kind === 'rewardBubble')) {
         const distMag = Math.hypot(px - p.x, pz - p.z);
         if (distMag < 14 && distMag > 0.1) {
           p.x += ((px - p.x) / distMag) * 18 * dt;
@@ -292,7 +307,9 @@ class InteractionSystem {
       }
 
       if (Math.hypot(px - p.x, pz - p.z) <= p.radius + pRadius * 0.72) {
-        if (p.kind === 'jumpRamp') {
+        if (p.supportSpec) {
+          this.collectSupportItem(p);
+        } else if (p.kind === 'jumpRamp') {
           if (!p.triggered) {
             p.triggered = true;
             if (this.game.subFsm.currentStateId !== 'FLYING') {

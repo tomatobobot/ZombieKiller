@@ -2,6 +2,7 @@ import { CONFIG } from '../data/config.js';
 
 import { Audio } from '../platform/audio.js';
 import { EventScope } from '../platform/event-scope.js';
+import { setSurvivorPortrait } from './survivor-portrait.js';
 
 class GameUI {
   constructor(game) {
@@ -28,6 +29,7 @@ class GameUI {
       radioMessage: document.getElementById('radio-message'),
       radioPortrait: document.getElementById('radio-portrait'),
       supportRoster: document.getElementById('support-roster'),
+      rosterMembers: document.getElementById('roster-members'),
       resRescues: document.getElementById('res-rescues'),
       skillDock: document.getElementById('skill-dock'),
       btnSkill: document.getElementById('btn-skill'),
@@ -227,6 +229,24 @@ class GameUI {
     this.game.toastTimer = 2.4;
   }
 
+  renderSupportRoster() {
+    this.dom.rosterMembers.innerHTML = '';
+    for (const npc of this.game.survivors) {
+      const member = document.createElement('div');
+      member.className = 'roster-member';
+      member.dataset.role = npc.role;
+      member.title = `${npc.spec.name}：${npc.spec.reward}`;
+      const portrait = document.createElement('span');
+      portrait.className = 'survivor-portrait';
+      setSurvivorPortrait(portrait, npc.role);
+      const name = document.createElement('span');
+      name.textContent = npc.spec.name;
+      member.appendChild(portrait);
+      member.appendChild(name);
+      this.dom.rosterMembers.appendChild(member);
+    }
+  }
+
   syncTopHud() {
     if (!this.game.player) return;
     const wcfg = CONFIG.WEAPONS[this.game.player.weaponId] || CONFIG.WEAPONS.PuTongiNanAK;
@@ -265,7 +285,7 @@ class GameUI {
   showRadio(npc, rescued) {
     this.dom.radioName.textContent = rescued ? `${npc.spec.name}已归队` : `${npc.spec.name} · 求援信号`;
     this.dom.radioMessage.textContent = rescued ? npc.spec.reward : npc.spec.radio;
-    this.dom.radioPortrait.dataset.role = npc.role;
+    setSurvivorPortrait(this.dom.radioPortrait, npc.role);
     this.dom.radio.style.setProperty('--radio-color', npc.spec.color);
     this.dom.radio.classList.remove('hidden');
     this.game.radioTimer = rescued ? 3.5 : 4.5;
