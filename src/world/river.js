@@ -7,7 +7,7 @@ import { WATER_LEVEL, WATERWAYS } from '../data/waterways.js';
 import { Shoreline, channelGeometry } from './shoreline.js';
 
 class RiverSystem {
-  constructor(world, chapter, { camera, library } = {}) {
+  constructor(world, chapter, { camera, library, quality } = {}) {
     this.time = 0;
     this.disposed = false;
     this.camera = camera;
@@ -19,7 +19,7 @@ class RiverSystem {
     this.root.name = '河道与船舶';
     this.root.userData.dispose = () => { this.disposed = true; if (!library) this.library.dispose(); };
     world.add(this.root);
-    const reflectionSize = (globalThis.innerWidth || 800) < 700 ? 512 : 1024;
+    const reflectionSize = quality?.reflectionSize || ((globalThis.innerWidth || 800) < 700 ? 512 : 1024);
     this.water = new THREE.Reflector(channelGeometry(chapter,this.profile), {
       shader: riverShader, color: this.profile.deep, textureWidth: reflectionSize, textureHeight: reflectionSize, multisample: 0, clipBias: 0.003
     });

@@ -1,3 +1,4 @@
+import { BUILD_CARDS, BUILD_CORES, BUILD_PAIRS } from './builds.js';
 // The opening route retains its authored layout; the expedition adds encounters before the final boss.
 const ENCOUNTERS = {
   holdout: { name: '通讯塔防守', instruction: '守住阵地，清除三波来袭敌人', duration: 12, waves: 3, color: '#67D8E8' },
@@ -14,7 +15,8 @@ const UPGRADES = {
   recovery: { name: '后勤补给', tag: '补给', icon: '✚', description: '补充 6 名队员，磁铁吸附 15 秒', effects: { units: 6, magnet: 15 } },
   assault: { name: '突击套件', tag: '爆发', icon: '↗', description: '本局伤害 +10%，狂暴火力 10 秒', effects: { damage: 0.1, overdrive: 10 } },
   salvage: { name: '战场回收', tag: '资源', icon: '◈', description: '获得 100 金币，补充 3 层护盾', effects: { gold: 100, shield: 3 } },
-  formation: { name: '队伍扩编', tag: '兵力', icon: '▦', description: '补充 8 名队员，本局射速 +5%', effects: { units: 8, fireRate: 0.05 } }
+  formation: { name: '队伍扩编', tag: '兵力', icon: '▦', description: '补充 8 名队员，本局射速 +5%', effects: { units: 8, fireRate: 0.05 } },
+  ...BUILD_CARDS
 };
 
 function expeditionChapter(base) {
@@ -31,10 +33,16 @@ function encounterPlan(chapter, seed = chapter.id - 1) {
   });
 }
 
-function upgradeChoices(chapterId, index, seed = 0) {
+function upgradeChoices(chapterId, index, seed = 0, owned = []) {
+  if(index===0) return BUILD_CORES.slice(seed%3).concat(BUILD_CORES.slice(0,seed%3));
   // Each hand has attack, survival and support choices; rotate within each category.
   const pools = [['marksman','rapid','assault'],['armor','recovery','formation'],['wingman','battery','salvage']];
-  return pools.map((pool,i) => pool[(chapterId + index + i + seed) % pool.length]);
+  const hand=pools.map((pool,i) => pool[(chapterId + index + i + seed) % pool.length]);
+  const pair=owned.map(id=>BUILD_PAIRS[id]).find(id=>id && !owned.includes(id));
+  const core=BUILD_CORES.find(id=>!owned.includes(id));
+  hand[0]=pair || core || hand[0];
+  if(index===2 && pair && core) hand[2]=core;
+  return hand;
 }
 
 export { ENCOUNTERS, UPGRADES, expeditionChapter, encounterPlan, upgradeChoices };

@@ -69,7 +69,7 @@ class ScenerySystem {
     }
     position.needsUpdate = true;
     for (const item of this.items) {
-      const visible = item.z > playerZ - 22 && item.z < playerZ + 120;
+      const visible = item.z > playerZ - 22 && item.z < playerZ + (this.drawDistance || 120);
       item.plane.visible = visible;
       item.plate.visible = visible;
     }

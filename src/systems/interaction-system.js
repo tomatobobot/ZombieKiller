@@ -1,6 +1,5 @@
 import { CONFIG } from '../data/config.js';
 import { THREE } from '../engine/three.js';
-import { EnemyEntity } from '../entities/enemy.js';
 import { Audio } from '../platform/audio.js';
 import { SUPPORT_ITEMS } from '../data/support-items.js';
 import { grantSupport } from './support-rewards.js';
@@ -43,24 +42,26 @@ class InteractionSystem {
     return res;
   }
 
-  breakProp(prop) {
+  breakProp(prop, { ignited = false } = {}) {
     if (prop.kind === 'oilBarrel') {
+      const catalyzed = ignited && this.game.builds.has('fuelCatalyst');
+      const radius = catalyzed ? 6.8 : 5.2;
       Audio.playExplosion();
       this.game.world.shake(0.34, 0.34);
-      this.game.vfx.explode(prop.x, 0.5, prop.z, { type: 'fire', radius: 5.2, scale: 1.25 });
+      this.game.vfx.explode(prop.x, 0.5, prop.z, { type: 'fire', radius, scale: 1.25 });
 
       // 范围伤害 + 连环引爆邻近油桶
       for (const e of this.game.enemies) {
         if (e.dead) continue;
-        if (Math.hypot(e.x - prop.x, e.z - prop.z) <= 5.2 + e.radius) {
-          this.game.combat.damageEnemy(e, 145);
+        if (Math.hypot(e.x - prop.x, e.z - prop.z) <= radius + e.radius) {
+          this.game.combat.damageEnemy(e, catalyzed ? 195 : 145);
         }
       }
       for (const other of this.game.props) {
         if (other !== prop && !other.dead && other.kind === 'oilBarrel') {
           if (Math.hypot(other.x - prop.x, other.z - prop.z) <= 5.0) {
             other.kill();
-            this.breakProp(other);
+            this.breakProp(other, { ignited });
           }
         }
       }
@@ -406,7 +407,6 @@ class InteractionSystem {
     }
 
     // 4. 僵尸推进与近战碰撞
-    const diff = this.game.activeDiff || this.game._getDiff();
     for (const e of this.game.enemies) {
       if (e.dead) {
         e.group.visible = false;
@@ -414,50 +414,7 @@ class InteractionSystem {
       }
       e.update(dt, this.game.runTime, px, pz, halfW, this.game.vfx);
 
-      // Boss 震地冲击波 + 定期召唤两侧小僵尸潮与重甲护卫
-      if (e.isBoss && this.game.bossEngaged) {
-        e.stompCooldown -= dt;
-        if (e.stompCooldown <= 0) {
-          e.stompCooldown = 2.4;
-          this.game.vfx.shockwave(e.x, 0.12, e.z, '#FF2A55', 5.8, 0.48);
-          this.game.world.shake(0.32, 0.3);
-          Audio.playExplosion();
-          if (Math.hypot(px - e.x, pz - e.z) < 6.4 && py < 1.2) {
-            this.damagePlayer(3, '震地冲击');
-          }
-        }
-
-        e.summonCooldown -= dt;
-        if (e.summonCooldown <= 0) {
-          e.summonCooldown = diff.summonInterval || 3.8;
-          e.summonWaveCount = (e.summonWaveCount || 0) + 1;
-          const spawnOffsets = [-3.0, -1.6, 0, 1.6, 3.0];
-          for (const ox of spawnOffsets) {
-            const sx = THREE.MathUtils.clamp(e.x + ox, -(halfW - 0.6), halfW - 0.6);
-            const minion = new EnemyEntity(this.game.scene, 'LittleEnemy', sx, e.z - 2.2, 1.35 * diff.hpMult, null, false, diff.speedMult);
-            this.game.enemies.push(minion);
-          }
-          if (e.summonWaveCount % 2 === 0) {
-            const bx = THREE.MathUtils.clamp(e.x, -(halfW - 0.8), halfW - 0.8);
-            this.game.enemies.push(new EnemyEntity(this.game.scene, 'PanHuEnemy', bx, e.z - 2.6, 1.25 * diff.hpMult, null, false, diff.speedMult));
-          }
-          this.game.vfx.shockwave(e.x, 0.14, e.z - 1.5, '#0BF8FE', 4.8, 0.45);
-          this.game.hud.spawnFloater(e.x, 3.1, e.z, 'BOSS 召唤尸潮!', '#FF9E1B', 20, 1.0);
-        }
-
-        if ((this.game.currentChapter.id || 1) >= 4 || (this.game.currentChapter.id || 1) % 10 === 0) {
-          e.meteorCooldown -= dt;
-          if (e.meteorCooldown <= 0) {
-            e.meteorCooldown = 5.2;
-            const mx = THREE.MathUtils.clamp(px, -(halfW - 1.2), halfW - 1.2);
-            const mz = Math.min(e.z - 2.5, pz + 1.8);
-            this.game.pendingMeteors.push({ x: mx, z: mz, timer: 1.15 });
-            this.game.vfx.spawnAirstrikeTelegraph(mx, mz, 1.15);
-          }
-        }
-      }
-
-      if (py < 1.5 && Math.hypot(px - e.x, pz - e.z) <= e.radius + pRadius * 0.78) {
+      if (!e.movementLocked && py < 1.5 && Math.hypot(px - e.x, pz - e.z) <= e.radius + pRadius * 0.78) {
         if (e.isBoss) {
           this.damagePlayer(3);
           // 轻微弹开 Boss 避免单帧秒杀

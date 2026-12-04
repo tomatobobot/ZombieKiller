@@ -8,6 +8,7 @@ import { LevelBuilder } from '../levels/level-builder.js';
 import { Audio } from '../platform/audio.js';
 import { InputController } from '../platform/input-controller.js';
 import { SaveStore } from '../platform/save-store.js';
+import { QualityController } from '../platform/quality-controller.js';
 import { disposeBranch } from '../rendering/dispose.js';
 import * as Textures from '../rendering/textures.js';
 import { VFXSystem } from '../rendering/vfx.js';
@@ -16,13 +17,15 @@ import { InteractionSystem } from '../systems/interaction-system.js';
 import { RescueSystem } from '../systems/rescue-system.js';
 import { EnemyAbilitySystem } from '../systems/enemy-abilities.js';
 import { ExpeditionSystem } from '../systems/expedition-system.js';
+import { BuildSystem } from '../systems/build-system.js';
+import { BossSystem } from '../systems/boss-system.js';
 import { expeditionChapter } from '../data/expeditions.js';
 import { GameUI } from '../ui/game-ui.js';
 import { HudCanvas } from '../ui/hud-canvas.js';
 import { WorldRenderer } from '../world/world-renderer.js';
 
 class GameApp {
-  constructor({ storage, persist = true, autoStartLoop = true } = {}) {
+  constructor({ storage, persist = true, autoStartLoop = true, quality } = {}) {
     this.config = CONFIG;
     this.assets = Assets;
     this.audio = Audio;
@@ -49,6 +52,7 @@ class GameApp {
     this.pendingMeteors = [];
     this.skillEnergy = 0;
     this.surfaceScrollSpeed = 0.14;
+    this.quality = new QualityController(this, {storage,enabled:persist,mode:quality});
 
     // 渲染器与场景（开启 sRGB 输出与 ACES 电影级色调映射，告别生硬色块）
     this.renderer = new THREE.WebGLRenderer({
@@ -86,9 +90,12 @@ class GameApp {
     this.levels = new LevelBuilder(this);
     this.enemyAbilities = new EnemyAbilitySystem(this);
     this.expedition = new ExpeditionSystem(this);
+    this.builds = new BuildSystem(this);
+    this.bosses = new BossSystem(this);
 
     this.world.setupEnvironment();
     this.world.setupLights();
+    this.quality.apply();
 
     // 动态场景容器
     this.worldGroup = new THREE.Group();
@@ -285,6 +292,7 @@ class GameApp {
   }
 
   _handleResize() {
+    this.quality.apply();
     const w = this.threeCanvas.clientWidth || globalThis.innerWidth;
     const h = this.threeCanvas.clientHeight || globalThis.innerHeight;
     this.camera.aspect = w / Math.max(1, h);
@@ -294,6 +302,8 @@ class GameApp {
   }
 
   _clearLevelEntities() {
+    this.bosses.clear();
+    this.builds.clear();
     this.expedition.clear();
     this.enemyAbilities.clear();
     this.bullets.clear();
@@ -403,6 +413,7 @@ class GameApp {
     let forwardSpeed = ch.moveSpeed;
     if (this.player.boostTimer > 0) forwardSpeed *= 1.42;
     if (this.subFsm.currentStateId === 'SLIDING') forwardSpeed *= 1.18;
+    if (this.bosses.chill > 0) forwardSpeed *= 0.72;
     else if (this.subFsm.currentStateId === 'FLYING') forwardSpeed *= 1.32;
     if (this.inBossArena && this.boss && !this.boss.dead) {
       forwardSpeed = Math.max(0, (distToBoss - 11.5) * 1.4);
@@ -426,8 +437,10 @@ class GameApp {
 
     // 5. 更新门、障碍、奖励球、敌人
     this.interactions.update(dt, halfW);
+    this.bosses.update(dt);
     this.enemyAbilities.update(dt);
     this.rescues.update(dt);
+    this.builds.update(dt);
     this.expedition.update(dt);
 
     // 5.5 处理空袭轰炸队列与 BOSS 陨石打击队列
@@ -470,6 +483,7 @@ class GameApp {
 
   _loop(now) {
     if (this._disposed) return;
+    this.quality.sample((now - this._lastTime) / 1000);
     const dt = Math.min(0.05, Math.max(0.001, (now - this._lastTime) / 1000));
     this._lastTime = now;
 

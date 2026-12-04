@@ -104,6 +104,7 @@
       <div class="start-bottom">
         <div class="start-selectors">
           <div id="difficulty-pills" class="difficulty-pills"></div>
+          <label class="quality-control">画质 <select id="quality-lobby" aria-label="大厅画质"><option value="auto">自动</option><option value="low">低</option><option value="medium">中</option><option value="high">高</option></select><span id="quality-lobby-detail"></span></label>
         </div>
         <button id="btn-lobby-mute" class="icon-btn" title="音效">🔊</button>
       </div>
@@ -114,6 +115,7 @@
         <span class="upgrade-kicker">战地整备 / FIELD UPGRADE</span>
         <h2 id="upgrade-title">选择你的战术强化</h2>
         <p id="upgrade-subtitle">完成遭遇后选择一项强化</p>
+        <p id="build-summary" class="build-summary"></p>
         <div id="upgrade-choices" class="upgrade-choices"></div>
         <p class="upgrade-hint">战场已暂停 · 点击卡片或按 1 / 2 / 3 继续</p>
       </div>
@@ -124,6 +126,7 @@
       <div class="modal-box">
         <h2 class="modal-title">游戏暂停</h2>
         <p class="modal-subtitle" id="pause-level-info">第 1 关</p>
+        <label class="quality-control">画质 <select id="quality-pause" aria-label="暂停画质"><option value="auto">自动</option><option value="low">低</option><option value="medium">中</option><option value="high">高</option></select><span id="quality-pause-detail"></span></label>
         <div class="modal-actions">
           <button id="btn-resume" class="primary-btn">继续战斗</button>
           <button id="btn-restart-paused" class="secondary-btn">重新开始</button>

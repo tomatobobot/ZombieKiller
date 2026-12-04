@@ -270,7 +270,7 @@ class VFXSystem {
   dustPuff(x, z, scale = 1) {
     const n = 3 + Math.floor(Math.random() * 2);
     for (let i = 0; i < n; i++) {
-      if (this.particles.active.length > 260) break;
+      if (this.particles.active.length >= (this.quality?.particles || 260)) break;
       const p = this.particles.acquire();
       const ang = Math.random() * Math.PI * 2;
       const spd = (0.9 + Math.random() * 1.4) * scale;
@@ -293,6 +293,7 @@ class VFXSystem {
   }
 
   burst(x, y, z, color, count = 10, speed = 7, scale = 1) {
+    count = Math.ceil(count * (this.quality?.burstScale || 1));
     const g = this.glows.acquire();
     g.maxLife = 0.22;
     g.life = 0.22;
@@ -305,7 +306,7 @@ class VFXSystem {
     g.sprite.visible = true;
 
     for (let i = 0; i < count; i++) {
-      if (this.particles.active.length > 260) break;
+      if (this.particles.active.length >= (this.quality?.particles || 260)) break;
       const p = this.particles.acquire();
       const angle = Math.random() * Math.PI * 2;
       const spd = speed * (0.4 + Math.random() * 0.8);
@@ -462,7 +463,7 @@ class VFXSystem {
     // 6. 四散火花与碎片粒子
     const sparkCount = type === 'boss' ? 28 : type === 'rocket' ? 14 : 22;
     for (let i = 0; i < sparkCount; i++) {
-      if (this.particles.active.length > 260) break;
+      if (this.particles.active.length >= (this.quality?.particles || 260)) break;
       const p = this.particles.acquire();
       const ang = Math.random() * Math.PI * 2;
       const spd = (5.5 + Math.random() * 8.5) * scale;

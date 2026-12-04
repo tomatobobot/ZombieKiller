@@ -26,10 +26,15 @@
   <select id="encounter" aria-label="新增玩法"><option value="holdout">通讯塔防守</option><option value="hunt">精英猎杀</option><option value="airraid">空袭穿越</option></select>
   <button id="preview-encounter">试玩遭遇</button>
   <button id="preview-upgrade">预览强化</button>
+  <select id="build" aria-label="战斗流派"><option value="frostCore">霜电连锁</option><option value="pyroCore">燃烧连爆</option><option value="droneCore">无人机循环</option></select>
+  <button id="preview-boss">查看主题首领</button>
+  <button id="boss-demo">试玩首领与流派</button>
+  <select id="quality-review" aria-label="验收画质"><option value="auto">自动画质</option><option value="low">低画质</option><option value="medium">中画质</option><option value="high">高画质</option></select>
   <button id="mobile">切换竖屏</button>
   <button id="play">开始试玩</button>
   <span id="status" role="status">正在加载…</span>
   <span id="asset-state" role="status"></span>
+  <span id="performance-state" role="status"></span>
 </header>
 <iframe id="game" src="../index.html?preview=1" title="游戏美术预览"></iframe>
 <script type="module" src="./art-review.js"></script>

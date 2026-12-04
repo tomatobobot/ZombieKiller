@@ -5,7 +5,7 @@ import { disposeBranch } from '../rendering/dispose.js';
 import { getSharedGeos, createSheetCloneTexture, createContactShadow } from '../rendering/entity-resources.js';
 
 class EnemyEntity {
-  constructor(scene, typeId, x, z, hpScale = 1, customHp = null, isMiniBoss = false, speedScale = 1) {
+  constructor(scene, typeId, x, z, hpScale = 1, customHp = null, isMiniBoss = false, speedScale = 1, artOverride = null) {
     const spec = CONFIG.ENEMIES[typeId] || CONFIG.ENEMIES.LittleEnemy;
     this.scene = scene;
     this.spec = spec;
@@ -50,7 +50,7 @@ class EnemyEntity {
     this.group.scale.setScalar(this.baseScale);
 
     const geos = getSharedGeos();
-    const sheetKey = spec.atlas?.key || (this.isBoss ? 'zombie_boss_sheet' : this.isBomber ? 'zombie_bomber_sheet_v1' : typeId === 'PanHuEnemy' ? 'zombie_brute_sheet' : 'zombie_normal_sheet');
+    const sheetKey = artOverride || spec.atlas?.key || (this.isBoss ? 'zombie_boss_sheet' : this.isBomber ? 'zombie_bomber_sheet_v1' : typeId === 'PanHuEnemy' ? 'zombie_brute_sheet' : 'zombie_normal_sheet');
     const meta = spec.atlas || Assets.sheetMeta[sheetKey] || { frames: 4, aspect: 0.85 };
     this.frames = meta.frames || 4;
     this.atlasColumns = meta.columns || this.frames;
@@ -199,7 +199,7 @@ class EnemyEntity {
     const distZ = this.z - playerZ;
     const activeMove = distZ < 52 && distZ > -4;
 
-    if (activeMove) {
+    if (activeMove && !this.movementLocked) {
       const dz = playerZ - this.z;
       let dx = playerX - this.x;
       if (this.spec.ability === 'weave') dx += Math.sin(time * 4 + this.phase) * 2.0;

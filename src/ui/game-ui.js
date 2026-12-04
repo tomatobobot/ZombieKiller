@@ -84,6 +84,13 @@ class GameUI {
       this.dom.btnLobbyMute.textContent = m ? '🔇' : '🔊';
     };
     syncMuteButtons();
+    for (const id of ['quality-lobby','quality-pause']) {
+      const control=document.getElementById(id);
+      this.events.listen(control,'click',e=>e.stopPropagation());
+      this.events.listen(control,'keydown',e=>e.stopPropagation());
+      this.events.listen(control,'change',()=>this.game.quality.setMode(control.value));
+    }
+    this.syncQuality();
 
     this.events.listen(this.dom.btnMute, 'click', () => {
       Audio.toggleMute();
@@ -214,6 +221,7 @@ class GameUI {
     this.upgradeEvents.dispose();
     this.dom.upgradeChoices.innerHTML = '';
     this.dom.upgradeSubtitle.textContent = `${encounterName}完成 · 选择一项，整备小队后继续前进`;
+    document.getElementById('build-summary').textContent = `当前搭配：${this.game.builds.summary() || '尚未选择核心'}`;
     const buttons = ids.map((id, index) => {
       const spec = UPGRADES[id];
       const button = document.createElement('button');
@@ -223,6 +231,8 @@ class GameUI {
       const name = document.createElement('strong');name.textContent = spec.name;
       const description = document.createElement('span');description.className = 'upgrade-description';description.textContent = spec.description;
       for (const node of [badge,icon,name,description]) button.appendChild(node);
+      const hint=this.game.builds.cardHint(id);
+      if(hint) {const node=document.createElement('span');node.className='upgrade-combo';node.textContent=hint;button.appendChild(node);}
       this.upgradeEvents.listen(button,'click',()=>this.game.expedition.choose(id));
       this.dom.upgradeChoices.appendChild(button);return button;
     });
@@ -245,6 +255,15 @@ class GameUI {
     }
     if (this.dom.btnStartSelected) {
       this.dom.btnStartSelected.textContent = `▶ 开始第 ${ch.id} 关`;
+    }
+  }
+
+  syncQuality() {
+    if(!this.dom) return;
+    const quality=this.game.quality;
+    for(const id of ['quality-lobby','quality-pause']) {
+      document.getElementById(id).value=quality.mode;
+      document.getElementById(`${id}-detail`).textContent=quality.mode==='auto' ? `当前${quality.profile.name}档` : '';
     }
   }
 

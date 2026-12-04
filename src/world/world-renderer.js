@@ -8,6 +8,7 @@ import { RiverSystem } from './river.js';
 import { VesselLibrary } from '../rendering/vessel-library.js';
 import { TerrainScenery, terrainCells } from './terrain-scenery.js';
 import { WATERWAYS } from '../data/waterways.js';
+import { batchStaticMeshes } from '../rendering/static-batches.js';
 
 class WorldRenderer {
   constructor(game) {
@@ -157,7 +158,7 @@ class WorldRenderer {
     // 动态地形表面（海洋 / 熔岩河 / 冰川 / 赛博网格 / 峡谷 / 沙海 / 酸液 / 星穹深空）
     if (Object.hasOwn(WATERWAYS, biome.id)) {
       this.game.waterTex = null;
-      this.river = new RiverSystem(this.game.worldGroup, chapter, { camera: this.game.camera, library: this.vessels });
+      this.river = new RiverSystem(this.game.worldGroup, chapter, { camera: this.game.camera, library: this.vessels, quality: this.game.quality.profile });
     } else {
       this.game.waterTex = Textures.createSurfaceTexture(biome.id);
       this.game.waterTex.repeat.set(20, (totalLen + 260) / 14);
@@ -352,6 +353,8 @@ class WorldRenderer {
     this.game.portalRings.push(outerPortal, innerPortal);
     this.game.scenery = new ScenerySystem(this.game.worldGroup, chapter);
     this.terrain = new TerrainScenery(this.game.worldGroup, chapter);
+    batchStaticMeshes(this.game.worldGroup,this.game.portalRings);
+    this.game.quality.apply();
   }
 
   updateEnvironment(dt) {

@@ -1,0 +1,171 @@
+import { THREE } from '../engine/three.js';
+import { EnemyEntity } from '../entities/enemy.js';
+import { Audio } from '../platform/audio.js';
+import { BOSS_THEMES } from '../data/bosses.js';
+import { disposeBranch } from '../rendering/dispose.js';
+
+/** Fixed targets, visible windups and bounded hazards, independent of decorative VFX. */
+class BossSystem {
+  constructor(game) {this.game=game;this.clear();}
+  clear() {
+    if(this.root) {this.game.scene.remove(this.root);disposeBranch(this.root);}
+    this.root=null;this.phase=null;this.hazards=[];this.cooldown=2;this.attackIndex=0;this.chill=0;
+  }
+  configure(boss,chapter) {
+    const theme=BOSS_THEMES[chapter.biome];
+    if(!theme) return;
+    boss.theme=chapter.biome;boss.displayName=theme.name;boss.movementLocked=true;
+    boss.dangerRing.material.color.set(theme.color);
+    boss.phaseLabel='观察预警，寻找反击时机';
+    this.root=new THREE.Group();this.root.name='首领攻击预警';this.game.scene.add(this.root);
+  }
+  marker(zone,color) {
+    const group=new THREE.Group();
+    const fill=new THREE.Mesh(new THREE.PlaneGeometry(zone.width,zone.length),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.3,side:THREE.DoubleSide,depthWrite:false,depthTest:true,toneMapped:false}));
+    fill.renderOrder=10;
+    fill.rotation.x=-Math.PI/2;
+    const edge=new THREE.LineSegments(new THREE.EdgesGeometry(fill.geometry),new THREE.LineBasicMaterial({color,transparent:true,opacity:.95,depthTest:true,depthWrite:false,toneMapped:false}));
+    edge.renderOrder=11;
+    edge.rotation.copy(fill.rotation);group.add(fill,edge);
+    const borderMat=new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95,side:THREE.DoubleSide,depthWrite:false,toneMapped:false});
+    for(const side of [-1,1]) {
+      const rail=new THREE.Mesh(new THREE.PlaneGeometry(.07,zone.length),borderMat);
+      rail.rotation.x=-Math.PI/2;rail.position.set(side*zone.width/2,.01,0);rail.renderOrder=11;
+      const cap=new THREE.Mesh(new THREE.PlaneGeometry(zone.width,.07),borderMat);
+      cap.rotation.x=-Math.PI/2;cap.position.set(0,.01,side*zone.length/2);cap.renderOrder=11;
+      group.add(rail,cap);
+    }
+    group.position.set(zone.x,.085,zone.z);this.root.add(group);
+    return group;
+  }
+  remove(node) {this.root?.remove(node);disposeBranch(node);}
+  contains(zone) {
+    const p=this.game.player;
+    return p.y<1.2 && Math.abs(p.x-zone.x)<zone.width/2+.2 && Math.abs(p.z-zone.z)<zone.length/2;
+  }
+  begin(boss) {
+    const game=this.game, p=game.player, ch=game.currentChapter;
+    const theme=BOSS_THEMES[boss.theme], attack=this.attackIndex++%2;
+    const laneW=ch.roadWidth/ch.lanes;
+    const lane=THREE.MathUtils.clamp(Math.floor((p.x+ch.roadWidth/2)/laneW),0,ch.lanes-1);
+    const lanes=[lane];
+    if(boss.hp/boss.maxHp<.5 && attack===1 && ch.lanes>=3) lanes.push((lane+1)%ch.lanes);
+    const minZ=p.z-7, maxZ=boss.z+5;
+    let zones=lanes.map(i=>({x:-ch.roadWidth/2+laneW*(i+.5),z:(minZ+maxZ)/2,width:laneW*.86,length:maxZ-minZ}));
+    if(boss.theme==='harbor' && attack===1) zones=[{x:(p.x>=0?1:-1)*ch.roadWidth/4,z:(minZ+maxZ)/2,width:ch.roadWidth/2-.35,length:maxZ-minZ}];
+    const kind=boss.theme==='harbor' ? attack===0?'cannon':'chain' : attack===0?'charge':'fissure';
+    const duration=kind==='charge'?1.5:1.35;
+    this.phase={kind,elapsed:0,duration,zones,impactZ:p.z,markers:zones.map(z=>this.marker(z,theme.color)),start:{x:boss.x,z:boss.z},target:{x:zones[0].x,z:p.z-3},balls:[]};
+    if(kind==='cannon') {
+      const boats=game.world.river?.boats || [];
+      const ship=[...boats].sort((a,b)=>Math.abs(a.z-boss.z)-Math.abs(b.z-boss.z))[0];
+      this.phase.launch={x:ship?.x || ch.roadWidth/2+8,y:1.5,z:boss.z+4};
+      for(const zone of zones) {
+        const ball=new THREE.Mesh(new THREE.SphereGeometry(.19,10,8),new THREE.MeshBasicMaterial({color:'#FFE3B0'}));
+        this.root.add(ball);this.phase.balls.push(ball);
+      }
+    }
+    boss.phaseLabel=`${theme.attacks[attack]} · ${kind==='chain'?'移向另一侧':'离开亮起的区域'}`;
+    game.ui.dom.expeditionHud.classList.add('hidden');
+  }
+  impact(boss,phase) {
+    const game=this.game;
+    if(phase.kind==='charge') {
+      phase.elapsed=0;phase.duration=.55;phase.dashing=true;
+      boss.phaseLabel='冰脊冲锋 · 侧移闪避';return;
+    }
+    for(let i=0;i<phase.zones.length;i++) {
+      const zone=phase.zones[i];
+      game.vfx.shockwave(zone.x,.14,game.player.z,phase.kind==='fissure'?'#A5EEFF':'#FFBA6B',zone.width,.5);
+      if(phase.kind==='fissure') {
+        phase.markers[i].children[0].material.opacity=.42;
+        this.hazards.push({zone,marker:phase.markers[i],life:3,tick:0});
+      } else {
+        if(this.contains(zone)) game.interactions.damagePlayer(2,'舰长攻击');
+        this.remove(phase.markers[i]);
+      }
+    }
+    phase.balls.forEach(ball=>this.remove(ball));
+    game.world.shake(.2,.18);Audio.playExplosion();
+    this.recover(boss);
+  }
+  recover(boss) {
+    this.phase=null;this.cooldown=boss.hp/boss.maxHp<.5?2.2:3;
+    boss.vulnerableTimer=1.25;boss.phaseLabel='破绽显露 · 伤害 +20%';
+  }
+  update(dt) {
+    const game=this.game,boss=game.boss;
+    if(game.fsm.currentStateId!=='PLAYING') return;
+    if(!boss || boss.dead) {if(this.root) this.clear();return;}
+    if(!game.bossEngaged) return;
+    if(!boss.theme) {this.updateClassic(boss,dt);return;}
+    this.chill=Math.max(0,this.chill-dt);
+    boss.vulnerableTimer=Math.max(0,(boss.vulnerableTimer || 0)-dt);
+    for(let i=this.hazards.length-1;i>=0;i--) {
+      const hazard=this.hazards[i];hazard.life-=dt;hazard.tick-=dt;
+      if(hazard.life<=0) {this.remove(hazard.marker);this.hazards.splice(i,1);continue;}
+      if(hazard.tick<=0 && this.contains(hazard.zone)) {
+        hazard.tick=.9;
+        if(game.interactions.damagePlayer(1,'冻土裂隙')===true) {
+          this.chill=2;game.player.chillTimer=Math.max(game.player.chillTimer,2);
+        }
+      }
+    }
+    const phase=this.phase;
+    if(!phase) {
+      this.cooldown-=dt;
+      if(this.cooldown<=0) this.begin(boss);
+      else if(!boss.vulnerableTimer) boss.phaseLabel=this.chill>0?'寒意侵袭 · 离开冰面':'移动躲避，准备下一轮攻击';
+      return;
+    }
+    phase.elapsed+=dt;
+    const t=Math.min(1,phase.elapsed/phase.duration);
+    if(phase.returning) {
+      boss.x=THREE.MathUtils.lerp(phase.from.x,phase.start.x,t);
+      boss.z=THREE.MathUtils.lerp(phase.from.z,Math.max(phase.start.z,game.player.z+14),t);
+      boss.group.position.set(boss.x,0,boss.z);
+      if(t===1) this.recover(boss);
+    } else if(phase.dashing) {
+      boss.x=THREE.MathUtils.lerp(phase.start.x,phase.target.x,t);
+      boss.z=THREE.MathUtils.lerp(phase.start.z,phase.target.z,t);
+      boss.group.position.set(boss.x,0,boss.z);
+      if(!phase.hit && Math.abs(game.player.x-phase.target.x)<phase.zones[0].width/2+.2 && Math.abs(boss.z-game.player.z)<boss.radius+1 && game.player.y<1.2) {game.interactions.damagePlayer(3,'冰脊冲锋');phase.hit=true;}
+      if(t===1) {
+        phase.markers.forEach(m=>this.remove(m));
+        phase.dashing=false;phase.returning=true;phase.elapsed=0;phase.duration=.9;phase.from={x:boss.x,z:boss.z};
+        boss.phaseLabel='冲锋结束 · 准备反击';
+      }
+    } else {
+      phase.markers.forEach(marker=>{marker.children[0].material.opacity=.18+.18*Math.sin(t*Math.PI*5)**2;});
+      phase.balls.forEach((ball,i)=>{const a=phase.launch,z=phase.zones[i];ball.position.set(THREE.MathUtils.lerp(a.x,z.x,t),THREE.MathUtils.lerp(a.y,.1,t)+Math.sin(t*Math.PI)*5,THREE.MathUtils.lerp(a.z,phase.impactZ,t));});
+      if(t===1) this.impact(boss,phase);
+    }
+  }
+
+  updateClassic(e,dt) {
+    const game=this.game,p=game.player, halfW=game.currentChapter.roadWidth/2,diff=game.activeDiff;
+    e.stompCooldown-=dt;
+    if(e.stompCooldown<=0) {
+      e.stompCooldown=2.4;game.vfx.shockwave(e.x,.12,e.z,'#FF2A55',5.8,.48);
+      game.world.shake(.32,.3);Audio.playExplosion();
+      if(Math.hypot(p.x-e.x,p.z-e.z)<6.4 && p.y<1.2) game.interactions.damagePlayer(3,'震地冲击');
+    }
+    e.summonCooldown-=dt;
+    if(e.summonCooldown<=0) {
+      e.summonCooldown=diff.summonInterval || 3.8;e.summonWaveCount++;
+      for(const ox of [-3,-1.6,0,1.6,3]) game.enemies.push(new EnemyEntity(game.scene,'LittleEnemy',THREE.MathUtils.clamp(e.x+ox,-halfW+.6,halfW-.6),e.z-2.2,1.35*diff.hpMult,null,false,diff.speedMult));
+      if(e.summonWaveCount%2===0) game.enemies.push(new EnemyEntity(game.scene,'PanHuEnemy',THREE.MathUtils.clamp(e.x,-halfW+.8,halfW-.8),e.z-2.6,1.25*diff.hpMult,null,false,diff.speedMult));
+      game.vfx.shockwave(e.x,.14,e.z-1.5,'#0BF8FE',4.8,.45);
+      game.hud.spawnFloater(e.x,3.1,e.z,'BOSS 召唤尸潮!','#FF9E1B',20,1);
+    }
+    if(game.currentChapter.id>=4) {
+      e.meteorCooldown-=dt;
+      if(e.meteorCooldown<=0) {
+        e.meteorCooldown=5.2;
+        const x=THREE.MathUtils.clamp(p.x,-halfW+1.2,halfW-1.2),z=Math.min(e.z-2.5,p.z+1.8);
+        game.pendingMeteors.push({x,z,timer:1.15});game.vfx.spawnAirstrikeTelegraph(x,z,1.15);
+      }
+    }
+  }
+}
+export { BossSystem };

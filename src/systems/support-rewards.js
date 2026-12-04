@@ -2,6 +2,7 @@
 function grantSupport(game, effects) {
   const player = game.player;
   if (!player || player.count <= 0) return false;
+  if (effects.modules?.some(id => game.builds.has(id))) return false;
   if (effects.units) player.addUnits(effects.units);
   if (effects.shield) player.addShield(effects.shield);
   if (effects.damage) player.damageMult += effects.damage;
@@ -21,6 +22,7 @@ function grantSupport(game, effects) {
     }
     game.vfx.shockwave(player.x, 0.2, player.z, '#9BF1FF', 12, 0.6);
   }
+  for (const id of effects.modules || []) game.builds.acquire(id);
   return true;
 }
 

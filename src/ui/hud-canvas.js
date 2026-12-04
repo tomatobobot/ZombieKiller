@@ -218,7 +218,11 @@ class HudCanvas {
     ctx.font = '900 14px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = '#FFD23F';
-    ctx.fillText(`⚠️ 大桥巨擘 BOSS  ${Math.ceil(boss.hp)} / ${boss.maxHp}`, this.width / 2, y - 10);
+    ctx.fillText(`⚠️ ${boss.displayName || '大桥巨擘'}  ${Math.ceil(boss.hp)} / ${boss.maxHp}`, this.width / 2, y - 10);
+    if(boss.phaseLabel) {
+      ctx.font='bold 13px "Microsoft YaHei", sans-serif';ctx.fillStyle='#CBF2FF';
+      ctx.fillText(boss.phaseLabel,this.width/2,y+38);
+    }
 
     this._roundRect(ctx, x, y, barW, barH, 9);
     ctx.fillStyle = 'rgba(15, 10, 22, 0.85)';

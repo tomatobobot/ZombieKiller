@@ -459,6 +459,24 @@
         "rows": 1
       },
       "mode": "builtin"
+    },
+    {
+      "file": "boss_harbor_sheet_v1.png",
+      "key": "boss_harbor_sheet_v1",
+      "prompt": "Use case: stylized-concept\nAsset type: production transparent four-frame boss walking sprite sheet for a polished Three.js bridge survival game. ONE exact FOUR columns by ONE row sheet, overall wide 3:1 landscape, highest resolution. Four full-body frames of the SAME harbor boss, a huge mutated dockmaster inside weathered navy-blue and rust-red heavy diving armor, broad brass porthole helmet with a clearly menacing but stylized face, anchor-shaped forearm armor, thick chain coiled over a shoulder, compact shoulder-mounted naval cannon, teal indicator lights, sturdy boots. Readable round armor, sophisticated metal and fabric detail, heavy heroic monster proportions. No gore. Frontal orthographic camera slightly from above, facing the viewer, soft top-left lighting, matching premium stylized 3D mobile survival game art. Frames left foot forward, neutral, right foot forward, neutral. Character identity, size, helmet and feet baseline perfectly aligned across all four equal cells; entire silhouette inside own cell with at least 12% transparent horizontal margin and 7% top/bottom padding. Genuine transparent RGBA background, no ground, no cast shadows, no scenery, no fog, no checkerboard, no colored matte fringe, no text, grid lines, border or watermark.",
+      "grid": {
+        "columns": 4,
+        "rows": 1
+      }
+    },
+    {
+      "file": "boss_glacier_sheet_v1.png",
+      "key": "boss_glacier_sheet_v1",
+      "prompt": "Use case: stylized-concept\nAsset type: production transparent four-frame boss walking sprite sheet for a polished Three.js bridge survival game. ONE exact FOUR columns by ONE row sheet, overall wide 3:1 landscape, highest resolution. Four full-body frames of the SAME glacier boss, a huge frost-armored mutated expedition guardian with rugged white and slate-blue insulated armor, thick asymmetric ice-encrusted shoulders, irregular translucent pale cyan ice spines on its back, broad heavy frozen gauntlets, blue-white glowing cracks, dark snow boots, face visible under a damaged polar visor. Natural detailed ice, believable armor and cloth, readable heavy monster proportions, refined rounded 3D render, no simple polygon cones. No gore. Frontal orthographic camera slightly from above, facing viewer, soft upper-left lighting, consistent premium stylized 3D mobile survival game art. Frames left foot forward, neutral, right foot forward, neutral. Identity, height, head and feet baseline perfectly aligned across all four equal cells; each complete figure inside its cell with at least 12% transparent horizontal margin and 7% top/bottom padding. Genuine transparent RGBA background, no ground plane or shadows, no fog or scenery, no painted checkerboard, no colored matte fringe, no text, labels, grid lines or watermark.",
+      "grid": {
+        "columns": 4,
+        "rows": 1
+      }
     }
   ]
 }

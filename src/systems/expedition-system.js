@@ -116,7 +116,7 @@ class ExpeditionSystem {
     stage.state='done';stage.marker.visible=false;this.completed++;
     this.game.runGold+=50+(stage.kind==='airraid'&&!this.hit?40:0);
     this.game.skillEnergy=Math.min(100,this.game.skillEnergy+20);
-    this.pendingChoices=upgradeChoices(this.game.currentChapter.id,stage.index,this.seed);
+    this.pendingChoices=upgradeChoices(this.game.currentChapter.id,stage.index,this.seed,[...this.game.builds.modules]);
     this.active=null;this.strikes=[];
     this.game.keys.left=this.game.keys.right=false;this.game.pointerActive=false;
     this.game.fsm.changeState('CHOOSING');

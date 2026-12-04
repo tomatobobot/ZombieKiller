@@ -11,6 +11,7 @@ import { populateProceduralChapter } from './procedural.js';
 import { populateSupportPickups } from './support-pickups.js';
 import { BreakableProp } from '../entities/prop.js';
 import { populateEnemyVariety } from './enemy-variety.js';
+import { BOSS_THEMES } from '../data/bosses.js';
 
 const authoredChapters = [null, populateChapter1, populateChapter2, populateChapter3, populateChapter4, populateChapter5, populateChapter6, populateChapter7, populateChapter8];
 
@@ -58,7 +59,8 @@ class LevelBuilder {
   spawnBoss(ch, hpScale = 1) {
     const diff = this.game.activeDiff || this.game._getDiff();
     const totalHp = Math.round(ch.bossHp * hpScale * (diff.bossHpMult || 1));
-    this.game.boss = new EnemyEntity(this.game.scene, 'BOSSEnemy', 0, ch.length, 1, totalHp, false, diff.speedMult);
+    this.game.boss = new EnemyEntity(this.game.scene, 'BOSSEnemy', 0, ch.length, 1, totalHp, false, diff.speedMult, BOSS_THEMES[ch.biome]?.art);
+    this.game.bosses.configure(this.game.boss,ch);
     this.game.boss.summonCooldown = diff.summonInterval || 4.6;
     this.game.enemies.push(this.game.boss);
     return this.game.boss;

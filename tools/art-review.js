@@ -2,6 +2,9 @@ import { roles } from '../src/data/survivors.js';
 import { SUPPORT_ITEMS } from '../src/data/support-items.js';
 import { ENEMIES } from '../src/data/enemies.js';
 import { VESSELS } from '../src/data/vessels.js';
+import { BUILD_PAIRS } from '../src/data/builds.js';
+import { UPGRADES } from '../src/data/expeditions.js';
+import { grantSupport } from '../src/systems/support-rewards.js';
 
 const frame = document.getElementById('game');
 const selector = document.getElementById('chapter');
@@ -76,6 +79,13 @@ function preview() {
 function initialize(game) {
   if (app === game) return;
   app = game;
+  const params=new URLSearchParams(location.search);
+  if(params.has('mobile')) document.body.classList.add('mobile');
+  const requestedQuality=params.get('quality');
+  if(app.quality.valid(requestedQuality)) app.quality.setMode(requestedQuality);
+  document.getElementById('quality-review').value=app.quality.mode;
+  const requestedBuild=params.get('build');
+  if(Object.hasOwn(BUILD_PAIRS,requestedBuild)) document.getElementById('build').value=requestedBuild;
   app.audio.muted = true;
   selector.replaceChildren();
   for (const chapter of app.config.CHAPTERS) {
@@ -102,6 +112,7 @@ function initialize(game) {
     previewEncounter();
   }
   if (new URLSearchParams(location.search).has('upgrade')) previewUpgrade();
+  if(params.has('boss')) previewBoss(params.get('boss')==='play');
   const requestedVessel = new URLSearchParams(location.search).get('vessel');
   if (Object.hasOwn(VESSELS, requestedVessel)) {
     document.getElementById('vessel').value = requestedVessel;
@@ -272,6 +283,34 @@ function previewUpgrade() {
 }
 document.getElementById('preview-encounter').onclick = previewEncounter;
 document.getElementById('preview-upgrade').onclick = previewUpgrade;
+function previewBoss(play=false) {
+  if(!app) return;
+  prepare();previewEncounterMode=true;
+  for(const enemy of app.enemies) if(enemy!==app.boss) enemy.kill();
+  for(const key of ['props','gates','doors','survivors']) for(const entity of app[key]) entity.group.visible=false;
+  app.expedition.stages=[];
+  app.player.z=0;app.player.addUnits(10);app.player.addShield(8);
+  app.boss.z=16;app.boss.group.position.z=16;
+  const core=document.getElementById('build').value;
+  for(const id of [core,BUILD_PAIRS[core]]) grantSupport(app,UPGRADES[id].effects);
+  app.bossEngaged=true;app.inBossArena=true;
+  app.cameraPos.set(0,8.4,-10.5);app.cameraLook.set(0,1.5,11);
+  app.fsm.changeState('PLAYING');
+  if(!play) {
+    if(app.boss.theme) {app.bosses.begin(app.boss);app.bosses.update(.65);}
+    app.fsm.changeState('PAUSED');app.ui.dom.pauseModal.classList.add('hidden');app.ui.dom.expeditionHud.classList.add('hidden');render();
+  }
+  app.ui.syncTopHud();
+  status.textContent=`${app.boss.displayName || '大桥巨擘'} · ${app.builds.summary()} · ${play?'A / D 或拖动闪避，空格释放技能':app.boss.phaseLabel || '通用首领；可选择海港或冰川查看新首领'}`;
+}
+document.getElementById('preview-boss').onclick=()=>previewBoss(false);
+document.getElementById('boss-demo').onclick=()=>previewBoss(true);
+document.getElementById('quality-review').onchange=event=>app?.quality.setMode(event.target.value);
+setInterval(()=>{
+  if(!app) return;
+  const q=app.quality,info=app.renderer.info;
+  document.getElementById('performance-state').textContent=`${q.profile.name}档 · FPS ${q.stats.fps.toFixed(0)} · 帧耗时P95 ${q.stats.p95.toFixed(1)}ms · 主画面调用 ${info?.render.calls || 0} · 纹理 ${info?.memory.textures || 0}`;
+},1000);
 document.getElementById('play').onclick = () => {
   if (!app) return;
   stopDemo();

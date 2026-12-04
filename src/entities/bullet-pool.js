@@ -78,6 +78,9 @@ class BulletPool {
     b.chainRadius = opts.chainRadius || 0;
     b.isTankShell = !!opts.isTankShell;
     b.isDroneBolt = !!opts.isDroneBolt;
+    b.cold = !!opts.cold;
+    b.fire = !!opts.fire;
+    b.electric = !!opts.electric;
     b.hitSet.clear();
 
     const col = opts.color || '#FFD23F';

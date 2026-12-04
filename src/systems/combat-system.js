@@ -14,6 +14,7 @@ class CombatSystem {
     this.game.player.fireTimer -= dt;
 
     if (this.game.player.fireTimer <= 0) {
+      const elements = this.game.builds.projectile(wcfg);
       this.game.player.fireTimer += interval;
       this.game.player.getMuzzlePositions(this.game.muzzleScratch);
       this.game.player.triggerMuzzleFlash(wcfg.color);
@@ -23,6 +24,7 @@ class CombatSystem {
         for (let p = 0; p < wcfg.pellets; p++) {
           const spreadAngle = (Math.random() - 0.5) * wcfg.spread * (wcfg.pellets > 1 ? 2.2 : 1);
           this.game.bullets.spawn({
+            ...elements,
             x: m.x,
             y: m.y,
             z: m.z,
@@ -33,8 +35,8 @@ class CombatSystem {
             pierce: wcfg.pierce,
             splashRadius: wcfg.splashRadius,
             life: wcfg.life || 1.25,
-            chainCount: wcfg.chainCount || 0,
-            chainRadius: wcfg.chainRadius || 0,
+            chainCount: Math.max(wcfg.chainCount || 0,this.game.builds.has('stormLink')?1:0),
+            chainRadius: wcfg.chainRadius || 3.6,
             slowFactor: wcfg.slowFactor,
             slowDuration: wcfg.slowDuration
           });
@@ -46,7 +48,7 @@ class CombatSystem {
     if (this.game.player.droneCount > 0 && this.game.player.drones.length > 0) {
       this.game.player.droneFireTimer -= dt;
       if (this.game.player.droneFireTimer <= 0) {
-        this.game.player.droneFireTimer = 0.42;
+        this.game.player.droneFireTimer = this.game.builds.has('droneRelay') ? 0.30 : 0.42;
         let targetEnemy = null;
         let bestDist = 36;
         for (const e of this.game.enemies) {
@@ -72,6 +74,7 @@ class CombatSystem {
             vz = (dz / len) * spd;
           }
           this.game.bullets.spawn({
+            ...this.game.builds.projectile(wcfg,true),
             x: sx,
             y: sy,
             z: sz,
@@ -81,7 +84,8 @@ class CombatSystem {
             color: '#0BF8FE',
             pierce: 1,
             life: 0.9,
-            isDroneBolt: true
+            isDroneBolt: true,
+            chainCount: this.game.builds.has('droneRelay') ? 1 : 0, chainRadius: 3.6
           });
           drone.userData.muzzleTimer = 0.08;
           drone.userData.muzzleSprite.material.opacity = 0.95;
@@ -183,7 +187,7 @@ class CombatSystem {
           const killed = p.takeDamage(b.dmg);
           this.game.vfx.burst(b.x, b.y, p.z, p.kind === 'iceWall' ? '#6EE7FF' : '#FFD23F', killed ? 14 : 3, 6, 0.7);
           if (killed) {
-            this.game.interactions.breakProp(p);
+            this.game.interactions.breakProp(p, { ignited:b.fire });
           }
           consumed = true;
           break;
@@ -199,7 +203,7 @@ class CombatSystem {
         if (e.dead || b.hitSet.has(e)) continue;
         if (Math.abs(b.x - e.x) <= e.radius + 0.22 && b.z >= e.z - e.radius - 0.35 && b.prevZ <= e.z + e.radius + 0.35) {
           b.hitSet.add(e);
-          this.damageEnemy(e, b.dmg, b.slowFactor, b.slowDuration);
+          this.game.builds.hit(e,b);
 
           if (b.splashRadius > 0) {
             this.game.vfx.explode(b.x, 0.5, b.z, {
@@ -210,7 +214,7 @@ class CombatSystem {
             for (const other of this.game.enemies) {
               if (other === e || other.dead) continue;
               if (Math.hypot(other.x - b.x, other.z - b.z) <= b.splashRadius + other.radius) {
-                this.damageEnemy(other, b.dmg * 0.65, b.slowFactor, b.slowDuration);
+                this.game.builds.hit(other,b,0.65,true);
               }
             }
           }
@@ -225,7 +229,7 @@ class CombatSystem {
               if (Math.hypot(other.x - prevX, other.z - prevZ) <= b.chainRadius + other.radius) {
                 b.hitSet.add(other);
                 this.game.vfx.spawnLightning(prevX, 1.0, prevZ, other.x, 1.0, other.z, '#4DE8FF', 0.16);
-                this.damageEnemy(other, b.dmg * 0.75, 0.78, 0.8);
+                this.game.builds.hit(other,b,0.75,true);
                 prevX = other.x;
                 prevZ = other.z;
                 jumps--;
@@ -249,6 +253,8 @@ class CombatSystem {
 
   damageEnemy(enemy, dmg, slowFactor = 1, slowDuration = 0) {
     if (enemy.dead) return;
+    if (enemy.vulnerableTimer > 0) dmg *= 1.2;
+    if (slowFactor <= 0.6 && slowDuration > 0) this.game.builds.markCold(enemy,slowDuration);
     const armor = enemy.armor;
     const killed = enemy.takeDamage(dmg, slowFactor, slowDuration);
     if (armor > 0 && enemy.armor <= 0) this.game.hud.spawnFloater(enemy.x, enemy.spriteH + 0.6, enemy.z, '护甲击破!', '#6FADDF', 19, 0.9);
@@ -266,6 +272,7 @@ class CombatSystem {
     }
 
     if (killed) {
+      this.game.builds.onKill(enemy);
       this.game.kills += 1;
       const diff = this.game.activeDiff || this.game._getDiff();
       const magnetGoldMult = this.game.player && this.game.player.magnetTimer > 0 ? 2 : 1;

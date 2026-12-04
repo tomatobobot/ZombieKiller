@@ -9,6 +9,8 @@ const ASSET_MANIFEST = {
   zombie_normal_sheet: asset('zombie_normal_sheet.png', { sheet: { frames: 4, aspect: 320 / 384 } }),
   zombie_brute_sheet: asset('zombie_brute_sheet.png', { sheet: { frames: 4, aspect: 360 / 400 } }),
   zombie_boss_sheet: asset('zombie_boss_sheet.png', { sheet: { frames: 4, aspect: 360 / 420 } }),
+  boss_harbor_sheet_v1: asset('boss_harbor_sheet_v1.png', { sheet: { frames: 4, aspect: 0.75 }, fractionalCells: true }),
+  boss_glacier_sheet_v1: asset('boss_glacier_sheet_v1.png', { sheet: { frames: 4, aspect: 0.75 }, fractionalCells: true }),
   prop_crate: asset('prop_crate.png', { aspect: 440 / 299 }),
   tank_support: asset('tank_support.png', { aspect: 414 / 512 }),
   sky_apocalypse: asset('sky_apocalypse.png', { aspect: 16 / 9 }),
