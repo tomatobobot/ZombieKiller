@@ -149,6 +149,12 @@ async function initialize(game) {
     document.getElementById('branch-kind').value=params.get('branch')==='elite'?'elite':'supply';previewBranch();
   }
   if(params.has('threats')) previewThreats(params.has('threatSnapshot'));
+  const uiScreen=params.get('ui');
+  if(uiScreen==='lobby') app.fsm.changeState('LOBBY');
+  else if(uiScreen==='pause') {app.ui.showScreen('paused');}
+  else if(uiScreen==='victory' || uiScreen==='defeat') {
+    app.kills=38;app.runGold=260;app.runTime=138.4;app.fsm.changeState(uiScreen==='victory'?'VICTORY':'DEFEAT');
+  }
 }
 
 function connect() {

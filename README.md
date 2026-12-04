@@ -45,7 +45,7 @@ src/
   world/            地图构建、相机、灯光、沿途景物和天气
   rendering/        模型、纹理、图集、特效、资源释放
   assets/           资源清单及异步加载仓库
-  ui/               DOM 界面与 Canvas HUD
+  ui/               Canvas 界面、HUD 与无障碍语义
   platform/         输入、音效、事件订阅、存档
   core/             状态机、事件总线、对象池
 assets/             PNG、生成提示词
@@ -147,3 +147,7 @@ GitHub Actions 在 Node.js 20、22 上运行 `npm run validate`。CI 配置随�
 验收页新增“查看玩家动作与武器”“查看支援装备”“试玩沿途战斗”，可打开 `?chapter=1&squad=1&weapon=TeslaArc` 查看动作与换枪，或 `?chapter=17&route=1&weapon=Gatlin` 跳过原开局直接试玩新增路段。沿途试玩补充测试队员与护盾，仍保留任务和强化选择，不保存真实进度；`route=still` 可查看推进 6 秒后的实际战斗快照。
 
 射击朝向验收：`tools/art-review.html?aim=1`，可切换十种武器检查静态实弹快照；追加 `&mobile=1` 查看竖屏。
+
+常用游戏界面均由 Canvas 绘制：大厅、难度与画质选择、暂停、结算、顶部状态、任务／路线、救援通知、队员头像、闪避和轨道轰炸。`index.html` 只保留场景／HUD／界面／强化画布及启动失败提示；读屏所需的命名按钮与完整文本由 `interface-accessibility.js` 挂载在画布后备内容中，不参与可见布局。固定画质选项画成四档按钮，仍调用原来的质量设置入口。界面支持 DPR、CSS 缩放和安全区；移动指针与操作按钮指针分别管理，可以一根手指移动、另一根闪避或释放技能。菜单支持 Tab、方向键和 Enter／空格，战斗快捷键保留。
+
+界面验收可打开 `tools/art-review.html?ui=lobby&mobile=1`、`?ui=pause&mobile=1`、`?ui=victory&mobile=1` 或 `?ui=defeat`；测试不会保存真实进度。

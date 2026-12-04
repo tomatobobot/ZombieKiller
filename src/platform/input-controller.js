@@ -11,19 +11,22 @@ class InputController {
     const shell = document.getElementById('game-shell');
 
     this.events.listen(shell, 'pointerdown', (e) => {
-      if (e.target.closest('button') || e.target.closest('.start-bottom') || e.target.closest('.modal-box')) return;
+      if (e.target.closest('button') || e.target.closest('select') || e.target.closest('.start-bottom') || e.target.closest('.modal-box')) return;
       Audio.unlock();
       if (this.game.fsm.currentStateId === 'LOBBY') {
         this.game.startChapter(this.game.selectedChapterId);
         return;
       }
       if (this.game.fsm.currentStateId !== 'PLAYING') return;
+      if(this.game.pointerActive) return;
       this.game.pointerActive = true;
+      this.game.movePointerId=e.pointerId;
       this.game.pointerLastX = e.clientX;
     });
 
     this.events.listen(globalThis, 'pointermove', (e) => {
       if (!this.game.pointerActive || this.game.fsm.currentStateId !== 'PLAYING' || !this.game.player) return;
+      if(this.game.movePointerId!==undefined && e.pointerId!==this.game.movePointerId) return;
       const dx = e.clientX - this.game.pointerLastX;
       this.game.pointerLastX = e.clientX;
       const sensitivity = (this.game.currentChapter.roadWidth / Math.max(320, globalThis.innerWidth * 0.56));
@@ -32,8 +35,10 @@ class InputController {
       this.game.dodge.setDirection(-Math.sign(dx));
     });
 
-    const endPointer = () => {
+    const endPointer = e => {
+      if(e && this.game.movePointerId!==undefined && e.pointerId!==this.game.movePointerId) return;
       this.game.pointerActive = false;
+      this.game.movePointerId=undefined;
     };
     this.events.listen(globalThis, 'pointerup', endPointer);
     this.events.listen(globalThis, 'pointercancel', endPointer);
@@ -43,6 +48,7 @@ class InputController {
         this.game.ui.upgradePicker.handleKey(e);
         return;
       }
+      if(this.game.ui.interface.handleKey(e)) return;
       if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat && this.game.fsm.currentStateId === 'LOBBY') {
         e.preventDefault();
         Audio.unlock();

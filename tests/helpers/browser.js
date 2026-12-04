@@ -29,6 +29,7 @@ class FakeTarget {
   }
   removeEventListener(event, listener) { this.listeners.get(event)?.delete(listener); }
   dispatch(event, payload) { for (const listener of this.listeners.get(event) || []) listener(payload); }
+  click() {if(!this.disabled) this.dispatch('click',{stopPropagation(){},preventDefault(){}});}
   appendChild() {}
   querySelectorAll() { return []; }
   getContext() { return context; }

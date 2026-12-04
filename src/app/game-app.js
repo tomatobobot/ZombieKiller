@@ -305,6 +305,7 @@ class GameApp {
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h, false);
     this.hud.resize();
+    this.ui.interface.resize();
     this.ui.upgradePicker.resize();
   }
 
@@ -525,11 +526,12 @@ class GameApp {
       progress: this.player ? this.player.z / Math.max(1, this.currentChapter.length) : 0,
       expeditionActive: this.expedition.stages.length > 0,
       phaseLabel: this.gp2003PhaseLabel,
-      hudTopInset: Math.max(62, (this.ui.dom.topHud.offsetHeight || 0) + 24),
+      hudTopInset: this.ui.interface.hudInset,
       radioActive: this.radioTimer > 0,
       elapsed: this.runTime
     });
 
+    this.ui.interface.render();
     this.ui.upgradePicker.render(dt);
     this._frameId = requestAnimationFrame(this._loop);
   }

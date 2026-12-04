@@ -12,7 +12,7 @@ flowchart TD
   App --> Interactions[InteractionSystem：碰撞与奖励]
   App --> Rescues[RescueSystem：救援流程]
   App --> World[WorldRenderer：地图与相机]
-  App --> UI[GameUI / HudCanvas]
+  App --> UI[GameUI / InterfaceCanvas / HudCanvas]
   App --> Platform[InputController / SaveStore / Audio]
   Levels --> Entities[独立实体类]
   Combat --> Entities
@@ -197,3 +197,14 @@ Canvas 入场使用 180ms 透明度与 10px 位移，仅推进 UI 时间；减�
 `rendering/lava-shader.js` 使用原始生成的 `lava_flow_v1.png` 与 `basalt_bank_v1.png`，流场沿河道推进，近岸速度降低。生成纹理内的热裂缝控制发光，结壳保留暗色细节，岸边逐渐冷却；岸坡从相同流场采样热光并按高度／裂缝混合，避免硬切边缘。液面只有小幅缓慢起伏，岸线处归零，不复用拍岸泡沫、船只或反射渲染通道。
 
 `WorldRenderer.updateEnvironment()` 在 PLAYING／LOBBY 中推进一次独立熔岩时钟；岸坡与液面持有同一 time 引用，暂停和选卡都会冻结。关卡私有几何、材质与订阅通过标准 `disposeBranch()` 释放一次，两个源图保持共享。`tests/lava.test.js` 检查所有火山关卡的通道净空、生成图资源、岸线法线与接合、缓流高度上限、帧率独立性、冻结、山体回收与资源释放。验收页第 6 关支持常规镜头、近岸镜头与显式动态播放。
+
+
+## 常用界面画布化
+
+`index.html` 不再包含可见大厅、HUD、技能按钮、暂停和结算布局；`interface-accessibility.js` 在 `interface-canvas` 内挂载后备语义节点，保留原 `GameUI` 的按钮事件、状态镜像和读屏信息。常用界面的所有图片、面板、按钮、数字、冷却与选中状态由 Canvas 2D 绘制；唯一可见 DOM 备用面板是引擎启动失败提示。
+
+`interface-canvas.js` 管理绘制缓存、焦点、指针捕获和当前操作区；`interface-layout.js` 按逻辑像素、方向及安全区计算布局，绘图和命中使用同一组矩形。`interface-battle.js` 绘制战斗状态、任务、救援与技能；`interface-screens.js` 绘制大厅、固定档位、暂停与结算；`canvas-paint.js` 共享字体、切角面板及原始图集采样。升级选择继续使用独立的 `UpgradeCanvas`。现有 `HudCanvas` 保留场景投影的伤害、连击、小队气泡与首领条，首领条位置改为读取画布 HUD 高度。
+
+物理指针坐标通过画布边界换算，不乘 DPR；控件最小命中尺寸为 44px。点击控件时拦截事件，空白战场继续由原 InputController 处理拖动。移动与按钮分别记录 pointerId，按钮松开不结束另一个移动指针；位移超过 12px、取消、捕获丢失、缩放或切换界面都会取消旧按压。所有奖励、技能、存档和设置仍调用既有入口。重开时同步闪避禁用状态，避免上一局冷却残留到首帧。
+
+缓存键包含必要游戏数据、整数量化的路程进度、十分之一秒冷却、资源状态、通知显示和焦点变化，静态界面不重复绘制。后备按钮供读屏使用，Tab 在当前可用操作区内循环，菜单方向键定位，Enter／空格调用同一操作。画质按钮更新原 QualityController，不重开战斗。验收工具隐藏暂停语义面板时，画布也不绘制暂停遮罩，避免影响既有素材快照。`tests/interface-canvas.test.js` 验证入口简化、手机／桌面／横屏布局、真实菜单与战斗操作、两指配合、缩放与 DPR、键盘和第 300 关回到第 1 关、取消与缓存。

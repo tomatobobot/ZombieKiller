@@ -4,6 +4,8 @@ import { Audio } from '../platform/audio.js';
 import { EventScope } from '../platform/event-scope.js';
 import { setSurvivorPortrait } from './survivor-portrait.js';
 import { UpgradeCanvas } from './upgrade-picker.js';
+import { InterfaceCanvas } from './interface-canvas.js';
+import { mountInterfaceAccessibility } from './interface-accessibility.js';
 import { setSkillArt } from './skill-art.js';
 import { noticeVisual } from './combat-feedback.js';
 
@@ -16,6 +18,7 @@ class GameUI {
   }
 
   bindUI() {
+    mountInterfaceAccessibility();
     this.dom = {
       shell: document.getElementById('game-shell'),
       topHud: document.getElementById('top-hud'),
@@ -82,6 +85,7 @@ class GameUI {
       btnRetry: document.getElementById('btn-retry'),
       btnResultLobby: document.getElementById('btn-result-lobby')
     };
+    this.interface=new InterfaceCanvas(this.game,this);
     this.upgradePicker=new UpgradeCanvas(this.game,this.dom,this.upgradeEvents);
     setSkillArt(document.getElementById('route-supply-art'),'recovery');
     setSkillArt(document.getElementById('route-elite-art'),'elite');
@@ -125,7 +129,7 @@ class GameUI {
     // 点击开始界面任意空白区域立即进入战斗
     this.events.listen(this.dom.startOverlay, 'pointerdown', (e) => {
       if (this.game.fsm.currentStateId !== 'LOBBY') return;
-      if (e.target.closest('button') || e.target.closest('.start-bottom')) return;
+      if (e.target.closest('button') || e.target.closest('select') || e.target.closest('.start-bottom')) return;
       Audio.unlock();
       this.game.startChapter(this.game.selectedChapterId);
     });
@@ -175,6 +179,9 @@ class GameUI {
   }
 
   showScreen(screen) {
+    this.screen=screen;this.interface.resetInput();
+    this.interface.canvas.inert=screen==='choosing';
+    if(screen!=='playing') {this.game.keys.left=this.game.keys.right=false;this.game.pointerActive=false;this.game.movePointerId=null;}
     this.dom.shell.classList.toggle('choosing', screen === 'choosing');
     for(const node of [this.dom.topHud,this.dom.expeditionHud,this.dom.supportRoster]) node.inert=screen==='choosing';
     if (screen !== 'choosing') this.upgradePicker.hide();
@@ -220,8 +227,8 @@ class GameUI {
   }
 
   syncExpedition({ title, detail, progress, completed, kind='holdout', selected, instruction }) {
+    this.expeditionView={title,detail,progress,completed,kind,selected,instruction};
     this.dom.expeditionHud.classList.toggle('hidden', this.game.bossEngaged || !['PLAYING','PAUSED','CHOOSING'].includes(this.game.fsm.currentStateId));
-    this.dom.expeditionHud.style.top = `${Math.max(86, (this.dom.topHud.offsetHeight || 0) + 24)}px`;
     this.dom.expeditionHud.title=instruction || detail;
     this.dom.expeditionHud.ariaLabel=`${title}，${detail}，任务 ${completed}/3`;
     setSkillArt(this.dom.objectiveArt,kind==='hunt' || kind==='branch'?'elite':kind);
@@ -284,6 +291,7 @@ class GameUI {
   showToast(badge, title, desc) {
     const notice=noticeVisual(badge,title);
     if(!notice) return;
+    this.toastView=notice;
     setSkillArt(this.dom.toastArt,notice.art);
     this.dom.toastTitle.textContent = notice.title;
     this.dom.weaponToast.title=`${badge}：${title}。${desc || ''}`;
@@ -334,6 +342,7 @@ class GameUI {
       this.dom.droneCount.textContent = this.game.player.droneCount.toString();
     }
     this.syncSkillUi();
+    this.syncDodgeUi();
     this.dom.btnFormation.textContent = this.game.player.formationMode === 'circle' ? '阵形: 圆形' : '阵形: 三角';
   }
 
@@ -357,6 +366,7 @@ class GameUI {
   }
 
   showRadio(npc, rescued) {
+    this.radioView={role:npc.role,name:npc.spec.name,rescued};
     this.dom.radioName.textContent = `${npc.spec.name} ${rescued?'✓':'＋'}`;
     this.dom.radio.title=rescued ? npc.spec.reward : npc.spec.radio;
     setSurvivorPortrait(this.dom.radioPortrait, npc.role);
@@ -367,6 +377,7 @@ class GameUI {
   }
 
   dispose() {
+    this.interface.dispose();
     this.upgradePicker.hide();
     this.events.dispose();
     this.difficultyEvents.dispose();
