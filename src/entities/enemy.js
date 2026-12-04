@@ -137,10 +137,10 @@ class EnemyEntity {
     this.group.visible = false;
   }
 
-  takeDamage(dmg, slowFactor = 1, slowDuration = 0) {
+  takeDamage(dmg, slowFactor = 1, slowDuration = 0,armorPierce=0) {
     if (this.dead) return false;
     if (this.armor > 0 && dmg > 0) {
-      const absorbed = Math.min(this.armor, dmg * 0.65);
+      const absorbed = Math.min(this.armor, dmg * 0.65*(1-Math.max(0,Math.min(.7,armorPierce))));
       this.armor -= absorbed;
       dmg -= absorbed;
       if (this.armor <= 0 && this.intentRing) this.intentRing.visible = false;

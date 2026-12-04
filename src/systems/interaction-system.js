@@ -35,8 +35,9 @@ class InteractionSystem {
     if(this.game.dodge.avoidsDamage() && this.game.player.invulnTimer<=0) {
       this.game.dodge.evade();return 'dodge';
     }
-    const res = this.game.player.takeDamage(amount);
+    const before=this.game.player.count,res = this.game.player.takeDamage(amount);
     if (res === 'shield') {
+      this.game.performance.blocks++;
       Audio.playGatePositive();
       this.game.vfx.shockwave(this.game.player.x, this.game.player.y + 0.3, this.game.player.z, '#0BF8FE', 2.8, 0.35);
       this.game.hud.spawnFloater(this.game.player.x, this.game.player.y + 2.4, this.game.player.z, '护盾格挡!', '#0BF8FE', 20, 0.85);
@@ -44,6 +45,7 @@ class InteractionSystem {
       return 'shield';
     }
     if (res) {
+      this.game.performance.hurt(before-this.game.player.count);
       this.game.world.shake(0.24, 0.24);
       Audio.playGateNegative();
       const text = labelPrefix ? `${labelPrefix} -${amount}人` : `-${amount} 队员`;
@@ -426,6 +428,7 @@ class InteractionSystem {
 
     // 4. 僵尸推进与近战碰撞
     for (const e of this.game.enemies) {
+      this.game.performance.observe(e);
       if (e.dead) {
         e.group.visible = false;
         continue;

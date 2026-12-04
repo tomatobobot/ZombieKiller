@@ -2,7 +2,7 @@
 function upgradeLayout(width,height,count,detailHeight=0,bottomInset=0) {
   const gap=width<600?8:14,available=Math.min(680,Math.max(1,width-24));
   const cardWidth=(available-gap*Math.max(0,count-1))/Math.max(1,count);
-  const padding=cardWidth<140?8:12,bottom=Math.max(14,bottomInset+12),footer=84;
+  const padding=cardWidth<140?8:12,bottom=Math.max(14,bottomInset+12),footer=104;
   const art=Math.max(24,Math.min(cardWidth-padding*2,height-50-bottom-footer-padding*2-detailHeight-(detailHeight?10:0)));
   const cardHeight=art+footer+padding*2;
   const y=Math.max(42,height-bottom-cardHeight-detailHeight-(detailHeight?10:0)),x=(width-available)/2;

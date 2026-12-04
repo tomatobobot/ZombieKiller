@@ -3,13 +3,14 @@ import { EnemyEntity } from '../entities/enemy.js';
 import { Audio } from '../platform/audio.js';
 import { BOSS_THEMES } from '../data/bosses.js';
 import { disposeBranch } from '../rendering/dispose.js';
+import {themedPhase,impactThemed,updateField} from './themed-boss-patterns.js';
 
 /** Fixed targets, visible windups and bounded hazards, independent of decorative VFX. */
 class BossSystem {
   constructor(game) {this.game=game;this.clear();}
   clear() {
     if(this.root) {this.game.scene.remove(this.root);disposeBranch(this.root);}
-    this.root=null;this.phase=null;this.hazards=[];this.cooldown=2;this.attackIndex=0;this.chill=0;
+    this.root=null;this.phase=null;this.hazards=[];this.covers=[];this.cooldown=2;this.attackIndex=0;this.chill=0;
   }
   configure(boss,chapter) {
     const theme=BOSS_THEMES[chapter.biome];
@@ -46,6 +47,11 @@ class BossSystem {
   begin(boss) {
     const game=this.game, p=game.player, ch=game.currentChapter;
     const theme=BOSS_THEMES[boss.theme], attack=this.attackIndex++%2;
+    const themed=themedPhase(this,boss,attack);
+    if(themed) {
+      this.phase=themed;boss.phaseLabel=theme.attacks[attack];
+      game.ui.dom.expeditionHud.classList.add('hidden');return;
+    }
     const laneW=ch.roadWidth/ch.lanes;
     const lane=THREE.MathUtils.clamp(Math.floor((p.x+ch.roadWidth/2)/laneW),0,ch.lanes-1);
     const lanes=[lane];
@@ -70,6 +76,7 @@ class BossSystem {
   }
   impact(boss,phase) {
     const game=this.game;
+    if(impactThemed(this,boss,phase)) {game.world.shake(.2,.18);Audio.playExplosion();return;}
     if(phase.kind==='charge') {
       phase.elapsed=0;phase.duration=.55;phase.dashing=true;
       boss.phaseLabel='冰脊冲锋 · 侧移闪避';return;
@@ -79,7 +86,7 @@ class BossSystem {
       game.vfx.shockwave(zone.x,.14,game.player.z,phase.kind==='fissure'?'#A5EEFF':'#FFBA6B',zone.width,.5);
       if(phase.kind==='fissure') {
         phase.markers[i].children[0].material.opacity=.42;
-        this.hazards.push({zone,marker:phase.markers[i],life:3,tick:0});
+        this.hazards.push({kind:'fissure',zone,marker:phase.markers[i],life:3,tick:0});
       } else {
         if(this.contains(zone)) game.interactions.damagePlayer(2,'舰长攻击');
         this.remove(phase.markers[i]);
@@ -104,12 +111,7 @@ class BossSystem {
     for(let i=this.hazards.length-1;i>=0;i--) {
       const hazard=this.hazards[i];hazard.life-=dt;hazard.tick-=dt;
       if(hazard.life<=0) {this.remove(hazard.marker);this.hazards.splice(i,1);continue;}
-      if(hazard.tick<=0 && this.contains(hazard.zone)) {
-        hazard.tick=.9;
-        if(game.interactions.damagePlayer(1,'冻土裂隙')===true) {
-          this.chill=2;game.player.chillTimer=Math.max(game.player.chillTimer,2);
-        }
-      }
+      updateField(this,hazard,dt);
     }
     const phase=this.phase;
     if(!phase) {

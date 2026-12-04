@@ -84,7 +84,7 @@ test('settled canvas stops repainting; restart removes offer listeners and pendi
   const p=offer(),original=p.ctx;let paints=0;
   p.ctx=new Proxy(original,{get(t,key){return key==='clearRect'?()=>paints++:Reflect.get(t,key);}});
   try {
-    p.dirty=true;p.render(.2);const count=paints;
+    p.dirty=true;p.render(1.2);const count=paints;
     for(let i=0;i<30;i++) p.render(.05);assert.equal(paints,count);
     pointer('pointerdown',p.layout.cards[0]);app.startChapter(2);
     assert.equal(p.active,false);assert.equal(p.pressed,null);assert.equal(p.events.cleanups.length,0);

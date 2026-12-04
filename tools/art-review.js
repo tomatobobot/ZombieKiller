@@ -165,6 +165,7 @@ async function initialize(game) {
   }
   if(params.has('threats')) previewThreats(params.has('threatSnapshot'));
   if(params.has('contact')) previewContact(params.get('contact'));
+  if(params.has('tactics')) previewTactics(params.get('tactics'));
   if(params.has('effects')) previewEffectBatch(params.get('batch')!=='0');
   const uiScreen=params.get('ui');
   if(uiScreen==='lobby') app.fsm.changeState('LOBBY');
@@ -190,6 +191,17 @@ function previewContact(mode) {
   const before=app.player.count,shield=app.player.shield;
   app.fsm.update(1/60);app.fsm.changeState('PAUSED');app.ui.dom.pauseModal.classList.add('hidden');render();
   status.textContent=`撞击验收（${mode || 'normal'}）：队员 ${before} → ${app.player.count}，护盾 ${shield} → ${app.player.shield}，怪物${enemy.dead?'已被碾压':'仍存活'}；真实战斗循环结算，已关闭测试小队开火`;
+}
+
+function previewTactics(mode) {
+  prepare();previewAimMode=true;app.player.addUnits(10);app.player.update(.3,0,app.currentChapter.roadWidth/2,0);
+  app.fsm.changeState('PLAYING');
+  if(mode==='triangle') app.player.toggleFormation();
+  if(mode==='counter') {app.player.shield=0;app.dodge.trigger(1);app.interactions.damagePlayer(1);}
+  app.player.update(.3,0,app.currentChapter.roadWidth/2,0);app.player.fireTimer=0;
+  app.combat.updateShooting(0);app.combat.updateBullets(.025);
+  app.fsm.changeState('PAUSED');app.ui.dom.pauseModal.classList.add('hidden');app.ui.syncTopHud();render();
+  status.textContent=`战术实弹定格：${mode==='counter'?'精准闪避反击，下一轮齐射强化／穿透／击退':mode==='triangle'?'三角阵集中破甲':'圆阵扩大两侧火力覆盖'}；枪口、弹体与实际战斗共用`;
 }
 
 function previewEffectBatch(batched=true) {

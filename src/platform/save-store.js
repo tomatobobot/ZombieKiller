@@ -8,11 +8,17 @@ function normalizeSave(value) {
   const data = value && typeof value === 'object' ? value : {};
   const level = Number(data.currentLevel);
   const gold = Number(data.totalGold);
+  const bestRatings={};
+  for(const [key,score] of Object.entries(data.bestRatings || {})) {
+    const match=/^(\d{1,3}):(normal|hard|nightmare)$/.exec(key);
+    if(match && Number(match[1])>=1 && Number(match[1])<=CONFIG.CHAPTERS.length && Number.isFinite(score) && score>=0 && score<=100) bestRatings[key]=Math.round(score);
+  }
   return {
     cleared: Array.isArray(data.cleared) ? [...new Set(data.cleared.filter(id => Number.isInteger(id) && id >= 1 && id <= CONFIG.CHAPTERS.length))] : [],
     totalGold: Number.isFinite(gold) ? Math.max(0, Math.floor(gold)) : 0,
     difficulty: Object.hasOwn(CONFIG.DIFFICULTIES, data.difficulty) ? data.difficulty : 'normal',
-    currentLevel: Number.isFinite(level) ? Math.max(1, Math.min(CONFIG.CHAPTERS.length, Math.floor(level))) : 1
+    currentLevel: Number.isFinite(level) ? Math.max(1, Math.min(CONFIG.CHAPTERS.length, Math.floor(level))) : 1,
+    ...(Object.keys(bestRatings).length?{bestRatings}:{})
   };
 }
 

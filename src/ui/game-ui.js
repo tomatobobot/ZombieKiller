@@ -269,11 +269,13 @@ class GameUI {
   }
 
   showResult(isVictory) {
+    const rating=this.game.performance.result || this.game.performance.snapshot(isVictory);
     this.showScreen('result');
     this.dom.resultBox.classList.toggle('victory', isVictory);
     this.dom.resultBox.classList.toggle('defeat', !isVictory);
     this.dom.resultBadge.textContent = isVictory ? 'VICTORY' : 'DEFEAT';
-    this.dom.resultTitle.textContent = isVictory ? '胜利通关！' : '落地成盒';
+    this.dom.resultTitle.textContent = `${isVictory?'胜利通关！':'落地成盒'} · ${rating.grade}`;
+    this.dom.resultBox.ariaLabel=`评级 ${rating.grade}，击倒率 ${rating.killRate}%，受击 ${rating.hits} 次`;
     this.dom.resultSubtitle.textContent = isVictory
       ? `${this.game.currentChapter.name} 挑战成功！完成 ${this.game.expedition.completed}/3 项任务`
       : '小队全员阵亡，重新集结火力再战一次吧！';
@@ -344,11 +346,13 @@ class GameUI {
     this.syncSkillUi();
     this.syncDodgeUi();
     this.dom.btnFormation.textContent = this.game.player.formationMode === 'circle' ? '阵形: 圆形' : '阵形: 三角';
+    this.dom.btnFormation.title=this.game.player.formationMode==='circle'?'圆阵：分散火力覆盖两侧；切换为三角阵集中破甲':'三角阵：集中火力、穿透部分护甲；切换为圆阵扩大覆盖';
   }
 
   syncDodgeUi() {
     if(!this.dom?.btnDodge) return;
     const dodge=this.game.dodge;
+    this.dom.btnFormation.disabled=this.game.fsm.currentStateId!=='PLAYING' || this.game.player?.formationCooldown>0;
     const airborne=this.game.subFsm.currentStateId==='FLYING';
     const label=airborne?'闪避 · 滑翔中':dodge.cooldown>0?`闪避 ${(Math.ceil(dodge.cooldown*10)/10).toFixed(1)}s`:'↔ 闪避';
     if(this.dom.btnDodge.textContent!==label) this.dom.btnDodge.textContent=label;

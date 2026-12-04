@@ -1,9 +1,12 @@
+import {COUNTER} from '../data/formations.js';
 const DODGE = { distance:2.6, duration:.24, invulnerability:.2, perfectWindow:.12, cooldown:3.2, energy:12 };
 
 class DodgeSystem {
   constructor(game) {this.game=game;this.clear();}
   clear() {
     if(this.game.player) this.game.player.dodgeX=null;
+    if(this.game.player) this.game.player.counterReady=false;
+    this.counterTimer=0;this.counterVolleys=0;
     this.active=false;this.elapsed=0;this.cooldown=0;this.rewarded=false;this.perfectCount=0;this.lastDirection=0;this.lastIntentAt=-Infinity;
   }
   setDirection(direction) {if(direction) {this.lastDirection=Math.sign(direction);this.lastIntentAt=this.game.runTime;}}
@@ -23,6 +26,7 @@ class DodgeSystem {
   update(dt) {
     if(this.game.fsm.currentStateId!=='PLAYING') return;
     const p=this.game.player;
+    this.counterTimer=Math.max(0,this.counterTimer-dt);p.counterReady=this.counterTimer>0;
     this.cooldown=Math.max(0,this.cooldown-dt);
     if(this.active) {
       this.elapsed=Math.min(DODGE.duration,this.elapsed+dt);
@@ -36,11 +40,17 @@ class DodgeSystem {
   evade() {
     if(this.rewarded || this.elapsed>DODGE.perfectWindow) return;
     this.rewarded=true;this.perfectCount++;
+    this.counterTimer=COUNTER.duration;this.game.player.counterReady=true;
+    this.game.player.triggerLevelUpRing('#FFE29B');
     const game=this.game,before=game.skillEnergy;
     game.skillEnergy=Math.min(100,before+DODGE.energy);
     const gain=game.skillEnergy-before;
     game.ui.syncSkillUi();
     game.hud.spawnFloater(game.player.x,game.player.y+2.5,game.player.z,`精准闪避${gain?` +${gain}充能`:''}`,'#A3F5FF',21,1);
+  }
+  consumeCounter() {
+    if(this.counterTimer<=0 || this.game.fsm.currentStateId!=='PLAYING') return false;
+    this.counterTimer=0;this.counterVolleys++;this.game.player.counterReady=false;return true;
   }
 }
 export { DodgeSystem, DODGE };

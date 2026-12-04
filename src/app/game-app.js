@@ -24,6 +24,7 @@ import { ExpeditionSystem } from '../systems/expedition-system.js';
 import { BuildSystem } from '../systems/build-system.js';
 import { BossSystem } from '../systems/boss-system.js';
 import { DodgeSystem } from '../systems/dodge-system.js';
+import {RunPerformance} from '../systems/run-performance.js';
 import { expeditionChapter } from '../data/expeditions.js';
 import { GameUI } from '../ui/game-ui.js';
 import { HudCanvas } from '../ui/hud-canvas.js';
@@ -100,6 +101,7 @@ class GameApp {
     this.builds = new BuildSystem(this);
     this.bosses = new BossSystem(this);
     this.dodge = new DodgeSystem(this);
+    this.performance=new RunPerformance(this);
 
     this.world.setupEnvironment();
     this.world.setupLights();
@@ -221,6 +223,7 @@ class GameApp {
       })
       .addState('VICTORY', {
         onEnter: () => {
+          this.performance.finish(true);
           Audio.playVictory();
           if (!this.saveData.cleared.includes(this.currentChapter.id)) {
             this.saveData.cleared.push(this.currentChapter.id);
@@ -240,6 +243,7 @@ class GameApp {
       })
       .addState('DEFEAT', {
         onEnter: () => {
+          this.performance.finish(false);
           Audio.playDefeat();
           this.saveData.totalGold += Math.floor(this.runGold * 0.5);
           this.saveProgress();
@@ -336,6 +340,7 @@ class GameApp {
   }
 
   _clearLevelEntities() {
+    this.performance.clear();
     this.dodge.clear();
     this.bosses.clear();
     this.builds.clear();
@@ -404,6 +409,7 @@ class GameApp {
 
     // 1~8 关精编 + 9~300 关确定性递进；救援和补给随后按解锁配置生成。
     this.levels.populate(base);
+    for(const enemy of this.enemies) this.performance.observe(enemy);
     this.rescues.populate(base);
     this.boss.z = ch.length;
     this.boss.group.position.z = ch.length;

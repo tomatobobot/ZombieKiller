@@ -87,6 +87,7 @@ class BulletPool {
     b.chainRadius = opts.chainRadius || 0;
     b.isTankShell = !!opts.isTankShell;
     b.isDroneBolt = !!opts.isDroneBolt;
+    b.counter=!!opts.counter;b.knockback=opts.knockback || 0;b.armorPierce=opts.armorPierce || 0;
     b.cold = !!opts.cold;
     b.fire = !!opts.fire;
     b.electric = !!opts.electric;
@@ -97,7 +98,7 @@ class BulletPool {
     const col = style?.color || opts.color || '#FFD23F';
     b.sheathMat.color.set(col);
     b.halo.material.color.set(col);
-    const sc = b.isTankShell ? 2.2 : b.isDroneBolt ? 1.25 : 1.0;
+    const sc = (b.isTankShell ? 2.2 : b.isDroneBolt ? 1.25 : 1.0)*(b.counter?1.16:1);
     b.mesh.scale.set(sc, sc, b.isTankShell ? 1.6 : 1.0);
     b.mesh.position.set(b.x, b.y, b.z);
     b.mesh.visible = true;
@@ -107,7 +108,7 @@ class BulletPool {
     b.element.rotation.set(0,0,0);
     if(style) {
       b.element.geometry=this.skillArt.geometries[style.cell];
-      b.element.scale.set(style.width/sc,style.height/sc,1);
+      b.element.scale.set(style.width/sc*(b.counter?1.16:1),style.height/sc*(b.counter?1.16:1),1);
     }
     return b;
   }

@@ -1,0 +1,42 @@
+const gradeFor=score=>score>=90?'S':score>=75?'A':score>=55?'B':'C';
+
+/** Only combat defeats earn progress; disappearing/passed monsters earn none. */
+class RunPerformance {
+  constructor(game) {this.game=game;this.clear();}
+  clear() {
+    this.observed=new WeakSet();this.rewarded=new WeakSet();this.encountered=0;this.defeated=0;
+    this.hits=0;this.lost=0;this.blocks=0;this.elites=0;this.result=null;
+  }
+  observe(enemy) {
+    if(enemy.isBoss || this.observed.has(enemy)) return;
+    this.observed.add(enemy);this.encountered++;
+  }
+  hurt(lost) {if(lost>0) {this.hits++;this.lost+=lost;}}
+  kill(enemy) {
+    if(this.rewarded.has(enemy)) return;
+    this.rewarded.add(enemy);this.observe(enemy);
+    if(!enemy.isBoss) this.defeated++;
+    if(!enemy.isMiniBoss) return;
+    const g=this.game;this.elites++;
+    g.runGold+=30;g.skillEnergy=Math.min(100,g.skillEnergy+12);g.player.addShield(1);
+    g.vfx.spawnFlyingOrb(enemy.x,1,enemy.z,'#ffe29b',()=>({x:g.player.x,y:g.player.y+1,z:g.player.z}));
+    g.ui.syncTopHud();
+  }
+  snapshot(victory) {
+    const g=this.game,killRate=Math.min(1,this.defeated/Math.max(1,this.encountered));
+    const rescueRate=g.rescuedRoles.length/Math.max(1,g.survivors.length);
+    const missions=g.expedition.completed/Math.max(1,g.expedition.stages.length);
+    const score=Math.min(100,Math.round(killRate*45+rescueRate*25+Math.max(0,1-this.hits/10)*20+missions*10));
+    return {score,grade:victory?gradeFor(score):'D',hits:this.hits,lost:this.lost,killRate:Math.round(killRate*100),elites:this.elites};
+  }
+  finish(victory) {
+    this.result=this.snapshot(victory);
+    if(victory) {
+      const g=this.game,key=`${g.currentChapter.id}:${g.selectedDifficulty}`;
+      g.saveData.bestRatings ||= {};
+      g.saveData.bestRatings[key]=Math.max(g.saveData.bestRatings[key] || 0,this.result.score);
+    }
+    return this.result;
+  }
+}
+export {RunPerformance,gradeFor};

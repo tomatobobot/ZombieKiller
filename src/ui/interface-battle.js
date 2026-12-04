@@ -2,6 +2,7 @@ import {CONFIG} from '../data/config.js';
 import {Audio} from '../platform/audio.js';
 import {panel,text,skillImage,portrait} from './canvas-paint.js';
 import {wrapCanvasText} from './upgrade-layout.js';
+import {FORMATION_COOLDOWN} from '../data/formations.js';
 
 function drawBattleInterface(view,interactive) {
   const {ctx,layout:l,game:g,ui}=view,p=g.player;if(!p) return;
@@ -17,8 +18,9 @@ function drawBattleInterface(view,interactive) {
   } else {
     let x=l.left;for(const [label,w,color] of chips) {panel(ctx,{x,y:l.top,w,h:36},'#0b2030d9','#6a94ad44',5);text(ctx,label,x+w/2,l.top+18,12,color,'center',600);x+=w+6;}
   }
-  const actions=[['btnFormation',p.formationMode==='circle'?'圆阵':'横阵','切换阵形'],['btnMute',Audio.muted?'静音':'音效','音效开关'],['btnPause','Ⅱ','暂停'],['btnHome','⌂','返回大厅']];
-  actions.forEach(([id,label,aria],i)=>{view.button(l.actions[i],id,label,{register:interactive});if(interactive) view.hits.at(-1).label=aria;});
+  const actions=[['btnFormation',p.formationMode==='circle'?'圆阵':'三角','切换阵形'],['btnMute',Audio.muted?'静音':'音效','音效开关'],['btnPause','Ⅱ','暂停'],['btnHome','⌂','返回大厅']];
+  actions.forEach(([id,label,aria],i)=>{view.button(l.actions[i],id,label,{register:interactive,disabled:i===0 && p.formationCooldown>0});if(interactive) view.hits.at(-1).label=aria;});
+  if(p.formationCooldown>0) {const r=l.actions[0];ctx.fillStyle='#8dd6e8';ctx.fillRect(r.x+5,r.y+r.h-4,(r.w-10)*(1-p.formationCooldown/FORMATION_COOLDOWN),2);}
   const mission=ui.expeditionView;
   if(mission && !g.bossEngaged && !ui.dom.expeditionHud.classList.contains('hidden')) {
     const r={...l.objective,h:mission.kind==='branch'?100:mission.routeEvent?66:56};panel(ctx,r,'#0d2330df','#75b6bf55');
@@ -52,6 +54,7 @@ function drawBattleInterface(view,interactive) {
     }
     const dodgeDisabled=ui.dom.btnDodge.disabled,pct=Math.min(100,Math.max(0,Math.floor(g.skillEnergy)));
     view.button(l.dock[0],'btnDodge',g.subFsm.currentStateId==='FLYING'?'滑翔中':g.dodge.cooldown>0?`${g.dodge.cooldown.toFixed(1)}秒`:'闪避',{color:'#94deed',disabled:dodgeDisabled});
+    if(g.dodge.counterTimer>0) {const r=l.dock[0];ctx.strokeStyle='#ffe29b';ctx.lineWidth=2;ctx.strokeRect(r.x+2,r.y+2,r.w-4,r.h-4);text(ctx,'↗',r.x+r.w-12,r.y+11,14,'#ffe29b','center',700);}
     const bomb=l.dock[1];view.button(bomb,'btnSkill',pct>=100?'轰炸':`${pct}%`,{icon:'battery',color:'#f5d491',disabled:pct<100});
     ctx.fillStyle=pct>=100?'#f5d491':'#7aa4bb';ctx.fillRect(bomb.x+8,bomb.y+bomb.h-5,(bomb.w-16)*pct/100,2);
   }

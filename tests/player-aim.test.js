@@ -5,6 +5,7 @@ import { readRgbaPng } from './helpers/png.js';
 import { GameApp } from '../src/app/game-app.js';
 import { PLAYER_LOADOUTS } from '../src/data/player-art.js';
 import { CONFIG } from '../src/data/config.js';
+import {FORMATIONS} from '../src/data/formations.js';
 import { updateSoldierArt } from '../src/rendering/soldier-art.js';
 
 installBrowser();const app=new GameApp({persist:false,autoStartLoop:false});
@@ -43,7 +44,7 @@ test('every weapon fires from its displayed frame through strafe, formations, sk
   for(const id of Object.keys(PLAYER_LOADOUTS)) {
     p.setWeapon(id);p.update(.3,0,6,0);
     for(const mode of ['GROUND','SLIDING','FLYING']) for(const formation of [false,true]) {
-      if(formation) p.toggleFormation();
+      if(formation) {p.formationCooldown=0;p.toggleFormation();}
       p.y=mode==='FLYING'?3:0;p.targetX=p.x>0?-2:2;
       p.update(.02,.2,6,10,mode);
       for(let f=0;f<4;f++) {
@@ -62,7 +63,8 @@ test('every weapon fires from its displayed frame through strafe, formations, sk
           assert.ok(muzzleSprite.material.opacity>0);
           for(const b of bullets.slice(i*wcfg.pellets,(i+1)*wcfg.pellets)) {
             near(b.x,origin.x);near(b.y,origin.y);near(b.z,origin.z);assert.ok(b.vz>0);
-            assert.ok(Math.abs(Math.atan2(b.vx,b.vz))<=wcfg.spread*(wcfg.pellets>1?1.1:.5)+eps);
+            const shape=FORMATIONS[p.formationMode];
+            assert.ok(Math.abs(Math.atan2(b.vx,b.vz))<=shape.fan+wcfg.spread*(wcfg.pellets>1?1.1:.5)*shape.spread+eps);
           }
         });
       }

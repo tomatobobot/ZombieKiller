@@ -1,6 +1,7 @@
 import { UPGRADES } from '../data/expeditions.js';
 import { SKILL_VISUALS } from '../data/skill-visuals.js';
 import { upgradeLayout,upgradeHit,wrapCanvasText } from './upgrade-layout.js';
+import {drawSkillPreview,synergyLinks} from './skill-preview.js';
 
 const font=(size,weight=500)=>`${weight} ${size}px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif`;
 function plate(ctx,r,cut=7) {
@@ -34,6 +35,7 @@ class UpgradeCanvas {
   }
   show(ids,encounterName) {
     this.events.dispose();this.ids=ids.slice();this.active=true;this.age=0;this.offsetY=0;
+    this.previewAge=0;this.previewFrame=-1;
     this.detailIndex=this.focused=this.hovered=-1;this.pressed=null;this.controls=[];
     this.dom.upgradeChoices.innerHTML='';
     this.dom.upgradeSubtitle.textContent=`${encounterName}，战斗已暂停，选择一项强化后继续。`;
@@ -128,9 +130,13 @@ class UpgradeCanvas {
   }
   render(dt) {
     if(!this.active) return;
+    if(this.assetRevision!==this.game.assets.revision) {this.assetRevision=this.game.assets.revision;this.dirty=true;}
     const image=this.game.assets.textures.skill_icons_v1?.image;
     if(image!==this.image) {this.image=image;this.dirty=true;}
     const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    this.previewAge=reduced?1.2:Math.min(1.2,this.previewAge+Math.max(0,dt));
+    const previewFrame=Math.floor(this.previewAge*12);
+    if(previewFrame!==this.previewFrame) {this.previewFrame=previewFrame;this.dirty=true;}
     if(this.age<.18) this.dirty=true;
     this.age=Math.min(.18,this.age+Math.max(0,dt));
     if(!this.dirty) return;this.dirty=false;
@@ -164,13 +170,19 @@ class UpgradeCanvas {
     // Beveled shoulders and a colored rail frame the painted skill image like game equipment.
     ctx.strokeStyle='#e4f4ff44';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(r.x+9,r.y+3);ctx.lineTo(r.x+r.w-9,r.y+3);ctx.stroke();
     ctx.fillStyle=visual.color;ctx.fillRect(r.x+1,r.y+20,2,Math.min(26,r.h-40));
-    ctx.save();plate(ctx,r.art,4);ctx.clip();this.drawArt(id,r.art);ctx.restore();
+    ctx.save();plate(ctx,r.art,4);ctx.clip();this.drawArt(id,{x:r.art.x+r.art.w*.27,y:r.art.y+r.art.h*.02,w:r.art.w*.46,h:r.art.h*.46});ctx.restore();
+    drawSkillPreview(ctx,this.game,id,r.art,this.previewAge>=1.2?1.2:this.previewFrame/12);
     ctx.textAlign='center';ctx.textBaseline='middle';const cx=r.x+r.w/2,top=r.art.y+r.art.h;
     ctx.font=font(r.w<140?13:16,700);ctx.fillStyle='#eef8fc';ctx.fillText(spec.name,cx,top+21);
     ctx.font=font(r.w<140?11:12);ctx.fillStyle=visual.color;ctx.fillText(visual.summary,cx,top+43);
     if(visual.cost) {
       ctx.font=font(10);ctx.fillStyle='#f0b59c';const lines=wrapCanvasText(ctx,`↓ ${visual.cost}`,r.w-14);
       lines.forEach((line,i)=>ctx.fillText(line,cx,top+61+i*13));
+    }
+    const links=synergyLinks(this.game,id);
+    if(links.length) {
+      const y=r.y+r.h-24;this.drawArt(links[0],{x:cx-29,y,w:20,h:20});
+      ctx.fillStyle='#9ee1cc';ctx.font=font(13);ctx.fillText('→',cx,y+10);this.drawArt(id,{x:cx+10,y,w:20,h:20});
     }
     const info=r.info,ix=info.x+info.w/2,iy=info.y+info.h/2;
     ctx.beginPath();ctx.arc(ix,iy,10,0,Math.PI*2);ctx.fillStyle='#07131edb';ctx.fill();ctx.strokeStyle=this.detailIndex===index?visual.color:'#9ab2be';ctx.stroke();

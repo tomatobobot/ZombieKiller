@@ -62,7 +62,7 @@ test('orbital skill queues delayed strikes and consumes its energy', () => {
   assert.equal(app.pendingAirstrikes.length, 0);
 });
 
-test('all eight modes advance actual gameplay and boss summons/meteor events still run', () => {
+test('all eight modes advance actual gameplay and the orbital boss runs its locked meteor pattern', () => {
   for (let chapter = 1; chapter <= 8; chapter++) {
     app.startChapter(chapter);
     app.player.addUnits(100);
@@ -74,10 +74,9 @@ test('all eight modes advance actual gameplay and boss summons/meteor events sti
   }
   app.startChapter(8);
   app.player.z = app.boss.z - 12;
-  app.boss.stompCooldown = app.boss.summonCooldown = app.boss.meteorCooldown = 0;
-  const before = app.enemies.length;
+  app.bosses.cooldown=0;
   app._updatePlaying(1 / 60);
-  assert.ok(app.enemies.length > before);
-  assert.equal(app.pendingMeteors.length, 1);
+  assert.equal(app.boss.theme,'orbital_deck');assert.equal(app.bosses.phase.kind,'meteor');
+  assert.equal(app.bosses.phase.balls.length,app.bosses.phase.zones.length);
   app.destroy();
 });

@@ -1,6 +1,7 @@
 import { CONFIG } from '../data/config.js';
 import { DoorEntity } from '../entities/door.js';
 import { Audio } from '../platform/audio.js';
+import {FORMATIONS,COUNTER} from '../data/formations.js';
 
 class CombatSystem {
   constructor(game) {
@@ -18,12 +19,15 @@ class CombatSystem {
       const elements = this.game.builds.projectile(wcfg);
       this.game.player.fireTimer += interval;
       this.game.player.getMuzzlePositions(this.game.muzzleScratch);
-      this.game.player.triggerMuzzleFlash(elements.color,this.game.muzzleScratch);
-      const dmgPerBullet = wcfg.dmg * this.game.player.getPowerScale();
+      const counter=this.game.muzzleScratch.length>0 && this.game.dodge.consumeCounter();
+      const formation=FORMATIONS[this.game.player.formationMode];
+      this.game.player.triggerMuzzleFlash(counter?'#FFE29B':elements.color,this.game.muzzleScratch);
+      const dmgPerBullet = wcfg.dmg * this.game.player.getPowerScale()*(counter?COUNTER.damage:1);
 
       for (const m of this.game.muzzleScratch) {
         for (let p = 0; p < wcfg.pellets; p++) {
-          const spreadAngle = (Math.random() - 0.5) * wcfg.spread * (wcfg.pellets > 1 ? 2.2 : 1);
+          const fan=Math.max(-1,Math.min(1,(m.x-this.game.player.x)/Math.max(.5,this.game.player.getRadius())))*formation.fan;
+          const spreadAngle = fan+(Math.random() - 0.5) * wcfg.spread * (wcfg.pellets > 1 ? 2.2 : 1)*formation.spread;
           this.game.bullets.spawn({
             ...elements,
             x: m.x,
@@ -32,7 +36,8 @@ class CombatSystem {
             vx: Math.sin(spreadAngle) * wcfg.bulletSpeed,
             vz: Math.cos(spreadAngle) * wcfg.bulletSpeed,
             dmg: dmgPerBullet / wcfg.pellets,
-            pierce: wcfg.pierce,
+            pierce: wcfg.pierce+(counter?COUNTER.pierce:0),
+            armorPierce:formation.armorPierce,counter,knockback:counter?COUNTER.knockback:0,
             splashRadius: wcfg.splashRadius,
             life: wcfg.life || 1.25,
             chainCount: Math.max(wcfg.chainCount || 0,this.game.builds.has('stormLink')?1:0),
@@ -270,12 +275,12 @@ class CombatSystem {
     }
   }
 
-  damageEnemy(enemy, dmg, slowFactor = 1, slowDuration = 0) {
+  damageEnemy(enemy, dmg, slowFactor = 1, slowDuration = 0,armorPierce=0) {
     if (enemy.dead) return;
     if (enemy.vulnerableTimer > 0) dmg *= 1.2;
     if (slowFactor <= 0.6 && slowDuration > 0) this.game.builds.markCold(enemy,slowDuration);
     const armor = enemy.armor;
-    const killed = enemy.takeDamage(dmg, slowFactor, slowDuration);
+    const killed = enemy.takeDamage(dmg, slowFactor, slowDuration,armorPierce);
     if (armor > 0 && enemy.armor <= 0) this.game.hud.spawnFloater(enemy.x, enemy.spriteH + 0.6, enemy.z, '护甲击破!', '#6FADDF', 19, 0.9);
     this.game.vfx.burst(enemy.x, 0.9, enemy.z, slowDuration > 0 ? '#6EE7FF' : '#8BFF6B', killed ? 12 : 3, 5.5, enemy.isBoss ? 1.2 : 0.75);
     if (Math.random() < 0.32 || killed || enemy.isBoss) {
@@ -297,6 +302,7 @@ class CombatSystem {
       const diff = this.game.activeDiff || this.game._getDiff();
       const magnetGoldMult = this.game.player && this.game.player.magnetTimer > 0 ? 2 : 1;
       this.game.runGold += Math.round(enemy.gold * (diff.goldMult || 1) * magnetGoldMult);
+      this.game.performance.kill(enemy);
       this.game.ui.dom.goldCount.textContent = this.game.runGold.toString();
       this.game.hud.addCombo();
       Audio.playEnemyDie();

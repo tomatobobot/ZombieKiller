@@ -4,6 +4,7 @@ import { disposeBranch } from '../rendering/dispose.js';
 import { createTankMesh, createDroneMesh, createBulldozerMesh, createSkateboardMesh, updateSupportArt } from '../rendering/player-models.js';
 import { createSoldierMesh, setSoldierWeapon, updateSoldierArt, getSoldierMuzzle } from '../rendering/soldier-art.js';
 import { updateTankOcclusion } from '../rendering/tank-occlusion.js';
+import {FORMATION_COOLDOWN} from '../data/formations.js';
 
 class PlayerGroupController {
   constructor(scene, initialCount, onCountChanged) {
@@ -20,6 +21,7 @@ class PlayerGroupController {
     this.fireRateMult = 1.0;
     this.damageMult = 1.0;
     this.formationMode = 'circle';
+    this.formationCooldown=0;this.counterReady=false;
 
     this.x = 0;
     this.y = 0;
@@ -142,7 +144,10 @@ class PlayerGroupController {
   }
 
   toggleFormation() {
+    if(this.formationCooldown>0 || this.count<=0) return this.formationMode;
     this.formationMode = this.formationMode === 'circle' ? 'triangle' : 'circle';
+    this.formationCooldown=FORMATION_COOLDOWN;
+    this.triggerLevelUpRing(this.formationMode==='circle'?'#81dfff':'#ffe29b');
     this._layoutUnits(false);
     return this.formationMode;
   }
@@ -347,6 +352,7 @@ class PlayerGroupController {
   }
 
   update(dt, time, clampHalfWidth, forwardSpeed = 0, moveMode = 'GROUND') {
+    this.formationCooldown=Math.max(0,this.formationCooldown-dt);
     this.forwardSpeed = forwardSpeed;
     this.chillTimer = Math.max(0, this.chillTimer - dt);
     if (this.invulnTimer > 0) this.invulnTimer -= dt;
@@ -375,6 +381,7 @@ class PlayerGroupController {
       this.auraRing.material.color.set('#2D91FF');
       this.auraRing.material.opacity = 0.35;
     }
+    if(this.counterReady) {this.auraRing.material.color.set('#FFE29B');this.auraRing.material.opacity=.75;}
     if (this.shieldDome) {
       this.shieldDome.visible = this.shield > 0;
       if (this.shieldDome.visible) {
