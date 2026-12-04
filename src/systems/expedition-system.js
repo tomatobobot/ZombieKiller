@@ -11,7 +11,7 @@ class ExpeditionSystem {
   clear() {
     this.stages = []; this.active = null; this.pendingChoices = [];
     this.elapsed = 0; this.wave = 0; this.enemies = []; this.strikes = [];
-    this.completed = 0; this.selected = []; this.bonusSelected=[]; this.rewardContext=null; this.route.clear(); this.branches.clear();
+    this.completed = 0; this.missed=0;this.selected = []; this.bonusSelected=[]; this.rewardContext=null; this.route.clear(); this.branches.clear();
     this.events.clear();this.hit = false; this.raidClock = 0; this.raidCount = 0;
   }
 
@@ -35,16 +35,9 @@ class ExpeditionSystem {
     }
   }
 
-  clampAdvance(from, proposed) {
-    const stage = this.stages.find(s=>s.state!=='done');
-    const limited=this.branches.clampAdvance(from,proposed);
-    if (!stage || stage.kind==='airraid') return limited;
-    return from<=stage.z ? Math.min(limited,stage.z) : from;
-  }
-
   begin(stage) {
     this.events.finish(false);
-    stage.state='active';this.active=stage;this.elapsed=0;this.wave=0;this.enemies=[];
+    stage.state='active';this.active=stage;this.elapsed=0;this.wave=0;this.waveClock=0;this.enemies=[];
     this.strikes=[];this.raidClock=0;this.raidCount=0;this.hit=false;
     this.game.ui.showToast(`遭遇 ${stage.index+1}/3`,stage.name,stage.instruction);
     if(stage.kind!=='airraid') this.spawnWave();
@@ -62,6 +55,7 @@ class ExpeditionSystem {
       e.expedition=true;this.enemies.push(e);
     }
     this.wave++;
+    this.waveClock=0;
   }
 
   update(dt) {
@@ -74,16 +68,25 @@ class ExpeditionSystem {
         enemy.kill();enemy.dispose();game.enemies.splice(i,1);
       }
     }
-    this.branches.update();
+    this.branches.update(dt);
     if(game.fsm.currentStateId!=='PLAYING') {this.syncHud();return;}
     const stage=this.stages.find(s=>s.state!=='done');
     if(stage && !this.active && game.player.z>=stage.z-0.1) this.begin(stage);
     if(this.active) {
       this.elapsed+=dt;
-      if(this.active.kind==='airraid') this.updateRaid(dt);
-      else if(this.wave<this.active.waves && this.elapsed>=this.wave*4) this.spawnWave();
-      const cleared=this.active.kind==='airraid' ? this.strikes.length===0 && this.raidCount>=4 : this.wave>=this.active.waves && this.enemies.every(e=>e.dead);
-      if(this.elapsed>=this.active.duration && cleared && game.player.count>0) this.complete();
+      if(game.bossEngaged) this.complete(false);
+      else if(this.active.kind==='airraid') {
+        this.updateRaid(dt);
+        if(this.strikes.length===0 && this.raidCount>=4 && game.player.count>0) this.complete();
+      } else {
+        this.waveClock+=dt;
+        const escaped=this.enemies.some(e=>e.routeEscaped || e.dead && !e.combatDefeated);
+        const expired=this.elapsed>=this.active.timeLimit || game.player.z>this.active.z+game.currentChapter.moveSpeed*this.active.timeLimit;
+        const cleared=this.enemies.every(e=>e.combatDefeated);
+        if(cleared && this.wave>=this.active.waves) this.complete();
+        else if(escaped || expired) this.complete(false);
+        else if(this.wave<this.active.waves && (cleared || this.waveClock>=this.active.waveInterval)) this.spawnWave();
+      }
     }
     if(game.fsm.currentStateId==='PLAYING') {
       this.events.update(dt,!!(this.active || this.branches.active));
@@ -113,15 +116,17 @@ class ExpeditionSystem {
     }
   }
 
-  complete() {
+  complete(success=true) {
     const stage=this.active;
     if(!stage || stage.state!=='active') return;
-    stage.state='done';stage.marker.visible=false;this.completed++;
+    stage.state='done';stage.success=success;stage.marker.visible=false;
+    this.active=null;this.strikes=[];
+    if(!success) {this.missed++;return;}
+    this.completed++;
     this.game.runGold+=50+(stage.kind==='airraid'&&!this.hit?40:0);
     this.game.skillEnergy=Math.min(100,this.game.skillEnergy+20);
     this.rewardContext='mission';
     this.pendingChoices=upgradeChoices(this.game.currentChapter.id,stage.index,this.seed,[...this.game.builds.modules]);
-    this.active=null;this.strikes=[];
     this.game.keys.left=this.game.keys.right=false;this.game.pointerActive=false;
     this.game.fsm.changeState('CHOOSING');
     this.game.ui.showUpgrades(this.pendingChoices,stage.name);
@@ -154,7 +159,7 @@ class ExpeditionSystem {
       const remaining=this.enemies.filter(e=>!e.dead).length;
       if (this.active.kind === 'airraid') detail = `${Math.max(0,Math.ceil(this.active.duration-this.elapsed))}s`;
       else if (this.active.kind === 'hunt') detail = `${remaining} 敌`;
-      else detail = `${this.wave}/${this.active.waves} 波 · ${remaining} 敌 · ${Math.max(0,Math.ceil(this.active.duration-this.elapsed))}s`;
+      else detail = `${this.wave}/${this.active.waves} 波 · ${remaining} 敌`;
     } else detail=stage?`${Math.max(0,Math.ceil(stage.z-this.game.player.z))}m`:'终点';
     const event=!this.active && !this.branches.active && this.events.hint();
     if(event) {this.game.ui.syncExpedition({...event,progress,completed:this.completed});return;}

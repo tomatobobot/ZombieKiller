@@ -17,7 +17,7 @@ function stageOf(kind) {
 function finishCombat(stage) {
   app.player.z=stage.z;app.expedition.begin(stage);
   for(let i=0;i<320 && app.fsm.currentStateId==='PLAYING';i++) {
-    app.expedition.enemies.forEach(e=>e.kill());
+    app.expedition.enemies.filter(e=>!e.dead).forEach(e=>app.combat.damageEnemy(e,e.hp+e.armor+100));
     app.expedition.update(0.05);
   }
 }
@@ -37,19 +37,36 @@ test('300 extended routes retain their opening and give about two minutes of tra
   assert.equal(app.boss.group.position.z,app.boss.z);
 });
 
-test('defense blocks forward travel until three waves are cleared and the minimum defense time expires',()=>{
+test('three-wave breakthrough keeps advancing and starts the next wave immediately after clearing, with no minimum wait',()=>{
   const s=stageOf('holdout'),m=app.expedition;
   app.player.z=s.z-0.2;
-  assert.equal(m.clampAdvance(app.player.z,app.player.z+3),s.z);
-  app.player.z=s.z;m.update(0.05);
+  app.fsm.update(.05);
   assert.equal(m.active,s);assert.equal(m.wave,1);
-  assert.equal(m.clampAdvance(s.z,s.z+10),s.z);
-  for(let i=0;i<240;i++) m.update(0.05);
-  assert.equal(m.wave,3);assert.equal(app.fsm.currentStateId,'PLAYING','living enemies prevent completion');
-  m.enemies.forEach(e=>e.kill());m.update(0.05);
+  const start=app.player.z;
+  for(let wave=1;wave<=3;wave++) {
+    m.enemies.filter(e=>!e.dead).forEach(e=>app.combat.damageEnemy(e,e.hp+e.armor+100));
+    app.fsm.update(.05);
+    assert.equal(m.wave,Math.min(3,wave+1));
+  }
   assert.equal(app.fsm.currentStateId,'CHOOSING');
   assert.equal(m.completed,1);assert.equal(m.pendingChoices.length,3);
-  assert.ok(m.clampAdvance(s.z,s.z+10)>s.z);
+  assert.ok(app.player.z>start+app.currentChapter.moveSpeed*.14);
+  assert.ok(m.elapsed<.25,'a cleared encounter never waits for the old 12-second timer');
+});
+
+test('missed or timed-out encounter targets give no reward, never stop movement and allow the following encounter',()=>{
+  for(const kind of ['holdout','hunt']) {
+    const stage=stageOf(kind),m=app.expedition;app.player.z=stage.z;m.update(.01);
+    const gold=app.runGold;
+    m.enemies[0].z=app.player.z-13;const before=app.player.z;
+    app.fsm.update(.05);
+    assert.ok(app.player.z>before);assert.equal(stage.state,'done');assert.equal(stage.success,false);
+    assert.equal(m.missed,1);assert.equal(m.pendingChoices.length,0);assert.equal(app.runGold,gold);
+    const next=m.stages.find(s=>s.state==='pending');
+    if(next) {app.player.z=next.z;m.update(.01);assert.equal(m.active,next);}
+  }
+  const stage=stageOf('hunt'),m=app.expedition;app.player.z=stage.z;m.update(.01);
+  m.update(stage.timeLimit+.01);assert.equal(stage.success,false);assert.equal(m.active,null);
 });
 
 test('three-choice reward grants one advertised effect, freezes battle and rejects duplicate/stale choices',()=>{
@@ -107,9 +124,11 @@ test('long-route patrols allocate bounded nearby packs instead of preallocating 
 
 test('the real battle loop completes all three encounters, three choices and the final boss in a longer run',()=>{
   const random=Math.random;
-  try {Math.random=()=>0.25;app.startChapter(1);} finally {Math.random=random;}
+  Math.random=()=>0.25;
+  try {
+  app.startChapter(3);
   // A prepared squad makes this a route/combat integration check without an automated dodge policy.
-  app.player.addUnits(18);app.player.addShield(8);app.player.weaponId='Gatlin';
+  app.player.addUnits(18);app.player.addShield(8);app.player.setWeapon('Gatlin');
   let frames=0;
   while(frames++<6000 && !['VICTORY','DEFEAT'].includes(app.fsm.currentStateId)) {
     if(app.fsm.currentStateId==='CHOOSING') {app.expedition.choose(app.expedition.pendingChoices[1]);continue;}
@@ -117,5 +136,6 @@ test('the real battle loop completes all three encounters, three choices and the
   }
   assert.equal(app.fsm.currentStateId,'VICTORY');
   assert.equal(app.expedition.completed,3);assert.equal(app.expedition.selected.length,3);
-  assert.ok(app.runTime>=120 && app.runTime<=180,`${app.runTime} seconds`);
+  assert.ok(app.runTime>=110 && app.runTime<=180,`${app.runTime} seconds; fast clears do not wait to reach two minutes`);
+  } finally {Math.random=random;}
 });

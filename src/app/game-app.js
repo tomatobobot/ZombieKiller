@@ -430,7 +430,7 @@ class GameApp {
     }
 
     const previousZ=this.player.z;
-    this.player.z = this.expedition.clampAdvance(this.player.z, this.player.z + forwardSpeed * dt);
+    this.player.z += forwardSpeed * dt;
     this.dodge.update(dt);
     this.subFsm.update(dt);
 

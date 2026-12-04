@@ -16,28 +16,38 @@ test('two risk choices fit between the three encounters across every chapter',()
   }
 });
 
-test('crossing on the left grants supplies once and a short respite; stale/invalid choices grant nothing',()=>{
+test('crossing on the left grants supplies once without interrupting travel or route pressure',()=>{
   app.startChapter(1);const b=app.expedition.branches,c=b.choices[0];
   const count=app.player.count;app.player.shield=0;app.skillEnergy=0;
   app.player.z=c.z;app.player.x=1;b.update();
   assert.equal(c.state,'supply');assert.equal(app.player.count,count+6);assert.equal(app.player.shield,2);assert.equal(app.skillEnergy,20);
-  assert.equal(app.expedition.route.restTimer,2.5);assert.equal(b.supplyCount,1);assert.equal(c.marker.visible,false);
+  assert.equal(app.expedition.route.restTimer,0);assert.equal(b.supplyCount,1);assert.equal(c.marker.visible,false);
   b.update();assert.equal(app.player.count,count+6);
   assert.equal(b.choose(c,'elite'),false);assert.equal(b.choose(b.choices[1],'invalid'),false);
 });
 
-test('elite lane holds forward travel and only clearing the actual guards offers one bonus selection',()=>{
+test('elite lane keeps forward travel and only actual combat kills offer one bonus selection',()=>{
   app.startChapter(1);const m=app.expedition,b=m.branches,c=b.choices[0];
   for(const stage of m.stages) if(stage.z<c.z) stage.state='done';
   app.player.z=c.z;app.player.x=-1;b.update();
   assert.equal(c.state,'elite');assert.equal(b.active.enemies.length,5);
-  assert.equal(m.clampAdvance(c.z,c.z+30),c.z+3);
+  const before=app.player.z;app.fsm.update(.1);assert.ok(app.player.z>before+.9);
   b.update();assert.equal(app.fsm.currentStateId,'PLAYING');
-  b.active.enemies.slice(1).forEach(e=>e.kill());b.update();assert.equal(app.fsm.currentStateId,'PLAYING');
-  b.active.enemies[0].kill();b.update();assert.equal(app.fsm.currentStateId,'CHOOSING');
+  b.active.enemies.slice(1).forEach(e=>app.combat.damageEnemy(e,e.hp+e.armor+100));b.update();assert.equal(app.fsm.currentStateId,'PLAYING');
+  const elite=b.active.enemies[0];app.combat.damageEnemy(elite,elite.hp+elite.armor+100);b.update();assert.equal(app.fsm.currentStateId,'CHOOSING');
   assert.equal(m.pendingChoices.length,3);const id=m.pendingChoices[0];assert.equal(m.choose(id),true);
   assert.deepEqual(m.bonusSelected,[id]);assert.equal(m.selected.length,0);assert.equal(m.choose(id),false);
-  assert.ok(m.clampAdvance(c.z,c.z+30)>c.z+3);b.update();assert.equal(m.bonusSelected.length,1);
+  b.update();assert.equal(m.bonusSelected.length,1);
+});
+
+test('expired or despawned elite guards cannot award a bonus or block the next route choice',()=>{
+  for(const escaped of [true,false]) {
+    app.startChapter(3);const b=app.expedition.branches,c=b.choices[0];app.player.z=c.z;app.player.x=-1;b.update();
+    if(escaped) {b.active.enemies[0].routeEscaped=true;b.update(.01);} else b.update(8.01);
+    assert.equal(c.state,'missed');assert.equal(b.active,null);assert.equal(app.fsm.currentStateId,'PLAYING');
+    assert.equal(app.expedition.pendingChoices.length,0);assert.equal(app.expedition.bonusSelected.length,0);
+    app.player.z=b.choices[1].z;app.player.x=1;b.update();assert.equal(b.choices[1].state,'supply');
+  }
 });
 
 test('pause and death cannot resolve or claim a branch; restart disposes its markers and clears rewards',()=>{
@@ -49,10 +59,10 @@ test('pause and death cannot resolve or claim a branch; restart disposes its mar
   app.startChapter(3);assert.equal(disposed,1);assert.equal(b.active,null);assert.equal(b.eliteCount,0);assert.deepEqual(m.bonusSelected,[]);
 });
 
-test('a real run can clear both elite branches, receive two bonus choices, evolve a build and finish in 2–3 minutes',()=>{
+test('a real moving run can clear both elite branches, receive two bonus choices and evolve without waiting',()=>{
   const random=Math.random;Math.random=()=>.25;
   try {
-    app.startChapter(1);app.player.addUnits(18);app.player.addShield(8);app.player.setWeapon('Gatlin');
+    app.startChapter(3);app.player.addUnits(18);app.player.addShield(8);app.player.setWeapon('Gatlin');
     let frames=0;
     while(frames++<6500 && !['VICTORY','DEFEAT'].includes(app.fsm.currentStateId)) {
       if(app.fsm.currentStateId==='CHOOSING') {app.expedition.choose(app.expedition.pendingChoices[0]);continue;}
@@ -63,6 +73,6 @@ test('a real run can clear both elite branches, receive two bonus choices, evolv
     }
     assert.equal(app.fsm.currentStateId,'VICTORY');assert.equal(app.expedition.branches.eliteCount,2);
     assert.equal(app.expedition.selected.length,3);assert.equal(app.expedition.bonusSelected.length,2);
-    assert.equal(app.builds.has('wildfire'),true);assert.ok(app.runTime>=120 && app.runTime<=180);
+    assert.equal(app.builds.has('wildfire'),true);assert.ok(app.runTime>=110 && app.runTime<=180);
   } finally {Math.random=random;}
 });

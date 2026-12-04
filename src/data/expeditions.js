@@ -1,9 +1,9 @@
 import { BUILD_CARDS, BUILD_CORES, BUILD_PAIRS, BUILD_EVOLUTIONS } from './builds.js';
 // The opening route retains its authored layout; the expedition adds encounters before the final boss.
 const ENCOUNTERS = {
-  holdout: { name: '通讯塔防守', instruction: '守住阵地，清除三波来袭敌人', duration: 12, waves: 3, color: '#67D8E8' },
-  hunt: { name: '精英猎杀', instruction: '击败重装精英及其护卫', duration: 0, waves: 1, color: '#F6B25C' },
-  airraid: { name: '空袭穿越', instruction: '沿未标记的车道闪避轰炸；空中滑翔可避开爆炸', duration: 10, waves: 0, color: '#ED837F' }
+  holdout: { name: '连续突围', instruction: '行进中清除三波敌人，清场立即接下一波', duration: 0, timeLimit:8, waveInterval:2.2, waves: 3, color: '#67D8E8' },
+  hunt: { name: '精英猎杀', instruction: '行进中击败精英和护卫，错过继续前进', duration: 0, timeLimit:8, waves: 1, color: '#F6B25C' },
+  airraid: { name: '空袭穿越', instruction: '沿未标记的车道闪避轰炸；空中滑翔可避开爆炸', duration: 8, waves: 0, color: '#ED837F' }
 };
 
 const UPGRADES = {

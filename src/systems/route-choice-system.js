@@ -25,13 +25,16 @@ class RouteChoiceSystem {
       this.choices.push({z,state:'pending',marker,index:this.choices.length});
     }
   }
-  clampAdvance(from,proposed) {return this.active ? Math.max(from,Math.min(proposed,this.active.stopZ)) : proposed;}
-  update() {
+  update(dt=0) {
     const game=this.game,p=game.player;
+    if(game.fsm.currentStateId!=='PLAYING' || !p || p.count<=0) return;
     if(this.active) {
-      if(this.active.enemies.every(enemy=>enemy.dead)) {
+      const active=this.active;active.elapsed+=dt;
+      if(active.enemies.every(enemy=>enemy.combatDefeated)) {
         this.active.choice.state='cleared';this.active=null;
         game.expedition.offerBonus('精英路线胜利');
+      } else if(game.bossEngaged || active.elapsed>=8 || p.z>active.choice.z+game.currentChapter.moveSpeed*8 || active.enemies.some(enemy=>enemy.routeEscaped || enemy.dead && !enemy.combatDefeated)) {
+        active.choice.state='missed';this.active=null;
       }
       return;
     }
@@ -44,8 +47,7 @@ class RouteChoiceSystem {
     choice.state=kind;choice.marker.visible=false;
     if(kind==='supply') {
       this.supplyCount++;grantSupport(game,{units:6,shield:2,energy:20});
-      game.expedition.route.restTimer=2.5;
-      game.ui.showToast('补给路线','队员 +6 · 护盾 +2','充能 +20 · 短暂整备后继续推进');
+      game.ui.showToast('补给路线','队员 +6 · 护盾 +2','充能 +20 · 继续推进');
       game.ui.syncTopHud();
     } else {
       this.eliteCount++;
@@ -53,8 +55,8 @@ class RouteChoiceSystem {
       const enemies=[game.levels.spawnMiniBoss(0,p.z+24,hp)];
       for(let i=0;i<4;i++) enemies.push(game.levels.spawnEnemy(i===0?'RunnerEnemy':'LittleEnemy',(i-1.5)*ch.roadWidth*.17,p.z+19+(i%2)*4,hp*game.activeDiff.hpMult,game.activeDiff.speedMult));
       enemies.forEach(enemy=>{enemy.expedition=true;enemy.spawnFade=0;});
-      this.active={kind:'eliteRoute',choice,enemies,stopZ:choice.z+3};
-      game.ui.showToast('精英路线','击败重装与护卫','胜利后额外三选一，失败无法领取');
+      this.active={kind:'eliteRoute',choice,enemies,elapsed:0};
+      game.ui.showToast('精英路线','行进中击败重装与护卫','胜利后额外三选一，错过继续前进');
     }
     return true;
   }

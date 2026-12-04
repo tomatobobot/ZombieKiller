@@ -53,7 +53,7 @@ test('route pressure begins at the opening handoff, keeps spawning near mission 
   app.expedition.update(.05);assert.ok(app.expedition.route.spawned>0,'beacon approach no longer suppresses patrols');
 });
 
-test('paused/choosing states freeze the director; stopped encounters and the boss arena stop extra waves',()=>{
+test('paused/choosing states freeze the director; active encounter waves and the boss arena manage their own pressure',()=>{
   const m=routeArena();m.update(.05);const spawned=m.route.spawned,cooldown=m.route.cooldown;
   for(const state of ['PAUSED','CHOOSING']) {app.fsm.changeState(state);m.update(5);assert.equal(m.route.spawned,spawned);assert.equal(m.route.cooldown,cooldown);}
   app.fsm.changeState('PLAYING');app.enemies.filter(e=>e.routeEnemy).forEach(e=>e.kill());
@@ -62,7 +62,7 @@ test('paused/choosing states freeze the director; stopped encounters and the bos
   app.startChapter(3);assert.equal(m.route.spawned,0);assert.equal(m.route.wave,0);assert.equal(app.props.some(p=>p.routePickup),false);
 });
 
-test('real battle loops sustain route combat and still complete normal chapters within 2–3 minutes',()=>{
+test('real battle loops sustain combat and never stall before the boss, including active missions and elite branches',()=>{
   for(const id of [1,3,17]) {
     app.startChapter(id);app.player.addUnits(18);app.player.addShield(8);app.player.setWeapon('Gatlin');
     let frames=0,gap=0,maxGap=0,lastHit=-10,lastAnyHit=0,maxRouteGap=0,hits=0;
@@ -71,14 +71,17 @@ test('real battle loops sustain route combat and still complete normal chapters 
     try {
       while(frames++<6500 && !['VICTORY','DEFEAT'].includes(app.fsm.currentStateId)) {
         if(app.fsm.currentStateId==='CHOOSING') {app.expedition.choose(app.expedition.pendingChoices[1]);continue;}
+        const previousZ=app.player.z;
         app.fsm.update(1/30);
+        if(!app.bossEngaged) assert.ok(app.player.z>previousZ,`chapter ${id}: an intermediate encounter stalled at ${previousZ}m`);
         if(app.player.z>28 && !app.expedition.active && !app.bossEngaged && app.expedition.route.restTimer===0 && app.fsm.currentStateId==='PLAYING') maxRouteGap=Math.max(maxRouteGap,app.runTime-lastAnyHit);
         if(app.player.z>=app.currentChapter.baseLength-20 && !app.expedition.active && !app.bossEngaged && app.expedition.route.restTimer===0 && app.fsm.currentStateId==='PLAYING') {
           gap=app.runTime-lastHit>1/30 ? gap+1/30 : 0;maxGap=Math.max(maxGap,gap);
         } else gap=0;
       }
-      assert.equal(app.fsm.currentStateId,'VICTORY');assert.equal(app.expedition.completed,3);
-      assert.ok(app.runTime>=120 && app.runTime<=180,`chapter ${id}: ${app.runTime}s`);
+      assert.equal(app.fsm.currentStateId,'VICTORY');assert.equal(app.expedition.completed+app.expedition.missed,3);
+      assert.equal(app.expedition.selected.length,app.expedition.completed);
+      assert.ok(app.runTime>=110 && app.runTime<=180,`chapter ${id}: ${app.runTime}s`);
       assert.ok(app.expedition.route.spawned>=160 && hits>300);
       assert.ok(maxGap<3.5,`chapter ${id}: ${maxGap}s without route damage`);
       assert.ok(maxRouteGap<3.5,`chapter ${id}: ${maxRouteGap}s idle anywhere on the route, including the authored opening`);

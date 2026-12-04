@@ -305,7 +305,7 @@ function previewEncounter() {
   app.cameraLook.z = app.player.z + 10;
   app.camera.position.copy(app.cameraPos);app.camera.lookAt(app.cameraLook);
   app.fsm.changeState('PLAYING');app.expedition.update(0);
-  status.textContent = `${stage.name}试玩：A / D 或拖动闪避，空格释放充能技能；任务结束可选强化`;
+  status.textContent = `${stage.name}试玩：边走边战，A / D 或拖动换道；清场立即结算，错过继续前进`;
 }
 function previewUpgrade() {
   previewEncounter();
@@ -392,7 +392,7 @@ function previewRoute(still=false) {
   app.player.z=app.currentChapter.baseLength-45;
   app.cameraPos.set(0,9.5,app.player.z-10.5);app.cameraLook.set(0,1,app.player.z+10);
   app.fsm.changeState('PLAYING');app.expedition.update(.01);
-  status.textContent='沿途战斗试玩：已跳过原开局；混合敌群持续补充，靠近医疗与护盾补给；任务点仍会进入整备';
+  status.textContent='沿途战斗试玩：已跳过原开局；混合敌群持续补充，途中任务持续前进；清场后可选强化';
   if(still) {
     for(let i=0;i<180 && app.fsm.currentStateId==='PLAYING';i++) {app.fsm.update(1/30);app.world.updateEnvironment(1/30);}
     app.fsm.changeState('PAUSED');app.ui.dom.pauseModal.classList.add('hidden');render();
