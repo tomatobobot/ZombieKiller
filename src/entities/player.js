@@ -1,7 +1,8 @@
 import { CONFIG } from '../data/config.js';
 import { THREE } from '../engine/three.js';
 import { disposeBranch } from '../rendering/dispose.js';
-import { createSoldierMesh, createTankMesh, createDroneMesh, createBulldozerMesh, createSkateboardMesh } from '../rendering/player-models.js';
+import { createTankMesh, createDroneMesh, createBulldozerMesh, createSkateboardMesh, updateSupportArt } from '../rendering/player-models.js';
+import { createSoldierMesh, setSoldierWeapon, updateSoldierArt } from '../rendering/soldier-art.js';
 import * as Textures from '../rendering/textures.js';
 
 class PlayerGroupController {
@@ -112,7 +113,7 @@ class PlayerGroupController {
       })
     );
     this.muzzleSprite.scale.set(1.5, 1.5, 1);
-    this.muzzleSprite.position.set(0, 0.78, 1.0);
+    this.muzzleSprite.position.set(-.24, 1.05, .78);
     this.group.add(this.muzzleSprite);
     this.muzzleFlashTimer = 0;
 
@@ -146,7 +147,7 @@ class PlayerGroupController {
     if (!CONFIG.WEAPONS[weaponId]) return false;
     const changed = this.weaponId !== weaponId;
     this.weaponId = weaponId;
-    this._rebuildVisualUnits(true);
+    for (const unit of this.visualUnits) setSoldierWeapon(unit,weaponId);
     this.heroUpPopTimer = 0.35;
     this.triggerLevelUpRing(CONFIG.WEAPONS[weaponId].color);
     return changed;
@@ -154,7 +155,7 @@ class PlayerGroupController {
 
   toggleFormation() {
     this.formationMode = this.formationMode === 'circle' ? 'triangle' : 'circle';
-    this._layoutUnits(true);
+    this._layoutUnits(false);
     return this.formationMode;
   }
 
@@ -199,7 +200,7 @@ class PlayerGroupController {
     this.recoilTimer = 0.065;
     this.muzzleSprite.material.color.set(color || '#FFD23F');
     this.muzzleSprite.material.opacity = 0.9;
-    const s = 1.3 + Math.min(1.5, this.visualUnits.length * 0.06);
+    const s = .55 + Math.min(.4, this.visualUnits.length * .015);
     this.muzzleSprite.scale.set(s, s * 0.85, 1);
   }
 
@@ -285,15 +286,8 @@ class PlayerGroupController {
     return this.fireRateMult * (this.overdriveTimer > 0 ? 1.75 : 1.0) * (this.boostTimer > 0 ? 1.35 : 1.0) * (this.chillTimer > 0 ? 0.7 : 1);
   }
 
-  _rebuildVisualUnits(force) {
+  _rebuildVisualUnits() {
     const targetVis = Math.min(CONFIG.MAX_VISUAL_UNITS, Math.max(0, this.count));
-    if (force) {
-      while (this.visualUnits.length > 0) {
-        const unit = this.visualUnits.pop();
-        this.unitsRoot.remove(unit);
-        disposeBranch(unit);
-      }
-    }
     while (this.visualUnits.length < targetVis) {
       const u = createSoldierMesh(this.weaponId);
       this.unitsRoot.add(u);
@@ -304,7 +298,7 @@ class PlayerGroupController {
       this.unitsRoot.remove(unit);
       disposeBranch(unit);
     }
-    this._layoutUnits(true);
+    this._layoutUnits(false);
   }
 
   _layoutUnits(immediate) {
@@ -352,9 +346,10 @@ class PlayerGroupController {
       const u = this.visualUnits[i];
       u.userData.targetX = tx;
       u.userData.targetZ = tz;
-      if (immediate) {
+      if (immediate || !u.userData.laidOut) {
         u.position.x = tx;
         u.position.z = tz;
+        u.userData.laidOut = true;
       }
     }
   }
@@ -411,7 +406,7 @@ class PlayerGroupController {
     this.runDist += Math.max(0, forwardSpeed) * dt;
     this.runBlend += ((isRunning ? 1 : 0) - this.runBlend) * Math.min(1, dt * 10);
 
-    const popMult = this.heroUpPopTimer > 0 ? 1 + Math.sin((this.heroUpPopTimer / 0.35) * Math.PI) * 0.14 : 1;
+    const popMult = this.heroUpPopTimer > 0 ? 1 + Math.sin((this.heroUpPopTimer / 0.35) * Math.PI) * 0.05 : 1;
     const recoilZ = this.recoilTimer > 0 ? -(this.recoilTimer / 0.065) * 0.06 : 0;
     const flashRed = this.hurtFlashTimer > 0;
     const bankZ = THREE.MathUtils.clamp(-this.vx * 0.015, -0.22, 0.22);
@@ -424,52 +419,17 @@ class PlayerGroupController {
       u.scale.setScalar(u.userData.baseScale * popMult);
 
       const d = u.userData;
-      const p = this.runDist * 2.25 + d.phase;
-      const sL = Math.sin(p);
-      const sR = Math.sin(p + Math.PI);
-
-      if (isSurfing) {
-        d.legL.rotation.x = -0.35;
-        d.kneeL.rotation.x = 0.55;
-        d.legR.rotation.x = 0.35;
-        d.kneeR.rotation.x = 0.45;
-        d.bodyGroup.position.y = -0.05;
-        d.upperBody.position.y = 0.4;
-        d.upperBody.rotation.set(0.22, 0, Math.sin(time * 5 + d.phase) * 0.04);
-      } else {
-        const rb = this.runBlend;
-        d.legL.rotation.x = sL * 0.68 * rb;
-        d.kneeL.rotation.x = Math.max(0, Math.sin(p - 0.45)) * 0.85 * rb;
-        d.legR.rotation.x = sR * 0.68 * rb;
-        d.kneeR.rotation.x = Math.max(0, Math.sin(p + Math.PI - 0.45)) * 0.85 * rb;
-
-        d.bodyGroup.position.y = Math.abs(sL) * 0.055 * rb;
-        d.upperBody.position.y = 0.4 + Math.sin(time * 2.8 + d.phase) * 0.012 * (1 - rb);
-        d.upperBody.rotation.set(
-          0.11 * rb,
-          sL * 0.1 * rb,
-          Math.cos(p) * 0.035 * rb
-        );
-      }
-
-      d.bodyGroup.rotation.z = bankZ;
-      d.bodyGroup.rotation.y = strafeYaw;
-
-      if (d.shadow) {
-        const sh = 1 - Math.abs(sL) * 0.12 * this.runBlend;
-        d.shadow.scale.setScalar(sh);
-      }
-      if (d.weapon) {
-        d.weapon.position.z = 0.29 + recoilZ;
-      }
-
-      if (flashRed) {
-        d.gunMat.emissive.set('#FF2222');
-      } else {
-        const wcfg = CONFIG.WEAPONS[this.weaponId];
-        d.gunMat.emissive.set(wcfg.emissive);
-      }
+      const phase = this.runDist * .55 + d.phase;
+      const frame = isRunning ? Math.floor(phase) % 4 : 1;
+      updateSoldierArt(u,dt,frame,flashRed);
+      d.bodyGroup.position.y = isSurfing ? -.03 : Math.sin(time*2.8+d.phase)*.009;
+      d.bodyGroup.position.z = recoilZ*.35;
+      d.bodyGroup.rotation.z = bankZ*.45;
+      d.bodyGroup.rotation.y = strafeYaw*.35;
+      if(d.shadow) d.shadow.scale.setScalar(1-Math.abs(Math.sin(phase))*.06*this.runBlend);
     }
+
+    for(const support of [this.tankMesh,this.bulldozerMesh,this.skateMesh,...this.drones]) updateSupportArt(support,dt);
 
     if (this.bulldozerMesh) {
       this.bulldozerMesh.position.y = Math.sin(time * 18) * 0.015;
@@ -545,8 +505,8 @@ class PlayerGroupController {
     for (let k = 0; k < maxShooters; k++) {
       const u = this.visualUnits[Math.floor(k * step)];
       outList.push({
-        x: this.x + u.position.x + 0.18,
-        y: this.y + 0.74 + (this.skateMesh && this.skateMesh.visible ? 0.16 : 0),
+        x: this.x + u.position.x - .24,
+        y: this.y + 1.05 + (this.skateMesh && this.skateMesh.visible ? 0.16 : 0),
         z: this.z + u.position.z + 0.78
       });
     }

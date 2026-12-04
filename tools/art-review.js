@@ -14,6 +14,7 @@ let previewPickup;
 let previewBoat = null;
 let previewEncounterMode = false;
 let previewShore = false;
+let previewSquadMode = false;
 let demoFrame = null;
 
 function stopDemo() {
@@ -41,13 +42,17 @@ function prepare() {
   previewBoat = null;
   previewEncounterMode = false;
   previewShore = false;
+  previewSquadMode = false;
   app.startChapter(Number(selector.value));
   app.fsm.changeState('PAUSED');
   app.ui.dom.pauseModal.classList.add('hidden');
 }
 
 function render() {
-  if (previewShore) {
+  if(app.fsm.currentStateId==='PAUSED') app.player.update(.3,app.runTime,app.currentChapter.roadWidth/2,0);
+  if (previewSquadMode) {
+    app.camera.position.set(-2.4,3.7,-6.5);app.camera.lookAt(0,.8,.6);
+  } else if (previewShore) {
     const profile = app.world.river.profile;
     app.camera.position.set(profile.halfWidth - 13, -1.9, 12);
     app.camera.lookAt(profile.halfWidth + 1, -5.9, 40);
@@ -97,13 +102,15 @@ function initialize(game) {
   for (const [id, spec] of Object.entries(SUPPORT_ITEMS)) document.getElementById('pickup').add(new Option(spec.name, id));
   for (const [id, spec] of Object.entries(ENEMIES)) document.getElementById('enemy').add(new Option(spec.name, id));
   for (const [id, spec] of Object.entries(VESSELS)) document.getElementById('vessel').add(new Option(spec.name, id));
+  for (const [id,spec] of Object.entries(app.config.WEAPONS)) document.getElementById('weapon').add(new Option(spec.name,id));
+  if(Object.hasOwn(app.config.WEAPONS,params.get('weapon'))) document.getElementById('weapon').value=params.get('weapon');
   document.getElementById('enemy').value = 'BomberEnemy';
   preview();
   for (const key of ['biome_horizons_v1', 'harbor_horizon_v2', 'roadside_props_v1', 'survivors_sheet_v1', 'specialists_sheet_v1', 'zombie_variants_v1', 'marine_painted_metal_v1', 'marine_teak_deck_v1', 'marine_cabin_windows_v1', 'vessel_wake_v1']) {
     app.assets.onTextureReady(key, render);
   }
   app.assets.preload().then(render);
-  for (const key of ['canyon_horizon_v2','glacier_horizon_v2','desert_horizon_v2','volcanic_horizon_v2','terrain_cliffs_v1','riverbank_gravel_v1','shore_foam_mask_v1']) app.assets.onTextureReady(key, render);
+  for (const key of ['canyon_horizon_v2','glacier_horizon_v2','desert_horizon_v2','volcanic_horizon_v2','terrain_cliffs_v1','riverbank_gravel_v1','shore_foam_mask_v1','player_loadouts_a_v1','player_loadouts_b_v1','player_supports_v1']) app.assets.onTextureReady(key, render);
   if (new URLSearchParams(location.search).has('shore')) previewShoreline();
   if (new URLSearchParams(location.search).has('motion') && app.world.river) playRiverDemo();
   const requestedEncounter = new URLSearchParams(location.search).get('encounter');
@@ -123,6 +130,8 @@ function initialize(game) {
     document.getElementById('enemy').value = requestedEnemy;
     previewEnemy();
   }
+  if(params.has('squad')) previewSquad(params.has('supports'));
+  if(params.has('route')) previewRoute(params.get('route')==='still');
 }
 
 function connect() {
@@ -283,6 +292,40 @@ function previewUpgrade() {
 }
 document.getElementById('preview-encounter').onclick = previewEncounter;
 document.getElementById('preview-upgrade').onclick = previewUpgrade;
+function previewSquad(supports=false) {
+  if(!app) return;
+  prepare();previewSquadMode=true;
+  for(const npc of app.survivors) npc.group.visible=false;
+  app.ui.dom.supportRoster.classList.add('hidden');app.ui.dom.expeditionHud.classList.add('hidden');
+  app.player.addUnits(4);app.player.setWeapon(document.getElementById('weapon').value);
+  if(supports) {app.player.enableTank();app.player.enableDrone();app.player.enableBulldozer();app.player.setSkateboardVisible(true);}
+  render();
+  animateDemo(dt=>{
+    app.runTime+=dt;app.player.update(dt,app.runTime,app.currentChapter.roadWidth/2,10.2,supports?'SLIDING':'GROUND');
+  });
+  app.ui.syncTopHud();status.textContent='玩家动作预览：四帧跑步、十种武器独立持枪姿势；切换武器可检查换装过渡';
+}
+function previewRoute(still=false) {
+  if(!app) return;
+  prepare();previewEncounterMode=true;
+  for(const enemy of app.enemies) if(!enemy.isBoss) enemy.kill();
+  app.player.addUnits(12);app.player.addShield(6);app.player.setWeapon(document.getElementById('weapon').value);
+  app.player.z=app.currentChapter.baseLength-45;
+  app.cameraPos.set(0,9.5,app.player.z-10.5);app.cameraLook.set(0,1,app.player.z+10);
+  app.fsm.changeState('PLAYING');app.expedition.update(.01);
+  status.textContent='沿途战斗试玩：已跳过原开局；混合敌群持续补充，靠近医疗与护盾补给；任务点仍会进入整备';
+  if(still) {
+    for(let i=0;i<180 && app.fsm.currentStateId==='PLAYING';i++) {app.fsm.update(1/30);app.world.updateEnvironment(1/30);}
+    app.fsm.changeState('PAUSED');app.ui.dom.pauseModal.classList.add('hidden');render();
+    status.textContent=`沿途战斗实战快照：${app.expedition.route.wave} 波 / ${app.expedition.route.spawned} 敌人 / 击杀 ${app.kills} · 按 P 继续`;
+  }
+}
+document.getElementById('preview-squad').onclick=()=>previewSquad(false);
+document.getElementById('preview-supports').onclick=()=>previewSquad(true);
+document.getElementById('route-demo').onclick=()=>previewRoute(false);
+document.getElementById('weapon').onchange=()=>{
+  if(previewSquadMode) {app.player.setWeapon(document.getElementById('weapon').value);app.ui.syncTopHud();}
+};
 function previewBoss(play=false) {
   if(!app) return;
   prepare();previewEncounterMode=true;
@@ -309,7 +352,8 @@ document.getElementById('quality-review').onchange=event=>app?.quality.setMode(e
 setInterval(()=>{
   if(!app) return;
   const q=app.quality,info=app.renderer.info;
-  document.getElementById('performance-state').textContent=`${q.profile.name}档 · FPS ${q.stats.fps.toFixed(0)} · 帧耗时P95 ${q.stats.p95.toFixed(1)}ms · 主画面调用 ${info?.render.calls || 0} · 纹理 ${info?.memory.textures || 0}`;
+  const route=app.expedition.route;
+  document.getElementById('performance-state').textContent=`${q.profile.name}档 · FPS ${q.stats.fps.toFixed(0)} · 帧耗时P95 ${q.stats.p95.toFixed(1)}ms · 主画面调用 ${info?.render.calls || 0} · 纹理 ${info?.memory.textures || 0}${route.wave ? ` · 沿途 ${route.wave} 波 / ${route.spawned} 敌人` : ''}`;
 },1000);
 document.getElementById('play').onclick = () => {
   if (!app) return;

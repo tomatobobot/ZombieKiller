@@ -1,0 +1,62 @@
+import { ROUTE_BUDGET, routePack } from '../data/route-packs.js';
+
+/** Populate the extension ahead of the player, bounded by pressure rather than distance alone. */
+class RouteDirector {
+  constructor(game) {this.game=game;this.clear();}
+  clear() {
+    this.nextZ=0;this.wave=0;this.cooldown=0;this.emptyTime=0;this.ahead=0;
+    this.spawned=0;this.maxAlive=0;this.packName='';
+  }
+  build(chapter) {this.clear();this.nextZ=chapter.baseLength-16;}
+  cleanupSupplies() {
+    const game=this.game;
+    for(let i=game.props.length-1;i>=0;i--) {
+      const prop=game.props[i];
+      if(prop.routePickup && (prop.dead || prop.z<game.player.z-14)) {
+        prop.kill();prop.dispose();game.props.splice(i,1);
+      }
+    }
+  }
+  update(dt,active) {
+    const game=this.game,p=game.player,ch=game.currentChapter;
+    this.cleanupSupplies();
+    this.cooldown=Math.max(0,this.cooldown-dt);
+    let living=0,ahead=0;
+    for(const enemy of game.enemies) {
+      if(enemy.dead || enemy.isBoss || enemy.z<p.z-5 || enemy.z>p.z+80) continue;
+      if(enemy.expedition) living++;
+      if(enemy.z<=p.z+55) ahead++;
+    }
+    this.ahead=ahead;this.maxAlive=Math.max(this.maxAlive,living);
+    if(active && active.kind!=='airraid' || game.bossEngaged || p.z<ch.baseLength-64 || p.z>ch.length-86) {
+      this.emptyTime=0;return;
+    }
+    this.emptyTime=ahead===0 ? this.emptyTime+dt : 0;
+    if(this.cooldown>0 || living>=ROUTE_BUDGET.maxAlive || ahead>=ROUTE_BUDGET.targetAhead) return;
+    if(this.nextZ>p.z+ROUTE_BUDGET.lookAhead && this.emptyTime<.8) return;
+    const anchor=Math.min(ch.length-42,Math.max(p.z+ROUTE_BUDGET.arrivalDistance,Math.min(this.nextZ,p.z+ROUTE_BUDGET.lookAhead)));
+    if(anchor<p.z+30) return;
+    this.spawn(anchor,ROUTE_BUDGET.maxAlive-living);
+    this.nextZ=anchor+ROUTE_BUDGET.spacing+(this.wave%3)*3;
+    this.cooldown=ROUTE_BUDGET.minimumInterval;this.emptyTime=0;
+  }
+  spawn(anchor,capacity) {
+    const game=this.game,ch=game.currentChapter;
+    const plan=routePack(ch,this.wave,game.activeDiff);
+    this.packName=plan.name;
+    const hp=(ch.hpScale || 1)*.72;
+    for(const member of plan.members.slice(0,capacity)) {
+      const x=game.levels.laneX(ch,member.lane),z=anchor+member.depth;
+      const enemy=member.elite ? game.levels.spawnMiniBoss(x,z,hp*.8)
+        : game.levels.spawnEnemy(member.type,x,z,hp*game.activeDiff.hpMult,game.activeDiff.speedMult);
+      enemy.expedition=true;enemy.routeEnemy=true;enemy.spawnFade=0;
+      this.spawned++;
+    }
+    this.wave++;
+    if(this.wave%4===0 && game.props.filter(p=>p.routePickup && !p.dead).length<3) {
+      const pickup=game.levels.spawnProp(this.wave%8===0?'shieldPickup':'medKit',game.levels.laneX(ch,(this.wave/4)%ch.lanes),anchor+13);
+      pickup.routePickup=true;
+    }
+  }
+}
+export { RouteDirector };

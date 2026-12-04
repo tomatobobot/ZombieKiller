@@ -175,6 +175,10 @@ class EnemyEntity {
   }
 
   update(dt, time, playerX, playerZ, halfWidth, vfx) {
+    if(this.spawnFade!==undefined) {
+      this.spawnFade=Math.min(1,this.spawnFade+dt/.3);
+      this.spriteMat.opacity=this.spawnFade;
+    }
     if (this.slowTimer > 0) {
       this.slowTimer -= dt;
       if (this.slowTimer <= 0) this.slowFactor = 1;

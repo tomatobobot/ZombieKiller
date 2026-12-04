@@ -2,7 +2,8 @@
 // Release that allocation before replacing it with an image of a different size.
 function bindTextureImage(texture, source) {
   if (texture.image !== source.image) texture.dispose();
-  texture.image = source.image;
+  // UV transforms stay per texture; pixel storage is shared across all atlas users.
+  texture.source = source.source;
   texture.needsUpdate = true;
 }
 

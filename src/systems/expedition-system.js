@@ -1,14 +1,15 @@
 import { THREE } from '../engine/three.js';
 import { ENCOUNTERS, UPGRADES, encounterPlan, upgradeChoices } from '../data/expeditions.js';
+import { RouteDirector } from './route-director.js';
 import { grantSupport } from './support-rewards.js';
 
 class ExpeditionSystem {
-  constructor(game) { this.game = game; this.clear(); }
+  constructor(game) { this.game = game; this.route=new RouteDirector(game); this.clear(); }
 
   clear() {
     this.stages = []; this.active = null; this.pendingChoices = [];
     this.elapsed = 0; this.wave = 0; this.enemies = []; this.strikes = [];
-    this.completed = 0; this.selected = []; this.lastPatrolZ = 0;
+    this.completed = 0; this.selected = []; this.route.clear();
     this.hit = false; this.raidClock = 0; this.raidCount = 0;
   }
 
@@ -16,7 +17,7 @@ class ExpeditionSystem {
     this.clear();
     this.seed = Math.floor(Math.random() * 6);
     this.stages = encounterPlan(chapter, this.seed);
-    this.lastPatrolZ = chapter.baseLength;
+    this.route.build(chapter);
     const root = new THREE.Group(); root.name = '远征任务点';
     this.game.worldGroup.add(root);
     for (const stage of this.stages) {
@@ -74,18 +75,8 @@ class ExpeditionSystem {
       else if(this.wave<this.active.waves && this.elapsed>=this.wave*4) this.spawnWave();
       const cleared=this.active.kind==='airraid' ? this.strikes.length===0 && this.raidCount>=4 : this.wave>=this.active.waves && this.enemies.every(e=>e.dead);
       if(this.elapsed>=this.active.duration && cleared && game.player.count>0) this.complete();
-    } else if(game.player.z>game.currentChapter.baseLength-35 && game.player.z<game.currentChapter.length-65 && game.player.z-this.lastPatrolZ>=48) {
-      this.lastPatrolZ=game.player.z;
-      // Spawn near the player rather than allocating an entire extra campaign up front.
-      const alive=game.enemies.filter(e=>e.expedition && !e.dead && e.z>game.player.z-5).length;
-      if(alive<24 && (!stage || stage.z-game.player.z>55)) {
-        const ch=game.currentChapter;
-        for(let i=0;i<5;i++) {
-          const e=game.levels.spawnEnemy(i===0 && ch.id>=9?'RunnerEnemy':'LittleEnemy',(i-2)*ch.roadWidth*0.15,game.player.z+34+i%2*3,(ch.hpScale||1)*0.55*game.activeDiff.hpMult,game.activeDiff.speedMult);
-          e.expedition=true;
-        }
-      }
     }
+    if(game.fsm.currentStateId==='PLAYING') this.route.update(dt,this.active);
     this.syncHud();
   }
 
@@ -144,6 +135,7 @@ class ExpeditionSystem {
       else if (this.active.kind === 'hunt') detail = `重装精英与护卫剩余 ${remaining} · 清除后立即进入整备`;
       else detail = `第 ${this.wave}/${this.active.waves} 波 · 剩余 ${remaining} · 坚守 ${Math.max(0,Math.ceil(this.active.duration-this.elapsed))} 秒`;
     } else detail=stage?`前方 ${Math.max(0,Math.ceil(stage.z-this.game.player.z))}m · ${stage.instruction}`:'前往终点，击败最终首领';
+    if(!this.active && this.route.ahead>0 && this.game.player.z>this.game.currentChapter.baseLength-64) detail=`行进战斗：${this.route.packName || '清理前方敌人'} · ${this.route.ahead} 敌人 · ${detail}`;
     this.game.ui.syncExpedition({title:stage?stage.name:'首领决战',detail,progress,completed:this.completed});
   }
 }

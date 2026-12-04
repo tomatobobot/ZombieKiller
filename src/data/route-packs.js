@@ -1,0 +1,28 @@
+import { ENEMIES } from './enemies.js';
+
+const ROUTE_BUDGET = { maxAlive:36, targetAhead:16, lookAhead:64, arrivalDistance:44, minimumInterval:1.4, spacing:26 };
+const PACK_NAMES = ['交错尸群','两翼夹击','重装护卫','远近协同','疾行突袭'];
+const specialists = {
+  harbor:['ShieldEnemy','SpitterEnemy','SummonerEnemy'], sunset_canyon:['ChargerEnemy','StalkerEnemy','SpitterEnemy'],
+  arctic_glacier:['FrostEnemy','ShieldEnemy','PlagueMedicEnemy'], desert_ruins:['StalkerEnemy','ChargerEnemy','SpitterEnemy'],
+  neon_cyber:['ShieldEnemy','SummonerEnemy','RunnerEnemy'], lava_foundry:['ChargerEnemy','SpitterEnemy','ShieldEnemy'],
+  toxic_swamp:['SpitterEnemy','PlagueMedicEnemy','SummonerEnemy'], orbital_deck:['FrostEnemy','ShieldEnemy','StalkerEnemy']
+};
+function routePack(chapter,index,difficulty) {
+  const pattern=index%PACK_NAMES.length;
+  const available=(specialists[chapter.biome] || specialists.harbor).filter(id=>ENEMIES[id].unlock<=chapter.id);
+  const count=Math.min(14,Math.round((8+Math.min(2,Math.floor(chapter.id/70)))*(difficulty.countMult || 1)));
+  return {name:PACK_NAMES[pattern],members:Array.from({length:count},(_,i)=>{
+    let type='LittleEnemy';
+    if(i===0) type='RunnerEnemy';
+    if(pattern===2 && i===Math.floor(count/2) && chapter.id>=2) type='PanHuEnemy';
+    if(pattern===4 && i<3) type='RunnerEnemy';
+    if(available.length && (i===count-1 || pattern===3 && i===count-2)) type=available[(index+i)%available.length];
+    if(chapter.id>=3 && pattern===1 && i===count-2) type='BomberEnemy';
+    let lane=i%chapter.lanes;
+    if(pattern===1) lane=i%2 ? 0 : chapter.lanes-1;
+    if(pattern===4) lane=(i*2+index)%chapter.lanes;
+    return {type,lane,depth:Math.floor(i/chapter.lanes)*3+(pattern===3 && i>=count-2 ? 7 : 0),elite:pattern===2 && type==='PanHuEnemy' && index%3===2};
+  })};
+}
+export { ROUTE_BUDGET, PACK_NAMES, routePack };
