@@ -3,11 +3,13 @@ import { THREE } from '../engine/three.js';
 import { getSharedGeos } from '../rendering/entity-resources.js';
 import * as Textures from '../rendering/textures.js';
 import { SHOT_STYLES } from '../data/skill-effects.js';
+import { EffectBatches } from '../rendering/effect-batches.js';
 
 class BulletPool {
-  constructor(scene,skillArt) {
+  constructor(scene,skillArt,effects) {
     this.scene = scene;
     this.skillArt=skillArt;
+    this.effects=effects || new EffectBatches(scene);
     const geos = getSharedGeos();
     const glowTex = Textures.createGlowSpriteTexture();
 
@@ -32,7 +34,7 @@ class BulletPool {
         const element=skillArt.mesh();element.visible=false;
         mesh.add(core,sheath,halo,element);
         mesh.visible = false;
-        this.scene.add(mesh);
+        this.effects.add(mesh);
 
         return {
           mesh,

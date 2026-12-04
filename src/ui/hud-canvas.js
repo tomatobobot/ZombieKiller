@@ -18,8 +18,8 @@ class HudCanvas {
     this.resize();
   }
 
-  resize() {
-    this.dpr = Math.min(2, globalThis.devicePixelRatio || 1);
+  resize(pixelRatio=2) {
+    this.dpr = Math.min(pixelRatio, globalThis.devicePixelRatio || 1);
     this.width = this.canvas.clientWidth || globalThis.innerWidth;
     this.height = this.canvas.clientHeight || globalThis.innerHeight;
     this.canvas.width = Math.floor(this.width * this.dpr);

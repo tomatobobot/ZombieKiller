@@ -12,12 +12,14 @@ import { WATERWAYS } from '../data/waterways.js';
 import { batchStaticMeshes } from '../rendering/static-batches.js';
 import { WorldSurfaceLibrary } from '../rendering/world-surface-library.js';
 import { addBuilding } from './architecture.js';
+import { SceneBudget } from '../rendering/scene-budget.js';
 
 class WorldRenderer {
   constructor(game) {
     this.game = game;
     this.vessels = new VesselLibrary();
     this.surfaces = new WorldSurfaceLibrary();
+    this.lookTarget=new THREE.Vector3();
   }
 
   setupEnvironment() {
@@ -363,6 +365,7 @@ class WorldRenderer {
     this.game.scenery = new ScenerySystem(this.game.worldGroup, chapter,this.surfaces);
     this.terrain = new TerrainScenery(this.game.worldGroup, chapter);
     batchStaticMeshes(this.game.worldGroup,this.game.portalRings);
+    this.budget=new SceneBudget(this.game.worldGroup,[this.game.skyGroup,this.river?.root,this.lava?.root,this.game.scenery.root,this.terrain.root,...this.game.portalRings]);
     this.game.quality.apply();
   }
 
@@ -376,6 +379,8 @@ class WorldRenderer {
       this.game.waterTex.offset.x += dt * 0.03;
     }
   }
+
+  updateVisibility(z) {this.budget?.update(z,this.game.quality.profile.distance);}
 
   dispose() { this.vessels.dispose();this.surfaces.dispose(); }
 
@@ -407,7 +412,7 @@ class WorldRenderer {
     const lookX = this.game.player.x * 0.35;
     const lookY = this.game.player.y * 0.5 + 1.0;
     const lookZ = this.game.player.z + (isBoss ? 11.5 : 10.0);
-    this.game.cameraLook.lerp(new THREE.Vector3(lookX, lookY, lookZ), Math.min(1, dt * 8));
+    this.game.cameraLook.lerp(this.lookTarget.set(lookX, lookY, lookZ), Math.min(1, dt * 8));
     this.game.camera.lookAt(this.game.cameraLook);
 
     const targetFov = this.game.player.boostTimer > 0 ? 58 : 50;

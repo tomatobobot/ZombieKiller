@@ -6,6 +6,7 @@ import { updateVesselPose } from './vessel-motion.js';
 import { WATER_LEVEL, WATERWAYS } from '../data/waterways.js';
 import { Shoreline, channelGeometry } from './shoreline.js';
 import { WorldSurfaceLibrary } from '../rendering/world-surface-library.js';
+import { ReflectionBudget } from '../rendering/reflection-budget.js';
 
 class RiverSystem {
   constructor(world, chapter, { camera, library, surfaces,quality } = {}) {
@@ -39,6 +40,7 @@ class RiverSystem {
     uniforms.detailLayers.value=quality?.waterDetail || 2;
     this.water.material.fog = true;
     this.water.userData.dispose = () => this.water.getRenderTarget().dispose();
+    this.reflections=new ReflectionBudget(this.water,()=>this.time,quality?.reflectionFPS || 15);
     this.root.add(this.water);
 
     this.shoreline = new Shoreline(this.root,chapter,this.profile,uniforms);
@@ -86,6 +88,14 @@ class RiverSystem {
       boat.wake.material.opacity = (0.3 + Math.sin(this.time * 3 + boat.length) * 0.04) * visibility;
       boat.wake.scale.x = 1 + Math.sin(this.time * 1.7 + boat.length) * 0.05;
     }
+  }
+  setQuality(profile) {
+    const target=this.water.getRenderTarget();
+    if(target.width!==profile.reflectionSize || target.height!==profile.reflectionSize) {
+      target.setSize(profile.reflectionSize,profile.reflectionSize);this.reflections.invalidate();
+    }
+    this.water.material.uniforms.detailLayers.value=profile.waterDetail;
+    this.reflections.setRate(profile.reflectionFPS);
   }
 }
 

@@ -5,6 +5,7 @@ import { Audio } from '../platform/audio.js';
 class CombatSystem {
   constructor(game) {
     this.game = game;
+    this.targets={gates:[],doors:[],props:[],enemies:[]};
   }
 
   updateShooting(dt) {
@@ -117,6 +118,19 @@ class CombatSystem {
 
   updateBullets(dt) {
     const active = this.game.bullets.pool.active;
+    if(!active.length) return;
+    let minZ=Infinity,maxZ=-Infinity;
+    for(const bullet of active) {minZ=Math.min(minZ,bullet.z,bullet.z+bullet.vz*dt);maxZ=Math.max(maxZ,bullet.z,bullet.z+bullet.vz*dt);}
+    // Reuse a broad-phase window once per step, instead of scanning the whole
+    // chapter again for each projectile. Exact swept collisions below stay unchanged.
+    for(const key of ['gates','doors','props','enemies']) {
+      const nearby=this.targets[key];nearby.length=0;
+      for(const entity of this.game[key]) {
+        if(entity.dead || entity.consumed) continue;
+        const radius=(entity.radius || 1)+1;
+        if(entity.z+radius>=minZ && entity.z-radius<=maxZ) nearby.push(entity);
+      }
+    }
     for (let i = active.length - 1; i >= 0; i--) {
       const b = active[i];
       b.life -= dt;
@@ -139,7 +153,7 @@ class CombatSystem {
       }
 
       // A. 检测螺丝门 (LuosiDrillController)
-      for (const g of this.game.gates) {
+      for (const g of this.targets.gates) {
         if (g.consumed || !g.hasScrew) continue;
         if (Math.abs(b.y - (g.y + 1.1)) > 1.8) continue;
         if (Math.abs(b.x - g.x) <= g.width * 0.5 && b.z >= g.z - 0.6 && b.prevZ <= g.z + 0.6) {
@@ -163,7 +177,7 @@ class CombatSystem {
       }
 
       // B. 检测门 (DoorEntity)
-      for (const d of this.game.doors) {
+      for (const d of this.targets.doors) {
         if (d.dead) continue;
         if (Math.abs(b.y - (d.y + 1.1)) > 1.6) continue;
         if (Math.abs(b.x - d.x) <= d.width * 0.52 && b.z >= d.z - 0.45 && b.prevZ <= d.z + 0.45) {
@@ -185,7 +199,7 @@ class CombatSystem {
       }
 
       // C. 检测可射击道具 (油桶 / 冰墙 / 武器箱 / 悬浮球 / 地刺)
-      for (const p of this.game.props) {
+      for (const p of this.targets.props) {
         if (p.dead || !p.isShootable()) continue;
         if (Math.abs(b.y - (p.y + 0.8)) > 1.7) continue;
         if (Math.abs(b.x - p.x) <= p.radius + 0.25 && b.z >= p.z - p.radius - 0.3 && b.prevZ <= p.z + p.radius + 0.3) {
@@ -204,7 +218,7 @@ class CombatSystem {
       }
 
       // D. 检测僵尸敌人
-      for (const e of this.game.enemies) {
+      for (const e of this.targets.enemies) {
         if (e.dead || b.hitSet.has(e)) continue;
         if (Math.abs(b.x - e.x) <= e.radius + 0.22 && b.z >= e.z - e.radius - 0.35 && b.prevZ <= e.z + e.radius + 0.35) {
           b.hitSet.add(e);

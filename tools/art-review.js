@@ -7,6 +7,8 @@ import { UPGRADES } from '../src/data/expeditions.js';
 import { grantSupport } from '../src/systems/support-rewards.js';
 
 const frame = document.getElementById('game');
+// Apply the phone viewport before the game creates its WebGL context.
+if(new URLSearchParams(location.search).has('mobile')) document.body.classList.add('mobile');
 const selector = document.getElementById('chapter');
 const status = document.getElementById('status');
 let app;
@@ -32,6 +34,7 @@ function animateDemo(update) {
     const dt = Math.min(0.05, (now - previous) / 1000);
     previous = now;
     if (update(dt) === false) { stopDemo(); return; }
+    app.requestRender();
     // The iframe's own render loop draws these updated scene objects.
     demoFrame = requestAnimationFrame(loop);
   };
@@ -82,8 +85,10 @@ function render() {
   app.scenery.update(0, 0, previewEncounterMode ? app.player.z : 0);
   app.world.terrain?.update(previewEncounterMode ? app.player.z : 0);
   app.player.updateSupportVisibility(app.camera,.3);
+  app.world.updateVisibility(app.camera.position.z+10);
+  app.world.river?.reflections.invalidate();
   if(app.expedition.events.active) app.expedition.events.view?.sync(app.expedition.events.active);
-  app.renderer.render(app.scene, app.camera);
+  app.renderScene();
   const image = app.survivors[0]?.texture.image;
   document.getElementById('asset-state').textContent = `资源 ${app.assets.status} · ${Object.keys(app.assets.loadedKeys).length}/${Object.keys(app.assets.manifest).length} · NPC ${image?.width || 0}×${image?.height || 0}${Object.keys(app.assets.errors).length ? ' · 失败：' + Object.keys(app.assets.errors).join(', ') : ''}`;
 }
@@ -159,6 +164,7 @@ async function initialize(game) {
     document.getElementById('branch-kind').value=params.get('branch')==='elite'?'elite':'supply';previewBranch();
   }
   if(params.has('threats')) previewThreats(params.has('threatSnapshot'));
+  if(params.has('effects')) previewEffectBatch(params.get('batch')!=='0');
   const uiScreen=params.get('ui');
   if(uiScreen==='lobby') app.fsm.changeState('LOBBY');
   else if(uiScreen==='pause') {app.ui.showScreen('paused');}
@@ -172,8 +178,25 @@ function connect() {
   else frame.contentWindow.addEventListener('game:ready', event => initialize(event.detail.app), { once: true });
 }
 
+function previewEffectBatch(batched=true) {
+  prepare();
+  app.effectBatches.setEnabled(true);
+  for(let i=0;i<64;i++) app.bullets.spawn({x:(i%8-3.5)*.65,y:1,z:3+Math.floor(i/8)*2.2,color:i%2?'#FFD23F':'#4DE8FF'});
+  for(let i=0;i<260;i++) {
+    const p=app.vfx.particles.acquire();p.life=p.maxLife=.5;
+    p.mesh.visible=true;p.mesh.position.set((i%20-9.5)*.3,.4+i%7*.18,3+Math.floor(i/20)*1.2);
+    p.mesh.scale.setScalar(.7+i%4*.2);p.mat.color.set(i%2?'#FF8A2B':'#B8F7FF');p.mat.opacity=.35+i%4*.15;
+  }
+  for(let i=0;i<16;i++) {
+    const g=app.vfx.glows.acquire();g.life=g.maxLife=.5;g.sprite.visible=true;
+    g.sprite.position.set((i%4-1.5)*1.1,1,4+Math.floor(i/4)*4);g.sprite.scale.setScalar(.6);g.mat.opacity=.45;
+  }
+  render();app.effectBatches.setEnabled(batched);render();
+  status.textContent=`同画质特效对照：64 发普通子弹、260 颗碎片、16 个光晕，${batched?'实例批量绘制':'原逐物体绘制'}；仅切换提交方式，位置／形状／颜色／透明度一致`;
+}
+
 frame.addEventListener('load', connect);
-if (frame.contentDocument?.readyState === 'complete') connect();
+frame.src=frame.dataset.src;
 
 document.getElementById('scene').onclick = () => app && preview();
 selector.onchange = () => app && preview();
@@ -508,7 +531,7 @@ setInterval(()=>{
   if(!app) return;
   const q=app.quality,info=app.renderer.info;
   const route=app.expedition.route;
-  document.getElementById('performance-state').textContent=`${q.profile.name}档 · FPS ${q.stats.fps.toFixed(0)} · 帧耗时P95 ${q.stats.p95.toFixed(1)}ms · 主画面调用 ${info?.render.calls || 0} · 纹理 ${info?.memory.textures || 0}${route.wave ? ` · 沿途 ${route.wave} 波 / ${route.spawned} 敌人` : ''}`;
+  document.getElementById('performance-state').textContent=`${q.profile.name}档 · ${q.mobile?'手机':'电脑'} · 渲染上限 ${q.profile.fps}帧 · 反射 ${q.profile.reflectionFPS}次/秒 · FPS ${q.stats.fps.toFixed(0)} · 帧耗时P95 ${q.stats.p95.toFixed(1)}ms · 全部通道调用 ${info?.render.calls || 0} · 三角形 ${info?.render.triangles || 0} · 特效 ${app.effectBatches.stats.items} 项 / ${app.effectBatches.enabled?app.effectBatches.stats.draws:app.effectBatches.stats.items} 次 · 纹理 ${info?.memory.textures || 0}${route.wave ? ` · 沿途 ${route.wave} 波 / ${route.spawned} 敌人` : ''}`;
 },1000);
 document.getElementById('play').onclick = () => {
   if (!app) return;

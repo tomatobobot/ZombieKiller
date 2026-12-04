@@ -56,6 +56,7 @@ class SimpleAudioKit {
     gain.gain.exponentialRampToValueAtTime(0.0001, t0 + duration);
     osc.connect(gain);
     gain.connect(this.ctx.destination);
+    osc.onended=()=>{osc.disconnect();gain.disconnect();};
     osc.start(t0);
     osc.stop(t0 + duration + 0.01);
   }

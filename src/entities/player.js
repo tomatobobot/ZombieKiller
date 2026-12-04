@@ -103,7 +103,7 @@ class PlayerGroupController {
     this.levelUpTimer = 0;
 
     this.muzzleFlashTimer = 0;
-    this._muzzlePosition=new THREE.Vector3();this._flashScratch=[];
+    this._muzzlePosition=new THREE.Vector3();this._flashScratch=[];this._muzzleRecords=[];
 
     this.visualUnits = [];
     this._rebuildVisualUnits();
@@ -419,7 +419,8 @@ class PlayerGroupController {
       if(d.shadow) d.shadow.scale.setScalar(1-Math.abs(Math.sin(phase))*.06*this.runBlend);
     }
 
-    for(const support of [this.tankMesh,this.bulldozerMesh,this.skateMesh,...this.drones]) updateSupportArt(support,dt);
+    updateSupportArt(this.tankMesh,dt);updateSupportArt(this.bulldozerMesh,dt);updateSupportArt(this.skateMesh,dt);
+    for(const drone of this.drones) updateSupportArt(drone,dt);
 
     if (this.bulldozerMesh) {
       this.bulldozerMesh.position.y = Math.sin(time * 18) * 0.015;
@@ -499,9 +500,9 @@ class PlayerGroupController {
     for (let k = 0; k < maxShooters; k++) {
       const u = this.visualUnits[Math.floor(k * step)];
       const point=getSoldierMuzzle(u,this._muzzlePosition);
-      outList.push({
-        x:point.x,y:point.y,z:point.z,unit:u
-      });
+      const record=this._muzzleRecords[k] ||= {};
+      record.x=point.x;record.y=point.y;record.z=point.z;record.unit=u;
+      outList.push(record);
     }
   }
 

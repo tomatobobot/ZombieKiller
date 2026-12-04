@@ -15,7 +15,7 @@ class InterfaceCanvas {
     const css=globalThis.getComputedStyle?.(this.canvas);
     const safe=Object.fromEntries(['top','bottom','left','right'].map(side=>[side,parseFloat(css?.getPropertyValue(`--safe-${side}`)) || 0]));
     this.width=this.canvas.clientWidth || globalThis.innerWidth;this.height=this.canvas.clientHeight || globalThis.innerHeight;
-    this.dpr=Math.min(2,globalThis.devicePixelRatio || 1);this.canvas.width=Math.round(this.width*this.dpr);this.canvas.height=Math.round(this.height*this.dpr);
+    this.dpr=Math.min(this.game.quality?.profile.uiPixelRatio || 2,globalThis.devicePixelRatio || 1);this.canvas.width=Math.round(this.width*this.dpr);this.canvas.height=Math.round(this.height*this.dpr);
     this.layout=interfaceLayout(this.width,this.height,safe);this.hudInset=this.layout.hudBottom;
     this.resetInput();
   }

@@ -2,10 +2,12 @@ import { ObjectPool } from '../core/runtime.js';
 import { THREE } from '../engine/three.js';
 import { getSharedGeos } from './entity-resources.js';
 import * as Textures from './textures.js';
+import { EffectBatches } from './effect-batches.js';
 
 class VFXSystem {
-  constructor(scene) {
+  constructor(scene,effects) {
     this.scene = scene;
+    this.effects=effects || new EffectBatches(scene);
     const geos = getSharedGeos();
     const glowTex = Textures.createGlowSpriteTexture();
 
@@ -14,7 +16,7 @@ class VFXSystem {
         const mat = new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 1 });
         const mesh = new THREE.Mesh(geos.particleSphere, mat);
         mesh.visible = false;
-        this.scene.add(mesh);
+        this.effects.add(mesh);
         return { mesh, mat, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, maxLife: 0.4, gravity: 16, scale: 1 };
       },
       (p) => {
@@ -34,7 +36,7 @@ class VFXSystem {
         });
         const sprite = new THREE.Sprite(mat);
         sprite.visible = false;
-        this.scene.add(sprite);
+        this.effects.add(sprite);
         return { sprite, mat, life: 0, maxLife: 0.28, startScale: 0.6, endScale: 2.8 };
       },
       (g) => {
@@ -48,7 +50,7 @@ class VFXSystem {
         const mesh = new THREE.Mesh(geos.ringGeo, mat);
         mesh.rotation.x = -Math.PI / 2;
         mesh.visible = false;
-        this.scene.add(mesh);
+        this.effects.add(mesh);
         return { mesh, mat, life: 0, maxLife: 0.35, maxRadius: 4 };
       },
       (r) => {
@@ -61,7 +63,7 @@ class VFXSystem {
         const mat = new THREE.MeshBasicMaterial({ color: '#0BF8FE' });
         const mesh = new THREE.Mesh(geos.orbSphere, mat);
         mesh.visible = false;
-        this.scene.add(mesh);
+        this.effects.add(mesh);
         return {
           mesh,
           mat,
@@ -92,7 +94,7 @@ class VFXSystem {
         });
         const mesh = new THREE.Mesh(geos.blastDomeGeo, mat);
         mesh.visible = false;
-        this.scene.add(mesh);
+        this.effects.add(mesh);
         return {
           mesh,
           mat,
@@ -120,7 +122,7 @@ class VFXSystem {
         });
         const mesh = new THREE.Mesh(geos.smokePuffGeo, mat);
         mesh.visible = false;
-        this.scene.add(mesh);
+        this.effects.add(mesh);
         return {
           mesh,
           mat,
@@ -160,7 +162,7 @@ class VFXSystem {
         const mesh = new THREE.Mesh(geos.decalCircleGeo, mat);
         mesh.rotation.x = -Math.PI / 2;
         mesh.visible = false;
-        this.scene.add(mesh);
+        this.effects.add(mesh);
         return { mesh, mat, life: 0, maxLife: 2.8, radius: 3.0 };
       },
       (dc) => {
@@ -180,7 +182,7 @@ class VFXSystem {
         const mesh = new THREE.Mesh(geos.decalCircleGeo, mat);
         mesh.rotation.x = -Math.PI / 2;
         mesh.visible = false;
-        this.scene.add(mesh);
+        this.effects.add(mesh);
         return { mesh, mat, life: 0, maxLife: 0.6, baseRadius: 3.8 };
       },
       (rt) => {
@@ -206,7 +208,7 @@ class VFXSystem {
         trail.position.y = 0.8;
         mesh.add(trail);
         mesh.visible = false;
-        this.scene.add(mesh);
+        this.effects.add(mesh);
         return { mesh, x: 0, z: 0, startY: 26, life: 0, maxLife: 0.4 };
       },
       (ms) => {

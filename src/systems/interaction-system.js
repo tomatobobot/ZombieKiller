@@ -265,6 +265,8 @@ class InteractionSystem {
     // 1. Buff 门触发
     for (const g of this.game.gates) {
       if (g.consumed) continue;
+      g.group.visible=Math.abs(g.z-pz)<90;
+      if(!g.group.visible) continue;
       g.update(dt, this.game.runTime, halfW);
       if (Math.abs(py - g.y) <= 1.8 && Math.abs(pz - g.z) <= 0.75 && Math.abs(px - g.x) <= g.width * 0.5 + pRadius * 0.4) {
         this.applyGate(g);
@@ -274,6 +276,8 @@ class InteractionSystem {
     // 2. 破坏门碰撞
     for (const d of this.game.doors) {
       if (d.dead) continue;
+      d.group.visible=Math.abs(d.z-pz)<90;
+      if(!d.group.visible) continue;
       d.update(dt);
       if (py < 1.8 && Math.abs(pz - d.z) <= 0.65 && Math.abs(px - d.x) <= d.width * 0.5 + pRadius * 0.45) {
         if (this.game.player.hasBulldozer) {
@@ -297,6 +301,8 @@ class InteractionSystem {
         p.group.visible = false;
         continue;
       }
+      p.group.visible=Math.abs(p.z-pz)<90;
+      if(!p.group.visible) continue;
       p.update(dt, this.game.runTime, halfW);
       if (Math.abs(py - p.y) > 1.8) continue;
 
@@ -415,6 +421,8 @@ class InteractionSystem {
         e.group.visible = false;
         continue;
       }
+      e.group.visible=e.z>=pz-12 && e.z<=pz+85;
+      if(!e.group.visible) continue;
       e.update(dt, this.game.runTime, px, pz, halfW, this.game.vfx,this.game.player.forwardSpeed);
 
       if ((!e.movementLocked || !e.isBoss && this.game.player.hasBulldozer) && py < 1.5 && Math.hypot(px - e.x, pz - e.z) <= e.radius + pRadius * 0.78) {

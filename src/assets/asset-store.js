@@ -11,6 +11,7 @@ class AssetStore {
     this.loadedKeys = {};
     this.errors = {};
     this.status = 'idle';
+    this.revision=0;
     this.ready = false;
     this.bossImg = null;
     this.listeners = new Map();
@@ -41,6 +42,7 @@ class AssetStore {
     const loader = this.loader || new THREE.TextureLoader();
     const tasks = Object.entries(this.manifest).map(([key, spec]) => new Promise((resolve) => {
       const fail = (error) => {
+        this.revision++;
         this.errors[key] = error || new Error(`Could not load ${key}`);
         this.listeners.delete(key);
         resolve({ key, status: 'rejected', reason: this.errors[key] });
@@ -52,6 +54,7 @@ class AssetStore {
           texture.needsUpdate = true;
           this.textures[key] = texture;
           this.loadedKeys[key] = true;
+          this.revision++;
           const image = texture.image;
           if (image?.width && image?.height) {
             this.aspects[key] = image.width / image.height;

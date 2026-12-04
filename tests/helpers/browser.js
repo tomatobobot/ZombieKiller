@@ -60,8 +60,9 @@ function installBrowser() {
   globalThis.requestAnimationFrame = callback => { frames.set(++frameId, callback); return frameId; };
   globalThis.cancelAnimationFrame = id => frames.delete(id);
   THREE.WebGLRenderer = class {
-    constructor() { this.shadowMap = {}; this.disposed = false; }
-    setPixelRatio() {} setSize() {} render() {}
+    constructor(options) { this.options=options;this.shadowMap = {}; this.disposed = false; }
+    setPixelRatio() {} setSize() {}
+    render(scene,camera) {scene.onBeforeRender(this,scene,camera,null);scene.onAfterRender(this,scene,camera);}
     dispose() { this.disposed = true; }
   };
   THREE.PMREMGenerator = null;

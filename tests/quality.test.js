@@ -10,7 +10,7 @@ const app=new GameApp({persist:false,autoStartLoop:false});
 after(()=>app.destroy());
 
 test('automatic defaults account for screen and device memory while manual quality persists separately',()=>{
-  assert.equal(initialQuality({width:390}),'medium');assert.equal(initialQuality({width:1200}),'high');
+  assert.equal(initialQuality({width:390}),'high');assert.equal(initialQuality({width:1200}),'high');
   assert.equal(initialQuality({width:1200,memory:2}),'low');
   app.quality.setMode('low');assert.equal(browser.storage.size,0,'preview must never write preferences');
   const game={renderer:app.renderer};
@@ -41,13 +41,13 @@ test('live quality switches resize reflection/shadows and bound decoration witho
   app.startChapter(3);assert.equal(app.world.river.water.getRenderTarget().width,256,'new world inherits chosen quality');
 });
 
-test('auto lowers one step after sustained slow frames, with cooldown; manual and hidden windows stay put',()=>{
+test('auto adjusts cadence before reducing fidelity, with cooldown; manual and hidden windows stay put',()=>{
   app.quality.setMode('auto');app.quality.cooldown=0;
   for(let i=0;i<360;i++) app.quality.sample(1/30);
-  assert.equal(app.quality.level,'medium');assert.ok(app.quality.stats.fps>29 && app.quality.stats.fps<31);
+  assert.equal(app.quality.level,'high');assert.equal(app.quality.profile.fps,30);assert.ok(app.quality.stats.fps>29 && app.quality.stats.fps<31);
   assert.ok(app.quality.stats.p95>33 && app.quality.stats.p95<34);
   for(let i=0;i<360;i++) app.quality.sample(1/30);
-  assert.equal(app.quality.level,'medium','cooldown prevents rapid quality changes');
+  assert.equal(app.quality.level,'high','stable 30 fps does not lower visual quality');
   app.quality.setMode('high');
   for(let i=0;i<1500;i++) app.quality.sample(1/20);
   assert.equal(app.quality.level,'high');

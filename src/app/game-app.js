@@ -9,9 +9,11 @@ import { Audio } from '../platform/audio.js';
 import { InputController } from '../platform/input-controller.js';
 import { SaveStore } from '../platform/save-store.js';
 import { QualityController } from '../platform/quality-controller.js';
+import { FrameClock } from '../platform/frame-clock.js';
 import { disposeBranch } from '../rendering/dispose.js';
 import * as Textures from '../rendering/textures.js';
 import { VFXSystem } from '../rendering/vfx.js';
+import { EffectBatches } from '../rendering/effect-batches.js';
 import { SkillFxArt } from '../rendering/skill-fx-art.js';
 import { SkillEffects } from '../systems/skill-effects.js';
 import { CombatSystem } from '../systems/combat-system.js';
@@ -61,11 +63,12 @@ class GameApp {
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.threeCanvas,
       antialias: true,
-      powerPreference: 'high-performance'
+      powerPreference: this.quality.mobile?'low-power':'high-performance'
     });
-    this.renderer.setPixelRatio(Math.min(2, globalThis.devicePixelRatio || 1));
+    this.renderer.setPixelRatio(Math.min(this.quality.profile.pixelRatio, globalThis.devicePixelRatio || 1));
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    if(this.renderer.info) this.renderer.info.autoReset=false;
     if (THREE.sRGBEncoding) this.renderer.outputEncoding = THREE.sRGBEncoding;
     if (THREE.ACESFilmicToneMapping) {
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -73,6 +76,7 @@ class GameApp {
     }
 
     this.scene = new THREE.Scene();
+    this.scene.matrixAutoUpdate=false;
     this.scene.background = new THREE.Color('#1B3661');
     this.scene.fog = new THREE.Fog('#4E82B4', 44, 145);
 
@@ -106,8 +110,9 @@ class GameApp {
     this.scene.add(this.worldGroup);
 
     this.skillFxArt=new SkillFxArt();
-    this.bullets = new BulletPool(this.scene,this.skillFxArt);
-    this.vfx = new VFXSystem(this.scene);
+    this.effectBatches=new EffectBatches(this.scene);
+    this.bullets = new BulletPool(this.scene,this.skillFxArt,this.effectBatches);
+    this.vfx = new VFXSystem(this.scene,this.effectBatches);
     this.skillFx=new SkillEffects(this,this.skillFxArt);
 
     // 运行时实体集合
@@ -147,9 +152,15 @@ class GameApp {
     this.fsm.changeState('LOBBY');
 
     this._lastTime = performance.now();
+    this.frameClock=new FrameClock(this._lastTime);this._simulationTime=0;
+    this._autoStartLoop=autoStartLoop;this._sceneDirty=true;this._renderedState=null;this._renderAssetRevision=-1;
+    this.renderStats={frames:0,sceneFrames:0,simulationSteps:0};
     this._loop = this._loop.bind(this);
     this._disposed = false;
     this._frameId = autoStartLoop ? requestAnimationFrame(this._loop) : null;
+    if(document.addEventListener) this.input.events.listen(document,'visibilitychange',()=>this._handleVisibility());
+    this.input.events.listen(globalThis,'pagehide',()=>this._handleVisibility(true));
+    this.input.events.listen(globalThis,'pageshow',()=>this._handleVisibility());
   }
 
   _getDiff() {
@@ -304,9 +315,24 @@ class GameApp {
     this.camera.aspect = w / Math.max(1, h);
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h, false);
-    this.hud.resize();
+    this.hud.resize(this.quality.profile.uiPixelRatio);
     this.ui.interface.resize();
     this.ui.upgradePicker.resize();
+    this.requestRender();
+  }
+
+  requestRender() {this._sceneDirty=true;this._hudDirty=true;}
+
+  _handleVisibility(hidden=document.hidden) {
+    if(hidden) {
+      if(this._frameId!==null) cancelAnimationFrame(this._frameId);this._frameId=null;
+      this.keys.left=this.keys.right=false;this.pointerActive=false;this.movePointerId=undefined;
+      if(this.fsm.currentStateId==='PLAYING') this.fsm.changeState('PAUSED');
+      this._simulationTime=0;this.quality.frames=[];
+    } else if(!this._disposed) {
+      this.frameClock.reset(performance.now());this._simulationTime=0;this.requestRender();
+      if(this._autoStartLoop && this._frameId===null) this._frameId=requestAnimationFrame(this._loop);
+    }
   }
 
   _clearLevelEntities() {
@@ -496,28 +522,49 @@ class GameApp {
 
   _loop(now) {
     if (this._disposed) return;
-    this.quality.sample((now - this._lastTime) / 1000);
-    const dt = Math.min(0.05, Math.max(0.001, (now - this._lastTime) / 1000));
-    this._lastTime = now;
+    if(document.hidden) {this._handleVisibility();return;}
+    this._frameId=requestAnimationFrame(this._loop);
+    const beforeState=this.fsm.currentStateId,profile=this.quality.profile;
+    const fps=beforeState==='LOBBY'?profile.idleFPS:beforeState==='PLAYING'?profile.fps:30;
+    const dt=this.frameClock.tick(now,fps);if(dt===null) return;
+    this.renderStats.frames++;
+    const workStarted=performance.now();this._lastTime=now;
+    const animated=beforeState==='PLAYING' || beforeState==='LOBBY';
 
-    if (this.portalRings && this.portalRings.length >= 2) {
+    if (animated && this.portalRings && this.portalRings.length >= 2) {
       this.portalRings[0].rotation.z += dt * 1.1;
       this.portalRings[1].rotation.z -= dt * 1.8;
     }
 
-    this.fsm.update(dt);
-    this.world.updateEnvironment(dt);
-    if (this.scenery && (this.fsm.currentStateId === 'PLAYING' || this.fsm.currentStateId === 'LOBBY')) {
+    if(beforeState==='PLAYING') {
+      this._simulationTime+=dt;
+      // Combat stays at 60 Hz even when the GPU renders at 30 Hz.
+      while(this._simulationTime+1e-9>=1/60 && this.fsm.currentStateId==='PLAYING') {
+        this.fsm.update(1/60);this._simulationTime-=1/60;
+        this.renderStats.simulationSteps++;
+      }
+      if(this.fsm.currentStateId!=='PLAYING') this._simulationTime=0;
+    } else {this._simulationTime=0;if(beforeState==='LOBBY') this.fsm.update(dt);}
+    if(animated) this.world.updateEnvironment(dt);
+    if (this.scenery && animated) {
       this.scenery.update(dt, this.runTime, this.player ? this.player.z : 0);
     }
     if (this.skyGroup) {
       this.skyGroup.position.z = this.camera.position.z;
     }
-    this.player?.updateSupportVisibility(this.camera,dt);
-    this.renderer.render(this.scene, this.camera);
+    const state=this.fsm.currentStateId;
+    const assetsChanged=this._renderAssetRevision!==this.assets.revision;
+    if(animated || this._sceneDirty || this._renderedState!==state || assetsChanged) {
+      this.player?.updateSupportVisibility(this.camera,dt);
+      this.world.updateVisibility(this.camera.position.z+10);
+      if(assetsChanged) this.world.river?.reflections.invalidate();
+      this.renderScene();
+      this.renderStats.sceneFrames++;
+      this._sceneDirty=false;this._renderedState=state;this._renderAssetRevision=this.assets.revision;
+    }
 
     const isPlaying = this.fsm.currentStateId === 'PLAYING';
-    this.hud.render(dt, {
+    if(isPlaying || this._hudWasPlaying || this._hudDirty) this.hud.render(dt, {
       active: isPlaying && !!this.player,
       camera: this.camera,
       player: this.player,
@@ -530,14 +577,22 @@ class GameApp {
       radioActive: this.radioTimer > 0,
       elapsed: this.runTime
     });
+    this._hudWasPlaying=isPlaying;this._hudDirty=false;
 
     this.ui.interface.render();
     this.ui.upgradePicker.render(dt);
-    this._frameId = requestAnimationFrame(this._loop);
+    this.quality.sample(dt,(performance.now()-workStarted)/1000);
   }
 
   saveProgress() {
     this.saveStore.write(this.saveData);
+  }
+
+  renderScene() {
+    // Include reflection and shadow passes; nested Reflector renders must not
+    // reset counters partway through the main frame.
+    this.renderer.info?.reset();
+    this.renderer.render(this.scene,this.camera);
   }
 
   destroy() {

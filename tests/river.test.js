@@ -161,12 +161,12 @@ test('private materials fade independently while shared geometry survives chapte
   app.startChapter(9);assert.equal(app.world.river.boats[0].group.children[0].geometry,geometry);
 });
 
-test('mobile reflection is bounded and cached vessel resources release once at app destruction', () => {
+test('mobile starts with the selected full-resolution reflection and cached vessel resources release once at app destruction', () => {
   const oldWidth=globalThis.innerWidth;
   const other=new GameApp({persist:false,autoStartLoop:false});
   try {
     globalThis.innerWidth=390;other.startChapter(1);
-    assert.equal(other.world.river.water.getRenderTarget().width,512);
+    assert.equal(other.world.river.water.getRenderTarget().width,1024);
     let disposed=0;
     other.world.river.boats[0].group.children[0].geometry.addEventListener('dispose',()=>disposed++);
     other.destroy();other.world.dispose();assert.equal(disposed,1);
