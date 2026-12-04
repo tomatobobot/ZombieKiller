@@ -16,6 +16,7 @@ let previewEncounterMode = false;
 let previewShore = false;
 let previewSquadMode = false;
 let previewAimMode = false;
+let previewMaterial = null;
 let demoFrame = null;
 
 function stopDemo() {
@@ -45,6 +46,7 @@ function prepare() {
   previewShore = false;
   previewSquadMode = false;
   previewAimMode = false;
+  previewMaterial=null;
   app.startChapter(Number(selector.value));
   app.fsm.changeState('PAUSED');
   app.ui.dom.pauseModal.classList.add('hidden');
@@ -52,7 +54,12 @@ function prepare() {
 
 function render() {
   if(app.fsm.currentStateId==='PAUSED' && !previewAimMode) app.player.update(.3,app.runTime,app.currentChapter.roadWidth/2,0);
-  if (previewAimMode) {
+  if(previewMaterial) {
+    const {kind,object}=previewMaterial;
+    if(kind==='water') {app.camera.position.set(-12,-1.4,-9);app.camera.lookAt(-5,-6.3,14);}
+    else if(kind==='containers') {const p=object.position;app.camera.position.set(p.x+7,5.3,p.z-9);app.camera.lookAt(p.x,2,p.z);}
+    else {const p=object.position,h=object.geometry.parameters.height,d=Math.max(24,h*1.55);app.camera.position.set(p.x+d*.42,p.y+h*.08,p.z-d);app.camera.lookAt(p.x,p.y,p.z);}
+  } else if (previewAimMode) {
     app.camera.position.set(0,3.7,-6.5);app.camera.lookAt(0,.8,.6);
   } else if (previewSquadMode) {
     app.camera.position.set(-2.4,3.7,-6.5);app.camera.lookAt(0,.8,.6);
@@ -122,6 +129,7 @@ async function initialize(game) {
   for (const key of ['canyon_horizon_v2','glacier_horizon_v2','desert_horizon_v2','volcanic_horizon_v2','terrain_cliffs_v1','riverbank_gravel_v1','shore_foam_mask_v1','lava_flow_v1','basalt_bank_v1','player_loadouts_a_v2','player_loadouts_b_v2','player_supports_v1']) app.assets.onTextureReady(key, render);
   if (new URLSearchParams(location.search).has('shore')) previewShoreline();
   if (new URLSearchParams(location.search).has('motion') && (app.world.river || app.world.lava)) playRiverDemo();
+  if(['water','buildings','containers'].includes(params.get('materials'))) previewMaterials(params.get('materials'));
   const requestedEncounter = new URLSearchParams(location.search).get('encounter');
   if (['holdout','hunt','airraid'].includes(requestedEncounter)) {
     document.getElementById('encounter').value = requestedEncounter;
@@ -272,6 +280,20 @@ function previewShoreline() {
   status.textContent = app.world.lava?'熔岩岸线近景：结壳与玄武岩坡相接，热光沿裂缝变化；可播放河流动态':'水岸近景：浅水砾石、湿石滩和贴岸泡沫；播放河流动态可检查冲岸与回落';
 }
 document.getElementById('preview-shore').onclick = previewShoreline;
+function previewMaterials(kind) {
+  if(!app) return;
+  if(app.currentChapter.biome!=='harbor') selector.value='1';
+  prepare();
+  const object=kind==='buildings'?app.worldGroup.children.find(n=>n.name==='滨水建筑'):kind==='containers'?app.scenery.items.find(item=>item.plane.name==='实体集装箱')?.plane:null;
+  if(kind!=='water' && !object) {render();return;}
+  previewMaterial={kind,object};document.getElementById('material-view').value=kind;
+  app.world.river.update(.01);render();
+  const material=Array.isArray(object?.material)?object.material.find(m=>m.map):object?.material;
+  const texture=material?.map;
+  status.textContent=`环境材质近景：生成纹理、真实体积与水面反光；水波动态可点“播放河流动态”${texture?` · 贴图 ${texture.userData.ready?'就绪':'等待'} ${texture.image.width}×${texture.image.height}`:''}`;
+  if(new URLSearchParams(location.search).has('motion')) playRiverDemo();
+}
+document.getElementById('preview-material').onclick=()=>previewMaterials(document.getElementById('material-view').value);
 function previewVessel() {
   if (!app) return;
   if (!app.world.river?.boats.length) selector.value = '1';

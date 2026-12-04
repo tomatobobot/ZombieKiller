@@ -5,19 +5,21 @@ import { VesselLibrary } from '../rendering/vessel-library.js';
 import { updateVesselPose } from './vessel-motion.js';
 import { WATER_LEVEL, WATERWAYS } from '../data/waterways.js';
 import { Shoreline, channelGeometry } from './shoreline.js';
+import { WorldSurfaceLibrary } from '../rendering/world-surface-library.js';
 
 class RiverSystem {
-  constructor(world, chapter, { camera, library, quality } = {}) {
+  constructor(world, chapter, { camera, library, surfaces,quality } = {}) {
     this.time = 0;
     this.disposed = false;
     this.camera = camera;
     this.profile = WATERWAYS[chapter.biome] || WATERWAYS.harbor;
     this.library = library || new VesselLibrary();
+    this.surfaces=surfaces || new WorldSurfaceLibrary();
     this.minZ = -90;
     this.maxZ = chapter.length + 160;
     this.root = new THREE.Group();
     this.root.name = '河道与船舶';
-    this.root.userData.dispose = () => { this.disposed = true; if (!library) this.library.dispose(); };
+    this.root.userData.dispose = () => { this.disposed = true; if (!library) this.library.dispose();if(!surfaces) this.surfaces.dispose(); };
     world.add(this.root);
     const reflectionSize = quality?.reflectionSize || ((globalThis.innerWidth || 800) < 700 ? 512 : 1024);
     this.water = new THREE.Reflector(channelGeometry(chapter,this.profile), {
@@ -32,6 +34,9 @@ class RiverSystem {
     uniforms.foamColor.value.set(this.profile.foam).convertSRGBToLinear();
     uniforms.shoreProfile.value.set(this.profile.halfWidth,this.profile.bend,this.profile.irregularity,this.profile.phase);
     uniforms.currentSpeed.value = this.profile.current;
+    uniforms.rippleMap.value=this.surfaces.tile('water_ripple_height_v1',0,true);
+    uniforms.bridgePierX.value=chapter.roadWidth/2-.55;
+    uniforms.detailLayers.value=quality?.waterDetail || 2;
     this.water.material.fog = true;
     this.water.userData.dispose = () => this.water.getRenderTarget().dispose();
     this.root.add(this.water);
@@ -64,6 +69,7 @@ class RiverSystem {
     dt = Math.max(0, dt);
     this.time += dt;
     this.water.material.uniforms.time.value = this.time;
+    this.water.material.uniforms.rippleReady.value=this.water.material.uniforms.rippleMap.value.userData.ready?1:0;
     for (const boat of this.boats) {
       boat.x += boat.velocity.x * dt;
       boat.z += boat.velocity.z * dt;

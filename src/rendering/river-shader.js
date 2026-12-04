@@ -16,6 +16,7 @@ const riverShader = {
     shoreProfile: { value: new THREE.Vector4(64,0.4,1.1,0.2) },
     bedMap: { value: null }, bedReady: { value: 0 },
     foamMap: { value: null }, foamReady: { value: 0 },
+    rippleMap:{value:null},rippleReady:{value:0},detailLayers:{value:2},bridgePierX:{value:4.25},
     tDiffuse: { value: null }, textureMatrix: { value: new THREE.Matrix4() },
     time: { value: 0 }, currentSpeed: { value: 0.8 },
     sunDirection: { value: new THREE.Vector3(-0.3,0.8,0.5).normalize() }
@@ -42,6 +43,10 @@ const riverShader = {
     uniform sampler2D tDiffuse;
     uniform sampler2D bedMap;
     uniform sampler2D foamMap;
+    uniform sampler2D rippleMap;
+    uniform float rippleReady;
+    uniform float detailLayers;
+    uniform float bridgePierX;
     uniform float bedReady;
     uniform float foamReady;
     uniform vec3 color;
@@ -55,6 +60,11 @@ const riverShader = {
     #include <common>
     #include <fog_pars_fragment>
     ${shorelineGLSL}
+    vec2 rippleGradient(vec2 uv) {
+      float h=texture2D(rippleMap,uv).r;
+      return clamp(vec2(texture2D(rippleMap,uv+vec2(0.003,0.0)).r-h,
+                        texture2D(rippleMap,uv+vec2(0.0,0.003)).r-h)*6.0,vec2(-0.22),vec2(0.22));
+    }
     void main() {
       float distanceToShore = shoreDistance(vWorld.xz);
       float depth = smoothstep(0.0, 10.0, distanceToShore);
@@ -66,16 +76,29 @@ const riverShader = {
       float shoreSlope = breakers.y * 0.18;
       vec3 normal = normalize(vec3(-cos(a) * 0.036 + cos(b) * 0.011 + side * shoreSlope + micro * 0.009,
                                    1.0, -cos(a) * 0.013 - cos(b) * 0.018 + micro * 0.007));
+      if(rippleReady>0.5) {
+        vec2 flow=vec2(time*0.009,time*currentSpeed*-0.027);
+        vec2 ripple=rippleGradient(vWorld.xz*0.22+flow);
+        if(detailLayers>1.5) ripple+=mat2(0.8,0.6,-0.6,0.8)*rippleGradient(mat2(0.8,-0.6,0.6,0.8)*vWorld.xz*0.37-flow*0.67)*0.6;
+        float fade=1.0-smoothstep(65.0,150.0,distance(cameraPosition,vWorld));
+        normal=normalize(normal+vec3(ripple.x,0.0,ripple.y)*fade);
+      }
+      // Bridge piers sit at z=-6+n*16. Flow curls around the same physical footprints.
+      vec2 pier=vec2(abs(vWorld.x)-bridgePierX,mod(vWorld.z+14.0,16.0)-8.0);
+      float pierRadius=length(pier),pierDistance=pierRadius-0.78;
+      float eddy=(1.0-smoothstep(0.8,3.8,pierRadius))*sin(pierRadius*6.0-time*2.2)*0.04;
+      vec2 pierSlope=vec2(sign(vWorld.x)*pier.x,pier.y)/max(0.1,pierRadius)*eddy;
+      normal=normalize(normal+vec3(pierSlope.x,0.0,pierSlope.y));
       vec3 viewDir = normalize(cameraPosition - vWorld);
       float fresnel = 0.035 + 0.965 * pow(1.0 - max(dot(viewDir, normal), 0.0), 5.0);
-      vec2 reflectedUV = vMirror.xy / vMirror.w + normal.xz * 0.014;
+      vec2 reflectedUV = vMirror.xy / vMirror.w + normal.xz * 0.032;
       vec3 reflected = texture2D(tDiffuse, clamp(reflectedUV, 0.002, 0.998)).rgb;
       float sunlight = pow(max(dot(normal, normalize(viewDir + sunDirection)), 0.0), 110.0);
 
       vec3 gravel = texture2D(bedMap, vWorld.xz / 5.0 + normal.xz * 0.02).rgb;
       vec3 riverbed = mix(shallowColor, gravel * shallowColor * 1.8, bedReady * 0.6);
       vec3 waterColor = mix(riverbed, color, depth);
-      vec3 shaded = mix(waterColor, reflected, mix(0.25, 0.2 + fresnel * 0.68, depth));
+      vec3 shaded = mix(waterColor, reflected, mix(0.13, 0.1 + fresnel * 0.58, depth));
       shaded += vec3(1.0, 0.89, 0.68) * sunlight * 0.42;
 
       // Two broken fronts travel from deep water into the bank, then dissipate.
@@ -89,6 +112,11 @@ const riverShader = {
       float foam = clamp((front + contact) * lace, 0.0, 0.85)
                  * smoothstep(-1.2, 0.0, distanceToShore)
                  * (1.0 - smoothstep(7.5, 9.0, distanceToShore));
+      float pierContact=(1.0-smoothstep(0.0,0.65,abs(pierDistance)))*smoothstep(-0.18,0.0,pierDistance);
+      float downstream=smoothstep(0.4,1.2,pier.y)*(1.0-smoothstep(1.2,6.5,pier.y));
+      float wake=exp(-abs(pier.x)*2.2)*downstream;
+      float pierLace=texture2D(foamMap,pier*0.42-vec2(0.0,time*currentSpeed*0.13)).r;
+      foam=max(foam,(pierContact*0.65+wake*0.26)*mix(0.6,pierLace,foamReady));
       shaded = mix(shaded, foamColor, foam * 0.78);
       gl_FragColor = vec4(shaded, 1.0);
       #include <tonemapping_fragment>

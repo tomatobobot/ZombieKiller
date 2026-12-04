@@ -20,6 +20,7 @@ function atlasCell(key, columns, rows, column, row, horizon) {
     const image = source.image;
     const sw = image.width / columns;
     const sh = image.height / rows;
+    if(key==='roadside_props_v1') {tex.dispose();canvas.width=Math.round(sw);canvas.height=Math.round(sh);}
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(image, column * sw + 1, row * sh + 1, sw - 2, sh - 2, 0, 0, canvas.width, canvas.height);
     if (horizon) {

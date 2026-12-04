@@ -4,53 +4,6 @@ import { roundRect, configureColorTex } from './canvas-utils.js';
 
 const cache = {};
 
-function createBuildingTexture(biomeId) {
-  const key = biomeId || 'harbor';
-  cache._buildingTexCache = cache._buildingTexCache || {};
-  if (cache._buildingTexCache[key]) return cache._buildingTexCache[key];
-  const w = 256;
-  const h = 512;
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d');
-
-  const palettes = {
-    neon_cyber: ['#141038', '#09061C', 'rgba(255, 42, 133, 0.72)', 'rgba(11, 248, 254, 0.78)'],
-    lava_foundry: ['#2D1B1C', '#180E10', 'rgba(255, 110, 28, 0.75)', 'rgba(255, 200, 60, 0.65)'],
-    toxic_swamp: ['#1B2D22', '#0E1912', 'rgba(108, 253, 15, 0.65)', 'rgba(170, 255, 90, 0.55)'],
-    orbital_deck: ['#182644', '#0B1326', 'rgba(0, 255, 204, 0.68)', 'rgba(115, 205, 255, 0.7)'],
-    arctic_glacier: ['#4A799C', '#244A68', 'rgba(195, 248, 255, 0.65)', 'rgba(110, 231, 255, 0.6)'],
-    sunset_canyon: ['#6B3E2E', '#3D2119', 'rgba(255, 180, 90, 0.45)', 'rgba(255, 130, 60, 0.35)'],
-    desert_ruins: ['#7E6544', '#4A3924', 'rgba(255, 224, 150, 0.45)', 'rgba(215, 175, 100, 0.35)'],
-    harbor: ['#223354', '#131E33', 'rgba(11, 248, 254, 0.55)', 'rgba(255, 214, 130, 0.52)']
-  };
-  const pal = palettes[key] || palettes.harbor;
-
-  const bg = ctx.createLinearGradient(0, 0, 0, h);
-  bg.addColorStop(0, pal[0]);
-  bg.addColorStop(1, pal[1]);
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, w, h);
-
-  for (let y = 24; y < h - 24; y += 26) {
-    for (let x = 18; x < w - 18; x += 28) {
-      const lit = Math.random();
-      if (lit > 0.48) {
-        ctx.fillStyle = lit > 0.82 ? pal[2] : pal[3];
-      } else {
-        ctx.fillStyle = 'rgba(12, 18, 30, 0.65)';
-      }
-      roundRect(ctx, x, y, 16, 14, 3);
-      ctx.fill();
-    }
-  }
-
-  const tex = new THREE.CanvasTexture(canvas);
-  cache._buildingTexCache[key] = configureColorTex(tex, true);
-  return cache._buildingTexCache[key];
-}
-
 function createBossArenaTexture() {
   const size = 512;
   const canvas = document.createElement('canvas');
@@ -401,4 +354,4 @@ function createWaterTexture() {
   return createSurfaceTexture('harbor');
 }
 
-export { createBuildingTexture, createBossArenaTexture, createRoadTexture, createSkyTexture, createSurfaceTexture, createWaterTexture };
+export { createBossArenaTexture, createRoadTexture, createSkyTexture, createSurfaceTexture, createWaterTexture };

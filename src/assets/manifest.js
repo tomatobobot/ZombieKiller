@@ -5,6 +5,9 @@ const asset = (file, metadata = {}) => ({
 });
 
 const ASSET_MANIFEST = {
+  water_ripple_height_v1: asset('water_ripple_height_v1.png', { grid:{columns:1,rows:1} }),
+  architecture_facades_v1: asset('architecture_facades_v1.png', { grid:{columns:2,rows:2},fractionalCells:true,minCellSize:512 }),
+  infrastructure_surfaces_v1: asset('infrastructure_surfaces_v1.png', { grid:{columns:2,rows:2},fractionalCells:true,minCellSize:512 }),
   lava_flow_v1: asset('lava_flow_v1.png', { grid:{columns:1,rows:1} }),
   basalt_bank_v1: asset('basalt_bank_v1.png', { grid:{columns:1,rows:1} }),
   zombie_boss: asset('zombie_boss.png', { aspect: 346 / 456 }),

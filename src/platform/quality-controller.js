@@ -39,6 +39,7 @@ class QualityController {
       }
     }
     game.world?.river?.water.getRenderTarget().setSize(p.reflectionSize,p.reflectionSize);
+    if(game.world?.river) game.world.river.water.material.uniforms.detailLayers.value=p.waterDetail;
     if(game.scenery) {
       game.scenery.drawDistance=p.distance;
       game.scenery.particles.geometry.setDrawRange(0,Math.min(p.weather,game.scenery.particles.geometry.attributes.position.count));

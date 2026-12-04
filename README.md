@@ -159,3 +159,15 @@ GitHub Actions 在 Node.js 20、22 上运行 `npm run validate`。CI 配置随�
 常用游戏界面均由 Canvas 绘制：大厅、难度与画质选择、暂停、结算、顶部状态、任务／路线、救援通知、队员头像、闪避和轨道轰炸。`index.html` 只保留场景／HUD／界面／强化画布及启动失败提示；读屏所需的命名按钮与完整文本由 `interface-accessibility.js` 挂载在画布后备内容中，不参与可见布局。固定画质选项画成四档按钮，仍调用原来的质量设置入口。界面支持 DPR、CSS 缩放和安全区；移动指针与操作按钮指针分别管理，可以一根手指移动、另一根闪避或释放技能。菜单支持 Tab、方向键和 Enter／空格，战斗快捷键保留。
 
 界面验收可打开 `tools/art-review.html?ui=lobby&mobile=1`、`?ui=pause&mobile=1`、`?ui=victory&mobile=1` 或 `?ui=defeat`；测试不会保存真实进度。
+
+### 水波、建筑与设施材质
+
+新增三张内置 image_gen 原图，均保留 1254×1254 原始 PNG，完整提示词和生成方式记录在 [generated-art.json](assets/generated-art.json)：
+
+- [water_ripple_height_v1.png](assets/water_ripple_height_v1.png)：灰度水波高度纹理，按线性数据读取；两层不同方向的流动细波扰动水面法线、倒影和高光，远处渐弱，低画质保留一层。岸线仍共用原来的波浪与湿润时钟，桥墩周围增加与实际桥墩位置一致的绕流波纹、接触泡沫和短尾流。熔岩保持独立渲染。
+- [architecture_facades_v1.png](assets/architecture_facades_v1.png)：2×2 外墙图集，分别为玻璃幕墙、砖墙、工业钢板和预制混凝土墙。每格保留 627×627 像素，纹理按建筑实际尺寸重复，屋顶不再显示窗格；增加压顶、设备间与部分附楼。
+- [infrastructure_surfaces_v1.png](assets/infrastructure_surfaces_v1.png)：2×2 混凝土、风化钢板、集装箱钢板和屋顶材质。桥墩加入水线湿痕；桥面只有上表面使用车道图，侧面与桥底使用混凝土，倒影中不再出现桥底车道。沿途集装箱改为有门锁、箱肋与边框的三维物件，合并为三个材质组。其余路边图集按源图单格分辨率取图，避免再次缩小。
+
+材质由 `WorldSurfaceLibrary` 跨关缓存，图集裁切与重复纹理不修改原图。占位图变更尺寸前会释放旧 GPU 存储，避免 Three.js r147 在 WebGL2 下继续显示单色占位图；材质与纹理在应用销毁时统一释放。新增表面材质测试覆盖延迟载入、原图元数据、建筑纹理密度、实体集装箱、桥底材质、实时画质切换与跨关释放。天空光晕关闭深度写入，避免遮挡透明远景形成方块。
+
+验收页“近看环境材质”支持 `tools/art-review.html?materials=water&motion=1`、`?materials=buildings` 和 `?materials=containers&mobile=1&quality=low`，分别查看动态水面、外墙和手机端立体物件。

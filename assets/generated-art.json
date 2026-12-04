@@ -618,6 +618,36 @@
       "prompt": "Use case: stylized-concept. Asset type: production seamless square volcanic riverbank albedo texture for a detailed Three.js survival game. ONE full-frame orthographic TOP DOWN close surface material, edge-to-edge: dense natural dark grey charcoal basalt bedrock, rough volcanic clinker, small angular fractured rock chips, porous vesicular grains, irregular cooled rope-like ridges and mineral dust in the crevices. Subtle warm brown iron staining, mostly neutral dark grey with sufficient midtone detail. Multiscale physically believable rocky surface, nonuniform organic fracturing, premium stylized realism. Seamlessly tileable all edges, even diffuse illumination, no baked strong lighting or cast shadows, no orange lava, no light emission, no water, plants, horizon, scene, recognizable objects, bricks, hexagonal grid, text, labels, border or watermark. Highest resolution square, opaque.",
       "tool": "Built-in image_gen",
       "notes": "Original generated PNG retained without image editing. Runtime lava surface and analytic basalt banks share a thermal field and bank profile."
+    },
+    {
+      "file": "water_ripple_height_v1.png",
+      "grid": {
+        "columns": 1,
+        "rows": 1
+      },
+      "prompt": "Use case: stylized-concept. Asset type: production game material height map, one square seamless grayscale texture, 1536x1536. Primary request: realistic small wind-driven ripples and micro capillary waves for a flowing broad river, seen exactly straight overhead, to derive surface normals in a real-time water shader. This is ONLY height DATA, not a photograph of water: neutral grayscale ONLY, mid gray average, lighter ridges and darker troughs, smoothly rounded continuous irregular overlapping elongated ripple bands, broad undulations interleaved with fine natural wavelets. Several subtly different diagonal ripple directions, organic non-periodic spacing and restrained amplitude, physically plausible calm harbor water rather than rough ocean. Perfectly seamless tile on all four edges, even statistical detail across frame. No foam, no white specular reflections, no sunlight, no shore, no objects, no visible square grid, no painted lighting, no text, no borders, no watermark. High-frequency structure must remain smooth without pin-sharp noise or hard black creases. Midtone dominated smooth height map suitable for subtle reflected-light distortion.",
+      "tool": "Built-in image_gen",
+      "notes": "Original 1254x1254 PNG, source pixels preserved. Linear height data used for animated ripple normals."
+    },
+    {
+      "file": "architecture_facades_v1.png",
+      "grid": {
+        "columns": 2,
+        "rows": 2
+      },
+      "prompt": "Use case: stylized-concept. Asset type: production realistic 3D game building facade albedo texture atlas. One 2048x2048 square image with EXACTLY 2 columns and 2 rows of equal 1024x1024 square texture tiles, perfectly aligned, NO borders and NO gutters. Each tile is a full frame orthographic frontal flat surface, seamless left/right and top/bottom within its tile, physically sized architectural wall pattern, NOT an isometric building or perspective photograph. Top left: contemporary blue-gray curtain wall high-rise facade, aluminum mullions and recessed reflective windows, believable variation in interior darkness, dusty lower glass edges, muted hazy sky reflections with NO recognizable skyline or huge clouds. Top right: aged warm gray brick residential facade with recessed rectangular windows, concrete lintels, a few subdued roller blinds, nuanced masonry grain, gentle rain streaks below sills. Bottom left: industrial graphite and muted teal corrugated steel factory facade with repeating dark clerestory glazing and riveted frame sections, modest oxidation concentrated along joints. Bottom right: pale weathered precast concrete office facade with deeply inset rectangular blue-gray windows, fine aggregate and realistic panel seams, subtle staining and repaired plaster. Consistent restrained photoreal physically based game materials; neutral soft diffuse illumination, NO directional cast shadows, no dramatic highlight, no color grading, no exaggerated grime. Windows have believable depth and material contrast without cartoon outlines. Every tile full bleed, vertically upright, no roof, no ground, no sky above, no silhouettes, no text, no logos, no numbers, no watermark. Four clearly different architectural surfaces intended to wrap real 3D meshes.",
+      "tool": "Built-in image_gen",
+      "notes": "Original 1254x1254 PNG, source pixels preserved. Equal texture tiles, cropped at runtime and shared across chapters."
+    },
+    {
+      "file": "infrastructure_surfaces_v1.png",
+      "grid": {
+        "columns": 2,
+        "rows": 2
+      },
+      "prompt": "Use case: stylized-concept. Asset type: production realistic game PBR albedo surface atlas, ONE 2048x2048 square, EXACTLY 2 columns by 2 rows of equal 1024 square texture tiles, no gutters, no borders. Each quadrant is an isolated full bleed seamless material tile, orthographic flat close-up, neutral diffuse lighting without baked cast shadows. Top left: light warm gray poured bridge concrete, tiny aggregate grains, hairline cracks, faint formwork traces and modest dark water staining, subtle realistic roughness, no large holes. Top right: desaturated weathered blue-gray painted structural steel, fine grain, subtle abrasion and restrained oxidation flecks, no large diagonal rust stripes, seamless evenly distributed detail. Bottom left: aged red-brown shipping-container corrugated steel, evenly repeated vertical ribs, chipped paint at crests, subtle rust along joints, no lettering, no logos. Bottom right: dark gray flat industrial rooftop membrane with patches, fine gravel, faint seams, subtle dampness, no objects or edges. Rich tactile surface detail appropriate for a realistic coastal bridge survival game, no oversaturated colors, no decorative illustrations, no perspective scene, no visible giant scratch or distinctive recurring spot. Every tile must repeat independently on both axes. No text, no numbers, no watermark.",
+      "tool": "Built-in image_gen",
+      "notes": "Original 1254x1254 PNG, source pixels preserved. Equal texture tiles, cropped at runtime and shared across chapters."
     }
   ]
 }

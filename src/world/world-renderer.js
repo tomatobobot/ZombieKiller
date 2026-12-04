@@ -10,11 +10,14 @@ import { VesselLibrary } from '../rendering/vessel-library.js';
 import { TerrainScenery, terrainCells } from './terrain-scenery.js';
 import { WATERWAYS } from '../data/waterways.js';
 import { batchStaticMeshes } from '../rendering/static-batches.js';
+import { WorldSurfaceLibrary } from '../rendering/world-surface-library.js';
+import { addBuilding } from './architecture.js';
 
 class WorldRenderer {
   constructor(game) {
     this.game = game;
     this.vessels = new VesselLibrary();
+    this.surfaces = new WorldSurfaceLibrary();
   }
 
   setupEnvironment() {
@@ -123,6 +126,7 @@ class WorldRenderer {
             color: i % 3 === 0 ? '#0BF8FE' : i % 5 === 0 ? '#FFD23F' : '#C8E8FF',
             transparent: true,
             opacity: 0.55 + (i % 4) * 0.1,
+            depthWrite: false,
             fog: false
           })
         );
@@ -150,6 +154,7 @@ class WorldRenderer {
         color: biome.id === 'lava_foundry' ? '#FF7B00' : biome.id === 'neon_cyber' ? '#FF2A85' : biome.id === 'orbital_deck' ? '#4DE8FF' : '#FFF2CC',
         transparent: true,
         opacity: 0.72,
+        depthWrite: false,
         fog: false
       })
     );
@@ -163,7 +168,7 @@ class WorldRenderer {
       this.lava = new LavaSystem(this.game.worldGroup, chapter);
     } else if (Object.hasOwn(WATERWAYS, biome.id)) {
       this.game.waterTex = null;
-      this.river = new RiverSystem(this.game.worldGroup, chapter, { camera: this.game.camera, library: this.vessels, quality: this.game.quality.profile });
+      this.river = new RiverSystem(this.game.worldGroup, chapter, { camera: this.game.camera, library: this.vessels, surfaces:this.surfaces, quality: this.game.quality.profile });
     } else {
       this.game.waterTex = Textures.createSurfaceTexture(biome.id);
       this.game.waterTex.repeat.set(20, (totalLen + 260) / 14);
@@ -193,16 +198,24 @@ class WorldRenderer {
     // 主题化桥面道路
     const roadTex = Textures.createRoadTexture(chapter.lanes, biome.id);
     roadTex.repeat.set(1, totalLen / 9);
+    const roadGeometry=new THREE.BoxGeometry(roadW,.72,totalLen),roadUv=roadGeometry.attributes.uv;
+    for(let i=0;i<roadUv.count;i++) {
+      const face=Math.floor(i/4);if(face===2) continue;
+      const u=face<2?totalLen:roadW,v=face===3?totalLen:.72;
+      roadUv.setXY(i,roadUv.getX(i)*u/4,roadUv.getY(i)*v/4);
+    }
+    const roadEdge=this.surfaces.structure(0,'#aeb5ae');
+    const asphalt=new THREE.MeshStandardMaterial({map:roadTex,roughness:biome.id==='arctic_glacier'?.32:.7,metalness:biome.id==='orbital_deck'?.3:.1});
     const road = new THREE.Mesh(
-      new THREE.BoxGeometry(roadW, 0.72, totalLen),
-      new THREE.MeshStandardMaterial({ map: roadTex, roughness: biome.id === 'arctic_glacier' ? 0.32 : 0.7, metalness: biome.id === 'orbital_deck' ? 0.3 : 0.1 })
+      roadGeometry,[roadEdge,roadEdge,asphalt,roadEdge,roadEdge,roadEdge]
     );
+    road.name='桥面与混凝土桥底';
     road.position.set(0, -0.36, totalLen / 2 - 14);
     road.receiveShadow = true;
     this.game.worldGroup.add(road);
 
     // 两侧护栏与主题发光导引条
-    const railMat = new THREE.MeshStandardMaterial({ color: biome.railColor, metalness: 0.52, roughness: 0.34 });
+    const railMat = this.surfaces.structure(1,biome.railColor);
     const guideMat = new THREE.MeshBasicMaterial({ color: biome.guideColor });
     const curbGeo = new THREE.BoxGeometry(0.42, 0.46, totalLen);
     const railCylGeo = new THREE.CylinderGeometry(0.08, 0.08, totalLen, 10);
@@ -219,12 +232,10 @@ class WorldRenderer {
     }
 
     // 主题化路灯、桥墩、跨桥门架与沿线地标
-    const postMat = new THREE.MeshStandardMaterial({ color: biome.postColor, metalness: 0.52, roughness: 0.34 });
+    const postMat = this.surfaces.structure(1,biome.postColor);
     const cableMat = new THREE.MeshStandardMaterial({ color: '#C2D4EC', metalness: 0.72, roughness: 0.25 });
     const lampMat = new THREE.MeshBasicMaterial({ color: biome.lampColor });
-    const pierMat = new THREE.MeshStandardMaterial({ color: '#2B3852', roughness: 0.75 });
-    const buildingTex = Textures.createBuildingTexture(biome.id);
-    const bldMat = new THREE.MeshStandardMaterial({ map: buildingTex, roughness: 0.45, metalness: 0.25 });
+    const pierMat = this.surfaces.structure(0,'#a6aba7');
     const bioSiloMat = new THREE.MeshStandardMaterial({
       color: '#254D32',
       emissive: '#22FF66',
@@ -304,10 +315,7 @@ class WorldRenderer {
         } else {
           const bh = 14 + Math.random() * 26;
           const bw = 3.8 + Math.random() * 4.5;
-          const bld = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bw), bldMat);
-          bld.name = biome.id === 'harbor' ? '滨水建筑' : '主题建筑';
-          bld.position.set(distX, bh / 2 - (biome.id === 'harbor' ? 5.5 : 6.5), z);
-          this.game.worldGroup.add(bld);
+          addBuilding(this.game.worldGroup,this.surfaces,{biome:biome.id,x:distX,z,width:bw,height:bh});
         }
       }
 
@@ -352,7 +360,7 @@ class WorldRenderer {
     vortex.position.set(0, 2.9, bossZ + 11.5);
     this.game.worldGroup.add(outerPortal, innerPortal, vortex);
     this.game.portalRings.push(outerPortal, innerPortal);
-    this.game.scenery = new ScenerySystem(this.game.worldGroup, chapter);
+    this.game.scenery = new ScenerySystem(this.game.worldGroup, chapter,this.surfaces);
     this.terrain = new TerrainScenery(this.game.worldGroup, chapter);
     batchStaticMeshes(this.game.worldGroup,this.game.portalRings);
     this.game.quality.apply();
@@ -369,7 +377,7 @@ class WorldRenderer {
     }
   }
 
-  dispose() { this.vessels.dispose(); }
+  dispose() { this.vessels.dispose();this.surfaces.dispose(); }
 
   updateCamera(dt) {
     if (!this.game.player) return;

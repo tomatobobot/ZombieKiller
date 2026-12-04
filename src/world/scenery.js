@@ -1,9 +1,10 @@
 import { THREE } from '../engine/three.js';
 import { propTexture } from '../rendering/atlas.js';
 import * as Textures from '../rendering/textures.js';
+import { createContainerStack } from './industrial-props.js';
 
 class ScenerySystem {
-  constructor(world, chapter) {
+  constructor(world, chapter,surfaces) {
     this.root = new THREE.Group();
     this.root.name = '沿途场景';
     world.add(this.root);
@@ -14,23 +15,27 @@ class ScenerySystem {
       desert_ruins: [4, 2], neon_cyber: [7, 2, 0], lava_foundry: [5, 2],
       toxic_swamp: [6, 0, 2], orbital_deck: [7, 2]
     }[biome] || [2, 1];
-    const plateMat = new THREE.MeshStandardMaterial({ color: '#26364B', roughness: 0.8 });
+    const plateMat = surfaces?surfaces.structure(0,'#aab0a6'):new THREE.MeshStandardMaterial({color:'#59675e',roughness:.9});
     const plateGeo = new THREE.BoxGeometry(5.2, 0.35, 5.4);
     const planeGeo = new THREE.PlaneGeometry(1, 1);
     const mats = new Map();
+    const containers=surfaces && variants.includes(2)?createContainerStack(surfaces):null;
     for (let i = 0, z = 10; z < chapter.length - 18; i++, z += 30) {
       const index = variants[i % variants.length];
-      if (!mats.has(index)) mats.set(index, new THREE.MeshBasicMaterial({
+      if (!(index===2 && containers) && !mats.has(index)) mats.set(index, new THREE.MeshBasicMaterial({
         map: propTexture(index), transparent: true, alphaTest: 0.16, side: THREE.DoubleSide
       }));
       const side = i % 2 ? -1 : 1;
       const height = index === 1 ? 2.2 : index === 2 ? 6.1 : 4.5;
       const x = side * (chapter.roadWidth * 0.5 + 3.3);
-      const plane = new THREE.Mesh(planeGeo, mats.get(index));
+      const plane = index===2 && containers?containers.clone():new THREE.Mesh(planeGeo, mats.get(index));
       // Atlas cells are 384 x 512. Preserve the generated object's proportions.
-      plane.scale.set(height * 0.75, height, 1);
-      plane.rotation.y = Math.PI;
-      plane.position.set(x, height * 0.5 - 0.1, z);
+      if(index===2 && containers) {plane.position.set(x,-.08,z);plane.rotation.y=side*.12;}
+      else {
+        plane.scale.set(height * 0.75, height, 1);
+        plane.rotation.y = Math.PI;
+        plane.position.set(x, height * 0.5 - 0.1, z);
+      }
       const plate = new THREE.Mesh(plateGeo, plateMat);
       plate.position.set(x, -0.22, z + 0.2);
       this.root.add(plate, plane);
