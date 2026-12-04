@@ -57,7 +57,7 @@ function render() {
   } else if (previewSquadMode) {
     app.camera.position.set(-2.4,3.7,-6.5);app.camera.lookAt(0,.8,.6);
   } else if (previewShore) {
-    const profile = app.world.river.profile;
+    const profile = (app.world.river || app.world.lava).profile;
     app.camera.position.set(profile.halfWidth - 13, -1.9, 12);
     app.camera.lookAt(profile.halfWidth + 1, -5.9, 40);
   } else if (previewBoat) {
@@ -118,9 +118,9 @@ async function initialize(game) {
     app.assets.onTextureReady(key, render);
   }
   app.assets.preload().then(render);
-  for (const key of ['canyon_horizon_v2','glacier_horizon_v2','desert_horizon_v2','volcanic_horizon_v2','terrain_cliffs_v1','riverbank_gravel_v1','shore_foam_mask_v1','player_loadouts_a_v2','player_loadouts_b_v2','player_supports_v1']) app.assets.onTextureReady(key, render);
+  for (const key of ['canyon_horizon_v2','glacier_horizon_v2','desert_horizon_v2','volcanic_horizon_v2','terrain_cliffs_v1','riverbank_gravel_v1','shore_foam_mask_v1','lava_flow_v1','basalt_bank_v1','player_loadouts_a_v2','player_loadouts_b_v2','player_supports_v1']) app.assets.onTextureReady(key, render);
   if (new URLSearchParams(location.search).has('shore')) previewShoreline();
-  if (new URLSearchParams(location.search).has('motion') && app.world.river) playRiverDemo();
+  if (new URLSearchParams(location.search).has('motion') && (app.world.river || app.world.lava)) playRiverDemo();
   const requestedEncounter = new URLSearchParams(location.search).get('encounter');
   if (['holdout','hunt','airraid'].includes(requestedEncounter)) {
     document.getElementById('encounter').value = requestedEncounter;
@@ -244,24 +244,24 @@ document.getElementById('enemy-demo').onclick = () => {
 function playRiverDemo() {
   if (!app) return;
   if (demoFrame !== null) { stopDemo(); return; }
-  if (!app.world.river) {
-    status.textContent = '海港、峡谷、冰川和沙海均可查看动态水岸，可选择第 1–4 关';
+  if (!app.world.river && !app.world.lava) {
+    status.textContent = '海港、峡谷、冰川、沙海和熔岩主题可查看河道动态';
     return;
   }
   animateDemo(dt => {
     // Normal gameplay/lobby already advances the water once in the iframe loop.
-    if (app.fsm.currentStateId === 'PAUSED') app.world.river?.update(dt);
+    if (app.fsm.currentStateId === 'PAUSED') (app.world.river || app.world.lava)?.update(dt);
   });
   document.getElementById('river-demo').textContent = '暂停河流动态';
-  status.textContent = `水岸动态：波浪推进、拍岸泡沫、浅水砾石与湿润岸坡${app.world.river.boats.length ? '；12 艘船沿双向航道行驶' : '；山脚与岸滩衔接'}`;
+  status.textContent = app.world.lava?'熔岩动态：中间缓流、岸边冷却结壳、玄武岩坡和接触热光':`水岸动态：波浪推进、拍岸泡沫、浅水砾石与湿润岸坡${app.world.river.boats.length ? '；12 艘船沿双向航道行驶' : '；山脚与岸滩衔接'}`;
 }
 document.getElementById('river-demo').onclick = playRiverDemo;
 function previewShoreline() {
   if (!app) return;
-  if (!app.world.river) selector.value = '2';
+  if (!app.world.river && !app.world.lava) selector.value = '2';
   prepare();previewShore = true;
   render();
-  status.textContent = '水岸近景：浅水砾石、湿石滩和贴岸泡沫；播放河流动态可检查冲岸与回落';
+  status.textContent = app.world.lava?'熔岩岸线近景：结壳与玄武岩坡相接，热光沿裂缝变化；可播放河流动态':'水岸近景：浅水砾石、湿石滩和贴岸泡沫；播放河流动态可检查冲岸与回落';
 }
 document.getElementById('preview-shore').onclick = previewShoreline;
 function previewVessel() {

@@ -596,6 +596,28 @@
         "rows": 5
       },
       "notes": "Original transparent PNG retained without resampling. Straight rear forward aim; per-frame source rectangles and muzzle anchors in src/data/player-art.js correct generated spacing. v1 retained as archived reference."
+    },
+    {
+      "key": "lava_flow_v1",
+      "file": "lava_flow_v1.png",
+      "grid": {
+        "columns": 1,
+        "rows": 1
+      },
+      "prompt": "Use case: stylized-concept. Asset type: production seamless square albedo/emission texture for a detailed 3D volcanic lava river viewed from above. Create ONE edge-to-edge orthographic TOP DOWN material, no perspective or horizon. Slow moving basaltic pahoehoe lava: roughly 70 percent dark charcoal cooled crust plates with folded rope-like ridges, fine vesicular rocky texture; irregular connected narrow fissures reveal deep red and orange molten rock, very small yellow-hot seams, subtle viscous flowing ribbons predominantly from top to bottom. Organic multiscale structures and fine surface detail, realistic stylized game material matching a smoky volcanic canyon; dark crust should dominate, readable glowing channels, no bright orange ocean, no circular polka dots or repeated blobs. Seamlessly tileable left/right and top/bottom, balanced uniform lighting, no directional cast shadows or reflections, no scenery, mountains, riverbanks, water, buildings, text, grids, border or watermark. Highest resolution square, opaque.",
+      "tool": "Built-in image_gen",
+      "notes": "Original generated PNG retained without image editing. Runtime lava surface and analytic basalt banks share a thermal field and bank profile."
+    },
+    {
+      "key": "basalt_bank_v1",
+      "file": "basalt_bank_v1.png",
+      "grid": {
+        "columns": 1,
+        "rows": 1
+      },
+      "prompt": "Use case: stylized-concept. Asset type: production seamless square volcanic riverbank albedo texture for a detailed Three.js survival game. ONE full-frame orthographic TOP DOWN close surface material, edge-to-edge: dense natural dark grey charcoal basalt bedrock, rough volcanic clinker, small angular fractured rock chips, porous vesicular grains, irregular cooled rope-like ridges and mineral dust in the crevices. Subtle warm brown iron staining, mostly neutral dark grey with sufficient midtone detail. Multiscale physically believable rocky surface, nonuniform organic fracturing, premium stylized realism. Seamlessly tileable all edges, even diffuse illumination, no baked strong lighting or cast shadows, no orange lava, no light emission, no water, plants, horizon, scene, recognizable objects, bricks, hexagonal grid, text, labels, border or watermark. Highest resolution square, opaque.",
+      "tool": "Built-in image_gen",
+      "notes": "Original generated PNG retained without image editing. Runtime lava surface and analytic basalt banks share a thermal field and bank profile."
     }
   ]
 }

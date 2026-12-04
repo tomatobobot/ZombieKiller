@@ -5,6 +5,8 @@ const asset = (file, metadata = {}) => ({
 });
 
 const ASSET_MANIFEST = {
+  lava_flow_v1: asset('lava_flow_v1.png', { grid:{columns:1,rows:1} }),
+  basalt_bank_v1: asset('basalt_bank_v1.png', { grid:{columns:1,rows:1} }),
   zombie_boss: asset('zombie_boss.png', { aspect: 346 / 456 }),
   zombie_normal_sheet: asset('zombie_normal_sheet.png', { sheet: { frames: 4, aspect: 320 / 384 } }),
   zombie_brute_sheet: asset('zombie_brute_sheet.png', { sheet: { frames: 4, aspect: 360 / 400 } }),

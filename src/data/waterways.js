@@ -1,4 +1,6 @@
 const WATER_LEVEL = -6.5;
+// Molten rock has its own renderer; it shares the analytic bank geometry, not water effects.
+const LAVA_CHANNEL = {halfWidth:22,bend:2.8,irregularity:2.2,phase:1.7,roughnessHeight:.18};
 
 const WATERWAYS = {
   harbor: { halfWidth: 64, bend: 0.4, irregularity: 1.1, phase: 0.2, deep: '#174752', shallow: '#5C8D82', bank: '#A6AA94', foam: '#D8EAE1', current: 0.8 },
@@ -25,4 +27,4 @@ function shoreDistance(x, z, profile) {
   return shoreRadius(relative < 0 ? -1 : 1, z, profile) - Math.abs(relative);
 }
 
-export { WATER_LEVEL, WATERWAYS, channelCenter, shoreRadius, shoreX, shoreDistance };
+export { WATER_LEVEL, WATERWAYS, LAVA_CHANNEL, channelCenter, shoreRadius, shoreX, shoreDistance };

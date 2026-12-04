@@ -1,6 +1,6 @@
 import { THREE } from '../engine/three.js';
 import { cliffTexture } from '../rendering/atlas.js';
-import { WATERWAYS, shoreX } from '../data/waterways.js';
+import { WATERWAYS, LAVA_CHANNEL, shoreX } from '../data/waterways.js';
 
 const terrainCells = { sunset_canyon:0, arctic_glacier:1, desert_ruins:2, lava_foundry:3 };
 
@@ -9,7 +9,7 @@ class TerrainScenery {
   constructor(world,chapter) {
     this.root=new THREE.Group();this.root.name='高清岩壁与山脊';world.add(this.root);
     this.pieces=[];this.spacing=48;this.span=8*this.spacing;
-    this.waterway = WATERWAYS[chapter.biome];
+    this.waterway = WATERWAYS[chapter.biome] || (chapter.biome==='lava_foundry'?LAVA_CHANNEL:null);
     this.roadHalfWidth = chapter.roadWidth / 2;
     const index=terrainCells[chapter.biome];
     if(index===undefined) return;

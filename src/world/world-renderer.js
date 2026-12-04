@@ -5,6 +5,7 @@ import { disposeBranch } from '../rendering/dispose.js';
 import * as Textures from '../rendering/textures.js';
 import { ScenerySystem } from './scenery.js';
 import { RiverSystem } from './river.js';
+import { LavaSystem } from './lava.js';
 import { VesselLibrary } from '../rendering/vessel-library.js';
 import { TerrainScenery, terrainCells } from './terrain-scenery.js';
 import { WATERWAYS } from '../data/waterways.js';
@@ -69,6 +70,7 @@ class WorldRenderer {
   build(chapter) {
     disposeBranch(this.game.worldGroup);
     this.river = null;
+    this.lava = null;
     this.game.portalRings = [];
 
     const biome = (CONFIG.BIOMES && CONFIG.BIOMES[chapter.biome]) || (CONFIG.BIOMES && CONFIG.BIOMES.harbor) || {
@@ -156,7 +158,10 @@ class WorldRenderer {
     this.game.skyGroup.add(sunDisc);
 
     // 动态地形表面（海洋 / 熔岩河 / 冰川 / 赛博网格 / 峡谷 / 沙海 / 酸液 / 星穹深空）
-    if (Object.hasOwn(WATERWAYS, biome.id)) {
+    if (biome.id === 'lava_foundry') {
+      this.game.waterTex = null;
+      this.lava = new LavaSystem(this.game.worldGroup, chapter);
+    } else if (Object.hasOwn(WATERWAYS, biome.id)) {
       this.game.waterTex = null;
       this.river = new RiverSystem(this.game.worldGroup, chapter, { camera: this.game.camera, library: this.vessels, quality: this.game.quality.profile });
     } else {
@@ -167,11 +172,7 @@ class WorldRenderer {
         roughness: biome.id === 'harbor' || biome.id === 'arctic_glacier' || biome.id === 'neon_cyber' ? 0.22 : 0.72,
         metalness: biome.id === 'neon_cyber' || biome.id === 'orbital_deck' ? 0.42 : 0.18
       };
-      if (biome.id === 'lava_foundry') {
-        surfaceMatOpts.emissive = new THREE.Color('#FF4500');
-        surfaceMatOpts.emissiveMap = this.game.waterTex;
-        surfaceMatOpts.emissiveIntensity = 0.55;
-      } else if (biome.id === 'toxic_swamp') {
+      if (biome.id === 'toxic_swamp') {
         surfaceMatOpts.emissive = new THREE.Color('#1FD655');
         surfaceMatOpts.emissiveMap = this.game.waterTex;
         surfaceMatOpts.emissiveIntensity = 0.36;
@@ -360,6 +361,7 @@ class WorldRenderer {
   updateEnvironment(dt) {
     if (!['PLAYING', 'LOBBY'].includes(this.game.fsm.currentStateId)) return;
     if (this.river) this.river.update(dt);
+    this.lava?.update(dt);
     this.terrain?.update(this.game.player?.z || 0);
     if (this.game.waterTex) {
       this.game.waterTex.offset.y -= dt * (this.game.surfaceScrollSpeed || 0.14);

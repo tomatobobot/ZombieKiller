@@ -9,20 +9,21 @@ const BANK_SECTION = [
   [3.6, 0.62], [7, 1.05], [14, 1.25], [42, 1.35], [180, 1.5]
 ];
 
-function bankGeometry(side, startZ, endZ, profile) {
+function bankGeometry(side, startZ, endZ, profile, section=BANK_SECTION) {
   const steps = Math.ceil((endZ - startZ) / 5);
   const positions = [], uvs = [], indices = [];
   for (let row = 0; row <= steps; row++) {
     const z = THREE.MathUtils.lerp(startZ, endZ, row / steps);
     const edge = shoreX(side, z, profile);
-    for (let col = 0; col < BANK_SECTION.length; col++) {
-      const [offset, height] = BANK_SECTION[col];
-      const x = col === BANK_SECTION.length - 1 ? side * 180 : edge + side * offset;
+    for (let col = 0; col < section.length; col++) {
+      const [offset, height] = section[col];
+      const x = col === section.length - 1 ? side * 180 : edge + side * offset;
       const foothill = THREE.MathUtils.smoothstep(offset,7,42) * (1.2 + Math.sin(z * 0.027 + side * 0.8) * 0.8 + Math.cos(z * 0.063) * 0.25);
-      positions.push(x, WATER_LEVEL + height + foothill, z);
+      const rough=(profile.roughnessHeight || 0)*THREE.MathUtils.smoothstep(offset,0,3)*(Math.sin(z*.27+offset*.37)+Math.cos(z*.48-offset*.67));
+      positions.push(x, WATER_LEVEL + height + foothill + rough, z);
       uvs.push(x / 5, z / 5);
-      if (row < steps && col < BANK_SECTION.length - 1) {
-        const a = row * BANK_SECTION.length + col, b = a + BANK_SECTION.length;
+      if (row < steps && col < section.length - 1) {
+        const a = row * section.length + col, b = a + section.length;
         if (side > 0) indices.push(a,b,a+1,a+1,b,b+1);
         else indices.push(a,a+1,b,a+1,b+1,b);
       }

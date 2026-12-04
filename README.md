@@ -1,6 +1,6 @@
 # ZombieKiller · 桥梁突围
 
-Three.js r147 游戏，包含 300 关、8 种地图主题、18 种可救援 NPC、12 类怪物（含 Boss），并在原有道具上新增 8 种战术补给。普通关卡以约 2–3 分钟为目标，包含随机遭遇和战术强化三选一；海港、峡谷、冰川与沙海有动态反射河道和拍岸波浪，海港另有船舶交通。使用原生 ES 模块；Three.js 通过 npm 包管理，图片保存在项目内，运行时无需 CDN。
+Three.js r147 游戏，包含 300 关、8 种地图主题、18 种可救援 NPC、12 类怪物（含 Boss），并在原有道具上新增 8 种战术补给。普通关卡以约 2–3 分钟为目标，包含随机遭遇和战术强化三选一；海港、峡谷、冰川与沙海有动态反射河道和拍岸波浪，海港另有船舶交通，熔岩主题使用独立的缓流岩浆与玄武岩岸坡。使用原生 ES 模块；Three.js 通过 npm 包管理，图片保存在项目内，运行时无需 CDN。
 
 ## 开发与构建
 
@@ -106,7 +106,7 @@ GitHub Actions 在 Node.js 20、22 上运行 `npm run validate`。CI 配置随�
 
 ### 水岸细节预览
 
-验收页新增“近看水岸”。可直接打开 `?chapter=2&shore=1&motion=1` 近距离播放冲岸波纹、泡沫和湿石滩，换成第 1、3、4 关分别查看海港、冰川和沙海。普通暂停会冻结河流；验收页可显式单独播放。
+验收页新增“近看水岸”。可直接打开 `?chapter=2&shore=1&motion=1` 近距离播放冲岸波纹、泡沫和湿石滩，换成第 1、3、4 关分别查看海港、冰川和沙海。普通暂停会冻结河流；验收页可显式单独播放。第 6 关的 `?chapter=6&shore=1&motion=1` 可近看熔岩河：生成的结壳熔岩与玄武岩材质、弯曲岸坡、冷却熔渣、缓流与岸边热光共用岸线和环境时钟。熔岩使用独立着色器，河心与冷却岸边流速不同，不分配水面反射目标；山脚跟随玄武岩干岸摆放。原始素材为 [lava_flow_v1.png](assets/lava_flow_v1.png) 和 [basalt_bank_v1.png](assets/basalt_bank_v1.png)，完整内置生图提示词保存在 [generated-art.json](assets/generated-art.json)。
 
 新增内置 image_gen 原图：[河岸砾石](assets/riverbank_gravel_v1.png)、[泡沫密度素材](assets/shore_foam_mask_v1.png)。原图、生成方式与完整提示词保存在 [generated-art.json](assets/generated-art.json)，均随运行时资源清单打包，无外部图片服务。
 
