@@ -3,7 +3,7 @@ import { CONFIG } from '../data/config.js';
 import { Audio } from '../platform/audio.js';
 import { EventScope } from '../platform/event-scope.js';
 import { setSurvivorPortrait } from './survivor-portrait.js';
-import { renderUpgradePicker } from './upgrade-picker.js';
+import { UpgradeCanvas } from './upgrade-picker.js';
 import { setSkillArt } from './skill-art.js';
 import { noticeVisual } from './combat-feedback.js';
 
@@ -82,6 +82,7 @@ class GameUI {
       btnRetry: document.getElementById('btn-retry'),
       btnResultLobby: document.getElementById('btn-result-lobby')
     };
+    this.upgradePicker=new UpgradeCanvas(this.game,this.dom,this.upgradeEvents);
     setSkillArt(document.getElementById('route-supply-art'),'recovery');
     setSkillArt(document.getElementById('route-elite-art'),'elite');
 
@@ -176,7 +177,7 @@ class GameUI {
   showScreen(screen) {
     this.dom.shell.classList.toggle('choosing', screen === 'choosing');
     for(const node of [this.dom.topHud,this.dom.expeditionHud,this.dom.supportRoster]) node.inert=screen==='choosing';
-    if (screen !== 'choosing') this.upgradeEvents.dispose();
+    if (screen !== 'choosing') this.upgradePicker.hide();
     this.dom.upgradeModal.classList.toggle('hidden', screen !== 'choosing');
     this.dom.expeditionHud.classList.toggle('hidden', !['playing', 'paused', 'choosing'].includes(screen));
     this.dom.startOverlay.classList.toggle('hidden', screen !== 'lobby');
@@ -234,7 +235,7 @@ class GameUI {
   }
 
   showUpgrades(ids, encounterName) {
-    renderUpgradePicker(this.game,this.dom,this.upgradeEvents,ids,encounterName);
+    this.upgradePicker.show(ids,encounterName);
   }
 
   syncStartOverlay() {
@@ -366,7 +367,7 @@ class GameUI {
   }
 
   dispose() {
-    this.upgradeEvents.dispose();
+    this.upgradePicker.hide();
     this.events.dispose();
     this.difficultyEvents.dispose();
   }

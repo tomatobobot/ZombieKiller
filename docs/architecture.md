@@ -146,7 +146,11 @@ HTML/CSS 压缩后引用最终哈希文件名。JS/HTML/CSS 生成 gzip 与 Brot
 
 `data/builds.js` 定义六张核心／联动卡与六张进阶卡；进阶通过 `requires` 指定前置组合、`group` 锁定互斥方向。`BuildSystem.canAcquire()` 统一验证已拥有、前置、分组和合法自有键，候选生成与奖励发放复用该校验。`systems/build-system.js` 管理本局模块、冰霜／灼烧状态、伤害事件队列和组合提示。普通弹、溅射和弹链经同一个命中入口，持续伤害、爆炸复用 `CombatSystem.damageEnemy()`，因此击杀奖励、护甲和首领死亡规则保持一致。元素标记在对象池每次取出时重置。事件队列最多 32 条、每帧消费 6 条，每次最多伤害 6 个目标；暂停／选卡不推进，重开清理。`tests/evolutions.test.js` 验证全部 300 关的进阶候选、互斥/前置条件、真实范围伤害与减速、持续灼烧，以及无人机弹幕、击杀充能和八次击杀护盾。
 
-`data/skill-visuals.js` 定义 UI 图片格、主题色、简短效果与代价，数值执行仍由原有战斗数据和系统负责。`ui/skill-art.js` 从统一资源清单解析技能图集 URL，卡片、任务标识、已装备图标与通知共用同一张原图；生产打包继续哈希命名。`GameUI.showUpgrades()` 委托 `ui/upgrade-picker.js` 构建底部三张并排的图卡；桌面与窄屏保持一致的选择顺序。默认显示一条关键效果和进阶代价，完整规则与组合提示按需写入同一个详情区。每张卡的独立 ⓘ 按钮与选择按钮互为兄弟节点，展开时设置 `aria-expanded/aria-controls`，不会领取奖励；再次点击或 Escape 关闭详情，Tab 循环访问六个操作。每次选卡重置详情，事件由 `upgradeEvents` 统一释放，背景 HUD 在选卡期间设为 `inert`。完整效果保留在无障碍名称中。遮罩保留战场，CSS 仅用透明度和 12px 位移过渡入场，减少动态效果时取消动画；选择立即恢复战斗。
+`data/skill-visuals.js` 定义 UI 图片格、主题色、简短效果与代价，数值执行仍由战斗系统负责。`GameUI.showUpgrades()` 委托 `ui/upgrade-picker.js` 的 `UpgradeCanvas`；所有可见的卡牌、图片、边框、文字、详情和动效都通过 Canvas 2D 绘制，不创建可见 DOM 卡片。图片直接使用 AssetStore 已加载的技能图集，同图集仍供任务图标与通知使用，生产资源继续哈希命名。画布内的后备 HTML 仅向读屏暴露完整规则和六个选择／详情操作。
+
+`ui/upgrade-layout.js` 统一计算逻辑像素卡片与 44px 详情命中区，绘制和输入复用同一几何。输入按画布边界换算 CSS 缩放坐标，不把 DPR 当成命中比例；分辨率最多使用 2 倍 DPR。Pointer Events 管理单个主指针，松开时仍在同一个操作区且移动不超过 12px 才激活；取消、丢失捕获和 resize 都清除按压。`InputController` 在 CHOOSING 状态将键盘交给 Canvas：数字键直接领取、方向键定位卡片、Tab 遍历卡片与详情、Enter／空格激活、I／Escape 开关说明。所有领取继续经过 `ExpeditionSystem.choose()`，不会产生第二套奖励逻辑。
+
+Canvas 入场使用 180ms 透明度与 10px 位移，仅推进 UI 时间；减少动态效果时直接显示。展开详情重新测量换行和布局，21 种技能的完整规则与进阶代价保持可读；图片迟到时通过同一个 AssetStore 图像更新。静止后停止重绘，只有入场、资源改变、尺寸或交互变化时重新绘制；隐藏、重开、退出时释放该次选择的监听器并清空画布和按压。背景 HUD 在选择期间保持 `inert`。`tests/upgrade-canvas.test.js` 验证缩放、高 DPR、手机与桌面布局、真实触摸命中、拖动／取消／多指、键盘领取、模拟时间冻结与重绘及资源清理。
 
 `ui/combat-feedback.js` 集中管理通知去重和飘字缩写，重复的流派/威胁介绍/强化完成等通知不再弹出；拾取与救援共用左侧提示位置，互斥显示并缩短持续时间。任务 HUD 接收结构化 `kind/selected`，显示图片、简短指标和当前分支；完整任务指令保留在提示属性。`HudCanvas.spawnFloater()` 合并近距离快速命中的数字，最多 6 条伤害/14 条总反馈，清理和暂停沿用原有生命周期。`tests/visual-feedback.test.js` 验证 21 种强化图片覆盖、代价可见、展开与领取分离、键盘访问和单次领取、通知互斥/冻结及飘字预算。
 

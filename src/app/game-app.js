@@ -305,6 +305,7 @@ class GameApp {
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h, false);
     this.hud.resize();
+    this.ui.upgradePicker.resize();
   }
 
   _clearLevelEntities() {
@@ -529,6 +530,7 @@ class GameApp {
       elapsed: this.runTime
     });
 
+    this.ui.upgradePicker.render(dt);
     this._frameId = requestAnimationFrame(this._loop);
   }
 
