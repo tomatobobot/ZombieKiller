@@ -3,6 +3,7 @@ import { THREE } from '../engine/three.js';
 import { disposeBranch } from '../rendering/dispose.js';
 import { createTankMesh, createDroneMesh, createBulldozerMesh, createSkateboardMesh, updateSupportArt } from '../rendering/player-models.js';
 import { createSoldierMesh, setSoldierWeapon, updateSoldierArt } from '../rendering/soldier-art.js';
+import { updateTankOcclusion } from '../rendering/tank-occlusion.js';
 import * as Textures from '../rendering/textures.js';
 
 class PlayerGroupController {
@@ -496,6 +497,10 @@ class PlayerGroupController {
         }
       }
     }
+  }
+
+  updateSupportVisibility(camera,dt) {
+    if(this.tankMesh) updateTankOcclusion(this.tankMesh,this.visualUnits,camera,dt);
   }
 
   getMuzzlePositions(outList) {

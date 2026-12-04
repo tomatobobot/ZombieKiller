@@ -500,6 +500,7 @@ class GameApp {
     if (this.skyGroup) {
       this.skyGroup.position.z = this.camera.position.z;
     }
+    this.player?.updateSupportVisibility(this.camera,dt);
     this.renderer.render(this.scene, this.camera);
 
     const isPlaying = this.fsm.currentStateId === 'PLAYING';

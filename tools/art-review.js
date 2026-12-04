@@ -70,6 +70,7 @@ function render() {
   app.world.river?.update(0);
   app.scenery.update(0, 0, previewEncounterMode ? app.player.z : 0);
   app.world.terrain?.update(previewEncounterMode ? app.player.z : 0);
+  app.player.updateSupportVisibility(app.camera,.3);
   app.renderer.render(app.scene, app.camera);
   const image = app.survivors[0]?.texture.image;
   document.getElementById('asset-state').textContent = `资源 ${app.assets.status} · ${Object.keys(app.assets.loadedKeys).length}/${Object.keys(app.assets.manifest).length} · NPC ${image?.width || 0}×${image?.height || 0}${Object.keys(app.assets.errors).length ? ' · 失败：' + Object.keys(app.assets.errors).join(', ') : ''}`;

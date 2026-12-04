@@ -13,7 +13,7 @@ function createSupportFigure(kind,width,height) {
   figure.position.y=height/2;figure.rotation.y=Math.PI;
   bodyGroup.add(figure);group.add(bodyGroup);
   group.name=kind;
-  group.userData={bodyGroup,art:{material,blend:0},muzzleTimer:0};
+  group.userData={bodyGroup,art:{figure,material,blend:0,opacityScale:1},muzzleTimer:0};
   return group;
 }
 function addMuzzle(group,y,z,scale,color) {
@@ -25,6 +25,8 @@ function addMuzzle(group,y,z,scale,color) {
 }
 function createTankMesh() {
   const group=createSupportFigure('tank',3.05,3.05);
+  // A faded ally must not leave an invisible depth mask over other sprites.
+  group.userData.art.material.depthWrite=false;
   group.add(createContactShadow(1.35));addMuzzle(group,2.55,1.0,2,'#FFAE24');return group;
 }
 function createDroneMesh() {
@@ -41,6 +43,6 @@ function createSkateboardMesh() {
 function updateSupportArt(group,dt) {
   const art=group?.userData.art;
   if(!art || !Assets.loadedKeys.player_supports_v1) return;
-  art.blend=Math.min(1,art.blend+Math.max(0,dt)/.22);art.material.opacity=art.blend;
+  art.blend=Math.min(1,art.blend+Math.max(0,dt)/.22);art.material.opacity=art.blend*art.opacityScale;
 }
 export { createTankMesh, createDroneMesh, createBulldozerMesh, createSkateboardMesh, updateSupportArt };
