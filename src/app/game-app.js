@@ -455,7 +455,7 @@ class GameApp {
       forwardSpeed = Math.max(0, (distToBoss - 11.5) * 1.4);
     }
 
-    const previousZ=this.player.z;
+    const previousX=this.player.x,previousZ=this.player.z;
     this.player.z += forwardSpeed * dt;
     this.dodge.update(dt);
     this.subFsm.update(dt);
@@ -475,7 +475,7 @@ class GameApp {
     this.combat.updateBullets(dt);
 
     // 5. 更新门、障碍、奖励球、敌人
-    this.interactions.update(dt, halfW);
+    this.interactions.update(dt, halfW, previousX, previousZ);
     this.bosses.update(dt);
     this.rescues.update(dt);
     this.builds.update(dt);

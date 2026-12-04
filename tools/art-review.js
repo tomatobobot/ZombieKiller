@@ -164,6 +164,7 @@ async function initialize(game) {
     document.getElementById('branch-kind').value=params.get('branch')==='elite'?'elite':'supply';previewBranch();
   }
   if(params.has('threats')) previewThreats(params.has('threatSnapshot'));
+  if(params.has('contact')) previewContact(params.get('contact'));
   if(params.has('effects')) previewEffectBatch(params.get('batch')!=='0');
   const uiScreen=params.get('ui');
   if(uiScreen==='lobby') app.fsm.changeState('LOBBY');
@@ -176,6 +177,19 @@ async function initialize(game) {
 function connect() {
   if (frame.contentWindow.gameApp) initialize(frame.contentWindow.gameApp);
   else frame.contentWindow.addEventListener('game:ready', event => initialize(event.detail.app), { once: true });
+}
+
+function previewContact(mode) {
+  prepare();
+  for(const enemy of app.enemies) enemy.dispose();app.enemies=[];app.boss=null;app.bosses.clear();app.expedition.clear();
+  app.player.addUnits(10-app.player.count);app.player.shield=mode==='shield'?1:0;app.player.invulnTimer=0;app.player.fireTimer=100;
+  const enemy=app.levels.spawnEnemy('PanHuEnemy',0,1);enemy.movementLocked=true;enemy.abilityCooldown=100;
+  if(mode==='bulldozer') app.player.enableBulldozer();
+  app.fsm.changeState('PLAYING');
+  if(mode==='dodge') app.dodge.trigger(1);
+  const before=app.player.count,shield=app.player.shield;
+  app.fsm.update(1/60);app.fsm.changeState('PAUSED');app.ui.dom.pauseModal.classList.add('hidden');render();
+  status.textContent=`撞击验收（${mode || 'normal'}）：队员 ${before} → ${app.player.count}，护盾 ${shield} → ${app.player.shield}，怪物${enemy.dead?'已被碾压':'仍存活'}；真实战斗循环结算，已关闭测试小队开火`;
 }
 
 function previewEffectBatch(batched=true) {

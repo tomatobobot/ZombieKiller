@@ -4,6 +4,7 @@ import { installBrowser } from './helpers/browser.js';
 import { GameApp } from '../src/app/game-app.js';
 import { CONFIG } from '../src/data/config.js';
 import { routePack, PACK_NAMES, ROUTE_BUDGET } from '../src/data/route-packs.js';
+import { ENEMY_ATTACKS } from '../src/data/enemy-tactics.js';
 
 installBrowser();Math.random=()=>.25;
 const app=new GameApp({persist:false,autoStartLoop:false});after(()=>app.destroy());
@@ -62,7 +63,7 @@ test('paused/choosing states freeze the director; active encounter waves and the
   app.startChapter(3);assert.equal(m.route.spawned,0);assert.equal(m.route.wave,0);assert.equal(app.props.some(p=>p.routePickup),false);
 });
 
-test('real battle loops sustain combat and never stall before the boss, including active missions and elite branches',()=>{
+test('active battle loops sustain combat and never stall before the boss while avoiding bodies and warned attacks',()=>{
   for(const id of [1,3,17]) {
     app.startChapter(id);app.player.addUnits(18);app.player.addShield(8);app.player.setWeapon('Gatlin');
     let frames=0,gap=0,maxGap=0,lastHit=-10,lastAnyHit=0,maxRouteGap=0,hits=0;
@@ -71,6 +72,13 @@ test('real battle loops sustain combat and never stall before the boss, includin
     try {
       while(frames++<6500 && !['VICTORY','DEFEAT'].includes(app.fsm.currentStateId)) {
         if(app.fsm.currentStateId==='CHOOSING') {app.expedition.choose(app.expedition.pendingChoices[1]);continue;}
+        // This is a route/pace check with an active player; body contact is now
+        // damaging, so a stationary no-input run is no longer a winning fixture.
+        const p=app.player;
+        const danger=x=>app.enemyAbilities.pending.reduce((sum,c)=>sum+(Math.abs(x-c.x)<ENEMY_ATTACKS[c.kind].radius+.4 && Math.abs(p.z+p.forwardSpeed*c.timer-c.z)<5?10:0),Math.abs(x)*.01)
+          +app.enemyAbilities.hazards.reduce((sum,h)=>sum+(Math.hypot(x-h.x,p.z-h.z)<2?10:0),0)
+          +app.enemies.reduce((sum,e)=>sum+(!e.dead && Math.abs(e.z-p.z)<4 && Math.abs(x-e.x)<e.radius+1.7?15:0),0);
+        p.targetX=[-3.6,-1.8,0,1.8,3.6].sort((a,b)=>danger(a)-danger(b))[0];
         const previousZ=app.player.z;
         app.fsm.update(1/30);
         if(!app.bossEngaged) assert.ok(app.player.z>previousZ,`chapter ${id}: an intermediate encounter stalled at ${previousZ}m`);
@@ -79,7 +87,7 @@ test('real battle loops sustain combat and never stall before the boss, includin
           gap=app.runTime-lastHit>1/30 ? gap+1/30 : 0;maxGap=Math.max(maxGap,gap);
         } else gap=0;
       }
-      assert.equal(app.fsm.currentStateId,'VICTORY');assert.equal(app.expedition.completed+app.expedition.missed,3);
+      assert.equal(app.fsm.currentStateId,'VICTORY',`chapter ${id}`);assert.equal(app.expedition.completed+app.expedition.missed,3);
       assert.equal(app.expedition.selected.length,app.expedition.completed);
       assert.ok(app.runTime>=110 && app.runTime<=180,`chapter ${id}: ${app.runTime}s`);
       assert.ok(app.expedition.route.spawned>=160 && hits>300);

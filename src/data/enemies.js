@@ -7,6 +7,7 @@ const ENEMIES = {
     radius: 0.45,
     scale: 1.0,
     gold: 5,
+    contactDamage: 1,
     bodyColor: '#4B8B6B',
     accentColor: '#FF4E4E'
   },
@@ -18,6 +19,7 @@ const ENEMIES = {
     radius: 0.52,
     scale: 1.08,
     gold: 12,
+    contactDamage: 2,
     volatile: true,
     bodyColor: '#FF7B00',
     accentColor: '#A6FF00'
@@ -30,6 +32,7 @@ const ENEMIES = {
     radius: 0.72,
     scale: 1.38,
     gold: 16,
+    contactDamage: 3,
     bodyColor: '#5B4E7A',
     accentColor: '#FF9E2C'
   },
@@ -41,6 +44,7 @@ const ENEMIES = {
     radius: 1.65,
     scale: 2.65,
     gold: 200,
+    contactDamage: 3,
     bodyColor: '#3A1F3D',
     accentColor: '#FF2A55'
   }

@@ -42,6 +42,7 @@ class EnemyEntity {
     this.tacticSide=this.phase<Math.PI?-1:1;
     this.entryTimer=0;
     this.recoveryTimer=0;
+    this.contactCooldown=0;
     this.attackState='ready';
     this.summons = 0;
     this.armor = spec.ability === 'shield' ? this.maxHp * 0.45 : 0;

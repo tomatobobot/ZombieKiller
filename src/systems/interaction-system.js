@@ -4,6 +4,14 @@ import { Audio } from '../platform/audio.js';
 import { SUPPORT_ITEMS } from '../data/support-items.js';
 import { grantSupport } from './support-rewards.js';
 
+// Closest approach in relative player/enemy motion, without temporary vectors.
+function contactDistanceSquared(ax,az,bx,bz) {
+  const dx=bx-ax,dz=bz-az,length=dx*dx+dz*dz;
+  const t=length?Math.max(0,Math.min(1,-(ax*dx+az*dz)/length)):0;
+  const x=ax+dx*t,z=az+dz*t;
+  return x*x+z*z;
+}
+
 class InteractionSystem {
   constructor(game) {
     this.game = game;
@@ -23,7 +31,7 @@ class InteractionSystem {
   }
 
   damagePlayer(amount, labelPrefix) {
-    if (!this.game.player) return false;
+    if (!this.game.player || this.game.player.count<=0) return false;
     if(this.game.dodge.avoidsDamage() && this.game.player.invulnTimer<=0) {
       this.game.dodge.evade();return 'dodge';
     }
@@ -256,7 +264,8 @@ class InteractionSystem {
     this.game.ui.syncTopHud();
   }
 
-  update(dt, halfW) {
+  update(dt, halfW, previousX=this.game.player?.x, previousZ=this.game.player?.z) {
+    if(this.game.fsm.currentStateId!=='PLAYING' || !this.game.player || this.game.player.count<=0) return;
     const px = this.game.player.x;
     const py = this.game.player.y;
     const pz = this.game.player.z;
@@ -423,17 +432,30 @@ class InteractionSystem {
       }
       e.group.visible=e.z>=pz-12 && e.z<=pz+85;
       if(!e.group.visible) continue;
+      e.contactCooldown=Math.max(0,e.contactCooldown-dt);
+      const oldX=e.x,oldZ=e.z;
       e.update(dt, this.game.runTime, px, pz, halfW, this.game.vfx,this.game.player.forwardSpeed);
-
-      if ((!e.movementLocked || !e.isBoss && this.game.player.hasBulldozer) && py < 1.5 && Math.hypot(px - e.x, pz - e.z) <= e.radius + pRadius * 0.78) {
-        if (e.isBoss) {
-          this.damagePlayer(3);
-          // 轻微弹开 Boss 避免单帧秒杀
-          e.z += 2.2;
-        } else if (this.game.player.hasBulldozer) {
-          this.game.combat.damageEnemy(e, e.hp + e.armor + 10);
-        }
+      const radius=e.radius+pRadius*.78;
+      if(py>=1.5 || contactDistanceSquared(previousX-oldX,previousZ-oldZ,px-e.x,pz-e.z)>radius*radius) continue;
+      if(!e.isBoss && this.game.player.hasBulldozer) {
+        this.game.combat.damageEnemy(e,e.hp+e.armor+10);continue;
       }
+      // Entry grace and committed dashes retain their own attack rules. A
+      // stationary/winding-up ordinary monster still has a damaging body.
+      if(e.entryTimer>0 || e.casting && e.attackState==='dash' || e.isBoss && e.movementLocked || e.contactCooldown>0) continue;
+      const damage=e.isMiniBoss?Math.max(4,e.spec.contactDamage || 1):e.spec.contactDamage || 1;
+      const result=this.damagePlayer(damage,'撞击');
+      if(!result) continue;
+      e.contactCooldown=.9;
+      if(result!=='dodge' && !e.movementLocked) {
+        const dx=e.x-px,dz=e.z-pz,distance=Math.hypot(dx,dz);
+        const push=Math.max(.6,radius-distance+.2);
+        if(distance>.001) {e.x+=dx/distance*push;e.z+=dz/distance*push;}
+        else e.z=pz+radius+.2;
+        e.x=THREE.MathUtils.clamp(e.x,-halfW+e.radius,halfW-e.radius);
+        e.group.position.set(e.x,0,e.z);
+      }
+      if(this.game.player.count<=0) break;
     }
   }
 }

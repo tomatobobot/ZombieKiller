@@ -23,14 +23,16 @@ test('ranged enemies engage before the first long-range volley arrives; killing 
   tick(cast.timer+.01);assert.ok(app.player.count<count);assert.equal(app.enemyAbilities.hazards.length,1);
 });
 
-test('touching a melee enemy no longer deletes it or applies unannounced damage; its warned attack persists and recovers',()=>{
+test('body contact damages without deleting the monster, while its warned skill remains a separate attack',()=>{
   arena();const enemy=app.levels.spawnEnemy('ShieldEnemy',0,0),count=app.player.count;
   enemy.abilityCooldown=100;app.interactions.update(.01,6);
-  assert.equal(enemy.dead,false);assert.equal(app.player.count,count);
+  assert.equal(enemy.dead,false);assert.equal(app.player.count,count-enemy.spec.contactDamage);
+  const afterContact=app.player.count;
   enemy.abilityCooldown=0;tick(.01);const cast=app.enemyAbilities.pending[0];
-  assert.equal(cast.kind,'swipe');assert.equal(enemy.attackState,'windup');assert.equal(app.player.count,count);
-  tick(cast.total+.01);assert.ok(app.player.count<count);assert.equal(enemy.dead,false);assert.equal(enemy.attackState,'ready');assert.ok(enemy.recoveryTimer>0);
-  const position=enemy.z;app.interactions.update(.2,6);assert.ok(enemy.z>position,'melee recovery leaves the enemy in front where return fire can reach it');
+  assert.equal(cast.kind,'swipe');assert.equal(enemy.attackState,'windup');assert.equal(app.player.count,afterContact);
+  app.player.update(cast.total+.01,app.runTime,6,0);
+  tick(cast.total+.01);assert.ok(app.player.count<afterContact);assert.equal(enemy.dead,false);assert.equal(enemy.attackState,'ready');assert.ok(enemy.recoveryTimer>0);
+  app.interactions.update(.2,6);assert.ok(enemy.z>app.player.z,'contact recoil and melee recovery keep the monster in front where return fire can reach it');
 });
 
 test('committed dashes keep their warning target, use swept collision and can be sidestepped or precisely dodged',()=>{
