@@ -2,6 +2,30 @@ import { Assets } from '../assets/asset-store.js';
 import { THREE } from '../engine/three.js';
 import { PLAYER_LOADOUTS } from '../data/player-art.js';
 import { createContactShadow, createSheetCloneTexture } from './entity-resources.js';
+import { createGlowSpriteTexture } from './textures.js';
+
+function setSoldierFrame(figure,frame) {
+  const spec=figure.userData.loadoutSpec,map=figure.material.map;
+  figure.userData.frame=frame%spec.frames;
+  const rect=spec.frameRects?.[figure.userData.frame];
+  if(rect) {
+    const [x,y,w,h]=rect,[width,height]=spec.sourceSize;
+    map.repeat.set(w/width,h/height);map.offset.set(x/width,1-(y+h)/height);
+  } else map.offset.x=frame/spec.columns;
+}
+
+function syncSoldierMuzzle(unit) {
+  const {art,muzzleSprite}=unit.userData;
+  const figure=art.previous && art.blend<.5?art.previous:art.figure;
+  const spec=figure.userData.loadoutSpec;
+  const frame=figure.userData.frame;
+  const point=spec.muzzleFrames?.[frame] || spec.muzzle || [.63,.2];
+  if(muzzleSprite.parent!==figure) figure.add(muzzleSprite);
+  muzzleSprite.position.set((point[0]-.5)*art.geometry.parameters.width,(.5-point[1])*art.geometry.parameters.height,.015);
+  const size=spec.muzzleScale || .2;muzzleSprite.scale.set(size,size,1);
+  return muzzleSprite;
+}
+function getSoldierMuzzle(unit,target) {return syncSoldierMuzzle(unit).getWorldPosition(target);}
 
 function releaseMap(material) {
   const texture=material.map;
@@ -23,15 +47,19 @@ function setSoldierWeapon(unit,weaponId) {
   const texture=createSheetCloneTexture(spec.key,4,spec);
   const material=new THREE.MeshBasicMaterial({map:texture,color:'#FFFFFF',transparent:true,opacity:0,alphaTest:.12,side:THREE.DoubleSide});
   const figure=new THREE.Mesh(art.geometry,material);
+  figure.userData.loadoutSpec=spec;
+  setSoldierFrame(figure,0);
   figure.position.set(0,.76,-.004);figure.rotation.y=Math.PI;
   unit.userData.bodyGroup.add(figure);
   Object.assign(art,{weaponId,spec,texture,material,figure,blend:0});
+  syncSoldierMuzzle(unit);
   return true;
 }
 function createSoldierMesh(weaponId) {
   const root=new THREE.Group(),bodyGroup=new THREE.Group(),shadow=createContactShadow(.37);
+  const muzzleSprite=new THREE.Sprite(new THREE.SpriteMaterial({map:createGlowSpriteTexture(),color:'#FFD23F',transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));
   root.name='小队士兵';root.add(shadow,bodyGroup);
-  root.userData={bodyGroup,shadow,baseScale:1,phase:Math.random()*4,arrival:0,
+  root.userData={bodyGroup,shadow,muzzleSprite,isShooting:false,baseScale:1,phase:Math.random()*4,arrival:0,
     art:{geometry:new THREE.PlaneGeometry(1.52,1.52),previous:null}};
   setSoldierWeapon(root,weaponId);
   return root;
@@ -40,14 +68,15 @@ function updateSoldierArt(unit,dt,frame,flashRed=false) {
   const data=unit.userData,art=data.art;
   if(Assets.loadedKeys[art.spec.key]) art.blend=Math.min(1,art.blend+Math.max(0,dt)/.2);
   data.arrival=Math.min(1,data.arrival+Math.max(0,dt)/.24);
-  art.texture.offset.x=frame/art.spec.columns;
+  setSoldierFrame(art.figure,frame);
   art.material.opacity=art.blend*data.arrival;
   art.material.color.set(flashRed?'#FFAAAA':'#FFFFFF');
   if(art.previous) {
     art.previous.material.opacity=1-art.blend;
-    art.previous.material.map.offset.x=frame/4;
+    setSoldierFrame(art.previous,frame);
     if(art.blend===1) retirePrevious(art);
   }
   data.shadow.material.opacity=.6*data.arrival;
+  syncSoldierMuzzle(unit);
 }
-export { createSoldierMesh, setSoldierWeapon, updateSoldierArt };
+export { createSoldierMesh, setSoldierWeapon, updateSoldierArt, getSoldierMuzzle };

@@ -549,7 +549,8 @@
       "grid": {
         "columns": 4,
         "rows": 5
-      }
+      },
+      "archived": true
     },
     {
       "key": "player_loadouts_b_v1",
@@ -558,7 +559,8 @@
       "grid": {
         "columns": 4,
         "rows": 5
-      }
+      },
+      "archived": true
     },
     {
       "key": "player_supports_v1",
@@ -568,6 +570,32 @@
         "columns": 2,
         "rows": 2
       }
+    },
+    {
+      "key": "player_loadouts_a_v2",
+      "file": "player_loadouts_a_v2.png",
+      "source": "player_loadouts_a_v1.png",
+      "prompt": "Use case: identity-preserve. Asset type: replacement production transparent player animation atlas for the attached military zombie game. Input image is the EDIT TARGET, not a mood board. Correct ONLY the camera/aim orientation and registration: turn ALL 20 soldiers from the existing rear three-quarter diagonal pose into a TRUE STRAIGHT REAR VIEW, facing directly AWAY from the viewer and aiming straight UP-screen along the forward direction. The center seam of the backpack and spine must be vertical, back of helmet centered, both rear shoulder plates balanced in perspective, no face or cheek visible. Each weapon barrel must run vertically UP in the image, with no left/right angle; the rifle may sit just to the soldier's right of the helmet but must point straight upward. Use an orthographic camera elevated 25 degrees directly behind the soldier, zero yaw, zero roll. Do not make a side view, diagonal running, side aiming, portrait, or three-quarter view. Preserve the detailed navy/slate armored soldier identity, realistic painted 3D rendering, armor panels, boots, backpack, weapon designs and row colors from the reference. Exact grid FOUR equal columns by FIVE equal rows, whole atlas portrait 4:5, one complete full-body figure per cell, transparent background, 12% transparent margin. Each row has four subtly different forward-running leg frames, with identical torso, head and steady aiming arms. Align center of hips at 50% of cell width, soles at 93% of cell height. Keep the weapon muzzle tip fixed at the same position in all four frames of a given row; upper body should not sway horizontally at all. Row 1 assault rifle with yellow shoulder stripe. Row 2 cyan energy rifle and blue armor. Row 3 ice rifle and white/ice-blue armor. Row 4 red heavy plasma cannon and red shoulder plates. Row 5 long violet piercing rifle and purple accents. Strict invariants: keep all 10-character loadout style continuity with the reference, no muzzle flash, no bullet, no glow halo, no floor, no shadow, no labels, no text, no grid lines, no checkerboard painted into pixels; preserve genuine transparent alpha. The key correction is perfectly forward, straight rear aiming rather than diagonal aiming.",
+      "refinementPrompt": "Use case: precise-object-edit. This is a production sprite-atlas padding correction only. Preserve the attached straight-rear-facing soldiers, 4 equal columns x 5 equal rows, all 20 poses and weapon identities EXACTLY. Do not change view direction, art style, colors, loadouts, animation phases or grid. The tallest gun muzzle touches the top of some cells. Scale down the entire content INSIDE EACH of the 20 cells uniformly to fit completely between 8% and 92% of that cell's height, centered horizontally, so every boot, gun barrel and muzzle is complete and separated from the next row by actual transparent padding. All 20 full silhouettes must have at least 8% transparent top padding above the gun tip and 8% bottom padding below boots. No cropping, no content overlapping rows. Keep all gun barrels aiming straight vertically UP, true straight rear view, no yaw, no diagonal aiming. Genuine transparent alpha background. No text, frame lines, ground, extra objects or shadows. Do not enlarge the figures to refill the margin. Exact 4 by 5 equal grid and portrait 4:5 aspect. This edit is exclusively to create clean per-cell registration and transparent safety margins.",
+      "tool": "Built-in image_gen",
+      "grid": {
+        "columns": 4,
+        "rows": 5
+      },
+      "notes": "Original transparent PNG retained without resampling. Straight rear forward aim; per-frame source rectangles and muzzle anchors in src/data/player-art.js correct generated spacing. v1 retained as archived reference."
+    },
+    {
+      "key": "player_loadouts_b_v2",
+      "file": "player_loadouts_b_v2.png",
+      "source": "player_loadouts_b_v1.png",
+      "prompt": "Use case: identity-preserve. Asset type: replacement production transparent heavy-weapon player animation atlas for the attached military zombie game. Input image is the EDIT TARGET. Correct the pose/camera to TRUE STRAIGHT REAR VIEW: all soldiers face exactly AWAY from viewer, directly UP-screen, never diagonal, no yaw or roll. Backpack center seam and spine perfectly vertical, centered back of helmet, balanced rear shoulders, no cheek or face visible. All gun barrels aim vertically UP-screen, parallel with each other, never slant to the right or left. This includes the Gatling cluster and shoulder rocket tube: a foreshortened barrel is fine, a diagonal barrel is not. Orthographic camera elevated 25 degrees directly behind soldier. Preserve the reference soldier's detailed navy/slate armor, realistic painted 3D style, seams, boots, backpacks, distinct weapon silhouettes and row colors. EXACT FOUR equal columns by FIVE equal rows, portrait 4:5 atlas, genuine transparent background, 12% transparent margins, one complete soldier per cell with no cutoffs or overlap. Each row has four subtly different forward-running leg frames, torso/helmet/arms steady and identical in all four cells, hips centered at 50% cell width, soles at 93% cell height. Keep each row's muzzle at a fixed pixel position across its four frames, aiming straight up-screen just to the right of the centered helmet when applicable. Row 1: six-barrel Gatling/minigun held naturally near waist, navy armor, lime accents, visible ammunition drum. Row 2: orange steel shoulder rocket launcher, visible rear exhaust but firing end points straight away/up-screen, navy armor and orange highlights. Row 3: long twin-rail mint quantum railgun. Row 4: silver/cyan Tesla rifle with forked conductors and coil rings. Row 5: orange industrial flamethrower nozzle and hose to twin orange fuel cylinders on backpack. Keep every weapon's identity and materials from reference. Constraints: NO three-quarter view, NO side aiming, NO diagonal running, NO muzzle flash, NO bullet, NO shadow/floor, NO text/labels/grid/watermark, NO fake checkerboard, real transparent alpha. The core correction is straight forward shooting from a straight rear view for all 20 figures.",
+      "refinementPrompt": "Use case: precise-object-edit. Production sprite-atlas padding correction only. Preserve the attached straight-rear-facing heavy-weapon soldiers, exact 4 equal columns x 5 equal rows, all 20 poses and five weapon identities. Do not change view direction, style, colors, animation phases or grid. The Gatling muzzle touches the top of some cells. Scale down the whole content INSIDE EACH of the 20 cells uniformly to fit completely between 8% and 92% of cell height, centered horizontally. Every boot, gun barrel and muzzle must be complete, with real transparent top padding above gun tips and transparent bottom padding below boots. Do not crop, overlap rows, or enlarge figures to refill the margin. Keep barrels aimed straight vertically UP, true straight rear view, no yaw, no diagonal aiming. Preserve minigun, orange rocket launcher, mint railgun, cyan Tesla rifle and orange flamethrower rows. Genuine transparent alpha. No labels, text, grid lines, ground or shadows. Exact portrait 4:5 atlas of 20 complete full-body figures. This edit only creates consistent per-cell registration and transparent safety margins.",
+      "tool": "Built-in image_gen",
+      "grid": {
+        "columns": 4,
+        "rows": 5
+      },
+      "notes": "Original transparent PNG retained without resampling. Straight rear forward aim; per-frame source rectangles and muzzle anchors in src/data/player-art.js correct generated spacing. v1 retained as archived reference."
     }
   ]
 }

@@ -17,7 +17,7 @@ class CombatSystem {
       const elements = this.game.builds.projectile(wcfg);
       this.game.player.fireTimer += interval;
       this.game.player.getMuzzlePositions(this.game.muzzleScratch);
-      this.game.player.triggerMuzzleFlash(elements.color);
+      this.game.player.triggerMuzzleFlash(elements.color,this.game.muzzleScratch);
       const dmgPerBullet = wcfg.dmg * this.game.player.getPowerScale();
 
       for (const m of this.game.muzzleScratch) {

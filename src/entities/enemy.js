@@ -37,13 +37,15 @@ class EnemyEntity {
     this.stridePhase = Math.floor(Math.random() * 4);
     this.lastFrameIdx = this.stridePhase % 4;
     this.yaw = 0;
-    this.abilityCooldown = 2.0 + (typeId.length % 4) * 0.35;
+    this.abilityCooldown = .25 + this.phase / (Math.PI * 2) * .45;
+    if(['spit','frost'].includes(spec.ability)) this.abilityCooldown=.1+this.phase/(Math.PI*2)*.12;
+    this.tacticSide=this.phase<Math.PI?-1:1;
+    this.entryTimer=0;
+    this.recoveryTimer=0;
+    this.attackState='ready';
     this.summons = 0;
     this.armor = spec.ability === 'shield' ? this.maxHp * 0.45 : 0;
     this.chargeState = 'ready';
-    this.chargeTimer = 1.8;
-    this.chargeX = 0;
-    this.chargeZ = -1;
 
     this.group = new THREE.Group();
     this.group.position.set(this.x, 0, this.z);
@@ -174,7 +176,7 @@ class EnemyEntity {
     return this.hp - before;
   }
 
-  update(dt, time, playerX, playerZ, halfWidth, vfx) {
+  update(dt, time, playerX, playerZ, halfWidth, vfx, forwardSpeed=0) {
     if(this.spawnFade!==undefined) {
       this.spawnFade=Math.min(1,this.spawnFade+dt/.3);
       this.spriteMat.opacity=this.spawnFade;
@@ -202,30 +204,27 @@ class EnemyEntity {
 
     const distZ = this.z - playerZ;
     const activeMove = distZ < 52 && distZ > -4;
+    this.recoveryTimer=Math.max(0,this.recoveryTimer-dt);
 
     if (activeMove && !this.movementLocked) {
-      const dz = playerZ - this.z;
-      let dx = playerX - this.x;
-      if (this.spec.ability === 'weave') dx += Math.sin(time * 4 + this.phase) * 2.0;
+      let dz = playerZ - this.z;
+      const ability=this.spec.ability;
+      const ranged=['spit','frost','heal','summon'].includes(ability);
+      const flanker=ability==='runner' || ability==='weave';
+      if(!this.isBoss && !ranged && distZ<1.5) dz=playerZ+2-this.z;
+      let targetX=playerX;
+      if(flanker && distZ>10) targetX+=this.tacticSide*Math.min(3,halfWidth*.55);
+      else if(ranged) targetX+=this.tacticSide*1.8+Math.sin(time*1.8+this.phase)*.9;
+      else if(!this.isBoss && distZ>8) targetX+=Math.sin(this.phase)*.8;
+      let dx = THREE.MathUtils.clamp(targetX,-halfWidth+this.radius,halfWidth-this.radius)-this.x;
+      if(ability==='weave') dx+=Math.sin(time*4+this.phase)*.75;
       const len = Math.hypot(dx, dz) || 1;
       let stepDist = this.speed * this.slowFactor * dt;
       let directionX = dx / len, directionZ = dz / len;
-      if (this.spec.ability === 'runner' && distZ < 14) stepDist *= 1.35;
-      if (['spit', 'frost', 'heal', 'summon'].includes(this.spec.ability) && distZ > 9 && distZ < 25) stepDist *= 0.18;
-      if (this.spec.ability === 'charge') {
-        this.chargeTimer -= dt;
-        if (this.chargeState === 'ready' && this.chargeTimer <= 0 && distZ < 26) {
-          this.chargeState = 'windup'; this.chargeTimer = 0.85;
-          this.chargeX = directionX; this.chargeZ = directionZ;
-        } else if (this.chargeState === 'windup' && this.chargeTimer <= 0) {
-          this.chargeState = 'dash'; this.chargeTimer = 0.65;
-        } else if (this.chargeState === 'dash' && this.chargeTimer <= 0) {
-          this.chargeState = 'ready'; this.chargeTimer = 3.2;
-        }
-        if (this.chargeState === 'windup') stepDist = 0;
-        if (this.chargeState === 'dash') { stepDist *= 3.8; directionX = this.chargeX; directionZ = this.chargeZ; }
-        this.intentRing.scale.setScalar(this.chargeState === 'windup' ? 1.3 + Math.sin(time * 18) * 0.15 : 1);
-      }
+      if(ability==='runner' && distZ<16) stepDist*=1.35;
+      if(ranged && distZ<24) {directionZ=1;directionX=dx/Math.max(1,Math.abs(dx));stepDist=(this.speed*1.25+Math.min(4,forwardSpeed*.35))*this.slowFactor*dt;}
+      else if(ranged && distZ<34) {directionZ=-.2;directionX=dx/Math.max(1,Math.abs(dx));}
+      if(this.entryTimer>0 || this.recoveryTimer>0) stepDist*=.3;
 
       this.z += directionZ * stepDist;
       this.x += directionX * stepDist * (this.isBoss ? 0.52 : 0.72);
@@ -258,6 +257,11 @@ class EnemyEntity {
       this.spriteMesh.position.y = (this.spriteH * breath) / 2;
     }
 
+    if(this.attackState==='windup') {
+      this.spriteMesh.position.y=this.spriteH*.46;
+      this.spriteMesh.scale.y=.92;
+      this.spriteMat.color.set('#FFD6A0');
+    }
     this.group.position.set(this.x, 0, this.z);
     this.group.rotation.y = this.yaw;
 

@@ -415,19 +415,15 @@ class InteractionSystem {
         e.group.visible = false;
         continue;
       }
-      e.update(dt, this.game.runTime, px, pz, halfW, this.game.vfx);
+      e.update(dt, this.game.runTime, px, pz, halfW, this.game.vfx,this.game.player.forwardSpeed);
 
-      if (!e.movementLocked && py < 1.5 && Math.hypot(px - e.x, pz - e.z) <= e.radius + pRadius * 0.78) {
+      if ((!e.movementLocked || !e.isBoss && this.game.player.hasBulldozer) && py < 1.5 && Math.hypot(px - e.x, pz - e.z) <= e.radius + pRadius * 0.78) {
         if (e.isBoss) {
           this.damagePlayer(3);
           // 轻微弹开 Boss 避免单帧秒杀
           e.z += 2.2;
         } else if (this.game.player.hasBulldozer) {
           this.game.combat.damageEnemy(e, e.hp + e.armor + 10);
-        } else {
-          if(!this.game.dodge.avoidsDamage()) this.game.combat.damageEnemy(e, e.hp + e.armor + 10);
-          const meleeDmg = e.isMiniBoss ? 4 : e.typeId === 'PanHuEnemy' ? 3 : e.spec.contactDamage || 1;
-          this.damagePlayer(meleeDmg);
         }
       }
     }

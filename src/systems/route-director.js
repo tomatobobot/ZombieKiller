@@ -47,10 +47,11 @@ class RouteDirector {
     this.packName=plan.name;
     const hp=(ch.hpScale || 1)*.72;
     for(const member of plan.members.slice(0,capacity)) {
-      const x=game.levels.laneX(ch,member.lane),z=anchor+member.depth;
+      const x=game.levels.laneX(ch,member.lane),z=member.entry==='flank'?Math.min(anchor+member.depth,game.player.z+24+member.depth):anchor+member.depth;
       const enemy=member.elite ? game.levels.spawnMiniBoss(x,z,hp*.8)
         : game.levels.spawnEnemy(member.type,x,z,hp*game.activeDiff.hpMult,game.activeDiff.speedMult);
       enemy.expedition=true;enemy.routeEnemy=true;enemy.spawnFade=0;
+      if(member.entry==='flank') {enemy.flankEntry=true;game.enemyAbilities.armEntry(enemy);}
       this.spawned++;
     }
     this.wave++;

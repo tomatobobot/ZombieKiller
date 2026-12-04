@@ -2,9 +2,8 @@ import { CONFIG } from '../data/config.js';
 import { THREE } from '../engine/three.js';
 import { disposeBranch } from '../rendering/dispose.js';
 import { createTankMesh, createDroneMesh, createBulldozerMesh, createSkateboardMesh, updateSupportArt } from '../rendering/player-models.js';
-import { createSoldierMesh, setSoldierWeapon, updateSoldierArt } from '../rendering/soldier-art.js';
+import { createSoldierMesh, setSoldierWeapon, updateSoldierArt, getSoldierMuzzle } from '../rendering/soldier-art.js';
 import { updateTankOcclusion } from '../rendering/tank-occlusion.js';
-import * as Textures from '../rendering/textures.js';
 
 class PlayerGroupController {
   constructor(scene, initialCount, onCountChanged) {
@@ -103,21 +102,8 @@ class PlayerGroupController {
     this.group.add(this.levelUpRing);
     this.levelUpTimer = 0;
 
-    const glowTex = Textures.createGlowSpriteTexture();
-    this.muzzleSprite = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: glowTex,
-        color: '#FFD23F',
-        transparent: true,
-        opacity: 0,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
-      })
-    );
-    this.muzzleSprite.scale.set(1.5, 1.5, 1);
-    this.muzzleSprite.position.set(-.24, 1.05, .78);
-    this.group.add(this.muzzleSprite);
     this.muzzleFlashTimer = 0;
+    this._muzzlePosition=new THREE.Vector3();this._flashScratch=[];
 
     this.visualUnits = [];
     this._rebuildVisualUnits();
@@ -197,13 +183,16 @@ class PlayerGroupController {
     this.unitsRoot.position.y = visible ? 0.16 : 0;
   }
 
-  triggerMuzzleFlash(color) {
+  triggerMuzzleFlash(color,muzzles) {
     this.muzzleFlashTimer = 0.06;
     this.recoilTimer = 0.065;
-    this.muzzleSprite.material.color.set(color || '#FFD23F');
-    this.muzzleSprite.material.opacity = 0.9;
-    const s = .55 + Math.min(.4, this.visualUnits.length * .015);
-    this.muzzleSprite.scale.set(s, s * 0.85, 1);
+    if(!muzzles) {this.getMuzzlePositions(this._flashScratch);muzzles=this._flashScratch;}
+    for(const unit of this.visualUnits) {unit.userData.isShooting=false;unit.userData.muzzleSprite.material.opacity=0;}
+    for(const muzzle of muzzles) {
+      muzzle.unit.userData.isShooting=true;
+      muzzle.unit.userData.muzzleSprite.material.color.set(color || '#FFD23F');
+      muzzle.unit.userData.muzzleSprite.material.opacity=.85;
+    }
   }
 
   triggerTankRecoil() {
@@ -301,6 +290,7 @@ class PlayerGroupController {
       disposeBranch(unit);
     }
     this._layoutUnits(false);
+    this.muzzleSprite=this.visualUnits[0]?.userData.muzzleSprite || null;
   }
 
   _layoutUnits(immediate) {
@@ -365,7 +355,6 @@ class PlayerGroupController {
     if (this.recoilTimer > 0) this.recoilTimer -= dt;
     if (this.muzzleFlashTimer > 0) {
       this.muzzleFlashTimer -= dt;
-      this.muzzleSprite.material.opacity = Math.max(0, (this.muzzleFlashTimer / 0.06) * 0.9);
     }
 
     if (this.levelUpTimer > 0) {
@@ -412,8 +401,6 @@ class PlayerGroupController {
     const popMult = this.heroUpPopTimer > 0 ? 1 + Math.sin((this.heroUpPopTimer / 0.35) * Math.PI) * 0.05 : 1;
     const recoilZ = this.recoilTimer > 0 ? -(this.recoilTimer / 0.065) * 0.06 : 0;
     const flashRed = this.hurtFlashTimer > 0;
-    const bankZ = THREE.MathUtils.clamp(-this.vx * 0.015, -0.22, 0.22);
-    const strafeYaw = THREE.MathUtils.clamp(this.vx * 0.025, -0.28, 0.28);
 
     for (let i = 0; i < this.visualUnits.length; i++) {
       const u = this.visualUnits[i];
@@ -427,8 +414,8 @@ class PlayerGroupController {
       updateSoldierArt(u,dt,frame,flashRed);
       d.bodyGroup.position.y = isSurfing ? -.03 : Math.sin(time*2.8+d.phase)*.009;
       d.bodyGroup.position.z = recoilZ*.35;
-      d.bodyGroup.rotation.z = bankZ*.45;
-      d.bodyGroup.rotation.y = strafeYaw*.35;
+      d.bodyGroup.rotation.set(0,0,0);
+      d.muzzleSprite.material.opacity=d.isShooting?Math.max(0,this.muzzleFlashTimer/.06)*.85:0;
       if(d.shadow) d.shadow.scale.setScalar(1-Math.abs(Math.sin(phase))*.06*this.runBlend);
     }
 
@@ -511,10 +498,9 @@ class PlayerGroupController {
     const step = this.visualUnits.length / Math.max(1, maxShooters);
     for (let k = 0; k < maxShooters; k++) {
       const u = this.visualUnits[Math.floor(k * step)];
+      const point=getSoldierMuzzle(u,this._muzzlePosition);
       outList.push({
-        x: this.x + u.position.x - .24,
-        y: this.y + 1.05 + (this.skateMesh && this.skateMesh.visible ? 0.16 : 0),
-        z: this.z + u.position.z + 0.78
+        x:point.x,y:point.y,z:point.z,unit:u
       });
     }
   }

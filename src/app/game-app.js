@@ -440,6 +440,7 @@ class GameApp {
     this.player.update(dt, this.runTime, halfW, (this.player.z-previousZ)/Math.max(.001,dt), this.subFsm.currentStateId);
 
     // 3. 自动开火 (WeaponBase + Tank + Drones)
+    this.enemyAbilities.update(dt);
     this.combat.updateShooting(dt);
 
     // 4. 更新子弹并做扫描碰撞
@@ -448,7 +449,6 @@ class GameApp {
     // 5. 更新门、障碍、奖励球、敌人
     this.interactions.update(dt, halfW);
     this.bosses.update(dt);
-    this.enemyAbilities.update(dt);
     this.rescues.update(dt);
     this.builds.update(dt);
     this.expedition.update(dt);

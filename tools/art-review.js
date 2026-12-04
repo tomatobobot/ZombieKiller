@@ -15,6 +15,7 @@ let previewBoat = null;
 let previewEncounterMode = false;
 let previewShore = false;
 let previewSquadMode = false;
+let previewAimMode = false;
 let demoFrame = null;
 
 function stopDemo() {
@@ -43,14 +44,17 @@ function prepare() {
   previewEncounterMode = false;
   previewShore = false;
   previewSquadMode = false;
+  previewAimMode = false;
   app.startChapter(Number(selector.value));
   app.fsm.changeState('PAUSED');
   app.ui.dom.pauseModal.classList.add('hidden');
 }
 
 function render() {
-  if(app.fsm.currentStateId==='PAUSED') app.player.update(.3,app.runTime,app.currentChapter.roadWidth/2,0);
-  if (previewSquadMode) {
+  if(app.fsm.currentStateId==='PAUSED' && !previewAimMode) app.player.update(.3,app.runTime,app.currentChapter.roadWidth/2,0);
+  if (previewAimMode) {
+    app.camera.position.set(0,3.7,-6.5);app.camera.lookAt(0,.8,.6);
+  } else if (previewSquadMode) {
     app.camera.position.set(-2.4,3.7,-6.5);app.camera.lookAt(0,.8,.6);
   } else if (previewShore) {
     const profile = app.world.river.profile;
@@ -114,7 +118,7 @@ async function initialize(game) {
     app.assets.onTextureReady(key, render);
   }
   app.assets.preload().then(render);
-  for (const key of ['canyon_horizon_v2','glacier_horizon_v2','desert_horizon_v2','volcanic_horizon_v2','terrain_cliffs_v1','riverbank_gravel_v1','shore_foam_mask_v1','player_loadouts_a_v1','player_loadouts_b_v1','player_supports_v1']) app.assets.onTextureReady(key, render);
+  for (const key of ['canyon_horizon_v2','glacier_horizon_v2','desert_horizon_v2','volcanic_horizon_v2','terrain_cliffs_v1','riverbank_gravel_v1','shore_foam_mask_v1','player_loadouts_a_v2','player_loadouts_b_v2','player_supports_v1']) app.assets.onTextureReady(key, render);
   if (new URLSearchParams(location.search).has('shore')) previewShoreline();
   if (new URLSearchParams(location.search).has('motion') && app.world.river) playRiverDemo();
   const requestedEncounter = new URLSearchParams(location.search).get('encounter');
@@ -135,6 +139,7 @@ async function initialize(game) {
     previewEnemy();
   }
   if(params.has('squad')) previewSquad(params.has('supports'));
+  if(params.has('aim')) previewAim();
   if(params.has('route')) previewRoute(params.get('route')==='still');
   if(params.has('evolution')) previewEvolution();
   if(Object.hasOwn(BUILD_CARDS,params.get('skill')) || params.get('skill')==='hybrid') {
@@ -143,6 +148,7 @@ async function initialize(game) {
   if(params.has('branch')) {
     document.getElementById('branch-kind').value=params.get('branch')==='elite'?'elite':'supply';previewBranch();
   }
+  if(params.has('threats')) previewThreats(params.has('threatSnapshot'));
 }
 
 function connect() {
@@ -214,21 +220,25 @@ document.getElementById('bomber').onclick = previewEnemy;
 document.getElementById('enemy-demo').onclick = () => {
   const enemy = previewEnemy();
   if (!enemy) return;
+  for(const other of app.enemies) if(other!==enemy) other.dispose();
+  app.enemies=[enemy];app.boss=null;app.bosses.clear();app.expedition.clear();
+  for(const key of ['props','gates','doors','survivors']) {app[key].forEach(entity=>entity.dispose());app[key]=[];}
   enemy.z = 21;
+  enemy.maxHp*=4;enemy.hp=enemy.maxHp;
   enemy.abilityCooldown = 0.2;
   app.player.addUnits(10);
+  app.player.addShield(4);previewEncounterMode=true;
   app.ui.syncTopHud();
   if (enemy.spec.ability === 'heal') {
     const ally = app.levels.spawnEnemy('LittleEnemy', 1.8, 24);
     ally.hp *= 0.3;
   }
-  animateDemo(dt => {
-    app.runTime += dt;
-    app.player.update(dt, app.runTime, app.currentChapter.roadWidth / 2, 0);
-    app.interactions.update(dt, app.currentChapter.roadWidth / 2);
-    app.enemyAbilities.update(dt);
-    app.vfx.update(dt);
-    return !enemy.dead && app.player.count > 0 && app.runTime < 20;
+  app.fsm.changeState('PLAYING');
+  animateDemo(() => {
+    if(enemy.dead || app.player.count<=0 || app.runTime>=20) {
+      if(app.fsm.currentStateId==='PLAYING') {app.fsm.changeState('PAUSED');app.ui.dom.pauseModal.classList.add('hidden');}
+      return false;
+    }
   });
 };
 function playRiverDemo() {
@@ -280,6 +290,7 @@ function previewEncounter() {
     previous.state = 'done';previous.marker.visible = false;
   }
   app.expedition.completed = stage.index;
+  for(const branch of app.expedition.branches.choices) if(branch.z<stage.z) {branch.state='skipped';branch.marker.visible=false;}
   app.player.z = stage.z;
   app.player.addUnits(10);app.player.addShield(4);
   app.cameraPos.z = app.player.z - 10.5;
@@ -302,6 +313,24 @@ function previewUpgrade() {
   status.textContent = '战术强化预览：点击卡片或按 1 / 2 / 3，效果立即应用并恢复战斗';
 }
 document.getElementById('preview-encounter').onclick = previewEncounter;
+function previewThreats(snapshot=false) {
+  if(!app) return;
+  document.getElementById('encounter').value='holdout';previewEncounter();
+  for(const enemy of app.enemies) if(!enemy.expedition && !enemy.isBoss) enemy.kill();
+  const edge=app.currentChapter.roadWidth/2-1,p=app.player;
+  for(const [type,x,distance] of [['RunnerEnemy',-edge,20],['RunnerEnemy',edge,20],['ChargerEnemy',edge*.6,25],['SpitterEnemy',-edge,35],['FrostEnemy',edge,37]]) {
+    const enemy=app.levels.spawnEnemy(type,x,p.z+distance,(app.currentChapter.hpScale || 1)*.8*app.activeDiff.hpMult,app.activeDiff.speedMult);
+    enemy.expedition=true;app.expedition.enemies.push(enemy);
+    if(type==='RunnerEnemy') app.enemyAbilities.armEntry(enemy);
+  }
+  status.textContent='主动进攻训练：观察落点和冲锋线，拖动／A D 横移，Shift 闪避；击杀蓄力怪可打断';
+  if(snapshot) {
+    for(let i=0;i<103;i++) app.fsm.update(1/60);
+    app.fsm.changeState('PAUSED');app.ui.dom.pauseModal.classList.add('hidden');app.ui.dom.expeditionHud.classList.add('hidden');render();
+    status.textContent+=' · 实战定格';
+  }
+}
+document.getElementById('threat-demo').onclick=()=>previewThreats();
 document.getElementById('preview-upgrade').onclick = previewUpgrade;
 function previewEvolution() {
   if(!app) return;
@@ -338,6 +367,15 @@ function previewSquad(supports=false) {
   });
   app.ui.syncTopHud();status.textContent='玩家动作预览：四帧跑步、十种武器独立持枪姿势；切换武器可检查换装过渡';
 }
+function previewAim() {
+  if(!app) return;
+  previewSquad(false);stopDemo();previewAimMode=true;
+  app.player.update(.3,0,app.currentChapter.roadWidth/2,10);
+  app.player.fireTimer=0;app.combat.updateShooting(0);
+  // Freeze real shots just beyond each muzzle so page inspection is repeatable.
+  app.combat.updateBullets(.025);render();
+  status.textContent='正后方射击快照：枪身朝前，枪口光与实弹同源；切换武器可检查十种持枪姿势';
+}
 function previewRoute(still=false) {
   if(!app) return;
   prepare();previewEncounterMode=true;
@@ -354,10 +392,12 @@ function previewRoute(still=false) {
   }
 }
 document.getElementById('preview-squad').onclick=()=>previewSquad(false);
+document.getElementById('preview-aim').onclick=previewAim;
 document.getElementById('preview-supports').onclick=()=>previewSquad(true);
 document.getElementById('route-demo').onclick=()=>previewRoute(false);
 document.getElementById('weapon').onchange=()=>{
-  if(previewSquadMode) {app.player.setWeapon(document.getElementById('weapon').value);app.ui.syncTopHud();}
+  if(previewAimMode) previewAim();
+  else if(previewSquadMode) {app.player.setWeapon(document.getElementById('weapon').value);app.ui.syncTopHud();}
 };
 function previewBoss(play=false,skill=null) {
   if(!app) return;

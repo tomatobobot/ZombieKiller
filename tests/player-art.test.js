@@ -15,7 +15,7 @@ function settle() {app.player.update(.3,0,app.currentChapter.roadWidth/2,0);}
 test('all ten weapons have distinct four-frame armed soldiers and the new originals have alpha in each cell',()=>{
   assert.deepEqual(Object.keys(PLAYER_LOADOUTS),Object.keys(CONFIG.WEAPONS));
   const cells=new Set(Object.values(PLAYER_LOADOUTS).map(s=>`${s.key}:${s.row}`));assert.equal(cells.size,10);
-  for(const [key,columns,rows] of [['player_loadouts_a_v1',4,5],['player_loadouts_b_v1',4,5],['player_supports_v1',2,2]]) {
+  for(const [key,columns,rows] of [['player_loadouts_a_v2',4,5],['player_loadouts_b_v2',4,5],['player_supports_v1',2,2]]) {
     const png=readRgbaPng(new URL(`../assets/${key}.png`,import.meta.url));
     assert.ok(png.ratio>.25 && png.opaqueRatio>.15);assert.ok(png.corners.every(a=>a<=8));
     for(let row=0;row<rows;row++) for(let col=0;col<columns;col++) {
@@ -33,8 +33,9 @@ test('weapon changes keep soldiers and positions, crossfade in place, animate on
   player.update(.1,.1,6,10);const art=unit.userData.art;
   assert.ok(art.material.opacity>0 && art.material.opacity<1);assert.equal(disposed,0);
   player.update(.15,.25,6,10);assert.equal(art.previous,null);assert.equal(disposed,1);
-  assert.equal(art.texture.source===Assets.textures.player_loadouts_b_v1.source,true,'all soldiers share GPU pixel storage');
-  assert.equal(art.texture.offset.y,(5-1-PLAYER_LOADOUTS.TeslaArc.row)/5);
+  assert.equal(art.texture.source===Assets.textures.player_loadouts_b_v2.source,true,'all soldiers share GPU pixel storage');
+  const spec=PLAYER_LOADOUTS.TeslaArc,rect=spec.frameRects[art.figure.userData.frame];
+  assert.equal(art.texture.offset.y,1-(rect[1]+rect[3])/spec.sourceSize[1]);
   const frames=new Set();for(let i=0;i<24;i++) {player.update(.05,i*.05,6,10);frames.add(art.texture.offset.x);}
   assert.equal(frames.size,4);assert.ok([...frames].every(x=>x>=0 && x<1));
   assert.equal(player.visualUnits.every(u=>u.userData.bodyGroup.children.length===1),true);

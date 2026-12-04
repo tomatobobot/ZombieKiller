@@ -69,16 +69,16 @@ test('runners sprint and chargers telegraph before a committed, bounded dash', (
   normal.update(0.05, 0, 0, 0, 5.6);
   assert.ok(runner.z < normal.z);
   const charger = app.levels.spawnEnemy('ChargerEnemy', 0, 20);
-  charger.chargeTimer = 0;
-  charger.update(0.05, 0, 1, 0, 5.6);
+  app.player.x=1;app.enemyAbilities.clear();
+  assert.equal(app.enemyAbilities.cast(charger,'rush'),true);
   assert.equal(charger.chargeState, 'windup');
   assert.equal(charger.z, 20);
-  const lockedX = charger.chargeX;
-  for (let frame = 0; frame < 18; frame++) charger.update(0.05, frame * 0.05, -4, 0, 5.6);
+  const cast=app.enemyAbilities.pending[0],lockedX=cast.x;
+  app.player.x=-4;app.enemyAbilities.update(cast.total+.01);
   assert.equal(charger.chargeState, 'dash');
-  assert.equal(charger.chargeX, lockedX, 'dash must not retarget after warning');
+  assert.equal(cast.x,lockedX,'dash must not retarget after warning');
   const before = charger.z;
-  charger.update(0.05, 1, -4, 0, 5.6);
+  app.enemyAbilities.update(.05);
   assert.ok(before - charger.z > charger.speed * 0.05 * 2);
 });
 
@@ -97,7 +97,9 @@ test('ranged attacks warn at a fixed point, can be dodged and cannot hit airborn
     app.enemyAbilities.update(1.11);
     assert.equal(app.player.count, before - (dodge === 'hit' ? 2 : 0));
     assert.equal(app.enemyAbilities.pending.length, 0);
-    assert.equal(app.enemyAbilities.root.children.length, 0);
+    assert.equal(app.enemyAbilities.hazards.length,1,'the warned impact leaves a short-lived poison pool');
+    app.enemyAbilities.update(2.3);
+    assert.equal(app.enemyAbilities.root.children.length,0);
   }
 });
 

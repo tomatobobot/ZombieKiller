@@ -11,6 +11,7 @@ const specialists = {
 function routePack(chapter,index,difficulty) {
   const pattern=index%PACK_NAMES.length;
   const available=(specialists[chapter.biome] || specialists.harbor).filter(id=>ENEMIES[id].unlock<=chapter.id);
+  const ranged=available.filter(id=>['spit','frost'].includes(ENEMIES[id].ability));
   const count=Math.min(14,Math.round((8+Math.min(2,Math.floor(chapter.id/70)))*(difficulty.countMult || 1)));
   return {name:PACK_NAMES[pattern],members:Array.from({length:count},(_,i)=>{
     let type='LittleEnemy';
@@ -18,11 +19,14 @@ function routePack(chapter,index,difficulty) {
     if(pattern===2 && i===Math.floor(count/2) && chapter.id>=2) type='PanHuEnemy';
     if(pattern===4 && i<3) type='RunnerEnemy';
     if(available.length && (i===count-1 || pattern===3 && i===count-2)) type=available[(index+i)%available.length];
+    if(chapter.id>=3 && i===count-1) type=ranged.length?ranged[index%ranged.length]:'SpitterEnemy';
     if(chapter.id>=3 && pattern===1 && i===count-2) type='BomberEnemy';
     let lane=i%chapter.lanes;
     if(pattern===1) lane=i%2 ? 0 : chapter.lanes-1;
     if(pattern===4) lane=(i*2+index)%chapter.lanes;
-    return {type,lane,depth:Math.floor(i/chapter.lanes)*3+(pattern===3 && i>=count-2 ? 7 : 0),elite:pattern===2 && type==='PanHuEnemy' && index%3===2};
+    const flank=(pattern===1 || pattern===4) && i<2;
+    if(flank) {type='RunnerEnemy';lane=i===0?0:chapter.lanes-1;}
+    return {type,lane,entry:flank?'flank':'front',depth:Math.floor(i/chapter.lanes)*3+(pattern===3 && i>=count-2 ? 7 : 0),elite:pattern===2 && type==='PanHuEnemy' && index%3===2};
   })};
 }
 export { ROUTE_BUDGET, PACK_NAMES, routePack };
