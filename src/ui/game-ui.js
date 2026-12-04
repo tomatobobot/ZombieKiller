@@ -3,8 +3,7 @@ import { CONFIG } from '../data/config.js';
 import { Audio } from '../platform/audio.js';
 import { EventScope } from '../platform/event-scope.js';
 import { setSurvivorPortrait } from './survivor-portrait.js';
-import { UPGRADES } from '../data/expeditions.js';
-import { SKILL_VISUALS } from '../data/skill-visuals.js';
+import { renderUpgradePicker } from './upgrade-picker.js';
 import { setSkillArt } from './skill-art.js';
 import { noticeVisual } from './combat-feedback.js';
 
@@ -176,6 +175,7 @@ class GameUI {
 
   showScreen(screen) {
     this.dom.shell.classList.toggle('choosing', screen === 'choosing');
+    for(const node of [this.dom.topHud,this.dom.expeditionHud,this.dom.supportRoster]) node.inert=screen==='choosing';
     if (screen !== 'choosing') this.upgradeEvents.dispose();
     this.dom.upgradeModal.classList.toggle('hidden', screen !== 'choosing');
     this.dom.expeditionHud.classList.toggle('hidden', !['playing', 'paused', 'choosing'].includes(screen));
@@ -234,49 +234,7 @@ class GameUI {
   }
 
   showUpgrades(ids, encounterName) {
-    this.upgradeEvents.dispose();
-    this.dom.upgradeChoices.innerHTML = '';
-    this.dom.upgradeSubtitle.textContent = encounterName;
-    const equipped=document.getElementById('build-summary');equipped.innerHTML='';
-    equipped.ariaLabel=`已装备：${this.game.builds.summary() || '无'}`;
-    for(const id of this.game.builds.modules) {
-      const art=document.createElement('span');setSkillArt(art,id);art.title=UPGRADES[id].name;
-      equipped.appendChild(art);
-    }
-    equipped.classList.toggle('hidden',this.game.builds.modules.size===0);
-    const focusTargets=[];
-    const buttons = ids.map((id, index) => {
-      const spec = UPGRADES[id];
-      const visual=SKILL_VISUALS[id];
-      const option=document.createElement('div');option.className='upgrade-option';
-      const button = document.createElement('button');
-      button.type = 'button'; button.className = 'upgrade-card';
-      button.style.setProperty('--skill-color',visual.color);
-      const badge = document.createElement('span');badge.className = 'upgrade-tag';badge.textContent = `${index+1}`;
-      const art = document.createElement('span');art.className = 'upgrade-art';setSkillArt(art,id);
-      const copy=document.createElement('span');copy.className='upgrade-copy';
-      const name = document.createElement('strong');name.textContent = spec.name;
-      const summary = document.createElement('span');summary.className = 'upgrade-stat';summary.textContent = visual.summary;
-      copy.appendChild(name);copy.appendChild(summary);
-      if(visual.cost) {const cost=document.createElement('span');cost.className='upgrade-cost';cost.textContent=`↓ ${visual.cost}`;copy.appendChild(cost);}
-      for (const node of [badge,art,copy]) button.appendChild(node);
-      const hint=this.game.builds.cardHint(id);
-      button.ariaLabel=`选择${spec.name}。${spec.description}。${hint || ''}`;
-      this.upgradeEvents.listen(button,'click',()=>this.game.expedition.choose(id));
-      const details=document.createElement('details');details.className='upgrade-details';
-      const toggle=document.createElement('summary');toggle.textContent='效果详情';
-      const description=document.createElement('p');description.textContent=spec.description;
-      details.appendChild(toggle);details.appendChild(description);
-      if(hint) {const node=document.createElement('p');node.className='upgrade-combo';node.textContent=hint;details.appendChild(node);}
-      option.appendChild(button);option.appendChild(details);
-      this.dom.upgradeChoices.appendChild(option);focusTargets.push(button,toggle);return button;
-    });
-    this.upgradeEvents.listen(this.dom.upgradeModal,'keydown',event=>{
-      if(event.key !== 'Tab') return;
-      const index=focusTargets.indexOf(document.activeElement);
-      event.preventDefault();focusTargets[(index+(event.shiftKey?-1:1)+focusTargets.length)%focusTargets.length].focus?.();
-    });
-    buttons[0]?.focus?.();
+    renderUpgradePicker(this.game,this.dom,this.upgradeEvents,ids,encounterName);
   }
 
   syncStartOverlay() {

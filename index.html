@@ -115,11 +115,18 @@
 
     <section id="upgrade-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="upgrade-title" aria-describedby="upgrade-subtitle">
       <div class="upgrade-panel">
-        <h2 id="upgrade-title">选择强化</h2>
-        <p id="upgrade-subtitle">完成遭遇后选择一项强化</p>
-        <div id="build-summary" class="build-summary" aria-label="已装备强化"></div>
+        <div class="upgrade-heading">
+          <h2 id="upgrade-title">选择强化</h2>
+          <div id="build-summary" class="build-summary" aria-label="已装备强化"></div>
+          <span class="upgrade-paused" aria-label="战斗已暂停">Ⅱ</span>
+        </div>
+        <p id="upgrade-subtitle" class="visually-hidden">完成遭遇后选择一项强化</p>
         <div id="upgrade-choices" class="upgrade-choices"></div>
-        <p class="upgrade-hint">Ⅱ 已暂停 · 选择后继续</p>
+        <div id="upgrade-detail" class="upgrade-detail hidden" role="region" aria-live="polite">
+          <strong id="upgrade-detail-name"></strong>
+          <p id="upgrade-detail-description"></p>
+          <p id="upgrade-detail-combo" class="upgrade-combo"></p>
+        </div>
       </div>
     </section>
 

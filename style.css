@@ -625,48 +625,71 @@ body {
 .route-options .skill-art {width:28px;height:28px;border-radius:5px;}
 .route-options .selected {border-color:#83dbbf;background:#263f43;color:#e2fff0;}
 #route-elite.selected {border-color:#ffb36b;background:#44392e;color:#ffdcbd;}
-.upgrade-panel {width:min(880px,calc(100vw - 40px));max-height:90dvh;overflow:auto;padding:28px;background:linear-gradient(140deg,#152c3c,#101c2b);border:1px solid #466674;border-radius:22px;box-shadow:0 26px 90px #0008;}
-.upgrade-panel h2 {font-size:26px;margin:0 0 6px;}
-.upgrade-panel>p {font-size:12px;color:#acc3ce;}
-.upgrade-choices {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:16px;margin:20px 0 14px;}
-.upgrade-option {min-width:0;display:flex;flex-direction:column;}
-.upgrade-card {appearance:none;position:relative;display:flex;flex:1;flex-direction:column;width:100%;min-height:280px;align-items:stretch;text-align:left;color:#e8f3f4;background:#172d3e;border:1px solid #456677;border-radius:14px;padding:10px;cursor:pointer;touch-action:manipulation;}
-.upgrade-card:hover {border-color:var(--skill-color);background:#203b4a;}
-.upgrade-card:focus-visible {outline:3px solid var(--skill-color);outline-offset:3px;}
-.upgrade-tag {position:absolute;z-index:1;top:18px;left:18px;display:grid;place-items:center;width:24px;height:24px;border-radius:7px;background:#091421cf;border:1px solid #ffffff40;font-size:12px;color:#ebf9ff;}
-.upgrade-art {width:100%;aspect-ratio:1;border-radius:9px;box-shadow:inset 0 -20px 25px #101e2a44;}
-.upgrade-copy {display:flex;flex-direction:column;gap:7px;padding:14px 5px 8px;}
-.upgrade-card strong {font-size:18px;color:#edf8fb;}
-.upgrade-stat {font-size:12px;line-height:1.5;color:var(--skill-color);}
-.upgrade-cost {font-size:11px;line-height:1.5;color:#ffb49f;}
-.upgrade-details {position:relative;margin-top:8px;color:#a7c0ce;font-size:12px;line-height:1.7;}
-.upgrade-details summary {cursor:pointer;min-height:34px;padding:7px 5px;touch-action:manipulation;color:#a5bac6;}
-.upgrade-details summary:focus-visible {outline:2px solid #a2e4cf;border-radius:4px;}
-.upgrade-details p {padding:5px 8px;}
-.upgrade-combo {color:#88e5e4;border-top:1px solid #36505f;}
-.upgrade-panel .upgrade-hint {font-size:11px;color:#789baa;text-align:center;margin:16px 0 0;}
-.build-summary {display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;}
-.build-summary .skill-art {width:30px;height:30px;border:1px solid #426571;border-radius:6px;}
+/* A compact reward tray leaves the paused battlefield visible above the choices. */
+#upgrade-modal {align-items:flex-end;padding:16px 20px max(20px,env(safe-area-inset-bottom));background:linear-gradient(0deg,#06111bea 0%,#06111b66 48%,#06111b18 100%);backdrop-filter:none;opacity:1;transition:opacity 180ms cubic-bezier(.23,1,.32,1);}
+#upgrade-modal:focus {outline:none;}
+#game-shell.choosing #top-hud,#game-shell.choosing #expedition-hud,#game-shell.choosing #support-roster {opacity:.2;pointer-events:none;}
+.visually-hidden {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+.upgrade-panel {width:min(660px,100%);max-height:calc(100dvh - 48px);overflow:auto;overscroll-behavior:contain;padding:18px;background:linear-gradient(145deg,#192e3bf5,#0d1c29fa);border:1px solid #8ab3c333;border-radius:20px;box-shadow:0 14px 48px #0005;transform:translateY(0);opacity:1;transition:transform 200ms cubic-bezier(.23,1,.32,1),opacity 180ms cubic-bezier(.23,1,.32,1);}
+.upgrade-heading {display:flex;align-items:center;gap:12px;margin-bottom:14px;}
+.upgrade-heading h2 {font-size:18px;line-height:1.3;font-weight:650;white-space:nowrap;}
+.upgrade-paused {margin-left:auto;flex:none;font-size:13px;color:#92a9b5;}
+.upgrade-choices {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;gap:12px;}
+.upgrade-option {position:relative;min-width:0;}
+.upgrade-card {appearance:none;position:relative;display:flex;flex-direction:column;width:100%;height:100%;align-items:stretch;text-align:center;font:inherit;color:#edf6fa;background:#102332;border:1px solid #617d8d55;border-radius:13px;padding:7px;cursor:pointer;touch-action:manipulation;transition:transform 120ms cubic-bezier(.23,1,.32,1),border-color 150ms ease,background-color 150ms ease;}
+.upgrade-card:active {transform:scale(.975);}
+.upgrade-card:focus-visible,.upgrade-info:focus-visible {outline:2px solid var(--skill-color);outline-offset:3px;}
+.upgrade-tag {position:absolute;z-index:1;top:12px;left:12px;display:grid;place-items:center;width:20px;height:20px;border-radius:6px;background:#081522bf;border:1px solid #ffffff25;font-size:10px;color:#c3d6df;}
+.upgrade-art {width:100%;aspect-ratio:1;border-radius:8px;}
+.upgrade-copy {display:flex;flex:1;flex-direction:column;gap:5px;padding:10px 2px 6px;}
+.upgrade-card strong {font-size:15px;line-height:1.4;font-weight:650;}
+.upgrade-stat {font-size:12px;line-height:1.5;color:var(--skill-color);text-wrap:balance;}
+.upgrade-cost {font-size:10px;line-height:1.5;color:#efb49d;margin-top:auto;padding-top:3px;text-wrap:balance;}
+.upgrade-info {position:absolute;z-index:2;top:0;right:0;display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:10px;background:transparent;color:#c2d4de;font:italic 14px Georgia,serif;cursor:pointer;touch-action:manipulation;}
+.upgrade-info::before {content:'';position:absolute;inset:12px;border:1px solid #a1bdcb88;border-radius:50%;background:#091624b3;z-index:-1;}
+.upgrade-info[aria-expanded=true] {color:var(--skill-color);}
+.upgrade-info[aria-expanded=true]::before {border-color:var(--skill-color);}
+.upgrade-detail {margin-top:12px;padding:12px 14px;background:#07172388;border:1px solid #54738455;border-radius:10px;font-size:12px;line-height:1.65;color:#c2d4df;}
+.upgrade-detail>strong {font-size:12px;font-weight:650;color:#eef6fb;}
+.upgrade-detail p {margin-top:4px;}
+.upgrade-combo {color:#89cfc6;}
+.build-summary {display:flex;gap:4px;flex-wrap:wrap;max-width:230px;}
+.build-summary .skill-art {width:22px;height:22px;border:1px solid #426571;border-radius:5px;}
+@starting-style {
+  #upgrade-modal {opacity:0;}
+  #upgrade-modal .upgrade-panel {transform:translateY(12px);opacity:0;}
+}
+@media(hover:hover) and (pointer:fine) {
+  .upgrade-card:hover {border-color:var(--skill-color);background:#193442;}
+  .upgrade-info:hover {color:#fff;}
+}
 @media(max-width:700px) {
   #expedition-hud {left:10px;width:204px;}
-  .upgrade-panel {padding:18px;width:calc(100vw - 24px);border-radius:18px;}
-  .upgrade-panel h2 {font-size:22px;}
-  .upgrade-choices {grid-template-columns:1fr;gap:12px;margin:16px 0 10px;}
-  .upgrade-card {min-height:100px;height:auto;display:grid;grid-template-columns:84px minmax(0,1fr);gap:12px;align-items:center;padding:9px;}
-  .upgrade-art {width:84px;height:84px;}
-  .upgrade-tag {top:13px;left:13px;width:20px;height:20px;font-size:10px;}
-  .upgrade-copy {padding:2px 0;gap:5px;}
-  .upgrade-card strong {font-size:16px;}
-  .upgrade-stat {font-size:11px;}
-  .upgrade-cost {font-size:10px;}
-  .upgrade-details {margin-top:1px;font-size:11px;}
-  .upgrade-details summary {min-height:30px;padding:5px 9px;}
+  #upgrade-modal {padding:12px 10px max(14px,env(safe-area-inset-bottom));}
+  .upgrade-panel {padding:12px;border-radius:17px;}
+  .upgrade-heading {gap:8px;margin-bottom:12px;}
+  .upgrade-heading h2 {font-size:16px;}
+  .upgrade-choices {gap:7px;}
+  .upgrade-card {padding:5px;border-radius:11px;}
+  .upgrade-copy {padding:8px 0 5px;gap:4px;}
+  .upgrade-card strong {font-size:12px;}
+  .upgrade-stat {font-size:10px;line-height:1.5;}
+  .upgrade-cost {font-size:9px;}
+  .upgrade-tag {display:none;}
+  .build-summary {max-width:180px;gap:3px;}
+  .build-summary .skill-art {width:18px;height:18px;border-radius:4px;}
 }
-@media(max-width:350px) {
-  .upgrade-panel {padding:14px;}
-  .upgrade-card {grid-template-columns:66px minmax(0,1fr);gap:8px;min-height:88px;}
-  .upgrade-art {width:66px;height:66px;}
-  .upgrade-card strong {font-size:14px;}
+@media(max-height:500px) {
+  #upgrade-modal {padding:8px;}
+  .upgrade-panel {padding:10px;width:min(510px,100%);max-height:calc(100dvh - 16px);}
+  .upgrade-heading {margin-bottom:8px;}
+  .upgrade-art {width:72px;max-width:100%;align-self:center;}
+  .upgrade-copy {padding:5px 0 2px;gap:3px;}
+}
+@media(prefers-reduced-motion:reduce) {
+  #upgrade-modal,#upgrade-modal .upgrade-panel {transition:none;}
+  .upgrade-card {transition:border-color 100ms ease,background-color 100ms ease;}
+  .upgrade-card:active {transform:none;}
 }
 
 .quality-control { display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px;color:#b6cbdf;min-height:40px; }

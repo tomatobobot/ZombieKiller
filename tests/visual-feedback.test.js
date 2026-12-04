@@ -27,19 +27,26 @@ test('all 21 upgrades display their own atlas image, concise effect and visible 
   app.startChapter(1);
   for(const id of Object.keys(UPGRADES)) {
     app.ui.showUpgrades([id],'图片验收');
-    const option=app.ui.dom.upgradeChoices.children[0],button=option.children[0],details=option.children[1];
+    assert.equal(document.activeElement,app.ui.dom.upgradeModal,'opening the tray does not favor one card');
+    const option=app.ui.dom.upgradeChoices.children[0],button=option.children[0],info=option.children[1];
     assert.equal(button.children[1].dataset.skillArt,id);
     assert.ok(button.children[1].style.backgroundImage.includes(ASSET_MANIFEST.skill_icons_v1.url));
     assert.equal(button.children[2].children[1].textContent,SKILL_VISUALS[id].summary);
     assert.ok(button.ariaLabel.includes(UPGRADES[id].description),'screen readers retain the full rules');
-    assert.equal(details.children[1].textContent,UPGRADES[id].description);
+    assert.ok(SKILL_VISUALS[id].summary.length<=14,'default cards show one short effect');
+    const detail=document.getElementById('upgrade-detail');
+    assert.equal(detail.classList.contains('hidden'),true);
+    assert.equal(info.ariaExpanded,'false');
+    info.dispatch('click',{});
+    assert.equal(info.ariaExpanded,'true');assert.equal(detail.classList.contains('hidden'),false);
+    assert.equal(document.getElementById('upgrade-detail-description').textContent,UPGRADES[id].description);
     assert.equal(button.children[2].children.length,SKILL_VISUALS[id].cost?3:2);
   }
 });
 
 test('details remain separate from selection; mouse and numeric keys grant exactly one real reward, with keyboard access to details',()=>{
   app.startChapter(1);app.expedition.offerBonus('精英路线胜利');
-  const options=app.ui.dom.upgradeChoices.children,button=options[0].children[0],toggle=options[0].children[1].children[0];
+  const options=app.ui.dom.upgradeChoices.children,button=options[0].children[0],toggle=options[0].children[1];
   const selected=app.expedition.pendingChoices[0];
   toggle.dispatch('click',{});assert.equal(app.fsm.currentStateId,'CHOOSING');assert.equal(app.expedition.bonusSelected.length,0);
   button.focus();app.ui.dom.upgradeModal.dispatch('keydown',{key:'Tab',preventDefault(){}});
@@ -51,6 +58,32 @@ test('details remain separate from selection; mouse and numeric keys grant exact
   const id=app.expedition.pendingChoices[1];
   browser.target.dispatch('keydown',{code:'Digit2',repeat:false,preventDefault(){}});
   assert.equal(app.fsm.currentStateId,'PLAYING');assert.deepEqual(app.expedition.bonusSelected,[id]);
+});
+
+test('one shared detail panel switches content, closes with Escape and resets on the next offer',()=>{
+  app.startChapter(1);app.expedition.offerBonus('精英路线胜利');
+  const options=app.ui.dom.upgradeChoices.children,first=options[0].children[1],second=options[1].children[1];
+  const detail=document.getElementById('upgrade-detail');
+  first.dispatch('click',{});second.dispatch('click',{});
+  assert.equal(first.ariaExpanded,'false');assert.equal(second.ariaExpanded,'true');
+  assert.equal(document.getElementById('upgrade-detail-name').textContent,UPGRADES[app.expedition.pendingChoices[1]].name);
+  app.ui.dom.upgradeModal.dispatch('keydown',{key:'Escape',preventDefault(){}});
+  assert.equal(detail.classList.contains('hidden'),true);assert.equal(document.activeElement,second);
+  assert.equal(app.fsm.currentStateId,'CHOOSING');assert.equal(app.expedition.bonusSelected.length,0);
+  second.dispatch('click',{});second.dispatch('click',{});assert.equal(detail.classList.contains('hidden'),true);
+  first.dispatch('click',{});app.ui.showUpgrades(app.expedition.pendingChoices,'下一次');
+  assert.equal(detail.classList.contains('hidden'),true);assert.equal(document.getElementById('upgrade-detail-description').textContent,'');
+  first.dispatch('click',{});assert.equal(detail.classList.contains('hidden'),true,'old offers release info listeners');
+  document.activeElement=null;app.ui.dom.upgradeModal.dispatch('keydown',{key:'Tab',shiftKey:true,preventDefault(){}});
+  assert.equal(document.activeElement,app.ui.dom.upgradeChoices.children.at(-1).children[1]);
+});
+
+test('choosing disables background HUD controls and restores them on selection',()=>{
+  app.startChapter(1);app.expedition.offerBonus('补给');
+  const hud=[app.ui.dom.topHud,app.ui.dom.expeditionHud,app.ui.dom.supportRoster];
+  assert.ok(hud.every(n=>n.inert));
+  app.ui.dom.upgradeChoices.children[0].children[0].dispatch('click',{});
+  assert.ok(hud.every(n=>!n.inert));assert.equal(app.fsm.currentStateId,'PLAYING');
 });
 
 test('duplicate notices stay quiet, while rescue and pickup feedback share one compact location and timers freeze',()=>{

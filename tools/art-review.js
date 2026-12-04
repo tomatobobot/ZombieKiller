@@ -303,13 +303,13 @@ function previewUpgrade() {
   previewEncounter();
   if (!app) return;
   const mission = app.expedition;
-  for (let i = 0; i < 3; i++) {
-    mission.enemies.forEach(e => e.kill());
-    mission.update(4.1);
-  }
-  if (app.fsm.currentStateId !== 'CHOOSING') {
-    mission.strikes = [];mission.raidCount = 4;mission.elapsed = 12;mission.update(0);
-  }
+  if(new URLSearchParams(location.search).get('upgrade')==='evolution') {
+    const core=document.getElementById('build').value;
+    for(const id of [core,BUILD_PAIRS[core]]) grantSupport(app,UPGRADES[id].effects);
+    mission.offerBonus('精英路线胜利');
+  } else {mission.enemies.forEach(e=>e.kill());mission.complete();}
+  app.player.update(.3,app.runTime,app.currentChapter.roadWidth/2,0);
+  mission.syncHud();render();
   status.textContent = '战术强化预览：点击卡片或按 1 / 2 / 3，效果立即应用并恢复战斗';
 }
 document.getElementById('preview-encounter').onclick = previewEncounter;
