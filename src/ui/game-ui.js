@@ -226,19 +226,19 @@ class GameUI {
     }
   }
 
-  syncExpedition({ title, detail, progress, completed, kind='holdout', selected, instruction }) {
-    this.expeditionView={title,detail,progress,completed,kind,selected,instruction};
+  syncExpedition({ title, detail, progress, completed, kind='holdout', selected, instruction, ...event }) {
+    this.expeditionView={title,detail,progress,completed,kind,selected,instruction,...event};
     this.dom.expeditionHud.classList.toggle('hidden', this.game.bossEngaged || !['PLAYING','PAUSED','CHOOSING'].includes(this.game.fsm.currentStateId));
     this.dom.expeditionHud.title=instruction || detail;
-    this.dom.expeditionHud.ariaLabel=`${title}，${detail}，任务 ${completed}/3`;
+    this.dom.expeditionHud.ariaLabel=event.routeEvent?`${title}，${detail}${event.time===null?'，完成':`，剩余 ${event.time} 秒`}`:`${title}，${detail}，任务 ${completed}/3`;
     setSkillArt(this.dom.objectiveArt,kind==='hunt' || kind==='branch'?'elite':kind);
     this.dom.objectiveTitle.textContent = title;
     this.dom.objectiveDetail.textContent = detail;
     this.dom.routeOptions.classList.toggle('hidden',kind!=='branch');
     this.dom.supplyOption.classList.toggle('selected',selected==='supply');
     this.dom.eliteOption.classList.toggle('selected',selected==='elite');
-    this.dom.routeProgress.style.width = `${progress}%`;
-    this.dom.routeStage.textContent = `${completed}/3`;
+    this.dom.routeProgress.style.width = `${event.routeEvent?event.eventProgress*100:progress}%`;
+    this.dom.routeStage.textContent = event.routeEvent?(event.time===null?'✓':`${event.time}s`):`${completed}/3`;
   }
 
   showUpgrades(ids, encounterName) {

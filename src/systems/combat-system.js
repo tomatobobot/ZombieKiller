@@ -132,6 +132,12 @@ class CombatSystem {
 
       let consumed = false;
 
+      // Moving supply objectives use the same swept collision as normal shots.
+      if(this.game.expedition.events.hitBullet(b)) {
+        this.game.bullets.pool.releaseAt(i);
+        continue;
+      }
+
       // A. 检测螺丝门 (LuosiDrillController)
       for (const g of this.game.gates) {
         if (g.consumed || !g.hasScrew) continue;
@@ -271,6 +277,7 @@ class CombatSystem {
     }
 
     if (killed) {
+      enemy.combatDefeated=true;
       this.game.builds.onKill(enemy);
       this.game.kills += 1;
       const diff = this.game.activeDiff || this.game._getDiff();

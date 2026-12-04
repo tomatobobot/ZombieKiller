@@ -1,0 +1,35 @@
+// Optional moving objectives share the existing route; they never extend or stop travel.
+const ROUTE_EVENTS = {
+  supply: {name:'补给追击',icon:'supplyWing',color:'#8fe2b0',duration:8,reward:{units:4,shield:2,gold:30},rewardKeys:['units','shield']},
+  charge: {name:'夺取充能',icon:'battery',color:'#8de7ff',duration:8,reward:{energy:60,shield:2,freeze:2},rewardKeys:['energy','shield']},
+  bounty: {name:'限时歼灭',icon:'elite',color:'#ffb36b',duration:8,reward:{gold:75,overdrive:6},rewardKeys:['gold','overdrive']}
+};
+const rewardArt={units:'recovery',shield:'armor',energy:'battery',gold:'salvage',overdrive:'assault'};
+function routeEventReward(kind) {
+  const spec=ROUTE_EVENTS[kind];
+  return spec.rewardKeys.map(key=>[rewardArt[key],key==='overdrive'?`${spec.reward[key]}s`:`+${spec.reward[key]}`]);
+}
+
+function routeEventPlan(chapter,stages=[],choices=[],seed=0) {
+  const speed=chapter.moveSpeed,buffer=speed*1.5;
+  const boundaries=[...stages,...choices].map(s=>s.z).sort((a,b)=>a-b);
+  const segments=[];let start=65;
+  for(const z of [...boundaries,chapter.length-75]) {
+    segments.push([start,z-buffer]);start=z+buffer;
+  }
+  const kinds=Object.keys(ROUTE_EVENTS),events=[];
+  for(const [from,to] of segments) {
+    for(let z=from;z+speed*8<=to;z+=speed*15) {
+      const index=events.length;
+      let kind=kinds[(index+seed%3)%3];
+      // Authored openings contain negative gates and obstacles in changing lanes.
+      // Reserve lane occupation for the clear extension so a marker cannot lead into a trap.
+      if(kind==='charge' && z<chapter.baseLength) kind=index%2?'bounty':'supply';
+      const lane=(chapter.id+index+seed)%chapter.lanes;
+      events.push({index,kind,z,lane,state:'pending'});
+    }
+  }
+  return events;
+}
+
+export { ROUTE_EVENTS, routeEventPlan, routeEventReward };

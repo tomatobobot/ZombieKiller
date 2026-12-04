@@ -2,16 +2,17 @@ import { THREE } from '../engine/three.js';
 import { ENCOUNTERS, UPGRADES, encounterPlan, upgradeChoices } from '../data/expeditions.js';
 import { RouteChoiceSystem } from './route-choice-system.js';
 import { RouteDirector } from './route-director.js';
+import { RouteEventSystem } from './route-event-system.js';
 import { grantSupport } from './support-rewards.js';
 
 class ExpeditionSystem {
-  constructor(game) { this.game = game; this.route=new RouteDirector(game); this.branches=new RouteChoiceSystem(game); this.clear(); }
+  constructor(game) { this.game = game; this.route=new RouteDirector(game); this.branches=new RouteChoiceSystem(game); this.events=new RouteEventSystem(game); this.clear(); }
 
   clear() {
     this.stages = []; this.active = null; this.pendingChoices = [];
     this.elapsed = 0; this.wave = 0; this.enemies = []; this.strikes = [];
     this.completed = 0; this.selected = []; this.bonusSelected=[]; this.rewardContext=null; this.route.clear(); this.branches.clear();
-    this.hit = false; this.raidClock = 0; this.raidCount = 0;
+    this.events.clear();this.hit = false; this.raidClock = 0; this.raidCount = 0;
   }
 
   build(chapter) {
@@ -20,6 +21,7 @@ class ExpeditionSystem {
     this.stages = encounterPlan(chapter, this.seed);
     this.route.build(chapter);
     this.branches.build(chapter);
+    this.events.build(chapter,this.stages,this.branches.choices,this.seed);
     const root = new THREE.Group(); root.name = '远征任务点';
     this.game.worldGroup.add(root);
     for (const stage of this.stages) {
@@ -41,6 +43,7 @@ class ExpeditionSystem {
   }
 
   begin(stage) {
+    this.events.finish(false);
     stage.state='active';this.active=stage;this.elapsed=0;this.wave=0;this.enemies=[];
     this.strikes=[];this.raidClock=0;this.raidCount=0;this.hit=false;
     this.game.ui.showToast(`遭遇 ${stage.index+1}/3`,stage.name,stage.instruction);
@@ -67,6 +70,7 @@ class ExpeditionSystem {
     for(let i=game.enemies.length-1;i>=0;i--) {
       const enemy=game.enemies[i];
       if(enemy.expedition && (enemy.dead || enemy.z<game.player.z-12)) {
+        if(!enemy.dead) enemy.routeEscaped=true;
         enemy.kill();enemy.dispose();game.enemies.splice(i,1);
       }
     }
@@ -81,7 +85,10 @@ class ExpeditionSystem {
       const cleared=this.active.kind==='airraid' ? this.strikes.length===0 && this.raidCount>=4 : this.wave>=this.active.waves && this.enemies.every(e=>e.dead);
       if(this.elapsed>=this.active.duration && cleared && game.player.count>0) this.complete();
     }
-    if(game.fsm.currentStateId==='PLAYING') this.route.update(dt,this.active || this.branches.active);
+    if(game.fsm.currentStateId==='PLAYING') {
+      this.events.update(dt,!!(this.active || this.branches.active));
+      this.route.update(dt,this.active || this.branches.active);
+    }
     this.syncHud();
   }
 
@@ -149,6 +156,8 @@ class ExpeditionSystem {
       else if (this.active.kind === 'hunt') detail = `${remaining} 敌`;
       else detail = `${this.wave}/${this.active.waves} 波 · ${remaining} 敌 · ${Math.max(0,Math.ceil(this.active.duration-this.elapsed))}s`;
     } else detail=stage?`${Math.max(0,Math.ceil(stage.z-this.game.player.z))}m`:'终点';
+    const event=!this.active && !this.branches.active && this.events.hint();
+    if(event) {this.game.ui.syncExpedition({...event,progress,completed:this.completed});return;}
     const branch=!this.active && this.branches.hint();
     if(branch) {this.game.ui.syncExpedition({...branch,progress,completed:this.completed});return;}
     this.game.ui.syncExpedition({title:stage?stage.name:'首领决战',kind:stage?.kind || 'elite',instruction:stage?.instruction,detail,progress,completed:this.completed});

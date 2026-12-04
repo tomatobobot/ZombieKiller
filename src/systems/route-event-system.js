@@ -1,0 +1,104 @@
+import { ROUTE_EVENTS, routeEventPlan, routeEventReward } from '../data/route-events.js';
+import { ROUTE_BUDGET } from '../data/route-packs.js';
+import { RouteEventView } from '../rendering/route-event-view.js';
+import { grantSupport } from './support-rewards.js';
+
+class RouteEventSystem {
+  constructor(game) {this.game=game;this.clear();}
+  clear() {
+    this.view?.dispose();this.view=null;this.events=[];this.active=null;
+    this.completed=0;this.missed=0;this.result=null;this.resultTime=0;
+  }
+  build(chapter,stages,choices,seed) {this.clear();this.events=routeEventPlan(chapter,stages,choices,seed);}
+  begin(event) {
+    const g=this.game,p=g.player,ch=g.currentChapter;
+    if(this.active || !this.events.includes(event) || event.state!=='pending' || g.fsm.currentStateId!=='PLAYING' || p.count<=0 || g.bossEngaged) return false;
+    event.state='active';event.elapsed=0;this.active=event;this.result=null;
+    if(event.kind==='supply') {
+      const hp=200*Math.sqrt(ch.hpScale || 1)*(g.activeDiff.propHpMult || 1);
+      event.target={x:g.levels.laneX(ch,event.lane),z:p.z+17,hp,maxHp:hp};
+    } else if(event.kind==='charge') {
+      event.lanes=[event.lane,(event.lane+Math.ceil(ch.lanes/2))%ch.lanes];event.nodes=0;event.held=0;
+    } else {
+      // Mark existing patrols first. Their deaths still count through the real combat system.
+      event.targets=g.enemies.filter(e=>!e.dead && !e.isBoss && e.z>p.z+14 && e.z<p.z+52)
+        .sort((a,b)=>a.z-b.z).slice(0,6);
+      let capacity=ROUTE_BUDGET.maxAlive-g.enemies.filter(e=>!e.dead && e.expedition).length;
+      while(event.targets.length<6 && capacity-->0) {
+        const i=event.targets.length;
+        const enemy=g.levels.spawnEnemy(i===0?'RunnerEnemy':'LittleEnemy',g.levels.laneX(ch,i%ch.lanes),p.z+30+Math.floor(i/ch.lanes)*3,(ch.hpScale || 1)*.7*g.activeDiff.hpMult,g.activeDiff.speedMult);
+        enemy.expedition=true;enemy.spawnFade=0;event.targets.push(enemy);
+      }
+      // The event remains optional even when another system has filled the enemy budget.
+      if(!event.targets.length) {this.finish(false);return false;}
+    }
+    this.view=new RouteEventView(g,event);return true;
+  }
+  update(dt,blocked=false) {
+    const g=this.game,p=g.player;
+    if(g.fsm.currentStateId!=='PLAYING' || !p || p.count<=0) return;
+    this.resultTime=Math.max(0,this.resultTime-dt);
+    if(this.active && (blocked || g.bossEngaged)) this.finish(false);
+    if(!this.active && !blocked && !g.bossEngaged && g.expedition.route.restTimer===0) {
+      for(const event of this.events) {
+        if(event.state!=='pending' || p.z<event.z) continue;
+        if(p.z>event.z+g.currentChapter.moveSpeed*2) {event.state='missed';this.missed++;continue;}
+        this.begin(event);break;
+      }
+    }
+    const event=this.active;if(!event) return;
+    event.elapsed+=dt;
+    if(event.kind==='supply') {
+      event.target.z+=g.currentChapter.moveSpeed*.85*dt;
+      const center=g.levels.laneX(g.currentChapter,event.lane),amp=g.currentChapter.roadWidth*.12;
+      event.target.x=Math.max(-g.currentChapter.roadWidth*.36,Math.min(g.currentChapter.roadWidth*.36,center+Math.sin(event.elapsed*.9)*amp));
+    } else if(event.kind==='charge') {
+      const x=g.levels.laneX(g.currentChapter,event.lanes[event.nodes]);
+      const inZone=p.y<1.2 && Math.abs(p.x-x)<g.currentChapter.roadWidth/g.currentChapter.lanes*.46;
+      event.held=Math.max(0,event.held+dt*(inZone?1:-.5));
+      if(event.held>=1.4) {
+        event.nodes++;event.held=0;g.vfx.shockwave(x,.12,p.z+2,'#8de7ff',2,.35);
+        if(event.nodes===2) {this.finish(true);return;}
+      }
+    } else {
+      if(event.targets.every(e=>e.combatDefeated)) {this.finish(true);return;}
+      if(event.targets.some(e=>e.dead && !e.combatDefeated || e.routeEscaped || !e.dead && e.z<p.z-8)) {this.finish(false);return;}
+    }
+    if(event.elapsed>=ROUTE_EVENTS[event.kind].duration || event.kind==='supply' && event.target.z<p.z+2) {this.finish(false);return;}
+    this.view.sync(event);
+  }
+  hitBullet(bullet) {
+    const e=this.active;
+    if(!e || e.kind!=='supply' || this.game.fsm.currentStateId!=='PLAYING' || this.game.player.count<=0) return false;
+    const t=e.target;
+    if(Math.abs(bullet.y-1.3)>1.6 || Math.abs(bullet.x-t.x)>1 || bullet.z<t.z-1 || bullet.prevZ>t.z+1) return false;
+    t.hp=Math.max(0,t.hp-bullet.dmg);
+    this.game.vfx.burst(t.x,1.2,t.z,'#8fe2b0',t.hp===0?14:3,5,.7);
+    if(t.hp===0) this.finish(true);
+    return true;
+  }
+  finish(success) {
+    const event=this.active;if(!event || event.state!=='active') return false;
+    success=success && this.game.player.count>0;
+    const spec=ROUTE_EVENTS[event.kind];event.state=success?'completed':'missed';
+    this.active=null;this.view?.dispose();this.view=null;
+    if(success) {
+      this.completed++;grantSupport(this.game,spec.reward);
+      this.game.ui.syncTopHud();this.game.ui.syncSkillUi();
+      this.result={kind:event.kind};this.resultTime=1.4;
+      this.game.vfx.shockwave(this.game.player.x,.1,this.game.player.z,spec.color,4,.4);
+    } else this.missed++;
+    return true;
+  }
+  hint() {
+    const e=this.active,result=!e && this.resultTime>0 && this.result;
+    if(!e && !result) return null;
+    const kind=(e || result).kind,spec=ROUTE_EVENTS[kind];
+    let detail='✓',eventProgress=1;
+    if(e?.kind==='supply') {eventProgress=1-e.target.hp/e.target.maxHp;detail='射击补给';}
+    if(e?.kind==='charge') {eventProgress=(e.nodes+e.held/1.4)/2;detail=`站入光区 ${e.nodes}/2`;}
+    if(e?.kind==='bounty') {const kills=e.targets.filter(t=>t.combatDefeated).length;eventProgress=kills/e.targets.length;detail=`标记目标 ${kills}/${e.targets.length}`;}
+    return {kind:spec.icon,title:spec.name,detail,routeEvent:true,eventProgress,time:e?Math.ceil(Math.max(0,spec.duration-e.elapsed)):null,rewards:routeEventReward(kind)};
+  }
+}
+export { RouteEventSystem };

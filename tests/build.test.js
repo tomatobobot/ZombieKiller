@@ -116,6 +116,15 @@ test('the actual obfuscated game starts, resolves its image paths and grants res
     assert.equal(app.player.count, before + 6);
     assert.equal(app.player.droneCount, 1);
     assert.equal(app.skillEnergy, 20);
+    const events=app.expedition.events,event=events.events.find(e=>e.kind==='supply');
+    app.player.z=event.z;
+    assert.equal(events.begin(event),true);
+    const count=app.player.count;
+    app.bullets.spawn({x:event.target.x,y:1.2,z:event.target.z-2,vx:0,vz:90,dmg:99999,life:1});
+    app.combat.updateBullets(.05);
+    assert.equal(events.completed,1);assert.equal(app.player.count,count+4);
+    app.expedition.syncHud();assert.equal(app.ui.expeditionView.routeEvent,true);
+    assert.equal(app.ui.expeditionView.time,null);
     app.startChapter(300);
     assert.equal(app.currentChapter.id, 300);
     assert.equal(app.survivors.length, 5);

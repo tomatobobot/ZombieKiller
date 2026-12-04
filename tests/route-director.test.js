@@ -63,15 +63,16 @@ test('paused/choosing states freeze the director; stopped encounters and the bos
 });
 
 test('real battle loops sustain route combat and still complete normal chapters within 2–3 minutes',()=>{
-  for(const id of [1,3]) {
+  for(const id of [1,3,17]) {
     app.startChapter(id);app.player.addUnits(18);app.player.addShield(8);app.player.setWeapon('Gatlin');
-    let frames=0,gap=0,maxGap=0,lastHit=-10,hits=0;
+    let frames=0,gap=0,maxGap=0,lastHit=-10,lastAnyHit=0,maxRouteGap=0,hits=0;
     const damage=app.combat.damageEnemy.bind(app.combat);
-    app.combat.damageEnemy=(enemy,...args)=>{if(enemy.routeEnemy && !enemy.dead) {lastHit=app.runTime;hits++;}return damage(enemy,...args);};
+    app.combat.damageEnemy=(enemy,...args)=>{if(!enemy.dead) lastAnyHit=app.runTime;if(enemy.routeEnemy && !enemy.dead) {lastHit=app.runTime;hits++;}return damage(enemy,...args);};
     try {
       while(frames++<6500 && !['VICTORY','DEFEAT'].includes(app.fsm.currentStateId)) {
         if(app.fsm.currentStateId==='CHOOSING') {app.expedition.choose(app.expedition.pendingChoices[1]);continue;}
         app.fsm.update(1/30);
+        if(app.player.z>28 && !app.expedition.active && !app.bossEngaged && app.expedition.route.restTimer===0 && app.fsm.currentStateId==='PLAYING') maxRouteGap=Math.max(maxRouteGap,app.runTime-lastAnyHit);
         if(app.player.z>=app.currentChapter.baseLength-20 && !app.expedition.active && !app.bossEngaged && app.expedition.route.restTimer===0 && app.fsm.currentStateId==='PLAYING') {
           gap=app.runTime-lastHit>1/30 ? gap+1/30 : 0;maxGap=Math.max(maxGap,gap);
         } else gap=0;
@@ -80,6 +81,7 @@ test('real battle loops sustain route combat and still complete normal chapters 
       assert.ok(app.runTime>=120 && app.runTime<=180,`chapter ${id}: ${app.runTime}s`);
       assert.ok(app.expedition.route.spawned>=160 && hits>300);
       assert.ok(maxGap<3.5,`chapter ${id}: ${maxGap}s without route damage`);
+      assert.ok(maxRouteGap<3.5,`chapter ${id}: ${maxRouteGap}s idle anywhere on the route, including the authored opening`);
       assert.ok(app.expedition.route.maxAlive<=ROUTE_BUDGET.maxAlive);
     } finally {app.combat.damageEnemy=damage;}
   }

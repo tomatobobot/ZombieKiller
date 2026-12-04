@@ -21,16 +21,19 @@ function drawBattleInterface(view,interactive) {
   actions.forEach(([id,label,aria],i)=>{view.button(l.actions[i],id,label,{register:interactive});if(interactive) view.hits.at(-1).label=aria;});
   const mission=ui.expeditionView;
   if(mission && !g.bossEngaged && !ui.dom.expeditionHud.classList.contains('hidden')) {
-    const r={...l.objective,h:mission.kind==='branch'?100:56};panel(ctx,r,'#0d2330df','#75b6bf55');
+    const r={...l.objective,h:mission.kind==='branch'?100:mission.routeEvent?66:56};panel(ctx,r,'#0d2330df','#75b6bf55');
     skillImage(ctx,g.assets,mission.kind==='hunt' || mission.kind==='branch'?'elite':mission.kind,{x:r.x+7,y:r.y+8,w:32,h:32});
-    text(ctx,mission.title,r.x+46,r.y+17,12,'#d9efe9','left',650);text(ctx,`${mission.completed}/3`,r.x+r.w-8,r.y+17,10,'#91aebc','right');
+    text(ctx,mission.title,r.x+46,r.y+17,12,'#d9efe9','left',650);text(ctx,mission.routeEvent?(mission.time===null?'✓':`${mission.time}s`):`${mission.completed}/3`,r.x+r.w-8,r.y+17,10,'#91aebc','right');
     text(ctx,mission.detail,r.x+46,r.y+36,11,'#a9c4d1');
+    if(mission.routeEvent) {
+      mission.rewards.forEach(([id,value],i)=>{const x=r.x+46+i*68;skillImage(ctx,g.assets,id,{x,y:r.y+43,w:18,h:18});text(ctx,value,x+22,r.y+52,10,'#b2d9ce');});
+    }
     if(mission.kind==='branch') for(const [i,id,label] of [[0,'recovery','← 补给'],[1,'elite','精英 →']]) {
       const x=r.x+8+i*(r.w-16)/2,selected=mission.selected===(i?'elite':'supply');
       if(selected) panel(ctx,{x,y:r.y+52,w:(r.w-20)/2,h:34},'#2b4849','#a7d6c455',4);
       skillImage(ctx,g.assets,id,{x:x+3,y:r.y+55,w:26,h:26});text(ctx,label,x+34,r.y+68,10,selected?'#d5f5db':'#9bb5c2');
     }
-    ctx.fillStyle='#2d4b5b';ctx.fillRect(r.x+7,r.y+r.h-5,r.w-14,2);ctx.fillStyle='#7cd6bd';ctx.fillRect(r.x+7,r.y+r.h-5,(r.w-14)*Math.min(1,Math.max(0,mission.progress/100)),2);
+    ctx.fillStyle='#2d4b5b';ctx.fillRect(r.x+7,r.y+r.h-5,r.w-14,2);ctx.fillStyle='#7cd6bd';ctx.fillRect(r.x+7,r.y+r.h-5,(r.w-14)*Math.min(1,Math.max(0,mission.routeEvent?mission.eventProgress:mission.progress/100)),2);
   }
   if(!ui.dom.supportRoster.classList.contains('hidden')) for(const [i,npc] of g.survivors.entries()) {
     const r={x:l.left+i*34,y:view.height-l.bottom-32,w:29,h:29},rescued=g.rescuedRoles.includes(npc.role);

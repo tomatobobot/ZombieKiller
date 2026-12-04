@@ -1,13 +1,13 @@
 import { ROUTE_BUDGET, routePack } from '../data/route-packs.js';
 
-/** Populate the extension ahead of the player, bounded by pressure rather than distance alone. */
+/** Fill gaps throughout the route without stacking reinforcements onto authored encounters. */
 class RouteDirector {
   constructor(game) {this.game=game;this.clear();}
   clear() {
     this.nextZ=0;this.wave=0;this.cooldown=0;this.emptyTime=0;this.ahead=0;
     this.spawned=0;this.maxAlive=0;this.packName='';this.restTimer=0;
   }
-  build(chapter) {this.clear();this.nextZ=chapter.baseLength-16;}
+  build() {this.clear();this.nextZ=64;}
   cleanupSupplies() {
     const game=this.game;
     for(let i=game.props.length-1;i>=0;i--) {
@@ -24,16 +24,17 @@ class RouteDirector {
     this.cooldown=Math.max(0,this.cooldown-dt);
     let living=0,ahead=0;
     for(const enemy of game.enemies) {
+      if(!enemy.dead && enemy.expedition) living++;
       if(enemy.dead || enemy.isBoss || enemy.z<p.z-5 || enemy.z>p.z+80) continue;
-      if(enemy.expedition) living++;
       if(enemy.z<=p.z+55) ahead++;
     }
     this.ahead=ahead;this.maxAlive=Math.max(this.maxAlive,living);
-    if(this.restTimer>0 || active && active.kind!=='airraid' || game.bossEngaged || p.z<ch.baseLength-64 || p.z>ch.length-62) {
+    if(this.restTimer>0 || active && active.kind!=='airraid' || game.bossEngaged || p.z<28 || p.z>ch.length-62) {
       this.emptyTime=0;return;
     }
     this.emptyTime=ahead===0 ? this.emptyTime+dt : 0;
-    if(this.cooldown>0 || living>=ROUTE_BUDGET.maxAlive || ahead>=ROUTE_BUDGET.targetAhead) return;
+    const target=p.z<ch.baseLength-64 ? 8 : ROUTE_BUDGET.targetAhead;
+    if(this.cooldown>0 || living>=ROUTE_BUDGET.maxAlive || ahead>=target) return;
     if(this.nextZ>p.z+ROUTE_BUDGET.lookAhead && this.emptyTime<.8) return;
     const anchor=Math.min(ch.length-32,Math.max(p.z+ROUTE_BUDGET.arrivalDistance,Math.min(this.nextZ,p.z+ROUTE_BUDGET.lookAhead)));
     if(anchor<p.z+30) return;

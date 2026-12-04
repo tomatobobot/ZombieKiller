@@ -75,6 +75,7 @@ function render() {
   app.scenery.update(0, 0, previewEncounterMode ? app.player.z : 0);
   app.world.terrain?.update(previewEncounterMode ? app.player.z : 0);
   app.player.updateSupportVisibility(app.camera,.3);
+  if(app.expedition.events.active) app.expedition.events.view?.sync(app.expedition.events.active);
   app.renderer.render(app.scene, app.camera);
   const image = app.survivors[0]?.texture.image;
   document.getElementById('asset-state').textContent = `资源 ${app.assets.status} · ${Object.keys(app.assets.loadedKeys).length}/${Object.keys(app.assets.manifest).length} · NPC ${image?.width || 0}×${image?.height || 0}${Object.keys(app.assets.errors).length ? ' · 失败：' + Object.keys(app.assets.errors).join(', ') : ''}`;
@@ -141,6 +142,7 @@ async function initialize(game) {
   if(params.has('squad')) previewSquad(params.has('supports'));
   if(params.has('aim')) previewAim();
   if(params.has('route')) previewRoute(params.get('route')==='still');
+  if(['supply','charge','bounty'].includes(params.get('event'))) previewRouteEvent(params.get('event'),params.has('eventSnapshot'));
   if(params.has('evolution')) previewEvolution();
   if(Object.hasOwn(BUILD_CARDS,params.get('skill')) || params.get('skill')==='hybrid') {
     document.getElementById('skill-effect').value=params.get('skill');previewSkill(params.has('skillSnapshot'));
@@ -397,6 +399,24 @@ function previewRoute(still=false) {
     status.textContent=`沿途战斗实战快照：${app.expedition.route.wave} 波 / ${app.expedition.route.spawned} 敌人 / 击杀 ${app.kills} · 按 P 继续`;
   }
 }
+function previewRouteEvent(kind,still=false) {
+  if(!app) return;
+  prepare();previewEncounterMode=true;
+  document.getElementById('route-event').value=kind;
+  app.player.addUnits(6);app.player.addShield(5);
+  const events=app.expedition.events,event=events.events.find(e=>e.kind===kind);
+  if(!event) return;
+  for(const stage of app.expedition.stages) if(stage.z<event.z) {stage.state='done';stage.marker.visible=false;app.expedition.completed++;}
+  for(const choice of app.expedition.branches.choices) if(choice.z<event.z) {choice.state='previewSkipped';choice.marker.visible=false;}
+  for(const prior of events.events) if(prior.index<event.index) prior.state='missed';
+  app.player.z=event.z;app.player.x=app.player.targetX=0;
+  app.cameraPos.set(0,9.5,app.player.z-10.5);app.cameraLook.set(0,1,app.player.z+10);
+  app.fsm.changeState('PLAYING');events.begin(event);app.expedition.route.update(.01,null);
+  app.expedition.syncHud();
+  if(still) {app.fsm.changeState('PAUSED');app.ui.dom.pauseModal.classList.add('hidden');render();app.ui.interface.dirty=true;app.ui.interface.render();}
+  status.textContent=`途中事件 · 自动开火，拖动换道；P 暂停／继续。奖励直接生效，不弹出选卡。`;
+}
+document.getElementById('event-demo').onclick=()=>previewRouteEvent(document.getElementById('route-event').value);
 document.getElementById('preview-squad').onclick=()=>previewSquad(false);
 document.getElementById('preview-aim').onclick=previewAim;
 document.getElementById('preview-supports').onclick=()=>previewSquad(true);
