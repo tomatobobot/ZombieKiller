@@ -1,4 +1,4 @@
-import { BUILD_CARDS, BUILD_CORES, BUILD_PAIRS } from './builds.js';
+import { BUILD_CARDS, BUILD_CORES, BUILD_PAIRS, BUILD_EVOLUTIONS } from './builds.js';
 // The opening route retains its authored layout; the expedition adds encounters before the final boss.
 const ENCOUNTERS = {
   holdout: { name: '通讯塔防守', instruction: '守住阵地，清除三波来袭敌人', duration: 12, waves: 3, color: '#67D8E8' },
@@ -38,6 +38,8 @@ function upgradeChoices(chapterId, index, seed = 0, owned = []) {
   // Each hand has attack, survival and support choices; rotate within each category.
   const pools = [['marksman','rapid','assault'],['armor','recovery','formation'],['wingman','battery','salvage']];
   const hand=pools.map((pool,i) => pool[(chapterId + index + i + seed) % pool.length]);
+  const evolutions=owned.flatMap(id=>BUILD_EVOLUTIONS[id] || []).filter(id=>!owned.some(other=>BUILD_CARDS[other]?.group===BUILD_CARDS[id].group));
+  if(evolutions.length>=2) return [evolutions[0],evolutions[1],hand[1]];
   const pair=owned.map(id=>BUILD_PAIRS[id]).find(id=>id && !owned.includes(id));
   const core=BUILD_CORES.find(id=>!owned.includes(id));
   hand[0]=pair || core || hand[0];

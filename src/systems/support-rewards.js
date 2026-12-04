@@ -2,7 +2,7 @@
 function grantSupport(game, effects) {
   const player = game.player;
   if (!player || player.count <= 0) return false;
-  if (effects.modules?.some(id => game.builds.has(id))) return false;
+  if (effects.modules?.some(id => !game.builds.canAcquire(id))) return false;
   if (effects.units) player.addUnits(effects.units);
   if (effects.shield) player.addShield(effects.shield);
   if (effects.damage) player.damageMult += effects.damage;

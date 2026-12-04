@@ -48,7 +48,7 @@ class CombatSystem {
     if (this.game.player.droneCount > 0 && this.game.player.drones.length > 0) {
       this.game.player.droneFireTimer -= dt;
       if (this.game.player.droneFireTimer <= 0) {
-        this.game.player.droneFireTimer = this.game.builds.has('droneRelay') ? 0.30 : 0.42;
+        this.game.player.droneFireTimer = this.game.builds.droneInterval();
         let targetEnemy = null;
         let bestDist = 36;
         for (const e of this.game.enemies) {
@@ -80,7 +80,7 @@ class CombatSystem {
             z: sz,
             vx,
             vz,
-            dmg: 22 * this.game.player.damageMult * (this.game.player.droneDamageMult || 1),
+            dmg: 22 * this.game.player.damageMult * (this.game.player.droneDamageMult || 1) * this.game.builds.droneDamage(),
             color: '#0BF8FE',
             pierce: 1,
             life: 0.9,

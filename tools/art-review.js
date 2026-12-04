@@ -133,6 +133,10 @@ function initialize(game) {
   }
   if(params.has('squad')) previewSquad(params.has('supports'));
   if(params.has('route')) previewRoute(params.get('route')==='still');
+  if(params.has('evolution')) previewEvolution();
+  if(params.has('branch')) {
+    document.getElementById('branch-kind').value=params.get('branch')==='elite'?'elite':'supply';previewBranch();
+  }
 }
 
 function connect() {
@@ -293,6 +297,28 @@ function previewUpgrade() {
 }
 document.getElementById('preview-encounter').onclick = previewEncounter;
 document.getElementById('preview-upgrade').onclick = previewUpgrade;
+function previewEvolution() {
+  if(!app) return;
+  prepare();const core=document.getElementById('build').value;
+  for(const id of [core,BUILD_PAIRS[core]]) grantSupport(app,UPGRADES[id].effects);
+  app.fsm.changeState('PLAYING');app.expedition.offerBonus('流派进阶');
+  status.textContent='进阶二选一各有收益和代价；也可选择第三张生存卡，按 1 / 2 / 3 装配';
+}
+function previewBranch() {
+  if(!app) return;
+  prepare();previewEncounterMode=true;
+  const choice=app.expedition.branches.choices[0],side=document.getElementById('branch-kind').value==='elite'?-1:1;
+  for(const stage of app.expedition.stages) if(stage.z<choice.z) {stage.state='done';stage.marker.visible=false;app.expedition.completed++;}
+  for(const enemy of app.enemies) if(!enemy.isBoss) enemy.kill();
+  app.player.addUnits(18);app.player.addShield(4);app.player.setWeapon('Gatlin');
+  grantSupport(app,UPGRADES[document.getElementById('build').value].effects);
+  app.player.z=choice.z-35;app.player.x=app.player.targetX=side*app.currentChapter.roadWidth/4;
+  app.cameraPos.set(app.player.x*.48,9.5,app.player.z-10.5);app.cameraLook.set(app.player.x*.35,1,app.player.z+10);
+  app.fsm.changeState('PLAYING');app.expedition.syncHud();
+  status.textContent='向左补给、向右挑战；精英胜利后额外选卡。拖动或 A / D 移动，Shift 或右下按钮闪避';
+}
+document.getElementById('preview-evolution').onclick=previewEvolution;
+document.getElementById('preview-branch').onclick=previewBranch;
 function previewSquad(supports=false) {
   if(!app) return;
   prepare();previewSquadMode=true;
@@ -345,7 +371,7 @@ function previewBoss(play=false) {
     app.fsm.changeState('PAUSED');app.ui.dom.pauseModal.classList.add('hidden');app.ui.dom.expeditionHud.classList.add('hidden');render();
   }
   app.ui.syncTopHud();
-  status.textContent=`${app.boss.displayName || '大桥巨擘'} · ${app.builds.summary()} · ${play?'A / D 或拖动闪避，空格释放技能':app.boss.phaseLabel || '通用首领；可选择海港或冰川查看新首领'}`;
+  status.textContent=`${app.boss.displayName || '大桥巨擘'} · ${app.builds.summary()} · ${play?'拖动 / A D 移动；Shift 或按钮闪避，空格释放技能':app.boss.phaseLabel || '通用首领；可选择海港或冰川查看新首领'}`;
 }
 document.getElementById('preview-boss').onclick=()=>previewBoss(false);
 document.getElementById('boss-demo').onclick=()=>previewBoss(true);

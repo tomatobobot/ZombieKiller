@@ -830,6 +830,9 @@ body {
     margin: 0;
     font-size: 12px;
   }
+  .upgrade-combo {
+    grid-column: 1 / -1;
+  }
 }
 
 .quality-control { display:flex;align-items:center;justify-content:center;gap:8px;font-size:12px;color:#b6cbdf;min-height:40px; }
@@ -837,3 +840,15 @@ body {
 .quality-control select:focus-visible { outline:2px solid #77e5ef;outline-offset:2px; }
 .build-summary { color:#9cdbde;font-size:13px;margin:8px 0 20px; }
 .upgrade-combo { color:#88e5e4;font-size:12px;line-height:1.6;border-top:1px solid #36505f;padding-top:10px; }
+
+#skill-dock { display:flex;align-items:center;gap:10px;bottom:max(22px,env(safe-area-inset-bottom)); }
+.dodge-btn { min-width:88px;min-height:46px;padding:0 14px;border-radius:999px;border:1px solid #78d9ec;background:rgba(10,30,46,.9);color:#d4f8ff;font-size:14px;font-weight:800;touch-action:manipulation;cursor:pointer; }
+.dodge-btn:disabled { opacity:.65;cursor:default; }
+.dodge-btn:focus-visible { outline:2px solid #fff;outline-offset:3px; }
+@media(max-width:600px) { #skill-dock {right:10px;gap:7px;} #skill-dock .skill-btn {min-width:105px;padding:0 12px;} .dodge-btn {min-width:84px;} }
+@media(max-width:600px) {
+  #skill-dock {flex-direction:column;align-items:stretch;}
+  #skill-dock .skill-btn,#skill-dock .dodge-btn {width:146px;min-width:146px;padding:0 8px;font-size:12px;}
+  .roster-members {max-width:calc(100vw - 178px);}
+  #rescue-radio {bottom:max(144px,calc(env(safe-area-inset-bottom) + 144px));}
+}

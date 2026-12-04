@@ -26,6 +26,7 @@ class PlayerGroupController {
     this.y = 0;
     this.z = 0;
     this.targetX = 0;
+    this.dodgeX = null;
     this.vx = 0;
     this.vy = 0;
     this.runDist = 0;
@@ -398,7 +399,8 @@ class PlayerGroupController {
     this.targetX = Math.max(-limit, Math.min(limit, this.targetX));
 
     const prevX = this.x;
-    this.x += (this.targetX - this.x) * Math.min(1, dt * 16);
+    if(Number.isFinite(this.dodgeX)) this.x=this.dodgeX;
+    else this.x += (this.targetX - this.x) * Math.min(1, dt * 16);
     this.vx = (this.x - prevX) / Math.max(0.001, dt);
     this.group.position.set(this.x, this.y, this.z);
 

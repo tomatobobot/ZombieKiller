@@ -44,6 +44,7 @@ class GameUI {
       resRescues: document.getElementById('res-rescues'),
       skillDock: document.getElementById('skill-dock'),
       btnSkill: document.getElementById('btn-skill'),
+      btnDodge: document.getElementById('btn-dodge'),
       skillFill: document.getElementById('skill-fill'),
       skillText: document.getElementById('skill-text'),
       btnFormation: document.getElementById('btn-formation'),
@@ -163,6 +164,7 @@ class GameUI {
         this.game.combat.activateSkill();
       });
     }
+    this.events.listen(this.dom.btnDodge,'click',e=>{e.stopPropagation();this.game.dodge.trigger();});
   }
 
   showScreen(screen) {
@@ -182,6 +184,7 @@ class GameUI {
     }
     this.dom.radio.classList.toggle('hidden', screen !== 'playing' || !(this.game.radioTimer > 0));
     this.dom.supportRoster.classList.toggle('hidden', screen === 'lobby');
+    this.syncDodgeUi();
   }
 
   renderDifficultyPills() {
@@ -220,7 +223,7 @@ class GameUI {
   showUpgrades(ids, encounterName) {
     this.upgradeEvents.dispose();
     this.dom.upgradeChoices.innerHTML = '';
-    this.dom.upgradeSubtitle.textContent = `${encounterName}完成 · 选择一项，整备小队后继续前进`;
+    this.dom.upgradeSubtitle.textContent = `${encounterName} · 选择一项，整备小队后继续前进`;
     document.getElementById('build-summary').textContent = `当前搭配：${this.game.builds.summary() || '尚未选择核心'}`;
     const buttons = ids.map((id, index) => {
       const spec = UPGRADES[id];
@@ -338,6 +341,16 @@ class GameUI {
     }
     this.syncSkillUi();
     this.dom.btnFormation.textContent = this.game.player.formationMode === 'circle' ? '阵形: 圆形' : '阵形: 三角';
+  }
+
+  syncDodgeUi() {
+    if(!this.dom?.btnDodge) return;
+    const dodge=this.game.dodge;
+    const airborne=this.game.subFsm.currentStateId==='FLYING';
+    const label=airborne?'闪避 · 滑翔中':dodge.cooldown>0?`闪避 ${(Math.ceil(dodge.cooldown*10)/10).toFixed(1)}s`:'↔ 闪避';
+    if(this.dom.btnDodge.textContent!==label) this.dom.btnDodge.textContent=label;
+    this.dom.btnDodge.disabled=this.game.fsm.currentStateId!=='PLAYING' || airborne || dodge.cooldown>0;
+    this.dom.btnDodge.classList.toggle('ready',!this.dom.btnDodge.disabled);
   }
 
   syncSkillUi() {

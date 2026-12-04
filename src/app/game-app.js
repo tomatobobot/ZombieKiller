@@ -19,6 +19,7 @@ import { EnemyAbilitySystem } from '../systems/enemy-abilities.js';
 import { ExpeditionSystem } from '../systems/expedition-system.js';
 import { BuildSystem } from '../systems/build-system.js';
 import { BossSystem } from '../systems/boss-system.js';
+import { DodgeSystem } from '../systems/dodge-system.js';
 import { expeditionChapter } from '../data/expeditions.js';
 import { GameUI } from '../ui/game-ui.js';
 import { HudCanvas } from '../ui/hud-canvas.js';
@@ -92,6 +93,7 @@ class GameApp {
     this.expedition = new ExpeditionSystem(this);
     this.builds = new BuildSystem(this);
     this.bosses = new BossSystem(this);
+    this.dodge = new DodgeSystem(this);
 
     this.world.setupEnvironment();
     this.world.setupLights();
@@ -302,6 +304,7 @@ class GameApp {
   }
 
   _clearLevelEntities() {
+    this.dodge.clear();
     this.bosses.clear();
     this.builds.clear();
     this.expedition.clear();
@@ -419,7 +422,9 @@ class GameApp {
       forwardSpeed = Math.max(0, (distToBoss - 11.5) * 1.4);
     }
 
+    const previousZ=this.player.z;
     this.player.z = this.expedition.clampAdvance(this.player.z, this.player.z + forwardSpeed * dt);
+    this.dodge.update(dt);
     this.subFsm.update(dt);
 
     // 第 4 关前期滑板状态切换
@@ -427,7 +432,7 @@ class GameApp {
       this.subFsm.changeState('SLIDING');
     }
 
-    this.player.update(dt, this.runTime, halfW, forwardSpeed, this.subFsm.currentStateId);
+    this.player.update(dt, this.runTime, halfW, (this.player.z-previousZ)/Math.max(.001,dt), this.subFsm.currentStateId);
 
     // 3. 自动开火 (WeaponBase + Tank + Drones)
     this.combat.updateShooting(dt);

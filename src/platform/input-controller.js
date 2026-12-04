@@ -29,6 +29,7 @@ class InputController {
       const sensitivity = (this.game.currentChapter.roadWidth / Math.max(320, globalThis.innerWidth * 0.56));
       // 相机从 -Z 看向 +Z，屏幕向右对应世界 -X
       this.game.player.targetX -= dx * sensitivity;
+      this.game.dodge.setDirection(-Math.sign(dx));
     });
 
     const endPointer = () => {
@@ -53,6 +54,9 @@ class InputController {
       }
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') this.game.keys.left = true;
       if (e.code === 'ArrowRight' || e.code === 'KeyD') this.game.keys.right = true;
+      if((e.code==='ShiftLeft' || e.code==='ShiftRight') && !e.repeat && this.game.fsm.currentStateId==='PLAYING') {
+        e.preventDefault();this.game.dodge.trigger();
+      }
 
       if ((e.code === 'Space' || e.code === 'KeyE') && !e.repeat && this.game.fsm.currentStateId === 'PLAYING') {
         e.preventDefault();

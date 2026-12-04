@@ -8,13 +8,20 @@ class BuildSystem {
     this.effects=new Map();
     this.queue=[];
     this.announced=new Set();
+    this.supplyKills=0;
     this.procs={ shock:0, burn:0, drone:0 };
   }
 
   has(id) { return this.modules.has(id); }
 
+  canAcquire(id) {
+    const card=Object.hasOwn(BUILD_CARDS,id)?BUILD_CARDS[id]:null;
+    return !!card && !this.has(id) && (!card.requires || this.has(card.requires))
+      && (!card.group || ![...this.modules].some(owned=>BUILD_CARDS[owned].group===card.group));
+  }
+
   acquire(id) {
-    if(!Object.hasOwn(BUILD_CARDS,id) || this.has(id)) return false;
+    if(!this.canAcquire(id)) return false;
     this.modules.add(id);
     if(id==='droneCore') this.game.player.droneDamageMult+=0.25;
     return true;
@@ -43,19 +50,21 @@ class BuildSystem {
     const cold=(this.effects.get(enemy)?.cold || 0)>0 || enemy.slowTimer>0 && enemy.slowFactor<=0.6;
     if(bullet.fire) {
       const status=this.status(enemy);
-      status.burn=2.5;status.dps=Math.max(status.dps,bullet.dmg*scale*0.36);
+      status.burn=this.has('deepEmbers')?4:2.5;status.dps=Math.max(status.dps,bullet.dmg*scale*0.36*(this.has('deepEmbers')?1.7:1));
     }
     this.game.combat.damageEnemy(enemy,bullet.dmg*scale,
       bullet.cold?Math.min(bullet.slowFactor ?? 1,0.6):bullet.slowFactor,
       bullet.cold?Math.max(bullet.slowDuration || 0,2):bullet.slowDuration);
     if(!secondary && bullet.electric && cold && this.has('stormLink') && (enemy.comboReadyAt || 0)<=this.game.runTime) {
-      enemy.comboReadyAt=this.game.runTime+0.7;
+      enemy.comboReadyAt=this.game.runTime+(this.has('thunderhead')?1.1:.7);
       this.enqueue('shock',enemy,bullet.dmg*0.6);
       this.procs.shock++;this.announce('shock','霜电连锁','#9DF4FF');
     }
     if(enemy.dead && bullet.isDroneBolt && this.has('droneRelay')) {
-      this.game.skillEnergy=Math.min(100,this.game.skillEnergy+3);
-      this.procs.drone++;this.game.ui.syncSkillUi();
+      this.game.skillEnergy=Math.min(100,this.game.skillEnergy+this.droneEnergy());
+      this.procs.drone++;
+      if(this.has('supplyWing') && ++this.supplyKills%8===0) {this.game.player.addShield(1);this.game.ui.syncTopHud();}
+      this.game.ui.syncSkillUi();
     }
   }
 
@@ -101,18 +110,24 @@ class BuildSystem {
     for(let i=0;i<6 && this.queue.length;i++) {
       const event=this.queue.shift();
       if(event.expires<this.game.runTime) continue;
-      const radius=event.kind==='shock'?3.1:2.7;
+      const radius=event.kind==='shock' ? (this.has('absoluteZero')?4.5:3.1) : this.has('wildfire')?3.9:this.has('deepEmbers')?2:2.7;
+      const damage=event.damage*(event.kind==='shock' ? this.has('thunderhead')?1.65:this.has('absoluteZero')?.8:1 : this.has('wildfire')?.8:1);
       this.game.vfx.shockwave(event.x,0.12,event.z,event.kind==='shock'?'#9DF4FF':'#FF9E58',radius,0.35);
       let hits=0;
       for(const enemy of this.game.enemies) {
         if(enemy.dead || Math.hypot(enemy.x-event.x,enemy.z-event.z)>radius+enemy.radius) continue;
-        this.game.combat.damageEnemy(enemy,event.damage,event.kind==='shock'?0.45:1,event.kind==='shock'?1.2:0);
+        this.game.combat.damageEnemy(enemy,damage,event.kind==='shock'?(this.has('absoluteZero')?.25:.45):1,event.kind==='shock'?(this.has('absoluteZero')?2:1.2):0);
         if(++hits>=6) break;
       }
     }
   }
 
+  droneInterval() {return this.has('assaultWing')?.36:this.has('droneRelay')?.30:.42;}
+  droneDamage() {return this.has('assaultWing')?1.6:this.has('supplyWing')?.8:1;}
+  droneEnergy() {return this.has('assaultWing')?1:this.has('supplyWing')?8:3;}
+
   cardHint(id) {
+    if(BUILD_CARDS[id]?.group) return '流派进阶二选一 · 选择后锁定该流派方向';
     if(id==='stormLink' && (this.has('frostCore') || this.game.player.weaponId==='BingNanBingQiang')) return '组合就绪：霜电连锁';
     if(id==='fuelCatalyst' && (this.has('pyroCore') || FIRE_WEAPONS.has(this.game.player.weaponId))) return '组合就绪：燃烧连爆';
     if(id==='droneRelay' && this.game.player.droneCount>0) return '组合就绪：无人机循环';
@@ -125,6 +140,7 @@ class BuildSystem {
     if(this.has('stormLink') && (this.has('frostCore') || this.game.player?.weaponId==='BingNanBingQiang')) labels.push('霜电连锁');
     if(this.has('fuelCatalyst') && (this.has('pyroCore') || FIRE_WEAPONS.has(this.game.player?.weaponId))) labels.push('燃烧连爆');
     if(this.has('droneRelay') && this.game.player?.droneCount>0) labels.push('无人机循环');
+    for(const id of this.modules) if(BUILD_CARDS[id].group) labels.push(BUILD_CARDS[id].name);
     return labels.length?labels.join(' · '):[...this.modules].map(id=>BUILD_CARDS[id].name).join(' · ');
   }
 }

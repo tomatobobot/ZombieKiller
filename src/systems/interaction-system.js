@@ -24,6 +24,9 @@ class InteractionSystem {
 
   damagePlayer(amount, labelPrefix) {
     if (!this.game.player) return false;
+    if(this.game.dodge.avoidsDamage() && this.game.player.invulnTimer<=0) {
+      this.game.dodge.evade();return 'dodge';
+    }
     const res = this.game.player.takeDamage(amount);
     if (res === 'shield') {
       Audio.playGatePositive();
@@ -422,7 +425,7 @@ class InteractionSystem {
         } else if (this.game.player.hasBulldozer) {
           this.game.combat.damageEnemy(e, e.hp + e.armor + 10);
         } else {
-          this.game.combat.damageEnemy(e, e.hp + e.armor + 10);
+          if(!this.game.dodge.avoidsDamage()) this.game.combat.damageEnemy(e, e.hp + e.armor + 10);
           const meleeDmg = e.isMiniBoss ? 4 : e.typeId === 'PanHuEnemy' ? 3 : e.spec.contactDamage || 1;
           this.damagePlayer(meleeDmg);
         }

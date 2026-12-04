@@ -5,7 +5,7 @@ class RouteDirector {
   constructor(game) {this.game=game;this.clear();}
   clear() {
     this.nextZ=0;this.wave=0;this.cooldown=0;this.emptyTime=0;this.ahead=0;
-    this.spawned=0;this.maxAlive=0;this.packName='';
+    this.spawned=0;this.maxAlive=0;this.packName='';this.restTimer=0;
   }
   build(chapter) {this.clear();this.nextZ=chapter.baseLength-16;}
   cleanupSupplies() {
@@ -20,6 +20,7 @@ class RouteDirector {
   update(dt,active) {
     const game=this.game,p=game.player,ch=game.currentChapter;
     this.cleanupSupplies();
+    this.restTimer=Math.max(0,this.restTimer-dt);
     this.cooldown=Math.max(0,this.cooldown-dt);
     let living=0,ahead=0;
     for(const enemy of game.enemies) {
@@ -28,13 +29,13 @@ class RouteDirector {
       if(enemy.z<=p.z+55) ahead++;
     }
     this.ahead=ahead;this.maxAlive=Math.max(this.maxAlive,living);
-    if(active && active.kind!=='airraid' || game.bossEngaged || p.z<ch.baseLength-64 || p.z>ch.length-86) {
+    if(this.restTimer>0 || active && active.kind!=='airraid' || game.bossEngaged || p.z<ch.baseLength-64 || p.z>ch.length-62) {
       this.emptyTime=0;return;
     }
     this.emptyTime=ahead===0 ? this.emptyTime+dt : 0;
     if(this.cooldown>0 || living>=ROUTE_BUDGET.maxAlive || ahead>=ROUTE_BUDGET.targetAhead) return;
     if(this.nextZ>p.z+ROUTE_BUDGET.lookAhead && this.emptyTime<.8) return;
-    const anchor=Math.min(ch.length-42,Math.max(p.z+ROUTE_BUDGET.arrivalDistance,Math.min(this.nextZ,p.z+ROUTE_BUDGET.lookAhead)));
+    const anchor=Math.min(ch.length-32,Math.max(p.z+ROUTE_BUDGET.arrivalDistance,Math.min(this.nextZ,p.z+ROUTE_BUDGET.lookAhead)));
     if(anchor<p.z+30) return;
     this.spawn(anchor,ROUTE_BUDGET.maxAlive-living);
     this.nextZ=anchor+ROUTE_BUDGET.spacing+(this.wave%3)*3;

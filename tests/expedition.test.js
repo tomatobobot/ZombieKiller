@@ -9,7 +9,7 @@ const browser=installBrowser();
 const app=new GameApp({persist:false,autoStartLoop:false});
 after(()=>app.destroy());
 function stageOf(kind) {
-  app.startChapter(9);
+  app.startChapter(9);app.expedition.branches.choices=[];
   const stage=app.expedition.stages.find(s=>s.kind===kind);
   for(const previous of app.expedition.stages) if(previous.index<stage.index) previous.state='done';
   return stage;

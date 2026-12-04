@@ -10,7 +10,7 @@ const app=new GameApp({persist:false,autoStartLoop:false});after(()=>app.destroy
 function routeArena(chapter=17) {
   app.startChapter(chapter);
   for(const enemy of app.enemies) if(!enemy.isBoss) enemy.kill();
-  app.expedition.stages=[];app.player.z=app.currentChapter.baseLength-60;
+  app.expedition.stages=[];app.expedition.branches.choices=[];app.player.z=app.currentChapter.baseLength-60;
   return app.expedition;
 }
 
@@ -72,7 +72,7 @@ test('real battle loops sustain route combat and still complete normal chapters 
       while(frames++<6500 && !['VICTORY','DEFEAT'].includes(app.fsm.currentStateId)) {
         if(app.fsm.currentStateId==='CHOOSING') {app.expedition.choose(app.expedition.pendingChoices[1]);continue;}
         app.fsm.update(1/30);
-        if(app.player.z>=app.currentChapter.baseLength-20 && !app.expedition.active && !app.bossEngaged && app.fsm.currentStateId==='PLAYING') {
+        if(app.player.z>=app.currentChapter.baseLength-20 && !app.expedition.active && !app.bossEngaged && app.expedition.route.restTimer===0 && app.fsm.currentStateId==='PLAYING') {
           gap=app.runTime-lastHit>1/30 ? gap+1/30 : 0;maxGap=Math.max(maxGap,gap);
         } else gap=0;
       }
