@@ -53,7 +53,7 @@ function buildSupportItem(group, spec) {
   const halo = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.035, 6, 28), new THREE.MeshBasicMaterial({ color: spec.color }));
   halo.rotation.x = Math.PI / 2;
   halo.position.y = 0.16;
-  const label = createCrateLabelTexture(`${spec.name} · 靠近拾取`, spec.color);
+  const label = createCrateLabelTexture(spec.name, spec.color);
   label.userData.levelOwned = true;
   const badge = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.44), new THREE.MeshBasicMaterial({ map: label, transparent: true }));
   badge.rotation.y = Math.PI;

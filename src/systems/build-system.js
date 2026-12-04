@@ -1,4 +1,5 @@
 import { BUILD_CARDS, BUILD_PAIRS, FIRE_WEAPONS } from '../data/builds.js';
+import { SHOT_STYLES, shotStyle } from '../data/skill-effects.js';
 
 class BuildSystem {
   constructor(game) { this.game=game; this.clear(); }
@@ -24,16 +25,18 @@ class BuildSystem {
     if(!this.canAcquire(id)) return false;
     this.modules.add(id);
     if(id==='droneCore') this.game.player.droneDamageMult+=0.25;
+    this.game.skillFx.syncDrones();
     return true;
   }
 
   projectile(weapon, drone=false) {
-    if(drone) return { cold:false, fire:false, electric:this.has('droneRelay') };
-    return {
-      cold:this.has('frostCore') || weapon.id==='BingNanBingQiang',
-      fire:this.has('pyroCore') || FIRE_WEAPONS.has(weapon.id),
-      electric:this.has('stormLink') || weapon.id==='TeslaArc'
+    const elements={
+      cold:!drone && (this.has('frostCore') || weapon.id==='BingNanBingQiang'),
+      fire:!drone && (this.has('pyroCore') || FIRE_WEAPONS.has(weapon.id)),
+      electric:drone?this.has('droneRelay'):this.has('stormLink') || weapon.id==='TeslaArc'
     };
+    const style=shotStyle(this.modules,elements,drone);
+    return {...elements,shotStyle:style,color:SHOT_STYLES[style]?.color || weapon.color};
   }
 
   status(enemy) {
@@ -47,6 +50,7 @@ class BuildSystem {
 
   hit(enemy,bullet,scale=1,secondary=false) {
     if(enemy.dead) return;
+    this.game.skillFx.impact(enemy,bullet);
     const cold=(this.effects.get(enemy)?.cold || 0)>0 || enemy.slowTimer>0 && enemy.slowFactor<=0.6;
     if(bullet.fire) {
       const status=this.status(enemy);
@@ -113,6 +117,7 @@ class BuildSystem {
       const radius=event.kind==='shock' ? (this.has('absoluteZero')?4.5:3.1) : this.has('wildfire')?3.9:this.has('deepEmbers')?2:2.7;
       const damage=event.damage*(event.kind==='shock' ? this.has('thunderhead')?1.65:this.has('absoluteZero')?.8:1 : this.has('wildfire')?.8:1);
       this.game.vfx.shockwave(event.x,0.12,event.z,event.kind==='shock'?'#9DF4FF':'#FF9E58',radius,0.35);
+      this.game.skillFx.burst(event.kind,event.x,event.z,radius);
       let hits=0;
       for(const enemy of this.game.enemies) {
         if(enemy.dead || Math.hypot(enemy.x-event.x,enemy.z-event.z)>radius+enemy.radius) continue;

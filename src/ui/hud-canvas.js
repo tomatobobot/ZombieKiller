@@ -1,5 +1,6 @@
 import { Assets } from '../assets/asset-store.js';
 import { THREE } from '../engine/three.js';
+import { floaterLabel } from './combat-feedback.js';
 
 class HudCanvas {
   constructor(canvasEl) {
@@ -12,6 +13,7 @@ class HudCanvas {
     this.bossTrailHp = 0;
     this.comboCount = 0;
     this.comboTimer = 0;
+    this.dragHintShown = false;
     this._projVec = new THREE.Vector3();
     this.resize();
   }
@@ -39,14 +41,25 @@ class HudCanvas {
   }
 
   spawnFloater(x, y, z, text, color = '#FFFFFF', size = 18, life = 0.85) {
-    if (this.floaters.length > 75) {
-      this.floaters.shift();
+    const label=floaterLabel(text);
+    if(!label) return;
+    const damage=/^\d+$/.test(label);
+    if(damage) {
+      const recent=this.floaters.find(f=>f.damage && f.life>.25 && Math.abs(f.x-x)<.75 && Math.abs(f.z-z)<1.5);
+      if(recent) {recent.text=String(Number(recent.text)+Number(label));return;}
+      if(this.floaters.filter(f=>f.damage).length>=6) return;
+    } else if(this.floaters.some(f=>!f.damage && f.text===label && f.life>.35 && Math.abs(f.z-z)<2)) return;
+    if(this.floaters.length>=14) {
+      const disposable=this.floaters.findIndex(f=>f.damage);
+      this.floaters.splice(disposable>=0?disposable:0,1);
     }
+    life=Math.min(life,.8);size=Math.min(size,damage?16:20);
     this.floaters.push({
       x,
       y,
       z,
-      text,
+      text:label,
+      damage,
       color,
       size,
       life,
@@ -127,9 +140,9 @@ class HudCanvas {
     }
 
     // 6. 开局拖动提示
-    if (state.elapsed < 3.6) {
+    if (state.elapsed < 2 && !this.dragHintShown) {
       this._drawDragHint(ctx, state.elapsed, state.radioActive);
-    }
+    } else this.dragHintShown=true;
   }
 
   _drawSquadPill(ctx, x, y, count) {
@@ -275,7 +288,7 @@ class HudCanvas {
     ctx.save();
     ctx.globalAlpha = Math.min(1, ratio * 1.5);
     ctx.textAlign = 'right';
-    ctx.font = '900 28px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.font = '900 18px -apple-system, BlinkMacSystemFont, sans-serif';
     ctx.fillStyle = '#FFD23F';
     ctx.strokeStyle = 'rgba(0,0,0,0.75)';
     ctx.lineWidth = 5;
@@ -286,28 +299,19 @@ class HudCanvas {
   }
 
   _drawDragHint(ctx, elapsed, radioActive) {
-    const alpha = elapsed > 2.8 ? (3.6 - elapsed) / 0.8 : 1;
+    const alpha = elapsed > 1.3 ? (2 - elapsed) / .7 : .75;
     const cx = this.width / 2;
     const cy = this.height * (radioActive ? 0.60 : 0.78);
     const wave = Math.sin(elapsed * 5) * 24;
 
     ctx.save();
     ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
-    this._roundRect(ctx, cx - 150, cy - 22, 300, 44, 22);
-    ctx.fillStyle = 'rgba(9, 16, 33, 0.78)';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(11, 248, 254, 0.55)';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = 'bold 14px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('← 左右拖动 / A D 控制小队移动 →', cx, cy);
-
+    ctx.strokeStyle='#b5eef4';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(cx-48,cy);ctx.lineTo(cx+48,cy);
+    ctx.moveTo(cx-40,cy-6);ctx.lineTo(cx-48,cy);ctx.lineTo(cx-40,cy+6);
+    ctx.moveTo(cx+40,cy-6);ctx.lineTo(cx+48,cy);ctx.lineTo(cx+40,cy+6);ctx.stroke();
     ctx.beginPath();
-    ctx.arc(cx + wave, cy + 36, 9, 0, Math.PI * 2);
+    ctx.arc(cx + wave, cy, 6, 0, Math.PI * 2);
     ctx.fillStyle = '#0BF8FE';
     ctx.fill();
     ctx.restore();

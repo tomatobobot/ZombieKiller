@@ -15,6 +15,8 @@ const ASSET_MANIFEST = {
   player_loadouts_a_v1: asset('player_loadouts_a_v1.png', { grid: { columns: 4, rows: 5 }, fractionalCells: true, minCellSize: 192 }),
   player_loadouts_b_v1: asset('player_loadouts_b_v1.png', { grid: { columns: 4, rows: 5 }, fractionalCells: true, minCellSize: 192 }),
   player_supports_v1: asset('player_supports_v1.png', { grid: { columns: 2, rows: 2 }, fractionalCells: true }),
+  skill_icons_v1: asset('skill_icons_v1.png', { grid: { columns: 6, rows: 4 }, minCellSize: 256 }),
+  skill_fx_v1: asset('skill_fx_v1.png', { grid: { columns: 4, rows: 4 }, fractionalCells:true, minCellSize:192 }),
   sky_apocalypse: asset('sky_apocalypse.png', { aspect: 16 / 9 }),
   biome_horizons_v1: asset('biome_horizons_v1.png', { grid: { columns: 4, rows: 2 } }),
   harbor_horizon_v2: asset('harbor_horizon_v2.png', { grid: { columns: 1, rows: 1 } }),

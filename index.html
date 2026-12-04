@@ -53,17 +53,20 @@
     </header>
 
     <aside id="expedition-hud" class="hidden" aria-label="远征进度">
-      <div class="objective-heading"><strong id="objective-title">前往任务点</strong><span id="route-stage">任务 0/3</span></div>
-      <p id="objective-detail">推进并接应沿途幸存者</p>
+      <span id="objective-art" class="objective-art"></span>
+      <div class="objective-copy"><div class="objective-heading"><strong id="objective-title">推进</strong><span id="route-stage">0/3</span></div>
+      <p id="objective-detail"></p></div>
+      <div id="route-options" class="route-options hidden">
+        <span id="route-supply"><span id="route-supply-art"></span><span>← 补给</span></span>
+        <span id="route-elite"><span id="route-elite-art"></span><span>精英 →</span></span>
+      </div>
       <div class="route-track"><span id="route-progress"></span></div>
     </aside>
 
     <aside id="rescue-radio" class="hidden" role="status" aria-live="polite">
       <div id="radio-portrait" class="survivor-portrait" data-role="medic"></div>
       <div class="radio-copy">
-        <span class="radio-frequency">FIELD RADIO / 救援频道</span>
-        <strong id="radio-name">医疗兵 · 求援信号</strong>
-        <p id="radio-message">靠近沿途光环，接应幸存者。</p>
+        <strong id="radio-name">医疗兵 ＋</strong>
       </div>
     </aside>
 
@@ -73,10 +76,9 @@
     </aside>
 
     <!-- 获得武器 / 精英事件提示横幅 -->
-    <div id="weapon-toast" class="hidden">
-      <div class="toast-badge" id="toast-badge">武器升级</div>
-      <div class="toast-title" id="toast-title">获得 极寒冰枪</div>
-      <div class="toast-desc" id="toast-desc">附带冰霜减速效果</div>
+    <div id="weapon-toast" class="hidden" role="status" aria-live="polite">
+      <span id="toast-art"></span>
+      <span class="toast-title" id="toast-title"></span>
     </div>
 
     <!-- 轨道轰炸终极技能按钮 -->
@@ -113,12 +115,11 @@
 
     <section id="upgrade-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="upgrade-title" aria-describedby="upgrade-subtitle">
       <div class="upgrade-panel">
-        <span class="upgrade-kicker">战地整备 / FIELD UPGRADE</span>
-        <h2 id="upgrade-title">选择你的战术强化</h2>
+        <h2 id="upgrade-title">选择强化</h2>
         <p id="upgrade-subtitle">完成遭遇后选择一项强化</p>
-        <p id="build-summary" class="build-summary"></p>
+        <div id="build-summary" class="build-summary" aria-label="已装备强化"></div>
         <div id="upgrade-choices" class="upgrade-choices"></div>
-        <p class="upgrade-hint">战场已暂停 · 点击卡片或按 1 / 2 / 3 继续</p>
+        <p class="upgrade-hint">Ⅱ 已暂停 · 选择后继续</p>
       </div>
     </section>
 

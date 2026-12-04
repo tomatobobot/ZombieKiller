@@ -12,6 +12,8 @@ import { QualityController } from '../platform/quality-controller.js';
 import { disposeBranch } from '../rendering/dispose.js';
 import * as Textures from '../rendering/textures.js';
 import { VFXSystem } from '../rendering/vfx.js';
+import { SkillFxArt } from '../rendering/skill-fx-art.js';
+import { SkillEffects } from '../systems/skill-effects.js';
 import { CombatSystem } from '../systems/combat-system.js';
 import { InteractionSystem } from '../systems/interaction-system.js';
 import { RescueSystem } from '../systems/rescue-system.js';
@@ -103,8 +105,10 @@ class GameApp {
     this.worldGroup = new THREE.Group();
     this.scene.add(this.worldGroup);
 
-    this.bullets = new BulletPool(this.scene);
+    this.skillFxArt=new SkillFxArt();
+    this.bullets = new BulletPool(this.scene,this.skillFxArt);
     this.vfx = new VFXSystem(this.scene);
+    this.skillFx=new SkillEffects(this,this.skillFxArt);
 
     // 运行时实体集合
     this.player = null;
@@ -311,6 +315,7 @@ class GameApp {
     this.enemyAbilities.clear();
     this.bullets.clear();
     this.vfx.clear();
+    this.skillFx.clear();
     this.hud.clear();
 
     if (this.player) {
@@ -475,6 +480,7 @@ class GameApp {
 
     // 7. 相机跟随 + 震动 (CameraFollow + CameraImpulse)
     this.world.updateCamera(dt);
+    this.skillFx.update(dt);
 
     // 8. 检查胜负
     if (this.player.count <= 0) {
@@ -538,6 +544,7 @@ class GameApp {
     this.ui.dispose();
     this._clearLevelEntities();
     disposeBranch(this.scene);
+    this.skillFxArt.dispose();
     this.world.dispose();
     this.environmentTarget?.dispose();
     this.renderer.dispose();

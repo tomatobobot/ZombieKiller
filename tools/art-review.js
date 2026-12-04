@@ -2,7 +2,7 @@ import { roles } from '../src/data/survivors.js';
 import { SUPPORT_ITEMS } from '../src/data/support-items.js';
 import { ENEMIES } from '../src/data/enemies.js';
 import { VESSELS } from '../src/data/vessels.js';
-import { BUILD_PAIRS } from '../src/data/builds.js';
+import { BUILD_PAIRS, BUILD_CARDS } from '../src/data/builds.js';
 import { UPGRADES } from '../src/data/expeditions.js';
 import { grantSupport } from '../src/systems/support-rewards.js';
 
@@ -82,9 +82,10 @@ function preview() {
   status.textContent = `已暂停：${app.currentChapter.name} · ${app.survivors.length} 位幸存者`;
 }
 
-function initialize(game) {
+async function initialize(game) {
   if (app === game) return;
   app = game;
+  await app.assets.preload();
   const params=new URLSearchParams(location.search);
   if(params.has('mobile')) document.body.classList.add('mobile');
   const requestedQuality=params.get('quality');
@@ -104,6 +105,8 @@ function initialize(game) {
   for (const [id, spec] of Object.entries(ENEMIES)) document.getElementById('enemy').add(new Option(spec.name, id));
   for (const [id, spec] of Object.entries(VESSELS)) document.getElementById('vessel').add(new Option(spec.name, id));
   for (const [id,spec] of Object.entries(app.config.WEAPONS)) document.getElementById('weapon').add(new Option(spec.name,id));
+  for(const [id,spec] of Object.entries(BUILD_CARDS)) document.getElementById('skill-effect').add(new Option(spec.name,id));
+  document.getElementById('skill-effect').add(new Option('冰火叠加','hybrid'));
   if(Object.hasOwn(app.config.WEAPONS,params.get('weapon'))) document.getElementById('weapon').value=params.get('weapon');
   document.getElementById('enemy').value = 'BomberEnemy';
   preview();
@@ -134,6 +137,9 @@ function initialize(game) {
   if(params.has('squad')) previewSquad(params.has('supports'));
   if(params.has('route')) previewRoute(params.get('route')==='still');
   if(params.has('evolution')) previewEvolution();
+  if(Object.hasOwn(BUILD_CARDS,params.get('skill')) || params.get('skill')==='hybrid') {
+    document.getElementById('skill-effect').value=params.get('skill');previewSkill(params.has('skillSnapshot'));
+  }
   if(params.has('branch')) {
     document.getElementById('branch-kind').value=params.get('branch')==='elite'?'elite':'supply';previewBranch();
   }
@@ -353,16 +359,19 @@ document.getElementById('route-demo').onclick=()=>previewRoute(false);
 document.getElementById('weapon').onchange=()=>{
   if(previewSquadMode) {app.player.setWeapon(document.getElementById('weapon').value);app.ui.syncTopHud();}
 };
-function previewBoss(play=false) {
+function previewBoss(play=false,skill=null) {
   if(!app) return;
   prepare();previewEncounterMode=true;
   for(const enemy of app.enemies) if(enemy!==app.boss) enemy.kill();
   for(const key of ['props','gates','doors','survivors']) for(const entity of app[key]) entity.group.visible=false;
+  for(const npc of app.survivors) npc.dispose();
+  app.survivors=[];app.ui.renderSupportRoster();
   app.expedition.stages=[];
   app.player.z=0;app.player.addUnits(10);app.player.addShield(8);
   app.boss.z=16;app.boss.group.position.z=16;
   const core=document.getElementById('build').value;
-  for(const id of [core,BUILD_PAIRS[core]]) grantSupport(app,UPGRADES[id].effects);
+  if(skill) equipSkill(skill);
+  else for(const id of [core,BUILD_PAIRS[core]]) grantSupport(app,UPGRADES[id].effects);
   app.bossEngaged=true;app.inBossArena=true;
   app.cameraPos.set(0,8.4,-10.5);app.cameraLook.set(0,1.5,11);
   app.fsm.changeState('PLAYING');
@@ -375,6 +384,37 @@ function previewBoss(play=false) {
 }
 document.getElementById('preview-boss').onclick=()=>previewBoss(false);
 document.getElementById('boss-demo').onclick=()=>previewBoss(true);
+function equipSkill(id) {
+  if(id==='hybrid') {equipSkill('frostCore');equipSkill('pyroCore');return;}
+  const prerequisite=BUILD_CARDS[id].requires || Object.keys(BUILD_PAIRS).find(core=>BUILD_PAIRS[core]===id);
+  if(prerequisite && !app.builds.has(prerequisite)) equipSkill(prerequisite);
+  if(!app.builds.has(id)) grantSupport(app,UPGRADES[id].effects);
+}
+function previewSkill(snapshot=false) {
+  if(!app) return;
+  const skill=document.getElementById('skill-effect').value;
+  previewBoss(true,skill);app.player.setWeapon(document.getElementById('weapon').value);
+  app.player.invulnTimer=90;app.boss.hp=app.boss.maxHp=50000;
+  app.ui.syncTopHud();let clock=0;
+  animateDemo(dt=>{
+    if(app.fsm.currentStateId!=='PLAYING') return false;
+    clock-=dt;
+    if(clock<=0 && app.enemies.filter(enemy=>!enemy.dead && !enemy.isBoss).length<4) {
+      clock=1.5;const enemy=app.levels.spawnEnemy('LittleEnemy',(Math.random()-.5)*3,app.player.z+15);
+      enemy.expedition=true;
+    }
+  });
+  status.textContent=`技能实弹：${skill==='hybrid'?'冰火叠加':BUILD_CARDS[skill].name} · 同一把武器，检查弹体、命中与持续效果`;
+  if(snapshot) {
+    stopDemo();
+    for(let i=0;i<54;i++) app.fsm.update(1/60);
+    app.player.fireTimer=0;app.player.droneFireTimer=0;
+    app.combat.updateShooting(0);app.combat.updateBullets(.04);app.skillFx.update(.01);
+    app.fsm.changeState('PAUSED');app.ui.dom.pauseModal.classList.add('hidden');render();
+    status.textContent+=' · 实战定格';
+  }
+}
+document.getElementById('skill-demo').onclick=()=>previewSkill();
 document.getElementById('quality-review').onchange=event=>app?.quality.setMode(event.target.value);
 setInterval(()=>{
   if(!app) return;

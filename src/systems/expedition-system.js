@@ -145,14 +145,13 @@ class ExpeditionSystem {
     let detail;
     if(this.active) {
       const remaining=this.enemies.filter(e=>!e.dead).length;
-      if (this.active.kind === 'airraid') detail = `穿越 ${Math.max(0,Math.ceil(this.active.duration-this.elapsed))} 秒 · 全程闪避额外 +40 金币`;
-      else if (this.active.kind === 'hunt') detail = `重装精英与护卫剩余 ${remaining} · 清除后立即进入整备`;
-      else detail = `第 ${this.wave}/${this.active.waves} 波 · 剩余 ${remaining} · 坚守 ${Math.max(0,Math.ceil(this.active.duration-this.elapsed))} 秒`;
-    } else detail=stage?`前方 ${Math.max(0,Math.ceil(stage.z-this.game.player.z))}m · ${stage.instruction}`:'前往终点，击败最终首领';
-    if(!this.active && this.route.ahead>0 && this.game.player.z>this.game.currentChapter.baseLength-64) detail=`行进战斗：${this.route.packName || '清理前方敌人'} · ${this.route.ahead} 敌人 · ${detail}`;
+      if (this.active.kind === 'airraid') detail = `${Math.max(0,Math.ceil(this.active.duration-this.elapsed))}s`;
+      else if (this.active.kind === 'hunt') detail = `${remaining} 敌`;
+      else detail = `${this.wave}/${this.active.waves} 波 · ${remaining} 敌 · ${Math.max(0,Math.ceil(this.active.duration-this.elapsed))}s`;
+    } else detail=stage?`${Math.max(0,Math.ceil(stage.z-this.game.player.z))}m`:'终点';
     const branch=!this.active && this.branches.hint();
     if(branch) {this.game.ui.syncExpedition({...branch,progress,completed:this.completed});return;}
-    this.game.ui.syncExpedition({title:stage?stage.name:'首领决战',detail,progress,completed:this.completed});
+    this.game.ui.syncExpedition({title:stage?stage.name:'首领决战',kind:stage?.kind || 'elite',instruction:stage?.instruction,detail,progress,completed:this.completed});
   }
 }
 

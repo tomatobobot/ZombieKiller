@@ -4,6 +4,9 @@ import { Audio } from '../platform/audio.js';
 import { EventScope } from '../platform/event-scope.js';
 import { setSurvivorPortrait } from './survivor-portrait.js';
 import { UPGRADES } from '../data/expeditions.js';
+import { SKILL_VISUALS } from '../data/skill-visuals.js';
+import { setSkillArt } from './skill-art.js';
+import { noticeVisual } from './combat-feedback.js';
 
 class GameUI {
   constructor(game) {
@@ -20,6 +23,10 @@ class GameUI {
       expeditionHud: document.getElementById('expedition-hud'),
       objectiveTitle: document.getElementById('objective-title'),
       objectiveDetail: document.getElementById('objective-detail'),
+      objectiveArt: document.getElementById('objective-art'),
+      routeOptions: document.getElementById('route-options'),
+      supplyOption: document.getElementById('route-supply'),
+      eliteOption: document.getElementById('route-elite'),
       routeProgress: document.getElementById('route-progress'),
       routeStage: document.getElementById('route-stage'),
       upgradeModal: document.getElementById('upgrade-modal'),
@@ -37,7 +44,6 @@ class GameUI {
       rescueCount: document.getElementById('hud-rescue-count'),
       radio: document.getElementById('rescue-radio'),
       radioName: document.getElementById('radio-name'),
-      radioMessage: document.getElementById('radio-message'),
       radioPortrait: document.getElementById('radio-portrait'),
       supportRoster: document.getElementById('support-roster'),
       rosterMembers: document.getElementById('roster-members'),
@@ -52,9 +58,8 @@ class GameUI {
       btnPause: document.getElementById('btn-pause'),
       btnHome: document.getElementById('btn-home'),
       weaponToast: document.getElementById('weapon-toast'),
-      toastBadge: document.getElementById('toast-badge'),
       toastTitle: document.getElementById('toast-title'),
-      toastDesc: document.getElementById('toast-desc'),
+      toastArt: document.getElementById('toast-art'),
       startOverlay: document.getElementById('start-overlay'),
       startStageBadge: document.getElementById('start-stage-badge'),
       difficultyPills: document.getElementById('difficulty-pills'),
@@ -78,6 +83,8 @@ class GameUI {
       btnRetry: document.getElementById('btn-retry'),
       btnResultLobby: document.getElementById('btn-result-lobby')
     };
+    setSkillArt(document.getElementById('route-supply-art'),'recovery');
+    setSkillArt(document.getElementById('route-elite-art'),'elite');
 
     const syncMuteButtons = () => {
       const m = Audio.muted;
@@ -211,38 +218,63 @@ class GameUI {
     }
   }
 
-  syncExpedition({ title, detail, progress, completed }) {
+  syncExpedition({ title, detail, progress, completed, kind='holdout', selected, instruction }) {
     this.dom.expeditionHud.classList.toggle('hidden', this.game.bossEngaged || !['PLAYING','PAUSED','CHOOSING'].includes(this.game.fsm.currentStateId));
-    this.dom.expeditionHud.style.top = `${Math.max(100, (this.dom.topHud.offsetHeight || 0) + 64)}px`;
+    this.dom.expeditionHud.style.top = `${Math.max(86, (this.dom.topHud.offsetHeight || 0) + 24)}px`;
+    this.dom.expeditionHud.title=instruction || detail;
+    this.dom.expeditionHud.ariaLabel=`${title}，${detail}，任务 ${completed}/3`;
+    setSkillArt(this.dom.objectiveArt,kind==='hunt' || kind==='branch'?'elite':kind);
     this.dom.objectiveTitle.textContent = title;
     this.dom.objectiveDetail.textContent = detail;
+    this.dom.routeOptions.classList.toggle('hidden',kind!=='branch');
+    this.dom.supplyOption.classList.toggle('selected',selected==='supply');
+    this.dom.eliteOption.classList.toggle('selected',selected==='elite');
     this.dom.routeProgress.style.width = `${progress}%`;
-    this.dom.routeStage.textContent = `任务 ${completed}/3 · 路程 ${Math.floor(progress)}%`;
+    this.dom.routeStage.textContent = `${completed}/3`;
   }
 
   showUpgrades(ids, encounterName) {
     this.upgradeEvents.dispose();
     this.dom.upgradeChoices.innerHTML = '';
-    this.dom.upgradeSubtitle.textContent = `${encounterName} · 选择一项，整备小队后继续前进`;
-    document.getElementById('build-summary').textContent = `当前搭配：${this.game.builds.summary() || '尚未选择核心'}`;
+    this.dom.upgradeSubtitle.textContent = encounterName;
+    const equipped=document.getElementById('build-summary');equipped.innerHTML='';
+    equipped.ariaLabel=`已装备：${this.game.builds.summary() || '无'}`;
+    for(const id of this.game.builds.modules) {
+      const art=document.createElement('span');setSkillArt(art,id);art.title=UPGRADES[id].name;
+      equipped.appendChild(art);
+    }
+    equipped.classList.toggle('hidden',this.game.builds.modules.size===0);
+    const focusTargets=[];
     const buttons = ids.map((id, index) => {
       const spec = UPGRADES[id];
+      const visual=SKILL_VISUALS[id];
+      const option=document.createElement('div');option.className='upgrade-option';
       const button = document.createElement('button');
       button.type = 'button'; button.className = 'upgrade-card';
-      const badge = document.createElement('span');badge.className = 'upgrade-tag';badge.textContent = `${index+1} / ${spec.tag}`;
-      const icon = document.createElement('span');icon.className = 'upgrade-icon';icon.textContent = spec.icon;
+      button.style.setProperty('--skill-color',visual.color);
+      const badge = document.createElement('span');badge.className = 'upgrade-tag';badge.textContent = `${index+1}`;
+      const art = document.createElement('span');art.className = 'upgrade-art';setSkillArt(art,id);
+      const copy=document.createElement('span');copy.className='upgrade-copy';
       const name = document.createElement('strong');name.textContent = spec.name;
-      const description = document.createElement('span');description.className = 'upgrade-description';description.textContent = spec.description;
-      for (const node of [badge,icon,name,description]) button.appendChild(node);
+      const summary = document.createElement('span');summary.className = 'upgrade-stat';summary.textContent = visual.summary;
+      copy.appendChild(name);copy.appendChild(summary);
+      if(visual.cost) {const cost=document.createElement('span');cost.className='upgrade-cost';cost.textContent=`↓ ${visual.cost}`;copy.appendChild(cost);}
+      for (const node of [badge,art,copy]) button.appendChild(node);
       const hint=this.game.builds.cardHint(id);
-      if(hint) {const node=document.createElement('span');node.className='upgrade-combo';node.textContent=hint;button.appendChild(node);}
+      button.ariaLabel=`选择${spec.name}。${spec.description}。${hint || ''}`;
       this.upgradeEvents.listen(button,'click',()=>this.game.expedition.choose(id));
-      this.dom.upgradeChoices.appendChild(button);return button;
+      const details=document.createElement('details');details.className='upgrade-details';
+      const toggle=document.createElement('summary');toggle.textContent='效果详情';
+      const description=document.createElement('p');description.textContent=spec.description;
+      details.appendChild(toggle);details.appendChild(description);
+      if(hint) {const node=document.createElement('p');node.className='upgrade-combo';node.textContent=hint;details.appendChild(node);}
+      option.appendChild(button);option.appendChild(details);
+      this.dom.upgradeChoices.appendChild(option);focusTargets.push(button,toggle);return button;
     });
     this.upgradeEvents.listen(this.dom.upgradeModal,'keydown',event=>{
       if(event.key !== 'Tab') return;
-      const index=buttons.indexOf(document.activeElement);
-      event.preventDefault();buttons[(index+(event.shiftKey?-1:1)+buttons.length)%buttons.length].focus?.();
+      const index=focusTargets.indexOf(document.activeElement);
+      event.preventDefault();focusTargets[(index+(event.shiftKey?-1:1)+focusTargets.length)%focusTargets.length].focus?.();
     });
     buttons[0]?.focus?.();
   }
@@ -291,12 +323,15 @@ class GameUI {
   }
 
   showToast(badge, title, desc) {
-    this.dom.toastBadge.textContent = badge;
-    this.dom.toastTitle.textContent = title;
-    this.dom.toastDesc.textContent = desc || '';
-    this.dom.weaponToast.style.top = `${Math.max(112, (this.dom.topHud.offsetHeight || 0) + 76)}px`;
+    const notice=noticeVisual(badge,title);
+    if(!notice) return;
+    setSkillArt(this.dom.toastArt,notice.art);
+    this.dom.toastTitle.textContent = notice.title;
+    this.dom.weaponToast.title=`${badge}：${title}。${desc || ''}`;
+    this.dom.weaponToast.ariaLabel=this.dom.weaponToast.title;
+    this.dom.radio.classList.add('hidden');this.game.radioTimer=0;
     this.dom.weaponToast.classList.remove('hidden');
-    this.game.toastTimer = 2.4;
+    this.game.toastTimer = 1.25;
   }
 
   renderSupportRoster() {
@@ -358,17 +393,18 @@ class GameUI {
     const pct = Math.max(0, Math.min(100, Math.floor(this.game.skillEnergy || 0)));
     const ready = pct >= 100;
     if (this.dom.skillFill) this.dom.skillFill.style.width = `${pct}%`;
-    if (this.dom.skillText) this.dom.skillText.textContent = ready ? '⚡ 轨道轰炸 就绪!' : `⚡ 充能 ${pct}%`;
+    if (this.dom.skillText) this.dom.skillText.textContent = ready ? '⚡ 轰炸' : `⚡ ${pct}%`;
     this.dom.btnSkill.classList.toggle('ready', ready);
   }
 
   showRadio(npc, rescued) {
-    this.dom.radioName.textContent = rescued ? `${npc.spec.name}已归队` : `${npc.spec.name} · 求援信号`;
-    this.dom.radioMessage.textContent = rescued ? npc.spec.reward : npc.spec.radio;
+    this.dom.radioName.textContent = `${npc.spec.name} ${rescued?'✓':'＋'}`;
+    this.dom.radio.title=rescued ? npc.spec.reward : npc.spec.radio;
     setSurvivorPortrait(this.dom.radioPortrait, npc.role);
     this.dom.radio.style.setProperty('--radio-color', npc.spec.color);
+    this.dom.weaponToast.classList.add('hidden');this.game.toastTimer=0;
     this.dom.radio.classList.remove('hidden');
-    this.game.radioTimer = rescued ? 3.5 : 4.5;
+    this.game.radioTimer = rescued ? 1.5 : 1.1;
   }
 
   dispose() {

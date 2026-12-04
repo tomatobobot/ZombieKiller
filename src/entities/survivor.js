@@ -46,7 +46,7 @@ class SurvivorEntity {
     }));
     this.ring.rotation.x = -Math.PI / 2;
     this.ring.position.y = 0.04;
-    const label = Textures.createCrateLabelTexture(`${this.spec.name} · 靠近救援`, this.spec.color);
+    const label = Textures.createCrateLabelTexture(this.spec.name, this.spec.color);
     label.userData.levelOwned = true;
     this.badge = new THREE.Mesh(new THREE.PlaneGeometry(2.25, 0.48), new THREE.MeshBasicMaterial({ map: label, transparent: true }));
     this.badge.rotation.y = Math.PI;

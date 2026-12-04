@@ -17,7 +17,7 @@ class CombatSystem {
       const elements = this.game.builds.projectile(wcfg);
       this.game.player.fireTimer += interval;
       this.game.player.getMuzzlePositions(this.game.muzzleScratch);
-      this.game.player.triggerMuzzleFlash(wcfg.color);
+      this.game.player.triggerMuzzleFlash(elements.color);
       const dmgPerBullet = wcfg.dmg * this.game.player.getPowerScale();
 
       for (const m of this.game.muzzleScratch) {
@@ -31,7 +31,6 @@ class CombatSystem {
             vx: Math.sin(spreadAngle) * wcfg.bulletSpeed,
             vz: Math.cos(spreadAngle) * wcfg.bulletSpeed,
             dmg: dmgPerBullet / wcfg.pellets,
-            color: wcfg.color,
             pierce: wcfg.pierce,
             splashRadius: wcfg.splashRadius,
             life: wcfg.life || 1.25,
@@ -81,7 +80,6 @@ class CombatSystem {
             vx,
             vz,
             dmg: 22 * this.game.player.damageMult * (this.game.player.droneDamageMult || 1) * this.game.builds.droneDamage(),
-            color: '#0BF8FE',
             pierce: 1,
             life: 0.9,
             isDroneBolt: true,
@@ -130,6 +128,7 @@ class CombatSystem {
       b.x += b.vx * dt;
       b.z += b.vz * dt;
       b.mesh.position.set(b.x, b.y, b.z);
+      this.game.bullets.updateVisual(b,this.game.camera);
 
       let consumed = false;
 
@@ -228,7 +227,7 @@ class CombatSystem {
               if (other === e || other.dead || b.hitSet.has(other)) continue;
               if (Math.hypot(other.x - prevX, other.z - prevZ) <= b.chainRadius + other.radius) {
                 b.hitSet.add(other);
-                this.game.vfx.spawnLightning(prevX, 1.0, prevZ, other.x, 1.0, other.z, '#4DE8FF', 0.16);
+                this.game.vfx.spawnLightning(prevX, 1.0, prevZ, other.x, 1.0, other.z, b.shotStyle==='storm'?'#C6A1FF':b.isDroneBolt?b.sheathMat.color:'#4DE8FF', 0.16);
                 this.game.builds.hit(other,b,0.75,true);
                 prevX = other.x;
                 prevZ = other.z;

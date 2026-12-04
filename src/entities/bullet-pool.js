@@ -2,10 +2,12 @@ import { ObjectPool } from '../core/runtime.js';
 import { THREE } from '../engine/three.js';
 import { getSharedGeos } from '../rendering/entity-resources.js';
 import * as Textures from '../rendering/textures.js';
+import { SHOT_STYLES } from '../data/skill-effects.js';
 
 class BulletPool {
-  constructor(scene) {
+  constructor(scene,skillArt) {
     this.scene = scene;
+    this.skillArt=skillArt;
     const geos = getSharedGeos();
     const glowTex = Textures.createGlowSpriteTexture();
 
@@ -13,7 +15,8 @@ class BulletPool {
       () => {
         const coreMat = new THREE.MeshBasicMaterial({ color: '#FFFFFF' });
         const sheathMat = new THREE.MeshBasicMaterial({ color: '#FFD23F', transparent: true, opacity: 0.65 });
-        const mesh = new THREE.Mesh(geos.bulletCore, coreMat);
+        const mesh = new THREE.Group();
+        const core = new THREE.Mesh(geos.bulletCore, coreMat);
         const sheath = new THREE.Mesh(geos.bulletSheath, sheathMat);
         const halo = new THREE.Sprite(
           new THREE.SpriteMaterial({
@@ -26,12 +29,16 @@ class BulletPool {
           })
         );
         halo.scale.set(0.65, 0.65, 1);
-        mesh.add(sheath, halo);
+        const element=skillArt.mesh();element.visible=false;
+        mesh.add(core,sheath,halo,element);
         mesh.visible = false;
         this.scene.add(mesh);
 
         return {
           mesh,
+          core,
+          sheath,
+          element,
           sheathMat,
           halo,
           x: 0,
@@ -81,16 +88,36 @@ class BulletPool {
     b.cold = !!opts.cold;
     b.fire = !!opts.fire;
     b.electric = !!opts.electric;
+    b.shotStyle=Object.hasOwn(SHOT_STYLES,opts.shotStyle)?opts.shotStyle:null;
     b.hitSet.clear();
 
-    const col = opts.color || '#FFD23F';
+    const style=SHOT_STYLES[b.shotStyle];
+    const col = style?.color || opts.color || '#FFD23F';
     b.sheathMat.color.set(col);
     b.halo.material.color.set(col);
     const sc = b.isTankShell ? 2.2 : b.isDroneBolt ? 1.25 : 1.0;
     b.mesh.scale.set(sc, sc, b.isTankShell ? 1.6 : 1.0);
     b.mesh.position.set(b.x, b.y, b.z);
     b.mesh.visible = true;
+    b.element.visible=!!style && this.skillArt.ready;
+    b.core.visible=b.sheath.visible=b.halo.visible=!b.element.visible;
+    b.core.material.color.set(style?col:'#FFFFFF');
+    b.element.rotation.set(0,0,0);
+    if(style) {
+      b.element.geometry=this.skillArt.geometries[style.cell];
+      b.element.scale.set(style.width/sc,style.height/sc,1);
+    }
     return b;
+  }
+
+  updateVisual(b,camera) {
+    const style=SHOT_STYLES[b.shotStyle];
+    b.element.visible=!!style && this.skillArt.ready;
+    b.core.visible=b.sheath.visible=b.halo.visible=!b.element.visible;
+    if(style && camera) {
+      b.element.quaternion.copy(camera.quaternion);
+      b.element.rotateZ(Math.atan2(b.vx,b.vz));
+    }
   }
 
   clear() {

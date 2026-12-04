@@ -4,6 +4,70 @@
   "notes": "Original generated PNGs, alpha preserved. Grid indices start at top left. No external runtime image service.",
   "assets": [
     {
+      "file": "skill_fx_v1.png",
+      "grid": {
+        "columns": 4,
+        "rows": 4
+      },
+      "cells": [
+        "frost_projectile",
+        "fire_projectile",
+        "frost_arc_projectile",
+        "storm_projectile",
+        "deep_ember_projectile",
+        "drone_projectile",
+        "supply_projectile",
+        "assault_projectile",
+        "ice_fire_projectile",
+        "frost_impact",
+        "fire_impact",
+        "electric_impact",
+        "supply_drone",
+        "assault_drone",
+        "frost_status",
+        "burn_status"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: ONE production-ready transparent VFX and support-drone sprite atlas for a military zombie survival game. Exactly 4 columns by 4 rows, square 2048x2048 canvas, 16 equal square cells, no gutters or borders. Genuine transparent alpha background, NOT black background, NOT checkerboard painted into image. Each subject completely isolated in its cell with 16% transparent padding, no effects crossing cell borders. Detailed polished realistic painted 3D game effects, luminous but with readable solid cores, no pixel art, no text, no letters, no numbers, no logos, no watermark. Row 1 left to right: 1 long cyan ice crystal projectile pointing vertically UP with short frosty tail below; 2 orange-red flaming ember projectile pointing UP with a bright fiery core and flowing flame tail below; 3 cyan ice lance wrapped in electric blue lightning pointing UP; 4 powerful purple-white lightning projectile pointing UP, jagged fork silhouette. Row 2 left to right: 1 dark red smoldering coal projectile pointing UP, glowing fissures and compact deep crimson flame; 2 blue-white sci-fi drone plasma bolt pointing UP, clean elongated energy core; 3 green medical support plasma bolt pointing UP with twin green energy trails; 4 orange attack drone twin laser bolts pointing UP side by side. Row 3 left to right: 1 elemental hybrid projectile pointing UP, icy cyan crystal on the left and orange flames on the right, both elements equally readable; 2 compact radial frost crystal impact burst, symmetric splash without projectile; 3 compact orange flame explosion impact burst with sparks, symmetric splash; 4 compact radial cyan-violet electric spark impact burst, symmetric splash. Row 4 left to right: 1 green military support quadcopter carrying a small medical supply crate and cyan shield emitter, frontal slightly overhead 3D view, no shadow or ground; 2 orange heavily armed military quadcopter with twin gun pods and bright orange engines, same frontal slightly overhead view, no shadow or ground; 3 a radial cluster of upright transparent blue ice spikes growing from a subtle frosty ground patch, viewed from above at 45 degrees; 4 small smoldering ember bed with orange-red flames rising from glowing coal, viewed from above at 45 degrees. Make the effect sprites usable as in-game cutouts on a bright daylight bridge, distinct by shape as well as hue. Effects must NOT include rectangular opaque panels or backgrounds. All 16 equally sized cells precisely aligned. Preserve generous real alpha around every sprite.",
+      "tool": "Built-in image_gen",
+      "notes": "Original transparent PNG, normalized equal atlas cells, shared by live bullets, status effects, impacts and evolved drones."
+    },
+    {
+      "file": "skill_icons_v1.png",
+      "grid": {
+        "columns": 6,
+        "rows": 4
+      },
+      "cells": [
+        "frostCore",
+        "stormLink",
+        "absoluteZero",
+        "thunderhead",
+        "pyroCore",
+        "fuelCatalyst",
+        "wildfire",
+        "deepEmbers",
+        "droneCore",
+        "droneRelay",
+        "supplyWing",
+        "assaultWing",
+        "marksman",
+        "rapid",
+        "armor",
+        "wingman",
+        "battery",
+        "recovery",
+        "assault",
+        "salvage",
+        "formation",
+        "elite",
+        "holdout",
+        "airraid"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: one production-ready game UI sprite atlas for a military zombie survival game, NOT a mockup. Create exactly 24 distinct square skill illustrations arranged in a perfectly regular 6 columns by 4 rows atlas, landscape 1536 x 1024 pixels, full bleed, equal 256 x 256 cells, no gaps, no borders, NO TEXT, NO LETTERS, NO NUMBERS, NO watermarks. Each cell has one strongly readable centered subject, 18% safe padding around subject, consistent dark midnight navy vignette background and dramatic realistic painted 3D game inventory style with tactile weathered gunmetal, rim lighting, strong silhouettes, professional polished game art, never pixel art or flat emoji. Do not blend subjects across cell boundaries. Row 1 left to right: (1) cyan cryogenic bullet cartridge inside an ice crystal, (2) electric coil arcing between two frost-coated cartridges, (3) huge radial crystalline snowflake with a small ice core and frosty area ring, (4) powerful purple lightning thundercloud bursting from an electric reactor, (5) red incendiary cartridge with a bright flame at its tip, (6) military fuel canister connected to a glowing orange catalyst coil. Row 2 left to right: (7) spreading orange fire wave from three chained fuel explosions, (8) concentrated deep red glowing coal core with long flame trails, (9) single blue-lensed military quadcopter drone, (10) three small drones linked by a cyan energy circuit triangle, (11) green support drone carrying a medical supply crate and shield light, (12) orange twin-gun attack drone firing two tracer streams. Row 3 left to right: (13) brass precision rifle cartridge in front of a simple luminous circular reticle, (14) curved ammunition belt feeding a steel gun mechanism with blue motion trails, (15) blue armored shield standing in front of three military helmets, (16) two steel military drones flying in formation with yellow accents, (17) large yellow charged sci-fi battery with an orbital energy beam, (18) green military medical crate with red cross patch and small horseshoe magnet. Row 4 left to right: (19) assault rifle magazine and fiery tactical gauntlet in red, (20) bronze salvage crate overflowing with gold coins and spare metal parts, (21) group of four olive military helmets in strong triangular squad formation, (22) orange heavy armored zombie skull with crossed blades for elite challenge, (23) cyan communications defense tower with shield energy ring, (24) red incoming aerial bomb inside a warning radar circle. Keep all 24 individual tiles equally detailed and compositionally consistent. Exact atlas order is crucial. No labels of any kind.",
+      "tool": "Built-in image_gen",
+      "notes": "Original 1536×1024 PNG; opaque UI artwork, 24 equal square cells. No runtime image service."
+    },
+    {
       "file": "biome_horizons_v1.png",
       "grid": {
         "columns": 4,

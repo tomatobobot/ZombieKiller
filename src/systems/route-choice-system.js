@@ -59,10 +59,10 @@ class RouteChoiceSystem {
     return true;
   }
   hint() {
-    if(this.active) return {title:'精英路线 · 争夺强化',detail:`重装与护卫剩余 ${this.active.enemies.filter(e=>!e.dead).length} · 清除后额外三选一`};
+    if(this.active) return {kind:'elite',title:'精英挑战',detail:`${this.active.enemies.filter(e=>!e.dead).length} 敌`,instruction:'清除重装与护卫后额外三选一'};
     const choice=this.choices.find(c=>c.state==='pending'),p=this.game.player;
     if(!choice || choice.z-p.z>55) return null;
-    return {title:`分支选择 · ${Math.max(0,Math.ceil(choice.z-p.z))}m`,detail:`${p.x>=0?'当前：补给':'当前：精英'} · 向左补给 +6队员/+2盾；向右挑战精英，胜利额外强化`};
+    return {kind:'branch',title:'选择路线',detail:`${Math.max(0,Math.ceil(choice.z-p.z))}m`,selected:p.x>=0?'supply':'elite',instruction:'向左：+6队员、+2护盾、+20充能；向右：挑战精英，胜利额外强化'};
   }
 }
 export { RouteChoiceSystem };
