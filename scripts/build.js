@@ -1,13 +1,14 @@
-import { readFile, writeFile, mkdir, mkdtemp, rename, rm } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, mkdtemp, rename, rm, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createHash } from 'node:crypto';
+import { createHash,randomBytes } from 'node:crypto';
 import { gzipSync, brotliCompressSync, constants } from 'node:zlib';
 import { build, transform } from 'esbuild';
 import JavaScriptObfuscator from 'javascript-obfuscator';
 import { minify as minifyHTML } from 'html-minifier-terser';
 import { ASSET_MANIFEST } from '../src/assets/manifest.js';
 import { obfuscation, htmlMinification } from './build-config.js';
+import { sealResource } from './protect-resources.js';
 
 const root = path.resolve(fileURLToPath(new URL('../', import.meta.url)));
 const fingerprint = data => createHash('sha256').update(data).digest('hex').slice(0, 12);
@@ -23,17 +24,17 @@ async function minifyCSS(source) {
 }
 
 /** Compile separately first, keeping the previous dist usable on compiler failure. */
-async function buildProject({ outputDir = path.join(root, 'dist') } = {}) {
+async function buildProject({ outputDir = path.join(root, 'dist'),includeReview=false } = {}) {
   outputDir = path.resolve(outputDir);
   if (outputDir === root || root.startsWith(outputDir + path.sep)
-    || outputDir.startsWith(root + path.sep) && outputDir !== path.join(root, 'dist')) {
+    || outputDir.startsWith(root + path.sep) && !['dist','dist-review'].some(name=>outputDir===path.join(root,name))) {
     throw new Error('Build output cannot overwrite project source');
   }
   await mkdir(path.dirname(outputDir), { recursive: true });
   const stage = await mkdtemp(path.join(path.dirname(outputDir), '.dist-build-'));
   const files = [];
   const assets = {};
-  const cssAssets = new Map();
+  const resourceKey=randomBytes(32);
   const totals = { text: 0, gzip: 0, brotli: 0, images: 0 };
 
   async function emit(name, content, compress = false) {
@@ -56,15 +57,16 @@ async function buildProject({ outputDir = path.join(root, 'dist') } = {}) {
   }
 
   try {
-    // Ship only runtime PNGs, preserving pixel data and alpha exactly.
+    // Ship authenticated ciphertext only. Original pixels/alpha are recovered
+    // once at load time, never re-encoded or processed in the render loop.
     for (const [key, { url, ...metadata }] of Object.entries(ASSET_MANIFEST)) {
       const source = fileURLToPath(url);
       const png = await readFile(source);
-      const name = `assets/${generatedName('image', 'png', png)}`;
-      await emit(name, png);
+      const sealed=sealResource(png,resourceKey);
+      const name = `assets/${generatedName('resource', 'bin', sealed.bytes)}`;
+      await emit(name, sealed.bytes);
       totals.images += png.length;
-      assets[key] = { url: `./${name}`, ...metadata };
-      cssAssets.set(source, `./${name}`);
+      assets[key] = { url: `./${name}`,sealed:{id:sealed.id}, ...metadata };
     }
 
     // Bundle the npm ESM engine once; game and tools share its exported boundary.
@@ -78,6 +80,8 @@ async function buildProject({ outputDir = path.join(root, 'dist') } = {}) {
     await emit(vendorName, vendor, true);
     const engineEntry = fileURLToPath(import.meta.resolve('three'));
     await emit('vendor/THREE-LICENSE.txt', await readFile(path.resolve(path.dirname(engineEntry), '../LICENSE')));
+    const cipherEntry=fileURLToPath(import.meta.resolve('@noble/ciphers/aes.js'));
+    await emit('vendor/NOBLE-CIPHERS-LICENSE.txt',await readFile(path.join(path.dirname(cipherEntry),'LICENSE')));
 
     const plugins = [{
       name: 'production-runtime',
@@ -88,7 +92,7 @@ async function buildProject({ outputDir = path.join(root, 'dist') } = {}) {
           }
         });
         builder.onLoad({ filter: /[/\\]src[/\\]assets[/\\]manifest\.js$/ }, () => ({
-          contents: `const ASSET_MANIFEST = ${JSON.stringify(assets)}; for (const spec of Object.values(ASSET_MANIFEST)) spec.url = new URL(spec.url, import.meta.url).href; export { ASSET_MANIFEST };`,
+          contents: `const ASSET_MANIFEST = ${JSON.stringify(assets)}; const ASSET_CIPHER_KEY=${JSON.stringify(resourceKey.toString('hex'))}; for (const spec of Object.values(ASSET_MANIFEST)) spec.url = new URL(spec.url, import.meta.url).href; export { ASSET_MANIFEST,ASSET_CIPHER_KEY };`,
           loader: 'js'
         }));
         builder.onLoad({ filter: /[/\\]src[/\\]main\.js$/ }, async ({ path: filename }) => ({
@@ -103,6 +107,7 @@ async function buildProject({ outputDir = path.join(root, 'dist') } = {}) {
         absWorkingDir: root, entryPoints: [entry], bundle: true,
         write: false, outfile: `${name}.js`, format: 'esm', platform: 'browser',
         target: 'es2022', charset: 'utf8', minify: true, treeShaking: true,
+        define:{__ART_REVIEW__:includeReview?'true':'false'},
         sourcemap: false, legalComments: 'none', metafile: true, plugins, logLevel: 'silent'
       });
       const obfuscated = JavaScriptObfuscator.obfuscate(result.outputFiles[0].text, {
@@ -118,15 +123,13 @@ async function buildProject({ outputDir = path.join(root, 'dist') } = {}) {
     }
 
     const game = await compile('src/main.js', 'game');
-    const review = await compile('tools/art-review.js', 'art-review');
+    const review = includeReview?await compile('tools/art-review.js', 'art-review'):null;
     const cssResult = await build({
       absWorkingDir: root, entryPoints: ['style.css'], bundle: true, minify: true,
       write: false, outfile: 'style.css', legalComments: 'none', logLevel: 'silent',
       plugins: [{ name: 'runtime-images', setup(builder) {
         builder.onResolve({ filter: /\.png$/ }, ({ path: resource, resolveDir }) => {
-          const reference = cssAssets.get(path.resolve(resolveDir, resource));
-          if (!reference) throw new Error(`CSS image is missing from manifest: ${resource}`);
-          return { path: reference, external: true };
+          throw new Error(`Protected images must load through AssetStore, not CSS: ${path.resolve(resolveDir,resource)}`);
         });
       } }]
     });
@@ -142,13 +145,21 @@ async function buildProject({ outputDir = path.join(root, 'dist') } = {}) {
     index = replaceReference(index, './src/main.js', `./${game.filename}`);
     index = replaceReference(index, './style.css', `./${cssName}`);
     await emit('index.html', await minifyHTML(index, { ...htmlMinification, minifyCSS }), true);
-    let tool = await readFile(path.join(root, 'tools/art-review.html'), 'utf8');
-    tool = replaceReference(tool, './art-review.js', `../${review.filename}`);
-    await emit('tools/art-review.html', await minifyHTML(tool, { ...htmlMinification, minifyCSS }), true);
+    if(includeReview) {
+      let tool = await readFile(path.join(root, 'tools/art-review.html'), 'utf8');
+      tool = replaceReference(tool, './art-review.js', `../${review.filename}`);
+      await emit('tools/art-review.html', await minifyHTML(tool, { ...htmlMinification, minifyCSS }), true);
+    }
+
+    const published=await readdir(stage,{recursive:true});
+    if(published.some(name=>/\.(?:png|jpe?g|gif|webp|avif|svg)(?:\.(?:gz|br))?$/i.test(name))) throw new Error('Raw image leaked into production output');
 
     await rm(outputDir, { recursive: true, force: true });
     await rename(stage, outputDir);
-    return { outputDir, files, assets, entries: { game, review, css: cssName, vendor: vendorName }, totals };
+    return { outputDir, files, assets, includeReview,entries: { game, review, css: cssName, vendor: vendorName }, totals,
+      // Build-time verification only; this key is embedded in the obfuscated JS,
+      // never emitted as a standalone key/index file.
+      resourceKey:resourceKey.toString('hex') };
   } catch (error) {
     await rm(stage, { recursive: true, force: true });
     throw error;
@@ -156,9 +167,10 @@ async function buildProject({ outputDir = path.join(root, 'dist') } = {}) {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const result = await buildProject();
+  const includeReview=process.argv.includes('--review');
+  const result = await buildProject({includeReview,outputDir:path.join(root,includeReview?'dist-review':'dist')});
   const kb = bytes => `${(bytes / 1024).toFixed(1)} KiB`;
-  console.log(`Built dist/: bundled/obfuscated JS, minified HTML/CSS, ${Object.keys(result.assets).length} fingerprinted images; no source/maps.`);
+  console.log(`Built ${includeReview?'dist-review/ (local inspection only)':'dist/'}: bundled/obfuscated JS, minified HTML/CSS, ${Object.keys(result.assets).length} AES-GCM protected resources; no PNG/source/maps.`);
   console.log(`Game JS: ${kb(result.entries.game.sourceBytes)} source → ${kb(result.entries.game.bytes)} production.`);
   console.log(`All text: ${kb(result.totals.text)} raw / ${kb(result.totals.gzip)} gzip / ${kb(result.totals.brotli)} Brotli.`);
 }

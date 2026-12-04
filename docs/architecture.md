@@ -24,6 +24,8 @@ flowchart TD
 
 服务通过构造函数获得同一个 `game` 运行上下文，显式读取其中的玩家、实体数组和统计值。这是当前的状态边界；跨服务调用写出服务名，例如 `game.combat.damageEnemy()`、`game.ui.syncTopHud()`，不使用原型混入或动态挂载方法。依赖检查会拒绝循环导入。
 
+资源发布边界：开发 `manifest.js` 指向原图，生产构建替换为 AES-GCM 二进制描述和构建级客户端解码密钥。`scripts/protect-resources.js` 负责封装，`resource-format.js` 共享格式和认证规则，`ProtectedTextureLoader` 限制三路并发、解密并撤销临时 Blob URL；原生 Web Crypto 不可用时使用随包编译的 AES-GCM 实现，HTTP／HTTPS 保持相同认证规则；AssetStore 仍统一发布共享纹理，实体不访问密文或密钥。默认发布包移除验收工具与应用对象调试入口；`dist-review/` 独立保留本地检查。该边界避免直接公开 PNG，不构成对可运行客户端的保密保证，部署限制与已公开资源清理见 README。
+
 DOM 引用归 `GameUI.dom` 管理。实体类负责自身状态和显示对象；它们不查询页面控件或存档。`engine/three.js` 是唯一的引擎边界，通过 `import` 加载 npm 包 `three@0.147.0` 的 ESM 入口，再导出可替换浏览器适配器的统一对象供游戏和测试使用。引擎不依赖全局 `THREE`，版本由 `package.json` 与锁文件固定。
 
 ## 一帧与生命周期

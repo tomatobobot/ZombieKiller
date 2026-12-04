@@ -24,5 +24,7 @@ test('development import map resolves three to the installed npm ESM entry', asy
   assert.equal(new URL(map.imports.three, page).href, import.meta.resolve('three'));
   await fs.access(new URL(map.imports.three, page));
   await fs.access(new URL(map.imports['three/addons/'] + 'objects/Reflector.js', page));
+  assert.equal(new URL(map.imports['@noble/ciphers/']+'aes.js',page).href,import.meta.resolve('@noble/ciphers/aes.js'));
+  await fs.access(new URL(map.imports['@noble/ciphers/']+'aes.js',page));
   assert.ok(match.index < html.indexOf('<script type="module"'));
 });

@@ -4,7 +4,7 @@ Three.js r147 游戏，包含 300 关、8 种地图主题、18 种可救援 NPC�
 
 ## 开发与构建
 
-需要 Node.js 20 或更新版本。首次使用执行 `npm ci`，按锁文件安装 Three.js 和构建工具；游戏运行时无需 CDN 或 npm 服务。
+需要 Node.js 20.19 或更新版本。首次使用执行 `npm ci`，按锁文件安装 Three.js 和构建工具；游戏运行时无需 CDN 或 npm 服务。
 
 ```sh
 npm run dev                         # 开发服务，默认 127.0.0.1:8765
@@ -13,6 +13,8 @@ npm run check                       # 语法、模块依赖、资源与关卡配
 npm test                            # 行为与资源回归测试
 npm run build                       # 生成压缩混淆后的独立静态站点 dist/
 npm run preview -- --port 8766       # 预览 dist/ 构建结果
+npm run build:review                 # 生成仅供本地验收的 dist-review/
+npm run preview:review -- --port 8768 # 预览加密资源及美术验收工具
 npm run validate                    # 检查、测试和构建
 ```
 
@@ -20,17 +22,29 @@ npm run validate                    # 检查、测试和构建
 
 验收页支持 `?chapter=300` 直接打开指定关卡，以及 `?chapter=1&monster=SpitterEnemy` 预览指定怪物。选择怪物后可演示技能；海港关卡可单独播放河流动态，在暂停战斗时检查船只与倒影。新增船型选择器，也可用 `?chapter=1&vessel=sail` 直接预览帆船（cargo / tug / ferry / fishing / rescue / sail / tanker / yacht）。
 
-也可继续用 `python3 -m http.server 8765` 运行。ES 模块需要通过 HTTP 访问，不使用 `file://` 直接打开。将 `dist/` 的内容上传到静态托管服务即可，无需服务器端程序。
+开发时也可继续用 `python3 -m http.server 8765` 运行。ES 模块不使用 `file://` 直接打开。正式发布仅上传 `dist/`，HTTP 与 HTTPS 静态托管均可运行，包括手机通过局域网 IP 的 HTTP 地址访问。资源加载优先使用浏览器原生 Web Crypto；该 API 不可用时自动使用随包编译的 AES-GCM 兼容实现，不强制 HTTPS、不依赖外部 CDN，也不回退到公开 PNG。开发服务器仍直接读取原图。
 
 ## 发布打包
 
 `npm run build` 使用 esbuild 合并模块并压缩代码，再用 javascript-obfuscator 混淆游戏与验收工具的标识符和字符串。Three.js 从 npm 包的 ESM 入口单独打包压缩，保留许可证信息。HTML、外部 CSS 和验收页内联 CSS 同时压缩；源码目录、source map、测试及生图提示词不会复制到 `dist/`。
 
-JS、CSS、PNG 文件名包含内容哈希，构建过程自动更新页面、CSS 和资源清单中的引用，支持子目录托管。PNG 内容与透明通道保持原样。混淆策略集中在 [build-config.js](scripts/build-config.js)，使用固定种子，不启用属性改名、控制流平坦化或反调试逻辑。
+JS、CSS、加密二进制资源的文件名包含内容哈希，构建自动更新引用，支持子目录托管。默认 `dist/` 只含游戏，不包含美术验收页、`gameApp` 调试句柄或携带应用对象的就绪事件；不能通过加 URL 参数开启调试句柄。`npm run build:review` 单独生成含验收工具的 `dist-review/`，该目录仅用于本地检查。混淆策略集中在 [build-config.js](scripts/build-config.js)，不启用属性改名、控制流平坦化或反调试逻辑。
 
 每个 HTML/CSS/JS 还生成 `.gz` 与 `.br` 预压缩文件。`npm run preview` 会按浏览器的 `Accept-Encoding` 自动选择，未使用预压缩文件的静态服务器仍可直接加载普通压缩混淆文件。部署时如需使用这些预压缩文件，应在服务器/CDN 开启对应支持，并返回正确的 `Content-Encoding` 和 `Vary: Accept-Encoding`。
 
 构建先在临时目录完成，成功后替换 `dist/`，编译失败会保留上一份构建。构建工具只安装在开发环境，`node_modules/` 不进入发布产物。
+
+### 图片资源保护
+
+36 张运行时 PNG 在构建时分别封装成 `assets/resource.<hash>.bin`。每次构建生成新的 AES-256-GCM 解码密钥，每个文件生成独立随机 96 位 IV 和资源身份；头部、身份与密文通过 GCM 标签验证，文件被替换、修改、截断或使用错误密钥时拒绝解码。原始 PNG、透明通道和图集布局保持不变，源文件与生图提示词仅保留在开发仓库。构建会拒绝输出任何裸 PNG／JPEG／WebP／SVG 等图片，也不发布单独的密钥或资源索引文件。
+
+`ProtectedTextureLoader` 共用一次密钥准备，最多同时处理 3 张图片的请求、解密和解码；解密仅发生在预加载，不进入游戏每帧循环。具备 Web Crypto 时使用原生 AES-GCM；普通 HTTP 下 API 不可用时，延迟加载固定版本 `@noble/ciphers@2.4.0` 的 AES-GCM 实现，沿用同一资源格式、身份与认证标签，并在图片间让出事件循环。认证失败直接报错，兼容路径不会绕过校验。兼容代码随游戏 bundle 发布，MIT 许可证保留在 `vendor/NOBLE-CIPHERS-LICENSE.txt`。临时 Blob URL 在成功或失败后撤销，纹理继续由 AssetStore 跨关共享。加载失败正常结算预加载状态，显示错误提示，不回退到公开 PNG 地址。Canvas 菜单／技能图标使用同一份已解码图片，隐藏的读屏后备节点不请求加密文件作为 CSS 图片。
+
+这是**防直接下载与提高批量提取成本**的客户端措施。密钥需要随混淆后的客户端代码分发，运行游戏的人仍可分析解码流程、截取 Canvas／GPU 数据或截图；AES 在这里不构成对玩家的授权边界，也不能承诺图片绝不被拿走。若需要限制谁能取得资源，应结合服务端登录校验、短期签名地址、私有对象存储和限速；获准游玩的客户端仍能取得显示所需内容。
+
+部署时替换整份站点，只公开 `dist/`；不要上传项目根目录、原始 `assets/`、`dist-review/`、源码或提示词。**已经公开的旧 PNG 路径和 CDN 缓存需要在托管端删除／清理**，仅上传新包不会让外部缓存里的旧图失效。本地预览服务器返回 `application/octet-stream`、`X-Content-Type-Options: nosniff` 和 `Cross-Origin-Resource-Policy: same-origin`；正式服务器／CDN 应配置相同策略，跨站资源策略只能限制浏览器嵌入，不能阻止命令行下载。
+
+`tests/protected-resources.test.js` 检查原生与软件两条路径的加密往返、随机化、篡改／错误身份拒绝、HTTP 无 Web Crypto 加载、并发上限、失败释放和 Blob URL 回收；构建测试比较全部 36 张图片在两条路径中的逐字节还原，验证实际混淆代码的加载与救援流程，并在移除全局 Web Crypto 的环境中验证正式包可加载全部图片且不暴露调试入口。加密包每次构建会改变内容哈希，发布时应原子切换整套 HTML／JS／资源，避免混用不同构建的密钥与资源。
 
 ## 代码结构
 

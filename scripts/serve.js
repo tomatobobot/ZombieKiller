@@ -10,8 +10,9 @@ const option = (name, fallback) => args.includes(name) ? args[args.indexOf(name)
 const root = await realpath(path.resolve(fileURLToPath(new URL('../', import.meta.url)), option('--dir', '.')));
 const port = Number(option('--port', '8765'));
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invalid --port');
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.bin':'application/octet-stream' };
 const inside = filename => filename === root || filename.startsWith(root + path.sep);
+const hasReview=await stat(path.join(root,'tools/art-review.html')).then(info=>info.isFile(),()=>false);
 
 const server = http.createServer(async (request, response) => {
   if (request.method !== 'GET' && request.method !== 'HEAD') {
@@ -38,7 +39,8 @@ const server = http.createServer(async (request, response) => {
       ...(representation.encoding ? { 'Content-Encoding': representation.encoding } : {}),
       Vary: 'Accept-Encoding',
       'Cache-Control': 'no-store',
-      'X-Content-Type-Options': 'nosniff'
+      'X-Content-Type-Options': 'nosniff',
+      'Cross-Origin-Resource-Policy':'same-origin'
     });
     if (request.method === 'HEAD') response.end();
     else createReadStream(representation.filename).on('error', () => response.destroy()).pipe(response);
@@ -52,5 +54,5 @@ server.on('error', error => {
 });
 server.listen(port, '127.0.0.1', () => {
   console.log(`Game: http://127.0.0.1:${port}/`);
-  console.log(`Art review: http://127.0.0.1:${port}/tools/art-review.html`);
+  if(hasReview) console.log(`Art review: http://127.0.0.1:${port}/tools/art-review.html`);
 });

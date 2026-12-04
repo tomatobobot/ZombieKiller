@@ -4,19 +4,21 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import { pathToFileURL, fileURLToPath } from 'node:url';
-import { createHash } from 'node:crypto';
+import { createHash,webcrypto } from 'node:crypto';
 import { gunzipSync, brotliDecompressSync } from 'node:zlib';
 import { build } from 'esbuild';
 import { buildProject } from '../scripts/build.js';
 import { ASSET_MANIFEST } from '../src/assets/manifest.js';
 import { installBrowser, THREE } from './helpers/browser.js';
+import { decryptResource,hexBytes } from '../src/assets/resource-format.js';
 
-let directory, result;
+let directory, result,release;
 before(async () => {
   directory = await fs.mkdtemp(path.join(os.tmpdir(), 'zombie-build-test-'));
   // Test-only ESM scope, kept outside the deployment directory.
   await fs.writeFile(path.join(directory, 'package.json'), '{"type":"module"}');
-  result = await buildProject({ outputDir: path.join(directory, 'site') });
+  result = await buildProject({ outputDir: path.join(directory, 'site'),includeReview:true });
+  release=await buildProject({outputDir:path.join(directory,'release')});
 });
 after(async () => { if (directory) await fs.rm(directory, { recursive: true, force: true }); });
 
@@ -25,9 +27,9 @@ test('production emits compact hashed bundles and no readable source, maps or pr
   assert.ok(result.entries.game.bytes < result.entries.game.sourceBytes);
   for (const filename of result.files) {
     assert.ok(!/(?:^|\/)(?:src|tests|docs|node_modules)(?:\/|$)/.test(filename));
-    assert.ok(!/\.map$|generated-art|package\.json/.test(filename));
+    assert.ok(!/\.(?:map|png|jpe?g|webp|key)$|generated-art|package\.json|manifest\.json/.test(filename));
     const contents = await fs.readFile(path.join(result.outputDir, filename));
-    if (/\.[a-f0-9]{12}\.(?:js|css|png)$/.test(filename)) {
+    if (/\.[a-f0-9]{12}\.(?:js|css|bin)$/.test(filename)) {
       assert.ok(filename.includes(createHash('sha256').update(contents).digest('hex').slice(0, 12)));
     }
     if (filename.endsWith('.js')) {
@@ -60,7 +62,7 @@ test('production emits compact hashed bundles and no readable source, maps or pr
   }
 });
 
-test('every compressed text file round trips and original PNG bytes/alpha are preserved', async () => {
+test('compressed text round trips and protected resources recover exact original PNG bytes/alpha', async () => {
   for (const filename of result.files.filter(name => /\.(?:html|css|js)$/.test(name))) {
     const original = await fs.readFile(path.join(result.outputDir, filename));
     const gz = await fs.readFile(path.join(result.outputDir, filename + '.gz'));
@@ -70,14 +72,35 @@ test('every compressed text file round trips and original PNG bytes/alpha are pr
     assert.ok(gz.length < original.length);
     assert.ok(br.length < original.length);
   }
+  const cipherKey=await webcrypto.subtle.importKey('raw',hexBytes(result.resourceKey,32),{name:'AES-GCM'},false,['decrypt']);
   for (const [key, spec] of Object.entries(result.assets)) {
-    const png = await fs.readFile(path.resolve(result.outputDir, spec.url));
-    assert.deepEqual(png, await fs.readFile(fileURLToPath(ASSET_MANIFEST[key].url)), key);
+    assert.match(spec.url,/\/resource\.[a-f0-9]{12}\.bin$/);
+    const encrypted = await fs.readFile(path.resolve(result.outputDir, spec.url));
+    assert.notEqual(encrypted.subarray(1,4).toString(),'PNG');
+    const png=await decryptResource(encrypted,cipherKey,spec.sealed.id,webcrypto.subtle);
+    assert.deepEqual(Buffer.from(png), await fs.readFile(fileURLToPath(ASSET_MANIFEST[key].url)), key);
+    const httpPNG=await decryptResource(encrypted,hexBytes(result.resourceKey,32),spec.sealed.id,null);
+    assert.deepEqual(Buffer.from(httpPNG),Buffer.from(png),`HTTP/native mismatch: ${key}`);
   }
 });
 
 test('the actual obfuscated game starts, resolves its image paths and grants rescue rewards', async () => {
   const browser = installBrowser();
+  const nativeFetch=globalThis.fetch,originalImage=globalThis.Image;
+  globalThis.fetch=async (url,options)=>{
+    if(String(url).startsWith('file:')) {
+      const bytes=await fs.readFile(fileURLToPath(url));return new Response(bytes,{headers:{'Content-Length':String(bytes.length)}});
+    }
+    return nativeFetch(url,options);
+  };
+  globalThis.Image=class {
+    set src(url) {
+      nativeFetch(url).then(response=>response.arrayBuffer()).then(bytes=>{
+        const png=Buffer.from(bytes);assert.equal(png.subarray(1,4).toString(),'PNG');
+        this.width=png.readUInt32BE(16);this.height=png.readUInt32BE(20);this.onload?.();
+      }).catch(error=>this.onerror?.(error));
+    }
+  };
   globalThis.location = { search: '?preview=1' };
   globalThis.CustomEvent = class { constructor(type, { detail }) { this.type = type; this.detail = detail; } };
   globalThis.dispatchEvent = event => browser.target.dispatch(event.type, event);
@@ -141,9 +164,40 @@ test('the actual obfuscated game starts, resolves its image paths and grants res
     app._updatePlaying(1 / 60);
     assert.ok(Number.isFinite(app.player.z));
     app.destroy();
-  } finally { clearTimeout(timer); delete globalThis.gameApp; }
+  } finally { clearTimeout(timer); delete globalThis.gameApp;globalThis.fetch=nativeFetch;globalThis.Image=originalImage; }
 });
 
 test('build refuses to replace project source directories', async () => {
   await assert.rejects(buildProject({ outputDir: fileURLToPath(new URL('../src', import.meta.url)) }), /cannot overwrite/);
+});
+
+test('default release loads all encrypted images without Web Crypto and omits application inspection handles',async()=>{
+  assert.equal(release.includeReview,false);assert.equal(release.entries.review,null);
+  assert.equal(release.files.filter(name=>name.endsWith('.js')).length,2);
+  assert.ok(release.files.every(name=>!name.startsWith('tools/') && !name.includes('art-review')));
+  const browser=installBrowser();let detail;
+  globalThis.location={search:'?preview=1'};
+  globalThis.CustomEvent=class {constructor(type,options){this.type=type;this.detail=options.detail;}};
+  globalThis.dispatchEvent=event=>{detail=event.detail;browser.target.dispatch(event.type,event);};
+  const {THREE:engine}=await import(pathToFileURL(path.join(release.outputDir,release.entries.vendor)).href);
+  // Vendor fingerprints are shared with the inspection build in this process.
+  Object.assign(engine,{WebGLRenderer:THREE.WebGLRenderer,PMREMGenerator:THREE.PMREMGenerator,TextureLoader:THREE.TextureLoader});
+  const fetcher=globalThis.fetch,ImageClass=globalThis.Image;
+  const cryptoDescriptor=Object.getOwnPropertyDescriptor(globalThis,'crypto');
+  Object.defineProperty(globalThis,'crypto',{value:undefined,configurable:true});
+  globalThis.fetch=async url=>new Response(await fs.readFile(fileURLToPath(url)));
+  let decoded=0;let completed;
+  const loaded=new Promise(resolve=>completed=resolve);
+  globalThis.Image=class {set src(url){fetcher(url).then(response=>response.arrayBuffer()).then(bytes=>{
+    const png=Buffer.from(bytes);this.width=png.readUInt32BE(16);this.height=png.readUInt32BE(20);this.onload?.();
+    if(++decoded===36) completed();
+  });}};
+  try {
+    await import(pathToFileURL(path.join(release.outputDir,release.entries.game.filename)).href);
+    await loaded;
+    assert.equal(globalThis.gameApp,undefined);assert.deepEqual(detail,{ready:true});assert.equal(decoded,Object.keys(ASSET_MANIFEST).length);
+  } finally {
+    globalThis.fetch=fetcher;globalThis.Image=ImageClass;browser.frames.clear();
+    if(cryptoDescriptor) Object.defineProperty(globalThis,'crypto',cryptoDescriptor);else delete globalThis.crypto;
+  }
 });

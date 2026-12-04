@@ -1,5 +1,6 @@
 import { THREE } from '../engine/three.js';
-import { ASSET_MANIFEST } from './manifest.js';
+import { ASSET_MANIFEST,ASSET_CIPHER_KEY } from './manifest.js';
+import { ProtectedTextureLoader } from './protected-texture-loader.js';
 /** Shared source textures. Level-owned clones must unsubscribe before disposal. */
 class AssetStore {
   constructor({ manifest = ASSET_MANIFEST, loader } = {}) {
@@ -40,6 +41,7 @@ class AssetStore {
     if (this.preloadPromise) return this.preloadPromise;
     this.status = 'loading';
     const loader = this.loader || new THREE.TextureLoader();
+    const protectedLoader=new ProtectedTextureLoader({key:ASSET_CIPHER_KEY});
     const tasks = Object.entries(this.manifest).map(([key, spec]) => new Promise((resolve) => {
       const fail = (error) => {
         this.revision++;
@@ -48,7 +50,8 @@ class AssetStore {
         resolve({ key, status: 'rejected', reason: this.errors[key] });
       };
       try {
-        loader.load(spec.url, (texture) => {
+        const source=spec.sealed?protectedLoader:loader;
+        source.load(spec.sealed?spec:spec.url, (texture) => {
           texture.encoding = THREE.sRGBEncoding;
           texture.anisotropy = 8;
           texture.needsUpdate = true;

@@ -5,14 +5,16 @@
   "type": "module",
   "description": "Three.js bridge survival game with a 300-chapter campaign",
   "engines": {
-    "node": ">=20"
+    "node": ">=20.19.0"
   },
   "scripts": {
     "dev": "node scripts/serve.js",
     "check": "node scripts/check.js",
     "test": "node --test tests/*.test.js",
     "build": "node scripts/build.js",
+    "build:review": "node scripts/build.js --review",
     "preview": "node scripts/serve.js --dir dist",
+    "preview:review": "node scripts/serve.js --dir dist-review",
     "validate": "npm run check && npm test && npm run build"
   },
   "devDependencies": {
@@ -26,6 +28,7 @@
     }
   },
   "dependencies": {
+    "@noble/ciphers": "2.4.0",
     "three": "0.147.0"
   }
 }

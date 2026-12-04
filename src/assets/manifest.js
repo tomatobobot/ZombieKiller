@@ -44,4 +44,6 @@ const ASSET_MANIFEST = {
   zombie_variants_v1: asset('zombie_variants_v1.png', { grid: { columns: 8, rows: 4 }, fractionalCells: true, minCellSize: 192 })
 };
 
-export { ASSET_MANIFEST };
+// Replaced with a fresh client-side decoding key by the production build only.
+const ASSET_CIPHER_KEY=null;
+export { ASSET_MANIFEST,ASSET_CIPHER_KEY };
