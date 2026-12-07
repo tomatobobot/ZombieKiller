@@ -21,6 +21,7 @@ function beginBossWeapon(system,boss) {
   const duration=BOSS_COMBAT.windup+flight,half=game.currentChapter.roadWidth/2-.8;
   // Lead follows the same approach/deceleration as gameplay, then stays locked.
   const targetZ=leadTargetZ(game,boss,duration);
+  const origin=boss.art.origin('weapon');
   const offsets=boss.hp<boss.maxHp*.5 && game.currentChapter.lanes>=3?[0,p.x>=0?-laneW:laneW]:[0];
   const shots=offsets.map(offset=>{
     const projectile=createEnemyProjectile(game,spec.kind,spec.color,spec.cell);
@@ -28,12 +29,13 @@ function beginBossWeapon(system,boss) {
     projectile.name=`首领${spec.name}`;projectile.visible=false;projectile.userData.trail.visible=false;
     system.root.add(projectile,projectile.userData.trail);
     return {projectile,x:THREE.MathUtils.clamp(p.x+offset,-half,half),z:targetZ,
-      startX:boss.x,startZ:boss.z-.65,startY:boss.spriteH*.6,endY:.65,arcHeight:1.2};
+      startX:origin.x,startZ:origin.z,startY:origin.y,endY:.65,arcHeight:1.2};
   });
   const charge=game.skillFxArt.mesh(spec.cell,true);charge.name='首领武器蓄能';charge.material.color.set(spec.color);
-  charge.position.set(boss.x,boss.spriteH*.6,boss.z-.65);system.root.add(charge);
+  charge.position.set(origin.x,origin.y,origin.z);system.root.add(charge);
   system.phase={kind:'weapon',spec,elapsed:0,duration,flight,shots,charge,markers:[],balls:[],fired:false};
   boss.attackState='aim';boss.attackProgress=0;boss.phaseLabel=spec.name;
+  boss.art.begin('weapon',BOSS_COMBAT.windup);
   system.weaponNext=false;
   return true;
 }
@@ -50,6 +52,7 @@ function updateBossWeapon(system,boss,phase) {
   if(!phase.fired) {
     phase.fired=true;system.remove(phase.charge);phase.charge=null;
     boss.attackState='recoil';boss.attackProgress=0;
+    boss.art.release('weapon');
     const shot=phase.shots[0];game.vfx.burst(shot.startX,shot.startY,shot.startZ,phase.spec.color,7,3,.45);
     Audio.playShoot('NengLiangNanNengLiangQiang');
   }

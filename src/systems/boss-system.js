@@ -8,6 +8,7 @@ import {beginBossWeapon,updateBossWeapon} from './boss-weapons.js';
 import {repositionBoss} from './boss-movement.js';
 import {updateEnemyProjectile} from '../rendering/enemy-projectile.js';
 import {bossLaneZone} from './boss-pattern-zones.js';
+import {BossArt} from '../rendering/boss-art.js';
 
 /** Fixed targets, visible windups and bounded hazards, independent of decorative VFX. */
 class BossSystem {
@@ -20,6 +21,7 @@ class BossSystem {
     const theme=BOSS_THEMES[chapter.biome];
     if(!theme) return;
     boss.theme=chapter.biome;boss.displayName=theme.name;boss.movementLocked=true;
+    boss.art=new BossArt(boss);
     boss.patrolSide=1;boss.strafeSpeed=0;
     boss.attackTint.set(theme.color);
     boss.phaseLabel='观察预警，寻找反击时机';
@@ -69,6 +71,7 @@ class BossSystem {
     const themed=themedPhase(this,boss,attack);
     if(themed) {
       this.phase=themed;boss.phaseLabel=theme.attacks[attack];
+      boss.art.begin('cast',themed.duration*((themed.shots?.length || themed.balls.length) ? .3 : 1));
       game.ui.dom.expeditionHud.classList.add('hidden');return;
     }
     const laneW=ch.roadWidth/ch.lanes;
@@ -81,13 +84,14 @@ class BossSystem {
     const kind=boss.theme==='harbor' ? attack===0?'cannon':'chain' : attack===0?'charge':'fissure';
     const duration=kind==='charge'?1.5:1.35;
     this.phase={kind,elapsed:0,duration,zones,impactZ:p.z,markers:zones.map(z=>this.marker(z,theme.color)),start:{x:boss.x,z:boss.z},target:{x:zones[0].x,z:p.z-3},balls:[]};
+    boss.art.begin('cast',kind==='cannon'?duration*.3:duration);
     if(kind==='cannon') {
       const boats=game.world.river?.boats || [];
       const ship=[...boats].sort((a,b)=>Math.abs(a.z-boss.z)-Math.abs(b.z-boss.z))[0];
       this.phase.launch={x:ship?.x || ch.roadWidth/2+8,y:1.5,z:boss.z+4};
       for(const zone of zones) {
         const ball=new THREE.Mesh(new THREE.SphereGeometry(.19,10,8),new THREE.MeshBasicMaterial({color:'#FFE3B0'}));
-        this.root.add(ball);this.phase.balls.push(ball);
+        ball.visible=false;this.root.add(ball);this.phase.balls.push(ball);
       }
     }
     boss.phaseLabel=`${theme.attacks[attack]} · ${kind==='chain'?'移向另一侧':'离开亮起的区域'}`;
@@ -95,9 +99,11 @@ class BossSystem {
   }
   impact(boss,phase) {
     const game=this.game;
+    if(!phase.fired) boss.art.release('cast');
     if(impactThemed(this,boss,phase)) {game.world.shake(.2,.18);Audio.playExplosion();return;}
     if(phase.kind==='charge') {
       phase.elapsed=0;phase.duration=.55;phase.dashing=true;
+      boss.art.begin('dash');
       boss.phaseLabel='冰脊冲锋 · 侧移闪避';return;
     }
     for(let i=0;i<phase.zones.length;i++) {
@@ -121,6 +127,12 @@ class BossSystem {
     boss.vulnerableTimer=1.25;boss.phaseLabel='破绽显露 · 伤害 +20%';
   }
   update(dt) {
+    if(this.game.fsm.currentStateId!=='PLAYING') return;
+    this.updateCombat(dt);
+    const boss=this.game.boss;
+    if(boss?.art && !boss.dead && this.game.bossEngaged) boss.art.update(dt,this.phase);
+  }
+  updateCombat(dt) {
     const game=this.game,boss=game.boss;
     if(game.fsm.currentStateId!=='PLAYING') return;
     if(!boss || boss.dead) {if(this.root) this.clear();return;}
@@ -136,8 +148,9 @@ class BossSystem {
     }
     const phase=this.phase;
     if(!phase) {
-      repositionBoss(boss,game.currentChapter,dt);
       const channel=this.hazards.find(h=>h.kind==='drain');
+      if(!channel && boss.art.canMove()) repositionBoss(boss,game.currentChapter,dt);
+      else boss.strafeSpeed=0;
       boss.attackState=channel?'channel':'ready';boss.attackProgress=channel?1-channel.life/2.4:0;
       this.cooldown-=dt;
       if(this.cooldown<=0 && !this.hazards.length) {
@@ -149,12 +162,12 @@ class BossSystem {
     phase.elapsed+=dt;
     if(phase.kind==='weapon') {updateBossWeapon(this,boss,phase);return;}
     const t=Math.min(1,phase.elapsed/phase.duration);
-    boss.attackProgress=t;boss.attackState=phase.dashing?'dash':phase.returning?'ready':'windup';
+    boss.attackProgress=t;boss.attackState=phase.dashing?'dash':phase.returning?'return':'windup';
     if(phase.returning) {
       boss.x=THREE.MathUtils.lerp(phase.from.x,phase.start.x,t);
       boss.z=THREE.MathUtils.lerp(phase.from.z,Math.max(phase.start.z,game.player.z+14),t);
       boss.group.position.set(boss.x,0,boss.z);
-      if(t===1) this.recover(boss);
+      if(t===1) {boss.art.begin('settle');this.recover(boss);}
     } else if(phase.dashing) {
       boss.x=THREE.MathUtils.lerp(phase.start.x,phase.target.x,t);
       boss.z=THREE.MathUtils.lerp(phase.start.z,phase.target.z,t);
@@ -163,13 +176,17 @@ class BossSystem {
       if(t===1) {
         phase.markers.forEach(m=>this.remove(m));
         phase.dashing=false;phase.returning=true;phase.elapsed=0;phase.duration=.9;phase.from={x:boss.x,z:boss.z};
+        boss.art.begin('return');
         boss.phaseLabel='冲锋结束 · 准备反击';
       }
     } else {
       phase.markers.forEach(marker=>{marker.children[0].material.opacity=.18+.18*Math.sin(t*Math.PI*5)**2;});
-      phase.balls.forEach((ball,i)=>{const a=phase.launch,z=phase.zones[i];ball.position.set(THREE.MathUtils.lerp(a.x,z.x,t),THREE.MathUtils.lerp(a.y,.1,t)+Math.sin(t*Math.PI)*5,THREE.MathUtils.lerp(a.z,phase.impactZ,t));});
+      const flight=Math.max(0,(t-.3)/.7);
+      if((phase.balls.length || phase.shots?.length) && flight>0 && !phase.fired) {
+        phase.fired=true;boss.art.release('cast');
+      }
+      phase.balls.forEach((ball,i)=>{const a=phase.launch,z=phase.zones[i];ball.visible=flight>0;ball.position.set(THREE.MathUtils.lerp(a.x,z.x,flight),THREE.MathUtils.lerp(a.y,.1,flight)+Math.sin(flight*Math.PI)*5,THREE.MathUtils.lerp(a.z,phase.impactZ,flight));});
       if(phase.shots) {
-        const flight=Math.max(0,(t-.3)/.7);
         for(const shot of phase.shots) {
           shot.projectile.visible=flight>0;shot.projectile.userData.trail.visible=flight>0;
           if(flight>0) updateEnemyProjectile(game,shot,flight);

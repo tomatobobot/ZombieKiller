@@ -4,7 +4,6 @@ import { THREE } from '../engine/three.js';
 import { disposeBranch } from '../rendering/dispose.js';
 import { createSheetCloneTexture, createContactShadow } from '../rendering/entity-resources.js';
 import { isRangedAttack, isChannel, enemyAwakeDistance, ENEMY_ATTACKS } from '../data/enemy-tactics.js';
-import {updateBossArt} from '../rendering/boss-art.js';
 
 class EnemyEntity {
   constructor(scene, typeId, x, z, hpScale = 1, customHp = null, isMiniBoss = false, speedScale = 1, artOverride = null) {
@@ -197,6 +196,14 @@ class EnemyEntity {
       this.volatileOrb.scale.setScalar(vp);
     }
 
+    // Themed bosses use authored, foot-anchored poses after combat has advanced.
+    // Ordinary hit flashes must not squash the whole boss on every rifle hit.
+    if(this.isBoss && this.theme) {
+      this.group.scale.setScalar(this.baseScale);
+      this.group.position.set(this.x,0,this.z);this.group.rotation.y=0;
+      return;
+    }
+
     const distZ = this.z - playerZ;
     const activeMove = distZ < enemyAwakeDistance(this) && distZ > -4;
     this.recoveryTimer=Math.max(0,this.recoveryTimer-dt);
@@ -268,7 +275,6 @@ class EnemyEntity {
     if(this.attackState==='dash') {
       this.spriteMesh.scale.set(1.08,.9,1);this.spriteMesh.position.y=this.spriteH*.45;
     }
-    if(this.isBoss && this.theme) updateBossArt(this,dt,time);
     this.group.position.set(this.x, 0, this.z);
     this.group.rotation.y = this.yaw;
 

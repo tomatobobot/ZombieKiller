@@ -35,18 +35,19 @@ function themedPhase(system,boss,attack) {
   if(kind==='sandblast') ensureCovers(system);
   const phase={kind,zones,elapsed:0,duration:1.4,impactZ:p.z,markers:zones.map(z=>system.marker(z,theme.color)),balls:[]};
   if(kind==='poison') {
+    const origin=boss.art.origin('cast');
     phase.shots=zones.map(zone=>{
       const projectile=createEnemyProjectile(g,'venom',theme.color,6);
       projectile.name='首领腐蚀毒团';projectile.visible=false;projectile.userData.trail.visible=false;
       projectile.userData.figure.scale.set(1.2,1.5,1);system.root.add(projectile,projectile.userData.trail);
-      return {projectile,x:zone.x,z:p.z,startX:boss.x,startZ:boss.z,startY:boss.spriteH*.6,endY:.12,arcHeight:2.2};
+      return {projectile,x:zone.x,z:p.z,startX:origin.x,startZ:origin.z,startY:origin.y,endY:.12,arcHeight:2.2};
     });
   }
   if(kind==='rockfall' || kind==='meteor' || kind==='crystalVolley') {
     phase.launch={x:boss.x,y:8,z:boss.z};
     for(const _ of zones) {
       const ball=new THREE.Mesh(new THREE.IcosahedronGeometry(kind==='meteor'?.4:.32,1),new THREE.MeshBasicMaterial({color:theme.color}));
-      system.root.add(ball);phase.balls.push(ball);
+      ball.visible=false;system.root.add(ball);phase.balls.push(ball);
     }
   }
   return phase;
@@ -76,7 +77,7 @@ function updateField(system,hazard,dt) {
   if(hazard.tick>0 || !system.contains(hazard.zone)) return;
   hazard.tick=.9;
   const hit=system.damage(['eruption','lavafield'].includes(hazard.kind)?2:1,'首领领域',.04);
-  if(hazard.kind==='drain') g.vfx.spawnLightning(g.boss.x,g.boss.spriteH*.6,g.boss.z,p.x,1,p.z,'#B0DE75',.3);
+  if(hazard.kind==='drain') {const origin=g.boss.art.origin('cast');g.vfx.spawnLightning(origin.x,origin.y,origin.z,p.x,1,p.z,'#B0DE75',.3);}
   if(hit===true && hazard.kind==='drain') g.boss.hp=Math.min(g.boss.maxHp,g.boss.hp+g.boss.maxHp*.02);
   if(hit===true && hazard.kind==='roots') p.chillTimer=Math.max(p.chillTimer,1.5);
   if(hit===true && (!hazard.kind || hazard.kind==='fissure')) {system.chill=2;p.chillTimer=Math.max(p.chillTimer,2);}

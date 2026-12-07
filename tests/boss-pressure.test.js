@@ -103,8 +103,8 @@ test('enraged volleys keep an escape lane, never overlap persistent skill fields
 
 test('boss attack frames, charge and projectile buffers freeze in menus, keep essential visuals at low quality and release on death or restart',()=>{
   let boss=arena();const system=app.bosses,phase=weapon();
-  boss.update(.01,0,0,app.player.z,5,app.vfx);const firstFrame=boss.lastFrameIdx;
-  tick(.4);boss.update(.01,.4,0,app.player.z,5,app.vfx);assert.notEqual(boss.lastFrameIdx,firstFrame);
+  boss.update(.01,0,0,app.player.z,5,app.vfx);const firstFrame=boss.art.pose;
+  tick(.4);boss.update(.01,.4,0,app.player.z,5,app.vfx);assert.notEqual(boss.art.pose,firstFrame);
   const elapsed=phase.elapsed,scale=phase.charge.scale.clone();
   for(const state of ['PAUSED','CHOOSING']) {app.fsm.changeState(state);system.update(5);assert.equal(phase.elapsed,elapsed);assert.deepEqual(phase.charge.scale,scale);}
   app.fsm.changeState('PLAYING');tick(.4);assert.equal(phase.fired,true);
