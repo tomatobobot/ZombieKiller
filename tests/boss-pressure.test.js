@@ -1,0 +1,121 @@
+import {test,after} from 'node:test';
+import assert from 'node:assert/strict';
+import {installBrowser} from './helpers/browser.js';
+import {GameApp} from '../src/app/game-app.js';
+import {CONFIG} from '../src/data/config.js';
+import {BOSS_THEMES,BOSS_WEAPONS,BOSS_COMBAT} from '../src/data/bosses.js';
+
+installBrowser();const app=new GameApp({persist:false,autoStartLoop:false});
+after(()=>app.destroy());
+function arena(biome='harbor',distance=12,count=40) {
+  app.startChapter(CONFIG.CHAPTERS.find(ch=>ch.biome===biome).id);
+  for(const e of app.enemies) if(e!==app.boss) e.dispose();app.enemies=[app.boss];
+  app.expedition.clear();app.expedition.route.restTimer=1000;
+  for(const key of ['props','gates','doors','survivors']) {app[key].forEach(e=>e.dispose());app[key]=[];}
+  app.player.z=app.boss.z-distance;app.player.x=app.player.targetX=0;
+  app.player.addUnits(count-app.player.count);app.player.shield=0;app.player.invulnTimer=0;
+  return app.boss;
+}
+function tick(seconds) {for(let t=0;t<seconds-1e-6;t+=.025) app.bosses.update(.025);}
+function weapon() {app.bosses.update(BOSS_COMBAT.opening+.01);assert.equal(app.bosses.phase.kind,'weapon');return app.bosses.phase;}
+
+test('the real battle loop wakes the boss before distant rifle hits and launches a weapon before the old 28m activation point',()=>{
+  const boss=arena('harbor',70,20);let firstHit=null,fired=null;
+  for(let i=0;i<180 && !boss.dead;i++) {
+    app.fsm.update(1/60);
+    if(firstHit===null && boss.hp<boss.maxHp) firstHit={engaged:app.bossEngaged,distance:boss.z-app.player.z};
+    if(!fired && app.bosses.phase?.kind==='weapon' && app.bosses.phase.fired) fired={time:app.runTime,distance:boss.z-app.player.z};
+  }
+  assert.ok(firstHit && firstHit.engaged && firstHit.distance>28);
+  assert.ok(fired && fired.time<1.2 && fired.distance>45);
+});
+
+test('offscreen bosses stay inactive, and damage in visible combat range wakes them immediately',()=>{
+  const boss=arena('toxic_swamp',150);
+  app.combat.damageEnemy(boss,1);tick(1);assert.equal(app.bossEngaged,false);assert.equal(app.bosses.phase,null);
+  app.player.z=boss.z-60;app.combat.damageEnemy(boss,1);assert.equal(app.bossEngaged,true);
+  tick(.4);assert.equal(app.bosses.phase.kind,'weapon');
+});
+
+test('weapon lead respects the real arena deceleration instead of overshooting a squad entering the boss fight',()=>{
+  const boss=arena('toxic_swamp',30,40);boss.hp=boss.maxHp=1e6;let fired=false;
+  const count=app.player.count;
+  for(let i=0;i<180;i++) {
+    app.fsm.update(1/60);const phase=app.bosses.phase;
+    if(phase?.kind==='weapon') {fired=true;assert.ok(phase.shots.every(s=>s.z<=boss.z-11.5));}
+    if(fired && !phase) break;
+  }
+  assert.equal(app.player.count,count-3);
+});
+
+test('all eleven themes naturally alternate generated weapon projectiles with both theme skills in the real loop',()=>{
+  for(const biome of Object.keys(BOSS_THEMES)) {
+    const boss=arena(biome,70,20);boss.hp=boss.maxHp=1e6;app.player.invulnTimer=60;
+    let volleys=0,previous=null;const skills=new Set();
+    for(let i=0;i<30*28;i++) {
+      app.fsm.update(1/30);const phase=app.bosses.phase;
+      assert.equal(app.fsm.currentStateId,'PLAYING');
+      if(phase && phase!==previous) {
+        if(phase.kind==='weapon') {
+          volleys++;assert.equal(phase.spec,BOSS_WEAPONS[biome]);assert.ok(phase.shots.length<=2);
+          for(const shot of phase.shots) assert.equal(shot.projectile.userData.figure.geometry,app.skillFxArt.geometries[BOSS_WEAPONS[biome].cell]);
+        }
+        else skills.add(phase.kind);
+      }
+      previous=phase;
+    }
+    assert.ok(volleys>=2,`${biome}: weapon must recur`);
+    assert.ok(skills.size>=2,`${biome}: both skills must run without manually calling begin()`);
+    assert.equal(app.bossEngaged,true);
+  }
+});
+
+test('weapon aim stays fixed; standing still takes meaningful damage while moving, flight, shields and precise dodges work',()=>{
+  for(const defense of ['stand','move','flight','shield','dodge']) {
+    arena();const phase=weapon(),shot=phase.shots[0],target={x:shot.x,z:shot.z},count=app.player.count;
+    tick(.4);assert.equal(phase.fired,false);
+    if(defense==='move') app.player.x=app.currentChapter.roadWidth/2-.4;
+    if(defense==='flight') app.player.y=2;
+    if(defense==='shield') app.player.shield=1;
+    tick(phase.duration-phase.elapsed-.05);
+    assert.equal(phase.fired,true);assert.deepEqual({x:shot.x,z:shot.z},target);
+    if(defense==='dodge') {assert.equal(app.dodge.trigger(1),true);app.dodge.update(.02);}
+    tick(.08);
+    assert.equal(app.bosses.phase,null);
+    assert.equal(app.player.count,defense==='stand'?count-3:count,defense);
+    if(defense==='shield') assert.equal(app.player.shield,0);
+    if(defense==='dodge') assert.equal(app.dodge.perfectCount,1);
+  }
+});
+
+test('enraged volleys keep an escape lane, never overlap persistent skill fields and never turn glacier charges into long-range teleports',()=>{
+  for(const biome of Object.keys(BOSS_THEMES)) {
+    const boss=arena(biome);boss.hp=boss.maxHp*.4;const phase=weapon();assert.equal(phase.shots.length,app.currentChapter.lanes>=3?2:1,biome);
+    const w=app.currentChapter.roadWidth,laneW=w/app.currentChapter.lanes,r=Math.min(1.15,laneW*.28)+app.player.getRadius()*.18;
+    assert.ok(Array.from({length:app.currentChapter.lanes},(_,i)=>-w/2+(i+.5)*laneW).some(x=>phase.shots.every(s=>Math.abs(x-s.x)>r)));
+  }
+  let boss=arena('arctic_glacier',65);app.bosses.weaponNext=false;app.bosses.update(.4);
+  assert.equal(app.bosses.phase.kind,'weapon');assert.equal(boss.z,app.currentChapter.length);
+  boss=arena('lava_foundry');app.bosses.attackIndex=1;app.bosses.begin(boss);tick(1.425);
+  assert.ok(app.bosses.hazards.length>0);app.bosses.cooldown=0;
+  tick(.3);assert.equal(app.bosses.phase,null,'do not cover the remaining safe lane with another volley');
+});
+
+test('boss attack frames, charge and projectile buffers freeze in menus, keep essential visuals at low quality and release on death or restart',()=>{
+  let boss=arena();const system=app.bosses,phase=weapon();
+  boss.update(.01,0,0,app.player.z,5,app.vfx);const firstFrame=boss.lastFrameIdx;
+  tick(.4);boss.update(.01,.4,0,app.player.z,5,app.vfx);assert.notEqual(boss.lastFrameIdx,firstFrame);
+  const elapsed=phase.elapsed,scale=phase.charge.scale.clone();
+  for(const state of ['PAUSED','CHOOSING']) {app.fsm.changeState(state);system.update(5);assert.equal(phase.elapsed,elapsed);assert.deepEqual(phase.charge.scale,scale);}
+  app.fsm.changeState('PLAYING');tick(.4);assert.equal(phase.fired,true);
+  app.quality.setMode('low');assert.equal(phase.shots[0].projectile.visible,true);
+  const position=phase.shots[0].projectile.position.clone();app.fsm.changeState('PAUSED');system.update(2);assert.deepEqual(phase.shots[0].projectile.position,position);
+  app.fsm.changeState('PLAYING');
+  let trail=0,material=0,shared=0;
+  const shot=phase.shots[0],geometry=shot.projectile.userData.trail.geometry,map=app.skillFxArt.texture;
+  geometry.addEventListener('dispose',()=>trail++);shot.projectile.userData.figure.material.addEventListener('dispose',()=>material++);
+  const onShared=()=>shared++;map.addEventListener('dispose',onShared);
+  boss.kill();system.update(.01);assert.equal(system.root,null);assert.deepEqual([trail,material,shared],[1,1,0]);map.removeEventListener('dispose',onShared);
+  boss=arena();const charge=weapon().charge;let released=0;charge.material.addEventListener('dispose',()=>released++);
+  app.startChapter(8);assert.equal(released,1);assert.equal(system.phase,null);
+});

@@ -74,7 +74,7 @@ test('all eight modes advance actual gameplay and the orbital boss runs its lock
   }
   app.startChapter(8);
   app.player.z = app.boss.z - 12;
-  app.bosses.cooldown=0;
+  app.bosses.cooldown=0;app.bosses.weaponNext=false;
   app._updatePlaying(1 / 60);
   assert.equal(app.boss.theme,'orbital_deck');assert.equal(app.bosses.phase.kind,'meteor');
   assert.equal(app.bosses.phase.balls.length,app.bosses.phase.zones.length);

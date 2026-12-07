@@ -263,6 +263,14 @@ class EnemyEntity {
     if(this.attackState==='aim') {
       this.spriteMat.color.lerp(this.attackTint,.35);this.spriteMesh.scale.y=.97;
     }
+    if(this.isBoss && this.attackState!=='ready') {
+      // Animate the existing generated frames even while movement is locked.
+      const frame=Math.min(this.frames-1,Math.floor(this.attackProgress*this.frames));
+      if(frame!==this.lastFrameIdx) {this.lastFrameIdx=frame;this.setFrame(frame);}
+      const impulse=this.attackState==='recoil'?Math.max(0,1-this.attackProgress*4):0;
+      this.spriteMesh.position.z=impulse*.22;
+      this.spriteMesh.rotation.x=-impulse*.045;
+    } else if(this.isBoss) {this.spriteMesh.position.z=0;this.spriteMesh.rotation.x=0;}
     if(this.attackState==='channel') this.spriteMat.color.lerp(this.attackTint,.2+this.attackProgress*.25);
     if(this.attackState==='dash') {
       this.spriteMesh.scale.set(1.08,.9,1);this.spriteMesh.position.y=this.spriteH*.45;

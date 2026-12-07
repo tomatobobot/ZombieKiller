@@ -11,4 +11,20 @@ const BOSS_THEMES = {
   toxic_swamp:{name:'疫沼寄生王',color:'#B0DE75',attacks:['腐蚀毒池','汲取导管'],patterns:['poison','drain']},
   orbital_deck:{name:'轨道执刑者',color:'#A2BAFF',attacks:['陨星锁定','引力陷阱'],patterns:['meteor','gravity']}
 };
-export { BOSS_THEMES };
+const BOSS_COMBAT={range:84,opening:.35,windup:.7,recovery:1.25,weaponRecovery:.65,projectileSpeed:34,
+  arenaEntry:13.5,standOff:11.5,settleRate:1.4};
+// Reuse the generated skill atlas, with a different weapon family for each theme.
+const BOSS_WEAPONS={
+  harbor:{name:'舰炮榴弹',kind:'mortar',cell:4,color:'#FFD09A'},
+  arctic_glacier:{name:'冰矛投射',kind:'frost',cell:0,color:'#A8EEFF'},
+  sunset_canyon:{name:'碎岩投射',kind:'mortar',cell:4,color:'#E5B48A'},
+  desert_ruins:{name:'破城炮',kind:'mortar',cell:4,color:'#EBCF91'},
+  neon_cyber:{name:'脉冲炮',kind:'arc',cell:3,color:'#DE9DFF'},
+  lava_foundry:{name:'熔火弹',kind:'ember',cell:1,color:'#FF9857'},
+  toxic_swamp:{name:'腐蚀毒弹',kind:'venom',cell:6,color:'#B0DE75'},
+  orbital_deck:{name:'引力炮',kind:'gravityTrap',cell:3,color:'#A2BAFF'},
+  storm_coast:{name:'高压电弧',kind:'arc',cell:2,color:'#A5D8DF'},
+  overgrown_city:{name:'孢子投射',kind:'spit',cell:6,color:'#C2D692'},
+  crystal_cavern:{name:'晶锥投射',kind:'hail',cell:0,color:'#B8B3EF'}
+};
+export {BOSS_THEMES,BOSS_COMBAT,BOSS_WEAPONS};

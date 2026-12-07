@@ -29,6 +29,7 @@ import { expeditionChapter } from '../data/expeditions.js';
 import { GameUI } from '../ui/game-ui.js';
 import { HudCanvas } from '../ui/hud-canvas.js';
 import { WorldRenderer } from '../world/world-renderer.js';
+import {BOSS_COMBAT} from '../data/bosses.js';
 
 class GameApp {
   constructor({ storage, persist = true, autoStartLoop = true, quality } = {}) {
@@ -447,8 +448,8 @@ class GameApp {
 
     // 2. 前进速度（抵达 Boss 战圈后减速/驻停迎战）
     const distToBoss = this.boss && !this.boss.dead ? this.boss.z - this.player.z : 999;
-    if (distToBoss < 28) this.bossEngaged = true;
-    if (distToBoss < 13.5) this.inBossArena = true;
+    this.bosses.engage(this.boss);
+    if (distToBoss < BOSS_COMBAT.arenaEntry) this.inBossArena = true;
 
     let forwardSpeed = ch.moveSpeed;
     if (this.player.boostTimer > 0) forwardSpeed *= 1.42;
@@ -456,7 +457,7 @@ class GameApp {
     if (this.bosses.chill > 0) forwardSpeed *= 0.72;
     else if (this.subFsm.currentStateId === 'FLYING') forwardSpeed *= 1.32;
     if (this.inBossArena && this.boss && !this.boss.dead) {
-      forwardSpeed = Math.max(0, (distToBoss - 11.5) * 1.4);
+      forwardSpeed = Math.max(0, (distToBoss - BOSS_COMBAT.standOff) * BOSS_COMBAT.settleRate);
     }
 
     const previousX=this.player.x,previousZ=this.player.z;

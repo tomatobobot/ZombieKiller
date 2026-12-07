@@ -150,7 +150,7 @@ async function initialize(game) {
     previewEncounter();
   }
   if (new URLSearchParams(location.search).has('upgrade')) previewUpgrade();
-  if(params.has('boss')) previewBoss(params.get('boss')==='play');
+  if(params.has('boss')) previewBoss(params.get('boss')==='play',null,params.get('boss')==='weapon');
   const requestedVessel = new URLSearchParams(location.search).get('vessel');
   if (Object.hasOwn(VESSELS, requestedVessel)) {
     document.getElementById('vessel').value = requestedVessel;
@@ -539,7 +539,7 @@ document.getElementById('weapon').onchange=()=>{
   if(previewAimMode) previewAim();
   else if(previewSquadMode) {app.player.setWeapon(document.getElementById('weapon').value);app.ui.syncTopHud();}
 };
-function previewBoss(play=false,skill=null) {
+function previewBoss(play=false,skill=null,weapon=false) {
   if(!app) return;
   prepare();previewEncounterMode=true;
   for(const enemy of app.enemies) if(enemy!==app.boss) enemy.kill();
@@ -556,7 +556,11 @@ function previewBoss(play=false,skill=null) {
   app.cameraPos.set(0,8.4,-10.5);app.cameraLook.set(0,1.5,11);
   app.fsm.changeState('PLAYING');
   if(!play) {
-    if(app.boss.theme) {app.bosses.begin(app.boss);app.bosses.update(.65);}
+    if(app.boss.theme) {
+      if(weapon) {app.bosses.cooldown=0;app.bosses.update(.01);app.bosses.update(.83);}
+      else {app.bosses.begin(app.boss);app.bosses.update(.65);}
+      app.boss.update(0,app.runTime,app.player.x,app.player.z,app.currentChapter.roadWidth/2,app.vfx);
+    }
     app.fsm.changeState('PAUSED');app.ui.dom.pauseModal.classList.add('hidden');app.ui.dom.expeditionHud.classList.add('hidden');render();
   }
   app.ui.syncTopHud();

@@ -1,16 +1,17 @@
 import { THREE } from '../engine/three.js';
 import { EnemyEntity } from '../entities/enemy.js';
 import { Audio } from '../platform/audio.js';
-import { BOSS_THEMES } from '../data/bosses.js';
+import {BOSS_THEMES,BOSS_COMBAT} from '../data/bosses.js';
 import { disposeBranch } from '../rendering/dispose.js';
 import {themedPhase,impactThemed,updateField} from './themed-boss-patterns.js';
+import {beginBossWeapon,updateBossWeapon} from './boss-weapons.js';
 
 /** Fixed targets, visible windups and bounded hazards, independent of decorative VFX. */
 class BossSystem {
   constructor(game) {this.game=game;this.clear();}
   clear() {
     if(this.root) {this.game.scene.remove(this.root);disposeBranch(this.root);}
-    this.root=null;this.phase=null;this.hazards=[];this.covers=[];this.cooldown=2;this.attackIndex=0;this.chill=0;
+    this.root=null;this.phase=null;this.hazards=[];this.covers=[];this.cooldown=BOSS_COMBAT.opening;this.attackIndex=0;this.chill=0;this.weaponNext=true;
   }
   configure(boss,chapter) {
     const theme=BOSS_THEMES[chapter.biome];
@@ -19,6 +20,16 @@ class BossSystem {
     boss.attackTint.set(theme.color);
     boss.phaseLabel='观察预警，寻找反击时机';
     this.root=new THREE.Group();this.root.name='首领攻击预警';this.game.scene.add(this.root);
+  }
+  engage(boss) {
+    const game=this.game,p=game.player;
+    if(!boss || boss!==game.boss || boss.dead || !p || game.fsm.currentStateId!=='PLAYING') return;
+    if(Math.hypot(boss.x-p.x,boss.z-p.z)>BOSS_COMBAT.range+boss.radius) return;
+    game.bossEngaged=true;
+  }
+  damage(minimum,label,fraction=.09) {
+    const game=this.game,mult=game.activeDiff?.id==='nightmare'?1.25:game.activeDiff?.id==='hard'?1.1:1;
+    return game.interactions.damagePlayer(Math.max(minimum,Math.ceil(game.player.count*fraction*mult)),label);
   }
   marker(zone,color) {
     const group=new THREE.Group();
@@ -46,7 +57,10 @@ class BossSystem {
   }
   begin(boss) {
     const game=this.game, p=game.player, ch=game.currentChapter;
+    // A melee charge must never cross an entire long-range engagement in half a second.
+    if(boss.theme==='arctic_glacier' && this.attackIndex%2===0 && boss.z-p.z>28) {beginBossWeapon(this,boss);return;}
     const theme=BOSS_THEMES[boss.theme], attack=this.attackIndex++%2;
+    this.weaponNext=true;boss.attackState='windup';boss.attackProgress=0;
     const themed=themedPhase(this,boss,attack);
     if(themed) {
       this.phase=themed;boss.phaseLabel=theme.attacks[attack];
@@ -88,7 +102,7 @@ class BossSystem {
         phase.markers[i].children[0].material.opacity=.42;
         this.hazards.push({kind:'fissure',zone,marker:phase.markers[i],life:3,tick:0});
       } else {
-        if(this.contains(zone)) game.interactions.damagePlayer(2,'舰长攻击');
+        if(this.contains(zone)) this.damage(2,'舰长攻击');
         this.remove(phase.markers[i]);
       }
     }
@@ -97,13 +111,15 @@ class BossSystem {
     this.recover(boss);
   }
   recover(boss) {
-    this.phase=null;this.cooldown=boss.hp/boss.maxHp<.5?2.2:3;
+    this.phase=null;this.cooldown=boss.hp/boss.maxHp<.5?1.05:BOSS_COMBAT.recovery;
+    boss.attackState='ready';boss.attackProgress=0;
     boss.vulnerableTimer=1.25;boss.phaseLabel='破绽显露 · 伤害 +20%';
   }
   update(dt) {
     const game=this.game,boss=game.boss;
     if(game.fsm.currentStateId!=='PLAYING') return;
     if(!boss || boss.dead) {if(this.root) this.clear();return;}
+    this.engage(boss);
     if(!game.bossEngaged) return;
     if(!boss.theme) {this.updateClassic(boss,dt);return;}
     this.chill=Math.max(0,this.chill-dt);
@@ -116,12 +132,16 @@ class BossSystem {
     const phase=this.phase;
     if(!phase) {
       this.cooldown-=dt;
-      if(this.cooldown<=0) this.begin(boss);
+      if(this.cooldown<=0 && !this.hazards.length) {
+        if(this.weaponNext) beginBossWeapon(this,boss);else this.begin(boss);
+      }
       else if(!boss.vulnerableTimer) boss.phaseLabel=this.chill>0?'寒意侵袭 · 离开冰面':'移动躲避，准备下一轮攻击';
       return;
     }
     phase.elapsed+=dt;
+    if(phase.kind==='weapon') {updateBossWeapon(this,boss,phase);return;}
     const t=Math.min(1,phase.elapsed/phase.duration);
+    boss.attackProgress=t;boss.attackState=phase.dashing?'dash':phase.returning?'ready':'windup';
     if(phase.returning) {
       boss.x=THREE.MathUtils.lerp(phase.from.x,phase.start.x,t);
       boss.z=THREE.MathUtils.lerp(phase.from.z,Math.max(phase.start.z,game.player.z+14),t);
@@ -131,7 +151,7 @@ class BossSystem {
       boss.x=THREE.MathUtils.lerp(phase.start.x,phase.target.x,t);
       boss.z=THREE.MathUtils.lerp(phase.start.z,phase.target.z,t);
       boss.group.position.set(boss.x,0,boss.z);
-      if(!phase.hit && Math.abs(game.player.x-phase.target.x)<phase.zones[0].width/2+.2 && Math.abs(boss.z-game.player.z)<boss.radius+1 && game.player.y<1.2) {game.interactions.damagePlayer(3,'冰脊冲锋');phase.hit=true;}
+      if(!phase.hit && Math.abs(game.player.x-phase.target.x)<phase.zones[0].width/2+.2 && Math.abs(boss.z-game.player.z)<boss.radius+1 && game.player.y<1.2) {this.damage(3,'冰脊冲锋');phase.hit=true;}
       if(t===1) {
         phase.markers.forEach(m=>this.remove(m));
         phase.dashing=false;phase.returning=true;phase.elapsed=0;phase.duration=.9;phase.from={x:boss.x,z:boss.z};

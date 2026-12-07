@@ -280,6 +280,7 @@ class CombatSystem {
 
   damageEnemy(enemy, dmg, slowFactor = 1, slowDuration = 0,armorPierce=0) {
     if (enemy.dead) return;
+    if(enemy.isBoss && dmg>0) this.game.bosses.engage(enemy);
     if (enemy.vulnerableTimer > 0) dmg *= 1.2;
     if (slowFactor <= 0.6 && slowDuration > 0) this.game.builds.markCold(enemy,slowDuration);
     const armor = enemy.armor;
