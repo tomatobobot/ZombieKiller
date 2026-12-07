@@ -231,8 +231,14 @@ Canvas 入场使用 180ms 透明度与 10px 位移，仅推进 UI 时间；减�
 
 ## 六类怪物增援
 
-`data/enemies.js` 的 `reinforcement` 标记区分新增六类，`enemy-tactics.js` 为远程技能声明 `projectile`、伤害、范围与预警，引导技能声明 `channel`。`EnemyAbilitySystem` 继续统一调度攻击槽位、固定落点、闪避／护盾／滑翔判定和资源释放；`systems/enemy-reinforcements.js` 处理燃烧区、实际命中后的生命／充能转移、六目标护甲上限和一次性死亡裂殖。辅助引导可因施法者死亡而中断，已经发射的弹体继续落地。火区与原毒池共享四个预算，裂殖复用动态敌人及入场预警预算。
+`data/enemies.js` 的 `reinforcement` 标记区分扩展怪物，v2 图集对应第一批六类，`enemy-tactics.js` 为远程技能声明 `projectile`、伤害、范围与预警，引导技能声明 `channel`。`EnemyAbilitySystem` 继续统一调度攻击槽位、固定落点、闪避／护盾／滑翔判定和资源释放；`systems/enemy-reinforcements.js` 处理燃烧区、实际命中后的生命／充能转移、六目标护甲上限和一次性死亡裂殖。辅助引导可因施法者死亡而中断，已经发射的弹体继续落地。火区与原毒池共享四个预算，裂殖复用动态敌人及入场预警预算。
 
 `EnemyEntity.setFrame()` 支持旧版等分 UV 和新增图集的原始 `frameRects/sourceSize` 登记，避免生成动作跨越名义等分线时裁掉触须或线圈，不改写原始 PNG。`levels/enemy-variety.js` 自动依据解锁池首登，`route-packs.js` 用一个现有成员位轮换新怪；旧编组数量、最短预警和压力上限保持原值。`CombatSystem.damageEnemy()` 的真实击杀通知负责裂殖入口，直接 `kill()`／清理不发放死亡派生效果。
 
 `tests/monster-reinforcements.test.js` 验证全部动作原始透明像素、首登／解锁、五百关巡逻覆盖、实际预警与减员、吸血／充能削减的阻挡、火区生命周期、护甲吸伤／上限／打断，以及裂殖幂等、入场缓冲和预算。
+
+## 三十类怪物与扩展行为
+
+`data/enemy-expansion.js` 独立登记十二种新怪的属性、解锁、描述和原图区域，由 `enemies.js` 合并进同一配置入口；最终为 29 种非 Boss + 1 类 Boss。`systems/enemy-expansion-abilities.js` 处理限六目标的战鼓／净化、受保护的命中副作用与三类残留区域；它不维护另一条更新循环。`EnemyAbilitySystem` 继续统一处理预警、攻击槽位、投射物、危险区 tick 和销毁。`EnemyEntity` 的短期 `hasteTimer` 只改变移动速度与提示颜色，攻击预警时长保持原规则。新护甲通过 `armorFraction` 指定，并复用原有吸伤、破甲与护盾祭司补甲上限。
+
+`route-packs.js` 仍只替换一个成员位，跳过补充波时将剩余波次映射为连续轮换序号，保证全部已解锁增援都能在末期巡逻中出现。`tests/monster-diversity.test.js` 覆盖怪物数量高于救援数量、48 帧透明边界、解锁首登、末期完整轮换、近战与突刺、命中状态的护盾／闪避／滑翔阻挡、战鼓加速与到期、净化与引导打断、危险区预算／暂停／释放。五百关三难度生成测试额外覆盖全部 26 种特色怪物。

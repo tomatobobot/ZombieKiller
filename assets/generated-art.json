@@ -4,6 +4,27 @@
   "notes": "Original generated PNGs, alpha preserved. Grid indices start at top left. No external runtime image service.",
   "assets": [
     {
+      "file": "zombie_variants_v3.png",
+      "grid": {
+        "columns": 4,
+        "rows": 6
+      },
+      "prompt": "Use case: stylized-concept. Asset type: production RGBA transparent monster sprite atlas for a polished 3D-rendered zombie runner. Portrait canvas1024x1536, FOUR equal columns and SIX equal rows, 24 square256x256 cells. Each row ONE distinct monster in FOUR walking gait frames, front facing slight overhead orthographic view, moving toward viewer; left step / passing / right step / passing. Mandatory clear gutters: ALL silhouettes including weapons stay inside the middle200x200 area of each cell, with28px fully transparent margins on ALL FOUR sides. Centered compact figures and aligned feet, coherent light/camera/scale, detailed worn materials and skin, slightly stylized cinematic mobile game miniature renders. Genuine transparent ALPHA ZERO background between all creatures, alpha0 at all corners and gutters, no white matte or semitransparent background haze. No floor, shadows, scenery, background, text, borders, grid lines, numbers, logo, watermark or pixel art. No gore. ROW1 muscular red-gray cleaver zombie with two broad compact forearm blades. ROW2 huge slow blue-gray armored bastion zombie with heavy plated shield torso, stocky silhouette. ROW3 lean ochre skeletal lancer with compact bone spear held vertically alongside body, spear fits entirely inside the central200x200 area. ROW4 white-and-cyan ice bombardier with icy shoulder crystals and a round frost grenade in one hand. ROW5 crouched moss-green venom ambusher with poison canisters and short hooked claws. ROW6 purple cyber zombie sentinel with a small arcing coil gun and antenna backpack, no outside emitted lightning. Every row different anatomy/equipment silhouette, four frames in a row share identical equipment. Do not crop or merge figures. Repeat: real transparent alpha, every sprite has28px empty margin within its cell.",
+      "tool": "Built-in image_gen",
+      "notes": "Original RGBA PNG1024×1536; six four-frame rows registered without resampling; genuine transparent gutters."
+    },
+    {
+      "file": "zombie_variants_v4.png",
+      "grid": {
+        "columns": 4,
+        "rows": 6
+      },
+      "prompt": "Use case: stylized-concept. Asset type: production RGBA transparent monster sprite atlas for a polished 3D-rendered zombie runner. Portrait canvas1024x1536, FOUR equal columns and SIX equal rows, 24 square256x256 cells. Each row ONE distinct monster in FOUR walking gait frames, front facing slight overhead orthographic view, moving toward viewer; left step / passing / right step / passing. Mandatory clear gutters: ALL silhouettes including weapons stay inside the middle200x200 area of each cell, with28px fully transparent margins on ALL FOUR sides. Centered compact figures and aligned feet, coherent light/camera/scale, detailed worn materials and skin, slightly stylized cinematic mobile game miniature renders. Genuine transparent ALPHA ZERO background between all creatures, alpha0 at all corners and gutters, no white matte or semitransparent background haze. No floor, shadows, scenery, background, text, borders, grid lines, numbers, logo, watermark or pixel art. No gore. ROW1 tall dark-crimson reaper infected with paired inward-curving compact scythe forearms, weapons contained inside central200x200 area. ROW2 slim rust-orange saboteur zombie with scavenged mechanical backpack and magnetic charge device. ROW3 stocky ochre war drummer zombie carrying compact waist-mounted war drum and two short mallets. ROW4 pale ivory/lime corrupted medic with a compact purifier canister on back, plague mask and green luminous vials. ROW5 lean electric-blue predatory zombie with swept-back short spines and bright blue nerve lines, running gait, no emitted external lightning. ROW6 charcoal/violet gravity trapper zombie with a circular gravity emitter backpack and a small black-purple orb held in one palm. Every row different anatomy/equipment silhouette, four frames in a row share identical equipment. Do not crop or merge figures. Repeat: real transparent alpha, every sprite has28px empty margin within its cell.",
+      "editPrompt": "Use case: background-extraction. Edit target: attached four-column six-row monster animation sprite atlas1024x1536. Remove ALL colored, gray and semi-transparent haze from the background. Every empty gutter and corner must be completely transparent alpha ZERO, not faintly transparent color. Preserve the24 monster silhouettes, colors, outfit details, exact positions, original order, walking frames and canvas dimensions unchanged. Keep the ivory medic coat, drum sticks, predator spines and purple emitter intact. No regeneration, no new scenery, no white matte, no cast shadows, no checkerboard or text. Clean tightly isolated cutouts with true clear alpha outside creatures.",
+      "tool": "Built-in image_gen",
+      "notes": "Original RGBA PNG1024×1536; six four-frame rows registered without resampling; genuine transparent gutters."
+    },
+    {
       "file": "skill_fx_v1.png",
       "grid": {
         "columns": 4,

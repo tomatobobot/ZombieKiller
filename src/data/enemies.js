@@ -1,3 +1,5 @@
+import {EXPANDED_ENEMIES} from './enemy-expansion.js';
+
 const ENEMIES = {
   LittleEnemy: {
     id: 'LittleEnemy',
@@ -86,4 +88,5 @@ reinforcements.forEach(([id,name,hp,speed,radius,gold,unlock,accentColor,ability
       sourceSize:[1024,1536],frameRects:Array.from({length:4},(_,column)=>[column*256,y,256,height])}};
 });
 
+Object.assign(ENEMIES,EXPANDED_ENEMIES);
 export { ENEMIES };

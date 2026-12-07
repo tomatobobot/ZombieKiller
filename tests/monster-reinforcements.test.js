@@ -8,7 +8,7 @@ import {routePack,ROUTE_BUDGET} from '../src/data/route-packs.js';
 import {readRgbaPng} from './helpers/png.js';
 
 installBrowser();const app=new GameApp({persist:false,autoStartLoop:false});after(()=>app.destroy());
-const newTypes=Object.values(CONFIG.ENEMIES).filter(e=>e.reinforcement);
+const newTypes=Object.values(CONFIG.ENEMIES).filter(e=>e.atlas?.key==='zombie_variants_v2');
 function arena() {
   app.selectedDifficulty='normal';app.startChapter(500);
   for(const key of ['enemies','props','doors','gates','survivors']) {app[key].forEach(e=>e.dispose());app[key]=[];}
@@ -20,7 +20,7 @@ function caster(type) {const enemy=app.levels.spawnEnemy(type,0,22);enemy.abilit
 function cast(enemy) {assert.equal(app.enemyAbilities.cast(enemy,attackKind(enemy)),true);return app.enemyAbilities.pending.at(-1);}
 
 test('six new monster types have complete alpha cutouts, gated introductions and recurring patrol appearances',()=>{
-  assert.equal(newTypes.length,6);assert.equal(Object.keys(CONFIG.ENEMIES).length,18);
+  assert.equal(newTypes.length,6);assert.equal(Object.keys(CONFIG.ENEMIES).length,30);
   const png=readRgbaPng(new URL('../assets/zombie_variants_v2.png',import.meta.url));
   assert.ok(png.ratio>.45);assert.ok(png.corners.every(a=>a===0));
   for(const spec of newTypes) for(const [col,rect] of spec.atlas.frameRects.entries()) {
@@ -36,7 +36,7 @@ test('six new monster types have complete alpha cutouts, gated introductions and
   for(const chapter of CONFIG.CHAPTERS) for(let wave=0;wave<12;wave++) {
     const pack=routePack(chapter,wave,CONFIG.DIFFICULTIES.nightmare);
     assert.ok(pack.members.length<=14);
-    for(const member of pack.members) {const spec=CONFIG.ENEMIES[member.type];assert.ok(!spec.unlock || spec.unlock<=chapter.id);if(spec.reinforcement)seen.add(spec.id);}
+    for(const member of pack.members) {const spec=CONFIG.ENEMIES[member.type];assert.ok(!spec.unlock || spec.unlock<=chapter.id);if(newTypes.some(e=>e.id===spec.id))seen.add(spec.id);}
   }
   assert.deepEqual(seen,new Set(newTypes.map(e=>e.id)));
 });

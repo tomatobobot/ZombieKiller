@@ -17,7 +17,19 @@ const ENEMY_ATTACKS = {
   mortar:{range:50,windup:1.6,radius:2.15,cooldown:5.6,squadFraction:.09,projectile:true,damage:3,label:'攻城炮击'},
   leech:{range:30,windup:1.15,radius:1.2,cooldown:4.8,squadFraction:.045,projectile:true,damage:1,label:'寄生弹'},
   disrupt:{range:42,windup:1.3,radius:1.4,cooldown:5.5,squadFraction:.035,projectile:true,damage:1,label:'电磁干扰'},
-  ward:{range:46,windup:1.4,radius:8,cooldown:7,channel:true}
+  ward:{range:46,windup:1.4,radius:8,cooldown:7,channel:true},
+  cleave:{range:6,windup:.95,radius:1.75,cooldown:3,squadFraction:.055},
+  bastion:{range:7.5,windup:1.2,radius:2,cooldown:4.5,squadFraction:.09},
+  lunge:{range:26,windup:1.05,radius:.85,cooldown:4.6,dash:.32,squadFraction:.075},
+  hail:{range:45,windup:1.3,radius:1.7,cooldown:5,squadFraction:.04,projectile:true,damage:1,label:'冰雹'},
+  venom:{range:38,windup:1.2,radius:1.35,cooldown:5.4,squadFraction:.05,projectile:true,damage:2,label:'剧毒'},
+  arc:{range:39,windup:1.25,radius:1.25,cooldown:5.5,squadFraction:.04,projectile:true,damage:1,label:'电弧'},
+  reap:{range:8,windup:1.35,radius:2.25,cooldown:4.8,squadFraction:.1},
+  sabotage:{range:35,windup:1.1,radius:1.35,cooldown:5.3,squadFraction:.04,projectile:true,damage:1,label:'磁爆'},
+  rally:{range:46,windup:1.35,radius:8,cooldown:7,channel:true},
+  purify:{range:46,windup:1.5,radius:8,cooldown:8,channel:true},
+  voltRush:{range:23,windup:1.25,radius:.8,cooldown:5.2,dash:.2,squadFraction:.065},
+  gravityTrap:{range:42,windup:1.45,radius:1.7,cooldown:6,squadFraction:.035,projectile:true,damage:1,label:'引力场'}
 };
 function attackKind(enemy) {
   if(enemy.isBoss) return null;

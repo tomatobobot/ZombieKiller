@@ -297,7 +297,7 @@ document.getElementById('enemy-demo').onclick = () => {
   app.player.addUnits(10);
   app.player.addShield(4);previewEncounterMode=true;
   app.ui.syncTopHud();
-  if (enemy.spec.ability === 'heal' || enemy.spec.ability==='ward') {
+  if (['heal','ward','rally','purify'].includes(enemy.spec.ability)) {
     const ally = app.levels.spawnEnemy('LittleEnemy', 1.8, 24);
     ally.hp *= 0.3;
   }

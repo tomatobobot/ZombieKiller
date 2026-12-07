@@ -43,10 +43,11 @@ class EnemyEntity {
     this.tacticSide=this.phase<Math.PI?-1:1;
     this.entryTimer=0;
     this.recoveryTimer=0;
+    this.hasteTimer=0;
     this.contactCooldown=0;
     this.attackState='ready';
     this.summons = 0;
-    this.armor = spec.ability === 'shield' ? this.maxHp * 0.45 : 0;
+    this.armor = this.maxHp*(spec.armorFraction || (spec.ability === 'shield' ? .45 : 0));
     this.chargeState = 'ready';
 
     this.group = new THREE.Group();
@@ -188,6 +189,7 @@ class EnemyEntity {
   }
 
   update(dt, time, playerX, playerZ, halfWidth, vfx, forwardSpeed=0) {
+    this.hasteTimer=Math.max(0,this.hasteTimer-dt);
     if(this.spawnFade!==undefined) {
       this.spawnFade=Math.min(1,this.spawnFade+dt/.3);
       this.spriteMat.opacity=this.spawnFade;
@@ -205,7 +207,7 @@ class EnemyEntity {
       this.spriteMat.color.set('#74D7FF');
       this.group.scale.setScalar(this.baseScale);
     } else {
-      this.spriteMat.color.set(this.warded && this.armor>0?'#B4DCFF':'#FFFFFF');
+      this.spriteMat.color.set(this.warded && this.armor>0?'#B4DCFF':this.hasteTimer>0?'#FFE0A6':'#FFFFFF');
       this.group.scale.setScalar(this.baseScale);
     }
     if (this.volatileOrb) {
@@ -236,6 +238,7 @@ class EnemyEntity {
       if(ranged && distZ<24) {directionZ=1;directionX=dx/Math.max(1,Math.abs(dx));stepDist=(this.speed*1.25+Math.min(4,forwardSpeed*.35))*this.slowFactor*dt;}
       else if(ranged && distZ<34) {directionZ=-.2;directionX=dx/Math.max(1,Math.abs(dx));}
       if(this.entryTimer>0 || this.recoveryTimer>0) stepDist*=.3;
+      if(this.hasteTimer>0) stepDist*=1.25;
 
       this.z += directionZ * stepDist;
       this.x += directionX * stepDist * (this.isBoss ? 0.52 : 0.72);

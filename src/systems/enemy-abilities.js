@@ -2,6 +2,7 @@ import { THREE } from '../engine/three.js';
 import { disposeBranch } from '../rendering/dispose.js';
 import { ENEMY_ATTACKS, ENEMY_PRESSURE, attackKind, isChannel, isRangedAttack as rangedAttack } from '../data/enemy-tactics.js';
 import { wardTargets, finishReinforcementAttack, splitDefeatedEnemy } from './enemy-reinforcements.js';
+import {supportTargets,finishExpandedAttack,applyExpandedHit,updateExpandedField} from './enemy-expansion-abilities.js';
 
 function segmentDistance(px,pz,ax,az,bx,bz) {
   const dx=bx-ax,dz=bz-az,length=dx*dx+dz*dz;
@@ -50,6 +51,8 @@ class EnemyAbilitySystem {
     const spec=ENEMY_ATTACKS[kind],game=this.game,p=game.player;
     if(!spec || !p || enemy.casting || enemy.dead || this.pending.length>=24) return false;
     if(kind==='ward' && (!wardTargets(game,enemy).length || this.pending.filter(c=>c.kind==='ward').length>=2)) return false;
+    if((kind==='rally' || kind==='purify') && !supportTargets(game,enemy,kind).length) return false;
+    if(['ward','rally','purify'].includes(kind) && this.pending.filter(c=>['ward','rally','purify'].includes(c.kind)).length>=2) return false;
     if(!isChannel(kind) && this.pending.filter(c=>!isChannel(c.kind)).length>=this.pressure.slots) return false;
     const total=isChannel(kind)?spec.windup:Math.max(.62,spec.windup*this.pressure.windup);
     let x=p.x,z=p.z+Math.max(0,p.forwardSpeed || 0)*(total+(spec.dash || 0)*.65);
@@ -94,6 +97,7 @@ class EnemyAbilitySystem {
   finish(cast) {
     const {source,kind,x,z}=cast,game=this.game;
     if(finishReinforcementAttack(this,cast)) return;
+    if(finishExpandedAttack(this,cast)) return;
     if(rangedAttack(kind)) {
       if(kind==='frost') game.vfx.explode(x,.15,z,{type:'cryo',radius:1.8,scale:.7});
       else {game.vfx.burst(x,.4,z,'#A4DB55',12,4,.7);game.vfx.shockwave(x,.1,z,'#A4DB55',1.65,.4);}
@@ -142,9 +146,12 @@ class EnemyAbilitySystem {
       const hazard=this.hazards[i];hazard.life-=dt;hazard.tick-=dt;
       if(hazard.life<=0) {this.remove(hazard.marker);this.hazards.splice(i,1);continue;}
       hazard.marker.material.opacity=.12+Math.min(.12,hazard.life*.1);
+      updateExpandedField(game,hazard,dt);
       if(hazard.tick<=0) {
         hazard.tick=.8;
-        if(p.y<1.3 && Math.hypot(p.x-hazard.x,p.z-hazard.z)<(hazard.radius || 1.65)) this.damage({...hazard,kind:hazard.kind || 'spit',hazard:true},1);
+        if(p.y<1.3 && Math.hypot(p.x-hazard.x,p.z-hazard.z)<(hazard.radius || 1.65)) {
+          const kind=hazard.kind || 'spit';applyExpandedHit(game,kind,this.damage({...hazard,kind,hazard:true},1));
+        }
       }
     }
     for(let i=this.pending.length-1;i>=0;i--) {
@@ -160,7 +167,7 @@ class EnemyAbilitySystem {
         source.x=THREE.MathUtils.lerp(cast.startX,cast.x,progress);source.z=THREE.MathUtils.lerp(cast.startZ,cast.z,progress);
         source.group.position.set(source.x,0,source.z);
         if(!cast.hit && p.y<1.3 && segmentDistance(p.x,p.z,previousX,previousZ,source.x,source.z)<spec.radius+p.getRadius()*.18) {
-          this.damage(cast,cast.kind==='rush'?3:1);cast.hit=true;
+          this.damage(cast,cast.kind==='rush'?3:source.spec.contactDamage || 1);cast.hit=true;
         }
       }
       if(cast.timer>0) continue;
@@ -181,6 +188,7 @@ class EnemyAbilitySystem {
       if(kind==='summon' && (enemy.summons>=6 || game.enemies.length>880)) continue;
       if(kind==='heal' && !game.enemies.some(ally=>!ally.dead && !ally.isBoss && ally.hp<ally.maxHp && Math.hypot(ally.x-enemy.x,ally.z-enemy.z)<10)) continue;
       if(kind==='ward' && !wardTargets(game,enemy).length) {enemy.abilityCooldown=.5;continue;}
+      if((kind==='rally' || kind==='purify') && !supportTargets(game,enemy,kind).length) {enemy.abilityCooldown=.5;continue;}
       candidates.push({enemy,kind,priority:distance<8?0:spec.dash?1:rangedAttack(kind)?2:3});
     }
     candidates.sort((a,b)=>a.priority-b.priority || (a.enemy.lastAttackAt || 0)-(b.enemy.lastAttackAt || 0));

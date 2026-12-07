@@ -1,7 +1,7 @@
 import { ENEMY_ATTACKS } from '../data/enemy-tactics.js';
 import { ROUTE_BUDGET } from '../data/route-packs.js';
 
-function armorCap(enemy) {return enemy.maxHp*(enemy.spec.ability==='shield'?.45:.2);}
+function armorCap(enemy) {return enemy.maxHp*(enemy.spec.armorFraction || (enemy.spec.ability==='shield'?.45:.2));}
 function wardTargets(game,source) {
   return game.enemies.filter(ally=>!ally.dead && !ally.isBoss && ally.armor<armorCap(ally)
     && Math.hypot(ally.x-source.x,ally.z-source.z)<=8).slice(0,6);

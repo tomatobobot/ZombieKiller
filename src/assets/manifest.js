@@ -45,7 +45,9 @@ const ASSET_MANIFEST = {
   specialists_sheet_v2: asset('specialists_sheet_v2.png', { grid: { columns: 5, rows: 2 }, fractionalCells: true }),
   zombie_bomber_sheet_v1: asset('zombie_bomber_sheet_v1.png', { sheet: { frames: 4, aspect: 0.75 } }),
   zombie_variants_v1: asset('zombie_variants_v1.png', { grid: { columns: 8, rows: 4 }, fractionalCells: true, minCellSize: 192 }),
-  zombie_variants_v2: asset('zombie_variants_v2.png', { grid: { columns: 4, rows: 6 }, minCellSize: 192 })
+  zombie_variants_v2: asset('zombie_variants_v2.png', { grid: { columns: 4, rows: 6 }, minCellSize: 192 }),
+  zombie_variants_v3: asset('zombie_variants_v3.png', { grid: { columns: 4, rows: 6 }, minCellSize: 192 }),
+  zombie_variants_v4: asset('zombie_variants_v4.png', { grid: { columns: 4, rows: 6 }, minCellSize: 192 })
 };
 
 // Replaced with a fresh client-side decoding key by the production build only.

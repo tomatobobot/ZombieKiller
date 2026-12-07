@@ -75,7 +75,7 @@ test('all 500 chapters generate in three difficulties with bounded enemies, vali
   assert.deepEqual(foundRoles, new Set(Object.keys(roles)));
   assert.deepEqual(foundItems, new Set(Object.keys(SUPPORT_ITEMS)));
   assert.ok(Object.values(CONFIG.WEAPONS).filter(w=>w.unlock).every(w=>foundWeapons.has(w.id)));
-  assert.equal(foundMonsters.size, 14);
+  assert.equal(foundMonsters.size, 26);
   for (const id of [100, 200, 300, 400, 500]) assert.equal(CONFIG.CHAPTERS[id - 1].mode, 'GPOrbital');
   assert.ok(CONFIG.CHAPTERS[499].name.includes('最终决战'));
   assert.ok(!CONFIG.CHAPTERS[99].name.includes('最终决战'));

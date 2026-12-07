@@ -23,7 +23,10 @@ function routePack(chapter,index,difficulty) {
     if(chapter.id>=3 && i===count-1) type=ranged.length?ranged[index%ranged.length]:'SpitterEnemy';
     if(chapter.id>=3 && pattern===1 && i===count-2) type='BomberEnemy';
     // Replace one existing member; special monsters share the original live budget.
-    if(i===count-3 && reinforcements.length && index%3!==1) type=reinforcements[(index+Math.floor(chapter.id/100))%reinforcements.length].id;
+    if(i===count-3 && reinforcements.length && index%3!==1) {
+      const rotation=Math.floor(index/3)*2+(index%3===2?1:0);
+      type=reinforcements[(rotation+Math.floor(chapter.id/100))%reinforcements.length].id;
+    }
     let lane=i%chapter.lanes;
     if(pattern===1) lane=i%2 ? 0 : chapter.lanes-1;
     if(pattern===4) lane=(i*2+index)%chapter.lanes;
