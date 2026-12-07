@@ -125,6 +125,7 @@ class Shoreline {
     const transform = new THREE.Object3D();
     for (const side of [-1,1]) {
       const stones = new THREE.InstancedMesh(rockGeometry,material,count);
+      stones.userData.dispose=()=>stones.dispose();
       stones.name = '水线湿石';
       for (let i = 0; i < count; i++) {
         const z = -140 + i * 14 + Math.sin(i * 8.7) * 3;

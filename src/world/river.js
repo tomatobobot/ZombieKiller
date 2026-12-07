@@ -35,6 +35,7 @@ class RiverSystem {
     uniforms.foamColor.value.set(this.profile.foam).convertSRGBToLinear();
     uniforms.shoreProfile.value.set(this.profile.halfWidth,this.profile.bend,this.profile.irregularity,this.profile.phase);
     uniforms.currentSpeed.value = this.profile.current;
+    uniforms.waterStyle.value.set(this.profile.turbidity ?? 0,this.profile.reflectivity ?? 1,this.profile.filmStrength ?? 0,this.profile.foamStrength ?? 1);
     uniforms.rippleMap.value=this.surfaces.tile('water_ripple_height_v1',0,true);
     uniforms.bridgePierX.value=chapter.roadWidth/2-.55;
     uniforms.detailLayers.value=quality?.waterDetail || 2;

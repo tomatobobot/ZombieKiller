@@ -3,6 +3,8 @@ const WATER_LEVEL = -6.5;
 const LAVA_CHANNEL = {halfWidth:22,bend:2.8,irregularity:2.2,phase:1.7,roughnessHeight:.18};
 
 const WATERWAYS = {
+  toxic_swamp:{halfWidth:23,bend:2.4,irregularity:2.1,phase:2.7,deep:'#17372E',shallow:'#617850',bank:'#70805C',foam:'#CBD0A3',current:.55,
+    turbidity:.82,reflectivity:.68,filmStrength:.28,foamStrength:.7},
   storm_coast:{halfWidth:44,bend:1.2,irregularity:2,phase:.8,deep:'#193B46',shallow:'#62888B',bank:'#87938A',foam:'#E5EDE7',current:1.35},
   harbor: { halfWidth: 64, bend: 0.4, irregularity: 1.1, phase: 0.2, deep: '#174752', shallow: '#5C8D82', bank: '#A6AA94', foam: '#D8EAE1', current: 0.8 },
   sunset_canyon: { halfWidth: 20, bend: 2.3, irregularity: 1.8, phase: 1.1, deep: '#254D53', shallow: '#719081', bank: '#BE9670', foam: '#E4E4CD', current: 1.2 },

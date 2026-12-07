@@ -61,7 +61,7 @@ DOM 引用归 `GameUI.dom` 管理。实体类负责自身状态和显示对象�
 
 新增怪物共用 `zombie_variants_v1.png` 的 8×4 图集，每行两个角色、每个角色连续四帧。`createSheetCloneTexture()` 支持列、行和帧组起点，避免动画越入其他怪物。`harbor_horizon_v2.png` 只含无船港口背景，替换海港旧图格；水面上的可见船舶用模型独立渲染。
 
-`world/river.js` 用于海港、峡谷、冰川、沙海和风暴海岸；熔岩由独立的 `world/lava.js` 管理；赛博、生化与轨道主题保留各自地形。反射依赖 npm Three.js 的 `Reflector` addon，经统一引擎边界打包；本地 `rendering/river-shader.js` 负责波纹、菲涅耳反射和高光，桌面反射目标为 1024×1024、窄屏为 512×512。12 艘、8 种船型在固定航道内循环，波浪高度与船体浮动共用同一函数。`WorldRenderer.updateEnvironment()` 在大厅/游戏状态每帧调用一次，暂停时不推进。验收页通过显式动态预览单独推进河流。
+`world/river.js` 用于海港、峡谷、冰川、沙海、风暴海岸及生化禁区；熔岩由独立的 `world/lava.js` 管理；赛博与轨道主题保留各自地形。反射依赖 npm Three.js 的 `Reflector` addon，经统一引擎边界打包；本地 `rendering/river-shader.js` 负责波纹、菲涅耳反射和高光，桌面反射目标为 1024×1024、窄屏为 512×512。12 艘、8 种船型在固定航道内循环，波浪高度与船体浮动共用同一函数。`WorldRenderer.updateEnvironment()` 在大厅/游戏状态每帧调用一次，暂停时不推进。验收页通过显式动态预览单独推进河流。
 
 `data/vessels.js` 配置 8 种船的尺寸、吃水、配色和航道。`rendering/vessel-geometry.js` 构建曲面船壳并将静态部件按材质合并；`vessel-details.js` 提供驾驶舱、桅杆和甲板设备，`vessel-designs.js` 组装每种船型。`vessel-library.js` 按船型缓存几何体和模板材质，各船克隆材质以独立渐隐；生成的船漆、柚木、舷窗纹理由 AssetStore 共享。章节切换保留模型缓存，应用销毁统一释放；延迟加载回调随私有材质销毁而取消。
 
@@ -280,3 +280,9 @@ Canvas 入场使用 180ms 透明度与 10px 位移，仅推进 UI 时间；减�
 `rendering/landmark-geometry.js` 提供可复用的实体风机部件、矿物体积和碎石几何；`world/landmark-depth.js` 将十二个循环位置写入 InstancedMesh，风机三批、废楼三批、晶簇四批，保留生成图中的植物、矿脉和根部细节。固定部件只在位置或可见度变化时更新矩阵，叶轮仅更新自身批次；零 dt 不推进角度或上传缓冲。实例节点通过 userData.dispose 调用 InstancedMesh.dispose() 释放专属矩阵缓冲，几何与私有材质由 disposeBranch 的去重集合释放，扫描源图由 WorldSurfaceLibrary 保留到应用销毁。
 
 `world/scene-weather.js` 使用一组固定数组实现短雨丝及其他环境微粒，保留余量取模以保持不同帧率下的运动一致；雨丝两端同步回收，避免穿越整个画面的长线。新增近景验收仅位于 tools/art-review.js，发布构建不包含该工具或调试接口。
+
+### 生化绿水接入动态河道
+
+`WATERWAYS.toxic_swamp` 使第 7 关及全部对应章节直接构建 RiverSystem；WorldRenderer 不再创建旧的酸液发光平面，waterTex 保持 null。profile 的 turbidity、reflectivity、filmStrength、foamStrength 绑定到 waterStyle 四维 uniform，默认值为 [0,1,0,1]，其他水域沿用原输出。rippleSample() 将原有三次高度取样连同中心高度返回，漂浮纹理复用该高度，不增加采样或更新循环。几何位移、岸线解析距离、近岸浪峰和桥墩尾流仍由原实现负责。
+
+ScenerySystem 的生化装饰和 WorldRenderer 的生化筒仓依据同一 shoreX() 移至干岸。岸边 InstancedMesh 湿石通过 userData.dispose 调用其 dispose()，释放专用实例缓冲；共享源图与反射缓存策略保持原归属。`tests/toxic-water.test.js` 验证全部生化关卡及原水域默认参数、暂停／选卡冻结、画质即时切换和反射缓存／资源生命周期。

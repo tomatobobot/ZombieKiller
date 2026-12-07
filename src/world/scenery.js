@@ -4,6 +4,7 @@ import { createContainerStack } from './industrial-props.js';
 import {FRONTIER_REGIONS} from '../data/frontier-regions.js';
 import {LandmarkDepth} from './landmark-depth.js';
 import {SceneWeather} from './scene-weather.js';
+import {WATERWAYS,shoreX} from '../data/waterways.js';
 
 class ScenerySystem {
   constructor(world, chapter,surfaces) {
@@ -31,19 +32,21 @@ class ScenerySystem {
       }));
       const side = i % 2 ? -1 : 1;
       const height = frontier?(biome==='storm_coast'?24:biome==='overgrown_city'?18:13):(index === 1 ? 2.2 : index === 2 ? 6.1 : 4.5);
-      const x = side * (chapter.roadWidth * 0.5 + (frontier?height*.5+5:3.3));
+      const onToxicBank=biome==='toxic_swamp',baseY=onToxicBank?-5.2:0;
+      const x = onToxicBank?shoreX(side,z,WATERWAYS.toxic_swamp)+side*7
+        :side * (chapter.roadWidth * 0.5 + (frontier?height*.5+5:3.3));
       const volume=surfaces && frontier;
       const plane = volume?new THREE.Object3D():frontier?new THREE.Mesh(planeGeo,new THREE.MeshBasicMaterial({map:surfaces?.tile('frontier_landmarks_v1',frontier.sceneryCell),color:'#E0E7D9',transparent:true,alphaTest:.08,side:THREE.DoubleSide}))
         :index===2 && containers?containers.clone():new THREE.Mesh(planeGeo, mats.get(index));
       // Atlas cells are 384 x 512. Preserve the generated object's proportions.
-      if(!frontier && index===2 && containers) {plane.position.set(x,-.08,z);plane.rotation.y=side*.12;}
+      if(!frontier && index===2 && containers) {plane.position.set(x,baseY-.08,z);plane.rotation.y=side*.12;}
       else {
         plane.scale.set(height * (frontier?1:.75), height, 1);
         plane.rotation.y = Math.PI;
-        plane.position.set(x, height * 0.5 - (frontier?6.5:.1), z);
+        plane.position.set(x, baseY+height * 0.5 - (frontier?6.5:.1), z);
       }
       const plate = frontier?null:new THREE.Mesh(plateGeo, plateMat);
-      if(plate) {plate.position.set(x, -0.22, z + 0.2);this.root.add(plate);}
+      if(plate) {plate.position.set(x, baseY-0.22, z + 0.2);this.root.add(plate);}
       this.root.add(plane);
       this.items.push({ plane, plate, z });
     }

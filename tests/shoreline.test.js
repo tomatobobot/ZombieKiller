@@ -13,7 +13,7 @@ after(() => app.destroy());
 
 const near = (a,b,tolerance=1e-4) => assert.ok(Math.abs(a-b)<tolerance, `${a} != ${b}`);
 
-test('four waterway themes have continuous banks, shallow-water assets and bounded reflection targets', () => {
+test('all waterway themes have continuous banks, shallow-water assets and bounded reflection targets', () => {
   for (const biome of Object.keys(WATERWAYS)) {
     const chapter = CONFIG.CHAPTERS.find(ch => ch.biome === biome);
     app.startChapter(chapter.id);

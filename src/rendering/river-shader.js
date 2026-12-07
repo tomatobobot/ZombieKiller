@@ -19,6 +19,7 @@ const riverShader = {
     rippleMap:{value:null},rippleReady:{value:0},detailLayers:{value:2},bridgePierX:{value:4.25},
     tDiffuse: { value: null }, textureMatrix: { value: new THREE.Matrix4() },
     time: { value: 0 }, currentSpeed: { value: 0.8 },
+    waterStyle:{value:new THREE.Vector4(0,1,0,1)},
     sunDirection: { value: new THREE.Vector3(-0.3,0.8,0.5).normalize() }
   },
   vertexShader: `
@@ -55,15 +56,17 @@ const riverShader = {
     uniform vec3 sunDirection;
     uniform float time;
     uniform float currentSpeed;
+    uniform vec4 waterStyle; // turbidity, reflectivity, drifting surface film, foam strength
     varying vec4 vMirror;
     varying vec3 vWorld;
     #include <common>
     #include <fog_pars_fragment>
     ${shorelineGLSL}
-    vec2 rippleGradient(vec2 uv) {
+    vec3 rippleSample(vec2 uv) {
       float h=texture2D(rippleMap,uv).r;
-      return clamp(vec2(texture2D(rippleMap,uv+vec2(0.003,0.0)).r-h,
+      vec2 gradient=clamp(vec2(texture2D(rippleMap,uv+vec2(0.003,0.0)).r-h,
                         texture2D(rippleMap,uv+vec2(0.0,0.003)).r-h)*6.0,vec2(-0.22),vec2(0.22));
+      return vec3(gradient,h);
     }
     void main() {
       float distanceToShore = shoreDistance(vWorld.xz);
@@ -76,10 +79,15 @@ const riverShader = {
       float shoreSlope = breakers.y * 0.18;
       vec3 normal = normalize(vec3(-cos(a) * 0.036 + cos(b) * 0.011 + side * shoreSlope + micro * 0.009,
                                    1.0, -cos(a) * 0.013 - cos(b) * 0.018 + micro * 0.007));
+      float flowHeight=.5;
       if(rippleReady>0.5) {
         vec2 flow=vec2(time*0.009,time*currentSpeed*-0.027);
-        vec2 ripple=rippleGradient(vWorld.xz*0.22+flow);
-        if(detailLayers>1.5) ripple+=mat2(0.8,0.6,-0.6,0.8)*rippleGradient(mat2(0.8,-0.6,0.6,0.8)*vWorld.xz*0.37-flow*0.67)*0.6;
+        vec3 primary=rippleSample(vWorld.xz*0.22+flow);vec2 ripple=primary.xy;flowHeight=primary.z;
+        if(detailLayers>1.5) {
+          vec3 secondary=rippleSample(mat2(0.8,-0.6,0.6,0.8)*vWorld.xz*0.37-flow*0.67);
+          ripple+=mat2(0.8,0.6,-0.6,0.8)*secondary.xy*0.6;
+          flowHeight=mix(flowHeight,secondary.z,.35);
+        }
         float fade=1.0-smoothstep(65.0,150.0,distance(cameraPosition,vWorld));
         normal=normalize(normal+vec3(ripple.x,0.0,ripple.y)*fade);
       }
@@ -96,10 +104,14 @@ const riverShader = {
       float sunlight = pow(max(dot(normal, normalize(viewDir + sunDirection)), 0.0), 110.0);
 
       vec3 gravel = texture2D(bedMap, vWorld.xz / 5.0 + normal.xz * 0.02).rgb;
-      vec3 riverbed = mix(shallowColor, gravel * shallowColor * 1.8, bedReady * 0.6);
+      vec3 riverbed = mix(shallowColor, gravel * shallowColor * 1.8, bedReady * 0.6*(1.0-waterStyle.x));
       vec3 waterColor = mix(riverbed, color, depth);
-      vec3 shaded = mix(waterColor, reflected, mix(0.13, 0.1 + fresnel * 0.58, depth));
+      vec3 shaded = mix(waterColor, reflected, mix(0.13, 0.1 + fresnel * 0.58, depth)*waterStyle.y);
       shaded += vec3(1.0, 0.89, 0.68) * sunlight * 0.42;
+      // Subtle advected suspended matter shares the already-sampled ripple
+      // height and clock; it is neither another scrolling plane nor a texture fetch.
+      float film=smoothstep(.43,.68,flowHeight)*waterStyle.z*rippleReady;
+      shaded=mix(shaded,mix(shallowColor,foamColor,.22),film*.22);
 
       // Two broken fronts travel from deep water into the bank, then dissipate.
       float front = breakers.x;
@@ -117,7 +129,7 @@ const riverShader = {
       float wake=exp(-abs(pier.x)*2.2)*downstream;
       float pierLace=texture2D(foamMap,pier*0.42-vec2(0.0,time*currentSpeed*0.13)).r;
       foam=max(foam,(pierContact*0.65+wake*0.26)*mix(0.6,pierLace,foamReady));
-      shaded = mix(shaded, foamColor, foam * 0.78);
+      shaded = mix(shaded, foamColor, foam * 0.78*waterStyle.w);
       gl_FragColor = vec4(shaded, 1.0);
       #include <tonemapping_fragment>
       #include <encodings_fragment>

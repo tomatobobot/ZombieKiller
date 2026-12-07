@@ -8,7 +8,7 @@ import { RiverSystem } from './river.js';
 import { LavaSystem } from './lava.js';
 import { VesselLibrary } from '../rendering/vessel-library.js';
 import { TerrainScenery, terrainCells } from './terrain-scenery.js';
-import { WATERWAYS } from '../data/waterways.js';
+import { WATERWAYS,shoreX } from '../data/waterways.js';
 import { batchStaticMeshes } from '../rendering/static-batches.js';
 import { WorldSurfaceLibrary } from '../rendering/world-surface-library.js';
 import { addBuilding } from './architecture.js';
@@ -191,11 +191,7 @@ class WorldRenderer {
         roughness: biome.id === 'harbor' || biome.id === 'arctic_glacier' || biome.id === 'neon_cyber' ? 0.22 : 0.72,
         metalness: biome.id === 'neon_cyber' || biome.id === 'orbital_deck' ? 0.42 : 0.18
       };
-      if (biome.id === 'toxic_swamp') {
-        surfaceMatOpts.emissive = new THREE.Color('#1FD655');
-        surfaceMatOpts.emissiveMap = this.game.waterTex;
-        surfaceMatOpts.emissiveIntensity = 0.36;
-      } else if (biome.id === 'neon_cyber') {
+      if (biome.id === 'neon_cyber') {
         surfaceMatOpts.emissive = new THREE.Color('#2D186B');
         surfaceMatOpts.emissiveMap = this.game.waterTex;
         surfaceMatOpts.emissiveIntensity = 0.45;
@@ -315,7 +311,8 @@ class WorldRenderer {
       // 城市与工业地标；山地主题由独立的高清素材池负责。
       if (!frontier && !Object.hasOwn(terrainCells, biome.id) && Math.random() > 0.28) {
         const side = Math.random() > 0.5 ? 1 : -1;
-        const distX = side * (biome.id === 'harbor' ? 79 + Math.random() * 26 : roadW / 2 + 14 + Math.random() * 18);
+        const distX = biome.id==='toxic_swamp'?shoreX(side,z,WATERWAYS.toxic_swamp)+side*(7+Math.random()*15)
+          :side * (biome.id === 'harbor' ? 79 + Math.random() * 26 : roadW / 2 + 14 + Math.random() * 18);
         if (biome.id === 'toxic_swamp') {
           const sh = 12 + Math.random() * 14;
           const silo = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.8, sh, 12), bioSiloMat);
