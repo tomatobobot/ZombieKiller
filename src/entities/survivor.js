@@ -26,7 +26,7 @@ class SurvivorEntity {
     placeholder.width = placeholder.height = 1;
     this.texture = new THREE.CanvasTexture(placeholder);
     // Initially transparent, including when a level starts before preload finishes.
-    this.texture.encoding = THREE.sRGBEncoding;
+    this.texture.colorSpace = THREE.SRGBColorSpace;
     this.texture.minFilter = THREE.LinearFilter;
     this.texture.magFilter = THREE.LinearFilter;
     this.texture.generateMipmaps = false;
@@ -37,12 +37,12 @@ class SurvivorEntity {
       bindTextureImage(this.texture, base);
     });
     this.figure = new THREE.Mesh(new THREE.PlaneGeometry(1.95*(this.art.aspect || 1), 1.95), new THREE.MeshBasicMaterial({
-      map: this.texture, transparent: true, alphaTest: 0.15, side: THREE.DoubleSide
+      map: this.texture, transparent: true, alphaTest: 0.15, side: THREE.DoubleSide,forceSinglePass:true
     }));
     this.figure.rotation.y = Math.PI;
     this.figure.position.y = 0.98;
     this.ring = new THREE.Mesh(new THREE.RingGeometry(0.67, 0.77, 32), new THREE.MeshBasicMaterial({
-      color: this.spec.color, transparent: true, opacity: 0.75, side: THREE.DoubleSide, depthWrite: false
+      color: this.spec.color, transparent: true, opacity: 0.75, side: THREE.DoubleSide,forceSinglePass:true, depthWrite: false
     }));
     this.ring.rotation.x = -Math.PI / 2;
     this.ring.position.y = 0.04;

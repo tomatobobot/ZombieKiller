@@ -76,7 +76,6 @@ class Shoreline {
     this.uniforms = uniforms;
     this.cancelLoads = [];
     const material = new THREE.MeshStandardMaterial({ color:profile.bank,roughness:0.92,metalness:0.02,envMapIntensity:0.18,transparent:true,alphaTest:0.01 });
-    material.color.convertSRGBToLinear();
     material.name = '湿润砾石与岸坡';
     material.onBeforeCompile = shader => {
       shader.uniforms.time = uniforms.time;

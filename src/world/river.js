@@ -30,9 +30,8 @@ class RiverSystem {
     this.water.rotation.x = -Math.PI / 2;
     this.water.position.set(0, WATER_LEVEL, chapter.length / 2 + 30);
     const uniforms = this.water.material.uniforms;
-    uniforms.color.value.convertSRGBToLinear();
-    uniforms.shallowColor.value.set(this.profile.shallow).convertSRGBToLinear();
-    uniforms.foamColor.value.set(this.profile.foam).convertSRGBToLinear();
+    uniforms.shallowColor.value.set(this.profile.shallow);
+    uniforms.foamColor.value.set(this.profile.foam);
     uniforms.shoreProfile.value.set(this.profile.halfWidth,this.profile.bend,this.profile.irregularity,this.profile.phase);
     uniforms.currentSpeed.value = this.profile.current;
     uniforms.waterStyle.value.set(this.profile.turbidity ?? 0,this.profile.reflectivity ?? 1,this.profile.filmStrength ?? 0,this.profile.foamStrength ?? 1);

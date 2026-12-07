@@ -18,9 +18,9 @@ class RouteChoiceSystem {
       for(const [side,label,color] of [[1,'补给 +6人 +2盾','#67E1B5'],[-1,'精英胜利 额外强化','#FFB05F']]) {
         const x=side*chapter.roadWidth/4;
         const texture=createCrateLabelTexture(label,color);texture.userData.levelOwned=true;
-        const sign=new THREE.Mesh(new THREE.PlaneGeometry(laneWidth*.92,1.05),new THREE.MeshBasicMaterial({map:texture,transparent:true,side:THREE.DoubleSide,depthWrite:false}));
+        const sign=new THREE.Mesh(new THREE.PlaneGeometry(laneWidth*.92,1.05),new THREE.MeshBasicMaterial({map:texture,transparent:true,side:THREE.DoubleSide,forceSinglePass:true,depthWrite:false}));
         sign.position.set(x,2.5,0);sign.rotation.y=Math.PI;
-        const strip=new THREE.Mesh(new THREE.PlaneGeometry(laneWidth*.92,.3),new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide}));
+        const strip=new THREE.Mesh(new THREE.PlaneGeometry(laneWidth*.92,.3),new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide,forceSinglePass:true}));
         strip.rotation.x=-Math.PI/2;strip.position.set(x,.08,0);
         marker.add(sign,strip);
       }

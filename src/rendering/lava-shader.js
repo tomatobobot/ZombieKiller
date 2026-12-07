@@ -68,7 +68,7 @@ function createLavaMaterial(uniforms) {
         vec3 shaded = crust + molten * heat * 1.7;
         gl_FragColor = vec4(shaded, 1.0);
         #include <tonemapping_fragment>
-        #include <encodings_fragment>
+        #include <colorspace_fragment>
         #include <fog_fragment>
       }`
   });

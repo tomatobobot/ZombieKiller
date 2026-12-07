@@ -15,7 +15,6 @@ class VesselLibrary {
   material(name, color, asset, options = {}) {
     if (this.materials.has(name)) return this.materials.get(name);
     const material = new THREE.MeshStandardMaterial({ color, roughness: 0.64, metalness: 0.16, envMapIntensity: 0.35, ...options });
-    material.color.convertSRGBToLinear();
     material.name = name;
     material.userData.shared = true;
     material.userData.asset = asset;
@@ -42,7 +41,7 @@ class VesselLibrary {
       rope: make('rope','#927E58',null,{roughness:0.96,metalness:0}),
       orange: make('orange','#DA883B'), blue: make('blue','#487C89'), sand: make('sand','#A69972'),
       trim: make('trim','#5F7374'), silver: make('silver','#B7C4BC',null,{roughness:0.4,metalness:0.5}),
-      cloth: make('sail-cloth','#E5E0CD',null,{roughness:0.95,metalness:0,side:THREE.DoubleSide}),
+      cloth: make('sail-cloth','#E5E0CD',null,{roughness:0.95,metalness:0,side:THREE.DoubleSide,forceSinglePass:true}),
       red: make('navigation-red','#B72B25',null,{emissive:'#B72B25',emissiveIntensity:0.7}),
       green: make('navigation-green','#3EA56C',null,{emissive:'#3EA56C',emissiveIntensity:0.7}),
       warm: make('navigation-warm','#E4C782',null,{emissive:'#E4C782',emissiveIntensity:0.6}),

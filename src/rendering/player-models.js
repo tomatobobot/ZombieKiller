@@ -8,7 +8,7 @@ function createSupportFigure(kind,width,height) {
   const group=new THREE.Group(),bodyGroup=new THREE.Group();
   const cell=SUPPORT_ART[kind];
   const texture=createSheetCloneTexture('player_supports_v1',1,{columns:2,rows:2,column:cell%2,row:Math.floor(cell/2)});
-  const material=new THREE.MeshBasicMaterial({map:texture,transparent:true,opacity:0,alphaTest:.12,side:THREE.DoubleSide});
+  const material=new THREE.MeshBasicMaterial({map:texture,transparent:true,opacity:0,alphaTest:.12,side:THREE.DoubleSide,forceSinglePass:true});
   const figure=new THREE.Mesh(new THREE.PlaneGeometry(width,height),material);
   figure.position.y=height/2;figure.rotation.y=Math.PI;
   bodyGroup.add(figure);group.add(bodyGroup);

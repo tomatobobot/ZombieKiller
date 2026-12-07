@@ -83,7 +83,7 @@ test('pooled skill shots move between atlas cells and normal fallback without du
   try {
     app.camera.position.set(0,5,-12);app.camera.lookAt(0,1,8);
     const b=app.bullets.spawn({x:0,y:1,z:5,shotStyle:'frost'});app.effectBatches.sync(app.camera);
-    assert.equal(app.effectBatches.stats.items,1);assert.equal(app.effectBatches.stats.draws,2);
+    assert.equal(app.effectBatches.stats.items,1);assert.equal(app.effectBatches.stats.draws,1);
     app.bullets.clear();const reused=app.bullets.spawn({x:0,y:1,z:5,shotStyle:'fire'});assert.equal(reused,b);
     app.effectBatches.sync(app.camera);assert.equal(app.effectBatches.stats.items,1);
     const visible=app.effectBatches.main.root.children.filter(m=>m.visible);assert.equal(visible.length,1);

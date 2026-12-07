@@ -21,9 +21,9 @@ function createContainerStack(library) {
   }
   const groups=[],materials=[];
   for(const [material,geometries] of parts) {
-    groups.push(THREE.mergeBufferGeometries(geometries,false));materials.push(material);geometries.forEach(g=>g.dispose());
+    groups.push(THREE.mergeGeometries(geometries,false));materials.push(material);geometries.forEach(g=>g.dispose());
   }
-  const geometry=THREE.mergeBufferGeometries(groups,true);groups.forEach(g=>g.dispose());
+  const geometry=THREE.mergeGeometries(groups,true);groups.forEach(g=>g.dispose());
   geometry.computeBoundingSphere();
   const mesh=new THREE.Mesh(geometry,materials);mesh.name='实体集装箱';mesh.receiveShadow=true;
   return mesh;

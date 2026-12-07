@@ -7,7 +7,7 @@ class SkillFxArt {
     this.texture=createSheetCloneTexture('skill_fx_v1',1);
     this.texture.userData.levelOwned=false;
     this.texture.generateMipmaps=false;
-    this.material=new THREE.MeshBasicMaterial({map:this.texture,transparent:true,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
+    this.material=new THREE.MeshBasicMaterial({map:this.texture,transparent:true,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true,toneMapped:false});
     this.material.userData.shared=true;
     this.geometries=Array.from({length:16},(_,cell)=>{
       const geometry=new THREE.PlaneGeometry(1,1),uv=geometry.attributes.uv;

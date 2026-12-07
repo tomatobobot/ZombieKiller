@@ -61,7 +61,7 @@ class VesselGeometry {
   finish() {
     const group = new THREE.Group();
     for (const [material, parts] of this.parts) {
-      const geometry = THREE.mergeBufferGeometries(parts);
+      const geometry = THREE.mergeGeometries(parts);
       parts.forEach(part => part.dispose());
       if (!geometry) throw new Error('Vessel geometry attributes must match');
       geometry.computeBoundingSphere();

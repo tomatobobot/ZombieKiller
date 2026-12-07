@@ -25,10 +25,10 @@ class LandmarkDepth {
         this.rocks=this.batch(rubbleGeometry(),new THREE.MeshStandardMaterial({map:surfaces.tile('basalt_bank_v1'),color:'#70828A',roughness:.96}),items.length,'晶簇碎石基座');
       }
       const detail=new THREE.MeshBasicMaterial({map:surfaces.tile('frontier_landmarks_v1',this.biome==='overgrown_city'?1:2),
-        color:this.biome==='overgrown_city'?'#DEE7D5':'#D5E1E8',transparent:true,alphaTest:.08,side:THREE.DoubleSide});
+        color:this.biome==='overgrown_city'?'#DEE7D5':'#D5E1E8',transparent:true,alphaTest:.08,side:THREE.DoubleSide,forceSinglePass:true});
       detail.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-        diffuseColor.a*=smoothstep(.025,.16,vUv.y);
-        diffuseColor.rgb*=mix(.62,1.0,smoothstep(.02,.25,vUv.y));
+        diffuseColor.a*=smoothstep(.025,.16,vMapUv.y);
+        diffuseColor.rgb*=mix(.62,1.0,smoothstep(.02,.25,vMapUv.y));
       `);};
       detail.customProgramCacheKey=()=> 'landmark-detailed-front-v1';
       this.detail=this.batch(new THREE.PlaneGeometry(1,1),detail,items.length,'保留原图细节的地标表面');
@@ -36,8 +36,8 @@ class LandmarkDepth {
       const ground=new THREE.MeshStandardMaterial({map,color:this.biome==='overgrown_city'?'#7A8D68':'#4C6671',roughness:.98,
         transparent:true,opacity:.5,depthWrite:false,alphaTest:.01,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
       ground.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-        vec2 toeUV=vUv-.5;
-        float toeEdge=length(toeUV)+.025*sin(vUv.x*31.0)*sin(vUv.y*27.0);
+        vec2 toeUV=vMapUv-.5;
+        float toeEdge=length(toeUV)+.025*sin(vMapUv.x*31.0)*sin(vMapUv.y*27.0);
         diffuseColor.a*=1.0-smoothstep(.25,.49,toeEdge);
       `);};
       ground.customProgramCacheKey=()=> 'landmark-organic-footing-v1';

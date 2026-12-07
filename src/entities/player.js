@@ -88,7 +88,7 @@ class PlayerGroupController {
       color: '#2D91FF',
       transparent: true,
       opacity: 0.35,
-      side: THREE.DoubleSide
+      side: THREE.DoubleSide,forceSinglePass:true
     });
     this.auraRing = new THREE.Mesh(new THREE.RingGeometry(0.72, 0.9, 32), ringMat);
     this.auraRing.rotation.x = -Math.PI / 2;

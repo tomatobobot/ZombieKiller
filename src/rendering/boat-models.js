@@ -6,7 +6,7 @@ import { createContactShadow, getTransparentFallbackTex } from './entity-resourc
 function createWakeTexture() {
   const texture = new THREE.CanvasTexture(getTransparentFallbackTex().image);
   texture.userData.levelOwned = true;
-  texture.encoding = THREE.sRGBEncoding;
+  texture.colorSpace = THREE.SRGBColorSpace;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
   texture.anisotropy = 8;
   texture.userData.cancelReady = Assets.onTextureReady('vessel_wake_v1', source => {
@@ -35,13 +35,13 @@ function createBoat(type, wakeTexture, library) {
   group.traverse(mesh => { if (mesh.material && mesh !== contact) materials.push(mesh.material); });
   const wakeLength = spec.length * 1.65;
   const wake = new THREE.Mesh(new THREE.PlaneGeometry(spec.beam * 2.8,wakeLength), new THREE.MeshBasicMaterial({
-    map:wakeTexture,transparent:true,opacity:0.35,depthWrite:false,side:THREE.DoubleSide,toneMapped:false
+    map:wakeTexture,transparent:true,opacity:0.35,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true,toneMapped:false
   }));
   wake.name = '真实泡沫尾流';
   wake.rotation.x = Math.PI / 2;
   wake.material.onBeforeCompile = shader => {
     shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>',
-      '#include <map_fragment>\n diffuseColor.a *= smoothstep(0.0, 0.4, vUv.y) * (1.0 - smoothstep(0.94, 1.0, vUv.y));');
+      '#include <map_fragment>\n diffuseColor.a *= smoothstep(0.0, 0.4, vMapUv.y) * (1.0 - smoothstep(0.94, 1.0, vMapUv.y));');
   };
   wake.material.customProgramCacheKey = () => 'vessel-wake-fade-v1';
   return { group,bow,contact,wake,materials,length:spec.length,beam:spec.beam,spec,type };

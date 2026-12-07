@@ -29,7 +29,7 @@ class ExpeditionSystem {
     for (const stage of this.stages) {
       const marker = new THREE.Group(); marker.position.z = stage.z;
       marker.name = stage.name;
-      const ring = new THREE.Mesh(new THREE.RingGeometry(1.3,1.55,40),new THREE.MeshBasicMaterial({color:stage.color,side:THREE.DoubleSide,transparent:true,opacity:0.65,depthWrite:false}));
+      const ring = new THREE.Mesh(new THREE.RingGeometry(1.3,1.55,40),new THREE.MeshBasicMaterial({color:stage.color,side:THREE.DoubleSide,forceSinglePass:true,transparent:true,opacity:0.65,depthWrite:false}));
       ring.rotation.x = -Math.PI/2; ring.position.set(chapter.roadWidth/2+1,0.06,0);
       const beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.4,3.2,12),new THREE.MeshStandardMaterial({color:'#CBDCD8',emissive:stage.color,emissiveIntensity:0.35}));
       beacon.position.set(chapter.roadWidth/2+1,1.6,0);

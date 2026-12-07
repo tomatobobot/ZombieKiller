@@ -68,9 +68,9 @@ class GameApp {
     });
     this.renderer.setPixelRatio(Math.min(this.quality.profile.pixelRatio, globalThis.devicePixelRatio || 1));
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     if(this.renderer.info) this.renderer.info.autoReset=false;
-    if (THREE.sRGBEncoding) this.renderer.outputEncoding = THREE.sRGBEncoding;
+    if (THREE.SRGBColorSpace) this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     if (THREE.ACESFilmicToneMapping) {
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
       this.renderer.toneMappingExposure = 1.12;

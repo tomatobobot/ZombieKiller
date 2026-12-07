@@ -26,7 +26,7 @@ flowchart TD
 
 资源发布边界：开发 `manifest.js` 指向原图，生产构建替换为 AES-GCM 二进制描述和构建级客户端解码密钥。`scripts/protect-resources.js` 负责封装，`resource-format.js` 共享格式和认证规则，`ProtectedTextureLoader` 限制三路并发、解密并撤销临时 Blob URL；原生 Web Crypto 不可用时使用随包编译的 AES-GCM 实现，HTTP／HTTPS 保持相同认证规则；AssetStore 仍统一发布共享纹理，实体不访问密文或密钥。默认发布包移除验收工具与应用对象调试入口；`dist-review/` 独立保留本地检查。该边界避免直接公开 PNG，不构成对可运行客户端的保密保证，部署限制与已公开资源清理见 README。
 
-DOM 引用归 `GameUI.dom` 管理。实体类负责自身状态和显示对象；它们不查询页面控件或存档。`engine/three.js` 是唯一的引擎边界，通过 `import` 加载 npm 包 `three@0.147.0` 的 ESM 入口，再导出可替换浏览器适配器的统一对象供游戏和测试使用。引擎不依赖全局 `THREE`，版本由 `package.json` 与锁文件固定。
+DOM 引用归 `GameUI.dom` 管理。实体类负责自身状态和显示对象；它们不查询页面控件或存档。`engine/three.js` 是唯一的引擎边界，通过 `import` 加载 npm 包 `three@0.187.0` 的 ESM 入口，再导出可替换浏览器适配器的统一对象供游戏和测试使用。引擎不依赖全局 `THREE`，版本由 `package.json` 与锁文件固定。
 
 ## 一帧与生命周期
 
@@ -55,7 +55,7 @@ DOM 引用归 `GameUI.dom` 管理。实体类负责自身状态和显示对象�
 
 所有源图片通过 `assets/manifest.js` 和 `AssetStore` 加载。URL 相对于清单模块解析，适配子目录托管和 `dist/` 预览。`preload()` 复用同一个 Promise，失败资源会记录在 `errors`，完成后进入 `ready` 或 `error` 状态，不让等待过程悬挂；刷新页面会重新加载。
 
-图集使用前先检查格数、行列顺序及透明通道。角色在源图到达前使用透明占位纹理；替换大图统一调用 `bindTextureImage()`，先释放占位图的 GPU 分配，避免 r147 在延迟加载时出现角色透明的问题。
+图集使用前先检查格数、行列顺序及透明通道。角色在源图到达前使用透明占位纹理；替换大图统一调用 `bindTextureImage()`，先释放占位图的 GPU 分配，避免 r187 在延迟加载时出现角色透明的问题。
 
 新增角色使用 `specialists_sheet_v1.png` 的 5×3 独立人物图集，保留原始 RGBA 像素；源图边长带像素舍入，因此声明 `fractionalCells` 并使用归一化 UV。原三种角色继续使用四帧动作。头像与世界角色共用 `survivorArt()` 元数据，支援栏按本关 3～5 人动态生成。新道具由 `rendering/support-item-models.js` 创建不同几何轮廓、光环与拾取标签。
 
@@ -317,3 +317,12 @@ BossSystem 在武器与两种主题技能之间轮换。`systems/boss-weapons.js
 `SimpleAudioKit` 按音频上下文缓存一份爆炸噪声，仍为每次播放创建一次性源节点，播放结束断开完整音频链；更换上下文才重建缓存。InputController 的 blur／focus 沿用 GameApp 可见性处理，失焦停下帧循环并进入暂停，聚焦重置时钟并显示暂停，不自动恢复战斗。
 
 `tests/target-index.test.js` 与暴力扫描对照验证顺序、跨桶、负坐标、大体积目标、位图边界及存储复用；`tests/performance-experience.test.js` 覆盖敌人、门、道具和途中补给／巢穴／晶体的高速斜射、真实击退跨桶、30／60fps 仿真一致且显示同步次数对应绘制帧、失焦暂停，以及千次爆炸只创建一份缓存且音频节点全部断开。
+
+
+## Three.js r187 边界
+
+引擎边界导出 npm r187 的现行 API 和 Reflector，使用 mergeGeometries，未提供已删除 API 的兼容别名。颜色空间由 ColorManagement 管理，图片／Canvas 颜色纹理使用 SRGBColorSpace，高度纹理裁片使用 NoColorSpace。显式 CSS 颜色不再二次 convertSRGBToLinear()。自定义材质取 vMapUv，对应 mapTransform，并使用 colorspace_fragment；道路的单次细节取样与导数法线仍保留。
+
+灯光强度由原主题值乘 Math.PI 迁移。WorldRenderer 构建完成后用 bindMaterialEnvironment() 将共享 PMREM 显式绑定到标准材质，保留 envMapIntensity 的各自配比，材质不会取得该源图的释放权。新版 CapsuleGeometry 的第二参数是完整高度，桥梁横梁增加原胶囊端部高度以保持跨距。图片面片显式 forceSinglePass，EffectBatches 在材质分组和绘制统计中保留此标记，上传前清理并设置新的 updateRanges。
+
+`tests/engine-upgrade.test.js` 核对版本／锁文件、颜色数值和数据纹理、实际 ShaderChunk 依赖、单次绘制、现代缓冲更新范围、环境图强度与生命周期。验收工具独立收集 renderer.debug.onShaderError，在 shaderAudit 参数下绘制全地图、近岸和实例特效，正式 dist 不包含该工具或错误日志收集逻辑。更多变更及来源见 `docs/three-r187-migration.md`。

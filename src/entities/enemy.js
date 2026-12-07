@@ -72,7 +72,7 @@ class EnemyEntity {
       color: '#FFFFFF',
       transparent: true,
       alphaTest: 0.14,
-      side: THREE.DoubleSide
+      side: THREE.DoubleSide,forceSinglePass:true
     });
 
     this.spriteMesh = new THREE.Mesh(new THREE.PlaneGeometry(spriteW, this.spriteH), this.spriteMat);
@@ -98,13 +98,13 @@ class EnemyEntity {
       this.barHalfW = (barW - 0.06) / 2;
       this.hpBarBg = new THREE.Mesh(
         new THREE.PlaneGeometry(barW, 0.14),
-        new THREE.MeshBasicMaterial({ color: '#111827', side: THREE.DoubleSide })
+        new THREE.MeshBasicMaterial({ color: '#111827', side: THREE.DoubleSide,forceSinglePass:true })
       );
       this.hpBarBg.position.set(0, barY, 0);
       this.hpBarBg.rotation.y = Math.PI;
       this.hpBarFill = new THREE.Mesh(
         new THREE.PlaneGeometry(barW - 0.06, 0.09),
-        new THREE.MeshBasicMaterial({ color: this.isMiniBoss ? '#FF9E1B' : '#FF4E4E', side: THREE.DoubleSide })
+        new THREE.MeshBasicMaterial({ color: this.isMiniBoss ? '#FF9E1B' : '#FF4E4E', side: THREE.DoubleSide,forceSinglePass:true })
       );
       this.hpBarFill.position.set(0, barY, -0.01);
       this.hpBarFill.rotation.y = Math.PI;

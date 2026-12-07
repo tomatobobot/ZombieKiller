@@ -13,7 +13,7 @@ function createRoadMaterial(surfaces,paint,biome,width) {
     shader.uniforms.roadWetness={value:wet};
     shader.fragmentShader='uniform sampler2D roadDetail;\nuniform vec2 roadDetailScale;\nuniform float roadDetailReady;\nuniform float roadWetness;\n'+shader.fragmentShader;
     shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-      vec3 roadGrain=texture2D(roadDetail,vUv*roadDetailScale).rgb;
+      vec3 roadGrain=texture2D(roadDetail,vMapUv*roadDetailScale).rgb;
       float grainHeight=dot(roadGrain,vec3(0.333333));
       diffuseColor.rgb*=mix(1.0,.77+grainHeight*.7,roadDetailReady);
       float dampPatch=smoothstep(.32,.54,grainHeight);

@@ -11,12 +11,12 @@ class WorldSurfaceLibrary {
     const canvas=document.createElement('canvas');canvas.width=canvas.height=1;
     const ctx=canvas.getContext('2d');ctx.fillStyle='#808080';ctx.fillRect(0,0,1,1);
     const texture=new THREE.CanvasTexture(canvas);
-    texture.name=id;texture.encoding=data?THREE.LinearEncoding:THREE.sRGBEncoding;
+    texture.name=id;texture.colorSpace=data?THREE.NoColorSpace:THREE.SRGBColorSpace;
     texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.anisotropy=8;
     texture.userData.asset=asset;texture.userData.cell=cell;texture.userData.ready=false;texture.userData.readyUniform={value:0};
     this.tiles.set(id,texture);
     this.cancelLoads.push(this.assets.onTextureReady(asset,source=>{
-      // r147 uses immutable WebGL2 storage. Resizing an uploaded 1px fallback
+      // WebGL2 uses immutable texture storage. Resizing an uploaded 1px fallback
       // needs a fresh allocation, while materials keep the same texture object.
       texture.dispose();
       const grid=this.assets.manifest[asset].grid || {columns:1,rows:1};
@@ -68,7 +68,7 @@ class WorldSurfaceLibrary {
       material.userData.roofShader=true;
       // A facade must never put rows of windows on the horizontal roof of a box.
       material.onBeforeCompile=shader=>{
-        shader.uniforms.roofColor={value:new THREE.Color('#67716c').convertSRGBToLinear()};
+        shader.uniforms.roofColor={value:new THREE.Color('#67716c')};
         shader.vertexShader='varying float vRoofFace;\n'+shader.vertexShader;
         shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vRoofFace=step(0.7,abs(normal.y));');
         shader.fragmentShader='varying float vRoofFace;\n uniform vec3 roofColor;\n'+shader.fragmentShader;

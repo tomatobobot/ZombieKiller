@@ -52,7 +52,7 @@ class AssetStore {
       try {
         const source=spec.sealed?protectedLoader:loader;
         source.load(spec.sealed?spec:spec.url, (texture) => {
-          texture.encoding = THREE.sRGBEncoding;
+          texture.colorSpace = THREE.SRGBColorSpace;
           texture.anisotropy = 8;
           texture.needsUpdate = true;
           this.textures[key] = texture;

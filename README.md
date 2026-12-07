@@ -1,6 +1,6 @@
 # ZombieKiller · 桥梁突围
 
-Three.js r147 游戏，包含 800 关、11 种地图主题、28 种可救援 NPC、16 把武器、30 类怪物（29 种非 Boss 加 1 类 Boss），并在原有道具上新增 8 种战术补给。普通关卡以约 2–3 分钟为目标，包含随机遭遇和战术强化三选一；海港、峡谷、冰川、沙海与生化禁区有动态反射河道和拍岸波浪，海港另有船舶交通，熔岩主题使用独立的缓流岩浆与玄武岩岸坡。使用原生 ES 模块；Three.js 通过 npm 包管理，图片保存在项目内，运行时无需 CDN。
+Three.js r187 游戏，包含 800 关、11 种地图主题、28 种可救援 NPC、16 把武器、30 类怪物（29 种非 Boss 加 1 类 Boss），并在原有道具上新增 8 种战术补给。普通关卡以约 2–3 分钟为目标，包含随机遭遇和战术强化三选一；海港、峡谷、冰川、沙海与生化禁区有动态反射河道和拍岸波浪，海港另有船舶交通，熔岩主题使用独立的缓流岩浆与玄武岩岸坡。使用原生 ES 模块；Three.js 通过 npm 包管理，图片保存在项目内，运行时无需 CDN。
 
 ## 开发与构建
 
@@ -68,7 +68,7 @@ tools/              浏览器美术验收工具
 scripts/            开发服务、检查和生产构建脚本
 ```
 
-模块通过 `import` 声明依赖，`index.html` 只加载一个入口。`src/engine/three.js` 统一导入 npm 的 `three@0.147.0`，开发页面用 import map 解析到已安装的 ESM 文件；生产构建移除 import map 并打包引擎。旧的全局 `DLY` 和依赖脚本顺序的 `js/` 结构已移除。模块职责、资源归属及常见修改位置见 [架构与维护说明](docs/architecture.md)。
+模块通过 `import` 声明依赖，`index.html` 只加载一个入口。`src/engine/three.js` 统一导入 npm 的 `three@0.187.0`，开发页面用 import map 解析到已安装的 ESM 文件；生产构建移除 import map 并打包引擎。旧的全局 `DLY` 和依赖脚本顺序的 `js/` 结构已移除。模块职责、资源归属及常见修改位置见 [架构与维护说明](docs/architecture.md)。
 
 ## 资源与回归验证
 
@@ -182,7 +182,7 @@ GitHub Actions 在 Node.js 20、22 上运行 `npm run validate`。CI 配置随�
 - [architecture_facades_v1.png](assets/architecture_facades_v1.png)：2×2 外墙图集，分别为玻璃幕墙、砖墙、工业钢板和预制混凝土墙。每格保留 627×627 像素，纹理按建筑实际尺寸重复，屋顶不再显示窗格；增加压顶、设备间与部分附楼。
 - [infrastructure_surfaces_v1.png](assets/infrastructure_surfaces_v1.png)：2×2 混凝土、风化钢板、集装箱钢板和屋顶材质。桥墩加入水线湿痕；桥面只有上表面使用车道图，侧面与桥底使用混凝土，倒影中不再出现桥底车道。沿途集装箱改为有门锁、箱肋与边框的三维物件，合并为三个材质组。其余路边图集按源图单格分辨率取图，避免再次缩小。
 
-材质由 `WorldSurfaceLibrary` 跨关缓存，图集裁切与重复纹理不修改原图。占位图变更尺寸前会释放旧 GPU 存储，避免 Three.js r147 在 WebGL2 下继续显示单色占位图；材质与纹理在应用销毁时统一释放。新增表面材质测试覆盖延迟载入、原图元数据、建筑纹理密度、实体集装箱、桥底材质、实时画质切换与跨关释放。天空光晕关闭深度写入，避免遮挡透明远景形成方块。
+材质由 `WorldSurfaceLibrary` 跨关缓存，图集裁切与重复纹理不修改原图。占位图变更尺寸前会释放旧 GPU 存储，避免 WebGL2 继续沿用旧尺寸分配而显示单色占位图；材质与纹理在应用销毁时统一释放。新增表面材质测试覆盖延迟载入、原图元数据、建筑纹理密度、实体集装箱、桥底材质、实时画质切换与跨关释放。天空光晕关闭深度写入，避免遮挡透明远景形成方块。
 
 验收页“近看环境材质”支持 `tools/art-review.html?materials=water&motion=1`、`?materials=buildings` 和 `?materials=containers&mobile=1&quality=low`，分别查看动态水面、外墙和手机端立体物件。
 
@@ -300,3 +300,8 @@ GitHub Actions 在 Node.js 20、22 上运行 `npm run validate`。CI 配置随�
 性能继续优化：弹道命中在目标少时保留直接扫描，目标密集时使用可复用的 8 米纵向分桶与位图，按每颗子弹的实际扫描路径筛选，保持原目标顺序；击退即时更新索引。斜向和反向高速子弹改为完整线段碰撞，减少擦过目标却未命中的情况。物理保持 60Hz，子弹位置与朝向只在实际绘制帧同步，30fps 渲染时不再做两遍显示更新。图像、画质档位、伤害和射速保持原配置。
 
 爆炸噪声按 AudioContext 缓存，音效结束后断开源、滤波器和增益节点。窗口失焦会暂停并清除移动输入，回来后保留暂停，需要主动继续。新增回归见 `tests/target-index.test.js` 与 `tests/performance-experience.test.js`；代码压力测试说明见 [性能记录](docs/performance.md)。
+
+
+Three.js 已迁移到 npm 最新正式版 `0.187.0`（r187），版本和锁文件固定。颜色贴图使用 SRGBColorSpace，高度数据使用 NoColorSpace，移除旧的手动重复颜色转换；自定义材质迁移到 vMapUv／colorspace_fragment，几何合并使用 mergeGeometries，实例缓冲使用 addUpdateRange()／clearUpdateRanges()。灯光依据新版强度规则迁移，显式共享 PMREM 保留各材质的反射强度。平面图片和特效设置 forceSinglePass，避免新版默认双面透明绘制增加提交次数。
+
+仍使用 npm 的 WebGLRenderer 和 Reflector，通过本地 ESM／生产打包运行。r187 需要支持 WebGL2 的现代浏览器，图形初始化失败时提供对应提示。验收页 `tools/art-review.html?shaderAudit=1` 会实际渲染全部 11 种地图与水岸近景并报告 GPU 编译错误；可加 `mobile=1`、`quality=low` 检查手机尺寸和低档路径。迁移细节见 [引擎升级记录](docs/three-r187-migration.md)。

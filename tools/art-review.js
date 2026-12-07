@@ -20,6 +20,7 @@ let previewSquadMode = false;
 let previewAimMode = false;
 let previewMaterial = null;
 let demoFrame = null;
+const shaderErrors=[];
 
 function stopDemo() {
   if (demoFrame !== null) cancelAnimationFrame(demoFrame);
@@ -107,9 +108,30 @@ function preview() {
   status.textContent = `已暂停：${app.currentChapter.name} · ${app.survivors.length} 位幸存者`;
 }
 
+async function auditSceneShaders() {
+  const themes=Object.keys(app.config.BIOMES),results=[];
+  for(const biome of themes) {
+    const chapter=app.config.CHAPTERS.find(ch=>ch.biome===biome);
+    selector.value=String(chapter.id);prepare();const before=shaderErrors.length;
+    app.bullets.spawn({x:0,y:1,z:5,shotStyle:'frost'});
+    app.vfx.burst(0,1,7,'#AADDFF',4,2,.5);render();
+    if(app.world.river || app.world.lava) {previewShore=true;render();previewShore=false;}
+    results.push(`${biome}:${shaderErrors.length===before?'通过':'失败'}`);
+    status.textContent=`Three.js r187 GPU 验收 ${results.length}/${themes.length} · ${results.join('，')}`;
+    await new Promise(requestAnimationFrame);
+  }
+  const errors=shaderErrors.length;
+  selector.value='7';prepare();render();
+  status.textContent=`Three.js r187 GPU 验收完成：${results.length}/${themes.length} 地图 · 编译错误 ${errors} · ${results.join('，')}${errors?` · ${shaderErrors[0].slice(0,1800)}`:''}`;
+}
+
 async function initialize(game) {
   if (app === game) return;
   app = game;
+  app.renderer.debug.onShaderError=(gl,program,vertex,fragment)=>{
+    const message=[gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment)].filter(Boolean).join('\n');
+    shaderErrors.push(message);status.textContent=`GPU 着色器编译失败：${message.slice(0,1800)}`;
+  };
   await app.assets.preload();
   const params=new URLSearchParams(location.search);
   if(params.has('mobile')) document.body.classList.add('mobile');
@@ -140,6 +162,7 @@ async function initialize(game) {
     app.assets.onTextureReady(key, render);
   }
   app.assets.preload().then(render);
+  if(params.has('shaderAudit')) {await auditSceneShaders();return;}
   for (const key of ['canyon_horizon_v2','glacier_horizon_v2','desert_horizon_v2','volcanic_horizon_v2','terrain_cliffs_v1','riverbank_gravel_v1','shore_foam_mask_v1','lava_flow_v1','basalt_bank_v1','player_loadouts_a_v2','player_loadouts_b_v2','player_supports_v1']) app.assets.onTextureReady(key, render);
   if (new URLSearchParams(location.search).has('shore')) previewShoreline();
   if (new URLSearchParams(location.search).has('motion') && (app.world.river || app.world.lava)) playRiverDemo();
@@ -604,7 +627,7 @@ setInterval(()=>{
   if(!app) return;
   const q=app.quality,info=app.renderer.info;
   const route=app.expedition.route;
-  document.getElementById('performance-state').textContent=`${q.profile.name}档 · ${q.mobile?'手机':'电脑'} · 渲染上限 ${q.profile.fps}帧 · 反射 ${q.profile.reflectionFPS}次/秒 · FPS ${q.stats.fps.toFixed(0)} · 帧耗时P95 ${q.stats.p95.toFixed(1)}ms · 全部通道调用 ${info?.render.calls || 0} · 三角形 ${info?.render.triangles || 0} · 特效 ${app.effectBatches.stats.items} 项 / ${app.effectBatches.enabled?app.effectBatches.stats.draws:app.effectBatches.stats.items} 次 · 纹理 ${info?.memory.textures || 0}${route.wave ? ` · 沿途 ${route.wave} 波 / ${route.spawned} 敌人` : ''}`;
+  document.getElementById('performance-state').textContent=`${q.profile.name}档 · ${q.mobile?'手机':'电脑'} · 渲染上限 ${q.profile.fps}帧 · 反射 ${q.profile.reflectionFPS}次/秒 · FPS ${q.stats.fps.toFixed(0)} · 帧耗时P95 ${q.stats.p95.toFixed(1)}ms · 全部通道调用 ${info?.render.calls || 0} · 三角形 ${info?.render.triangles || 0} · 特效 ${app.effectBatches.stats.items} 项 / ${app.effectBatches.enabled?app.effectBatches.stats.draws:app.effectBatches.stats.items} 次 · 纹理 ${info?.memory.textures || 0} · GPU 错误 ${shaderErrors.length}${route.wave ? ` · 沿途 ${route.wave} 波 / ${route.spawned} 敌人` : ''}`;
 },1000);
 document.getElementById('play').onclick = () => {
   if (!app) return;

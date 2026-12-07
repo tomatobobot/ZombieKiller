@@ -32,7 +32,7 @@ class BuffGate {
     this.canvas.height = 512;
     this.ctx = this.canvas.getContext('2d');
     this.texture = new THREE.CanvasTexture(this.canvas);
-    if (THREE && THREE.sRGBEncoding) this.texture.encoding = THREE.sRGBEncoding;
+    if (THREE && THREE.SRGBColorSpace) this.texture.colorSpace = THREE.SRGBColorSpace;
     this.texture.anisotropy = 4;
 
     this.group = new THREE.Group();
@@ -61,7 +61,7 @@ class BuffGate {
       map: this.texture,
       transparent: true,
       opacity: 0.94,
-      side: THREE.DoubleSide
+      side: THREE.DoubleSide,forceSinglePass:true
     });
     this.panel = new THREE.Mesh(new THREE.PlaneGeometry(this.width - 0.16, this.height - 0.16), this.panelMat);
     this.panel.position.set(0, this.height / 2, 0);

@@ -14,22 +14,22 @@ class RouteEventView {
     if(event.kind==='supply') {
       this.drone=game.skillFxArt.mesh(12);this.drone.scale.set(2.6,2.6,1);this.root.add(this.drone);
       const cargoTexture=createSheetCloneTexture('prop_crate',1);
-      this.cargo=new THREE.Mesh(new THREE.PlaneGeometry(1.45,.98),new THREE.MeshBasicMaterial({map:cargoTexture,transparent:true,alphaTest:.1,side:THREE.DoubleSide}));
+      this.cargo=new THREE.Mesh(new THREE.PlaneGeometry(1.45,.98),new THREE.MeshBasicMaterial({map:cargoTexture,transparent:true,alphaTest:.1,side:THREE.DoubleSide,forceSinglePass:true}));
       this.root.add(this.cargo);
     } else if(event.kind==='charge') {
       this.beacon=game.skillFxArt.mesh(11);this.beacon.scale.set(1.5,1.5,1);this.root.add(this.beacon);
       const w=game.currentChapter.roadWidth/game.currentChapter.lanes*.92;
-      this.field=new THREE.Mesh(new THREE.PlaneGeometry(w,10),new THREE.MeshBasicMaterial({color:'#20e6ca',transparent:true,opacity:.3,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));
+      this.field=new THREE.Mesh(new THREE.PlaneGeometry(w,10),new THREE.MeshBasicMaterial({color:'#20e6ca',transparent:true,opacity:.3,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true,toneMapped:false}));
       this.field.rotation.x=-Math.PI/2;this.root.add(this.field);
       this.edges=[-1,1].map(side=>{
-        const mesh=new THREE.Mesh(new THREE.PlaneGeometry(.1,10),new THREE.MeshBasicMaterial({color:'#81ffe2',transparent:true,opacity:.95,depthWrite:false,side:THREE.DoubleSide,toneMapped:false}));
+        const mesh=new THREE.Mesh(new THREE.PlaneGeometry(.1,10),new THREE.MeshBasicMaterial({color:'#81ffe2',transparent:true,opacity:.95,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true,toneMapped:false}));
         mesh.rotation.x=-Math.PI/2;mesh.userData.side=side;this.root.add(mesh);return mesh;
       });
-      this.ring=new THREE.Mesh(new THREE.RingGeometry(.65,.8,24),new THREE.MeshBasicMaterial({color:'#adffcf',side:THREE.DoubleSide,toneMapped:false}));
+      this.ring=new THREE.Mesh(new THREE.RingGeometry(.65,.8,24),new THREE.MeshBasicMaterial({color:'#adffcf',side:THREE.DoubleSide,forceSinglePass:true,toneMapped:false}));
       this.ring.rotation.x=-Math.PI/2;this.root.add(this.ring);
     } else {
       this.marks=event.targets.map(()=>{
-        const mesh=new THREE.Mesh(new THREE.RingGeometry(.3,.46,4),new THREE.MeshBasicMaterial({color:spec.color,side:THREE.DoubleSide,depthWrite:false,toneMapped:false}));
+        const mesh=new THREE.Mesh(new THREE.RingGeometry(.3,.46,4),new THREE.MeshBasicMaterial({color:spec.color,side:THREE.DoubleSide,forceSinglePass:true,depthWrite:false,toneMapped:false}));
         this.root.add(mesh);return mesh;
       });
     }

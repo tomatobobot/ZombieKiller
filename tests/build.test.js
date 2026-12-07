@@ -105,7 +105,7 @@ test('the actual obfuscated game starts, resolves its image paths and grants res
   globalThis.CustomEvent = class { constructor(type, { detail }) { this.type = type; this.detail = detail; } };
   globalThis.dispatchEvent = event => browser.target.dispatch(event.type, event);
   const { THREE: runtimeThree } = await import(pathToFileURL(path.join(result.outputDir, result.entries.vendor)).href);
-  assert.equal(runtimeThree.REVISION, '147');
+  assert.equal(runtimeThree.REVISION, '187');
   assert.equal(globalThis.THREE, undefined, 'npm engine must not create a global THREE');
   Object.assign(runtimeThree, {
     WebGLRenderer: THREE.WebGLRenderer,

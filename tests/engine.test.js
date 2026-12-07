@@ -6,8 +6,8 @@ import { THREE } from '../src/engine/three.js';
 
 test('engine boundary uses the pinned npm ESM package without a global namespace', async () => {
   const pkg = JSON.parse(await fs.readFile(new URL('../package.json', import.meta.url), 'utf8'));
-  assert.equal(pkg.dependencies.three, '0.147.0');
-  assert.equal(THREE.REVISION, '147');
+  assert.equal(pkg.dependencies.three, '0.187.0');
+  assert.equal(THREE.REVISION, '187');
   assert.equal(THREE.Vector3, engine.Vector3);
   assert.equal(typeof THREE.Reflector, 'function');
   assert.equal(globalThis.THREE, undefined);

@@ -20,8 +20,8 @@ function hexToRgba(hex, alpha) {
 }
 
 function configureColorTex(tex, repeat) {
-  if (THREE && THREE.sRGBEncoding) {
-    tex.encoding = THREE.sRGBEncoding;
+  if (THREE && THREE.SRGBColorSpace) {
+    tex.colorSpace = THREE.SRGBColorSpace;
   }
   if (repeat) {
     tex.wrapS = THREE.RepeatWrapping;

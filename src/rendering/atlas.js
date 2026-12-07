@@ -14,7 +14,7 @@ function atlasCell(key, columns, rows, column, row, horizon) {
   canvas.width = key.includes('_horizon_v') ? 2172 : key === 'terrain_cliffs_v1' ? 1024 : horizon ? 384 : 288;
   canvas.height = key.includes('_horizon_v') ? 724 : key === 'terrain_cliffs_v1' ? 512 : horizon ? 512 : 384;
   const tex = new THREE.CanvasTexture(canvas);
-  tex.encoding = THREE.sRGBEncoding;
+  tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
   cells.set(id, tex);
   Assets.onTextureReady(key, (source) => {

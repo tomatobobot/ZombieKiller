@@ -15,7 +15,7 @@ function batchStaticMeshes(root, excluded=[]) {
   for(const meshes of buckets.values()) {
     if(meshes.length<3) continue;
     const copies=meshes.map(mesh=>{mesh.updateMatrix();return mesh.geometry.clone().applyMatrix4(mesh.matrix);});
-    const geometry=THREE.mergeBufferGeometries(copies,false);
+    const geometry=THREE.mergeGeometries(copies,false);
     copies.forEach(copy=>copy.dispose());
     if(!geometry) continue;
     geometry.computeBoundingSphere();

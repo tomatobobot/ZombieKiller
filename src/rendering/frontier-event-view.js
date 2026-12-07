@@ -10,8 +10,8 @@ class FrontierEventView {
       const cell=event.kind==='convoy'?3:event.kind==='nest'?4:5;
       const size=event.kind==='convoy'?2.8:event.kind==='nest'?3.6:2.8;
       const figure=frontierFigure(game,cell,size,size);
-      const bar=new THREE.Mesh(new THREE.PlaneGeometry(1.4,.1),new THREE.MeshBasicMaterial({color:'#B7E4C2',side:THREE.DoubleSide}));
-      const bg=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.17),new THREE.MeshBasicMaterial({color:'#172630',side:THREE.DoubleSide}));
+      const bar=new THREE.Mesh(new THREE.PlaneGeometry(1.4,.1),new THREE.MeshBasicMaterial({color:'#B7E4C2',side:THREE.DoubleSide,forceSinglePass:true}));
+      const bg=new THREE.Mesh(new THREE.PlaneGeometry(1.5,.17),new THREE.MeshBasicMaterial({color:'#172630',side:THREE.DoubleSide,forceSinglePass:true}));
       bar.position.set(0,size/2+.15,.015);bg.position.set(0,size/2+.15,.01);figure.add(bg,bar);
       const shadow=createContactShadow(event.kind==='convoy'?1.2:1);
       root.add(shadow,figure);this.items.push({target,figure,bar,size,shadow});

@@ -95,7 +95,7 @@ class BreakableProp {
         color: '#FFFFFF',
         transparent: true,
         alphaTest: 0.12,
-        side: THREE.DoubleSide
+        side: THREE.DoubleSide,forceSinglePass:true
       });
       const cratePlane = new THREE.Mesh(new THREE.PlaneGeometry(crateW, crateH), this.mainMat);
       cratePlane.position.set(0, crateH / 2, 0);
@@ -250,7 +250,7 @@ class BreakableProp {
         color: '#FFE066',
         transparent: true,
         alphaTest: 0.12,
-        side: THREE.DoubleSide
+        side: THREE.DoubleSide,forceSinglePass:true
       });
       const cratePlane = new THREE.Mesh(new THREE.PlaneGeometry(crateW, crateH), this.mainMat);
       cratePlane.position.set(0, crateH / 2, 0);
@@ -392,9 +392,9 @@ class BreakableProp {
         color: '#0BF8FE',
         transparent: true,
         opacity: 0.78,
-        side: THREE.DoubleSide
+        side: THREE.DoubleSide,forceSinglePass:true
       });
-      const pad = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 2.5), new THREE.MeshBasicMaterial({ color: '#102440', transparent: true, opacity: 0.85, side: THREE.DoubleSide }));
+      const pad = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 2.5), new THREE.MeshBasicMaterial({ color: '#102440', transparent: true, opacity: 0.85, side: THREE.DoubleSide,forceSinglePass:true }));
       pad.rotation.x = -Math.PI / 2;
       pad.position.y = 0.03;
       this.group.add(pad);
@@ -411,13 +411,13 @@ class BreakableProp {
     if (this.hp > 0 && (this.kind === 'iceWall' || this.kind === 'weaponCrate' || this.kind === 'spike' || this.kind === 'overdriveBox' || this.kind === 'goldChest' || this.kind === 'sawBlade')) {
       const bg = new THREE.Mesh(
         new THREE.PlaneGeometry(1.1, 0.14),
-        new THREE.MeshBasicMaterial({ color: '#111827', side: THREE.DoubleSide })
+        new THREE.MeshBasicMaterial({ color: '#111827', side: THREE.DoubleSide,forceSinglePass:true })
       );
       bg.position.set(0, 1.78, 0);
       bg.rotation.y = Math.PI;
       const fill = new THREE.Mesh(
         new THREE.PlaneGeometry(1.04, 0.09),
-        new THREE.MeshBasicMaterial({ color: '#6CFD0F', side: THREE.DoubleSide })
+        new THREE.MeshBasicMaterial({ color: '#6CFD0F', side: THREE.DoubleSide,forceSinglePass:true })
       );
       fill.position.set(0, 1.78, -0.01);
       fill.rotation.y = Math.PI;

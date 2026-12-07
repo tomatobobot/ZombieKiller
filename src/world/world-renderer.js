@@ -17,6 +17,7 @@ import {FRONTIER_REGIONS} from '../data/frontier-regions.js';
 import {environmentLook} from '../data/environment-look.js';
 import {createRoadMaterial} from '../rendering/road-material.js';
 import {surfaceMode} from '../data/surface-modes.js';
+import {bindMaterialEnvironment} from '../rendering/material-environment.js';
 
 class WorldRenderer {
   constructor(game) {
@@ -53,10 +54,10 @@ class WorldRenderer {
   }
 
   setupLights() {
-    const hemi = this.hemi=new THREE.HemisphereLight('#E4F3FF', '#2C3F5E', 0.95);
+    const hemi = this.hemi=new THREE.HemisphereLight('#E4F3FF', '#2C3F5E', 0.95*Math.PI);
     this.game.scene.add(hemi);
 
-    this.game.sunLight = new THREE.DirectionalLight('#FFF5E0', 1.3);
+    this.game.sunLight = new THREE.DirectionalLight('#FFF5E0', 1.3*Math.PI);
     this.game.sunLight.position.set(14, 28, -10);
     this.game.sunLight.castShadow = true;
     this.game.sunLight.shadow.mapSize.set(2048, 2048);
@@ -71,7 +72,7 @@ class WorldRenderer {
     this.game.scene.add(this.game.sunLight);
     this.game.scene.add(this.game.sunLight.target);
 
-    const rim = this.rim=new THREE.DirectionalLight('#6CC8FF', 0.65);
+    const rim = this.rim=new THREE.DirectionalLight('#6CC8FF', 0.65*Math.PI);
     rim.position.set(-14, 14, 24);
     this.game.scene.add(rim);
   }
@@ -99,13 +100,13 @@ class WorldRenderer {
 
     this.game.scene.background = new THREE.Color(chapter.skyTop || biome.skyTop);
     const look=environmentLook(biome.id);this.look=look;
-    if(this.hemi) {this.hemi.color.set(look.sky);this.hemi.groundColor.set(look.ground);this.hemi.intensity=look.ambient;}
-    if(this.rim) {this.rim.color.set(biome.lampColor);this.rim.intensity=look.rim;}
+    if(this.hemi) {this.hemi.color.set(look.sky);this.hemi.groundColor.set(look.ground);this.hemi.intensity=look.ambient*Math.PI;}
+    if(this.rim) {this.rim.color.set(biome.lampColor);this.rim.intensity=look.rim*Math.PI;}
     this.game.renderer.toneMappingExposure=look.exposure;
     this.game.scene.fog = new THREE.Fog(chapter.fogColor || biome.fogColor, 46, 155);
     if (this.game.sunLight) {
       this.game.sunLight.color.set(biome.sunColor || '#FFF5E0');
-      this.game.sunLight.intensity=look.sun;
+      this.game.sunLight.intensity=look.sun*Math.PI;
     }
     const mode=surfaceMode(biome);
     this.gridScrollSpeed=biome.scrollSpeed ?? .14;
@@ -302,7 +303,7 @@ class WorldRenderer {
             }
           }
           const beam = new THREE.Mesh(
-            new THREE.CapsuleGeometry(0.24, roadW + 1.4, 4, 10),
+            new THREE.CapsuleGeometry(0.24, roadW + 1.88, 4, 10),
             biome.id === 'neon_cyber' || biome.id === 'lava_foundry' ? guideMat : postMat
           );
           beam.rotation.z = Math.PI / 2;
@@ -369,13 +370,14 @@ class WorldRenderer {
     innerPortal.position.set(0, 2.9, bossZ + 11.5);
     const vortex = new THREE.Mesh(
       new THREE.CircleGeometry(2.05, 32),
-      new THREE.MeshBasicMaterial({ color: '#2D91FF', transparent: true, opacity: 0.38, side: THREE.DoubleSide })
+      new THREE.MeshBasicMaterial({ color: '#2D91FF', transparent: true, opacity: 0.38, side: THREE.DoubleSide,forceSinglePass:true })
     );
     vortex.position.set(0, 2.9, bossZ + 11.5);
     this.game.worldGroup.add(outerPortal, innerPortal, vortex);
     this.game.portalRings.push(outerPortal, innerPortal);
     this.game.scenery = new ScenerySystem(this.game.worldGroup, chapter,this.surfaces);
     this.terrain = new TerrainScenery(this.game.worldGroup, chapter);
+    bindMaterialEnvironment(this.game.worldGroup,this.game.scene.environment);
     batchStaticMeshes(this.game.worldGroup,this.game.portalRings);
     this.budget=new SceneBudget(this.game.worldGroup,[this.game.skyGroup,this.river?.root,this.lava?.root,this.game.scenery.root,this.terrain.root,...this.game.portalRings]);
     this.game.quality.apply();

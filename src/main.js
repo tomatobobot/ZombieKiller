@@ -20,6 +20,8 @@ try {
   console.error('Game startup failed', error);
   const banner = document.getElementById('three-error-banner');
   banner.querySelector('h2').textContent = '游戏启动失败';
-  banner.querySelector('p').textContent = '请通过本地服务器或部署地址打开游戏，并检查资源是否完整。';
+  banner.querySelector('p').textContent = /WebGL|WeakRef|FinalizationRegistry/i.test(String(error))
+    ? '当前浏览器无法初始化图形引擎，请使用支持 WebGL2 的新版 Safari、Chrome 或 Edge 后重试。'
+    : '请通过本地服务器或部署地址打开游戏，并检查资源是否完整。';
   banner.classList.remove('hidden');
 }

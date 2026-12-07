@@ -28,15 +28,15 @@ test('late material loading publishes full-resolution tiles and separate linear 
   const assets=new AssetStore({manifest:{sample:{url:'sample',grid:{columns:2,rows:2}}},loader:{load(url,done){deliver=done;}}});
   const surfaces=new WorldSurfaceLibrary({assets}),first=surfaces.tile('sample',1),last=surfaces.tile('sample',3);
   let reallocated=0;first.addEventListener('dispose',()=>reallocated++);
-  assert.equal(first.userData.ready,false);assert.equal(first.image.width,1);assert.equal(first.encoding,THREE.sRGBEncoding);
+  assert.equal(first.userData.ready,false);assert.equal(first.image.width,1);assert.equal(first.colorSpace,THREE.SRGBColorSpace);
   assert.equal(surfaces.tile('sample',1),first);const pending=assets.preload();
   const source=new THREE.Texture({width:2048,height:2048});deliver(source);await pending;
   assert.equal(first.userData.ready,true);assert.equal(first.image.width,1024);assert.equal(last.image.height,1024);
-  assert.notEqual(first,last);assert.equal(assets.textures.sample.encoding,THREE.sRGBEncoding);
+  assert.notEqual(first,last);assert.equal(assets.textures.sample.colorSpace,THREE.SRGBColorSpace);
   assert.equal(reallocated,1,'an uploaded fallback must release its old immutable GPU allocation before resizing');
   surfaces.dispose();assert.equal(assets.listeners.size,0);
   app.startChapter(1);const height=app.world.river.water.material.uniforms.rippleMap.value;
-  assert.equal(height.encoding,THREE.LinearEncoding);assert.equal(Assets.textures.water_ripple_height_v1.encoding,THREE.sRGBEncoding);
+  assert.equal(height.colorSpace,THREE.NoColorSpace);assert.equal(Assets.textures.water_ripple_height_v1.colorSpace,THREE.SRGBColorSpace);
 });
 
 test('the road has asphalt only on its upper face, with correctly scaled concrete sides and underside',()=>{

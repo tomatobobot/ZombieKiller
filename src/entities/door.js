@@ -23,7 +23,7 @@ class DoorEntity {
     this.canvas.height = 512;
     this.ctx = this.canvas.getContext('2d');
     this.texture = new THREE.CanvasTexture(this.canvas);
-    if (THREE && THREE.sRGBEncoding) this.texture.encoding = THREE.sRGBEncoding;
+    if (THREE && THREE.SRGBColorSpace) this.texture.colorSpace = THREE.SRGBColorSpace;
 
     this.group = new THREE.Group();
     this.group.position.set(this.x, this.y, this.z);

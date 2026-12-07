@@ -16,8 +16,8 @@ test('all themes reset their own lighting and exposure, while the cave and storm
   assert.equal(Object.keys(ENVIRONMENT_LOOKS).length,11);
   for(const id of [501,701,601,1]) {
     app.startChapter(id);const look=environmentLook(app.currentChapter.biome);
-    assert.equal(app.sunLight.intensity,look.sun);assert.equal(app.world.hemi.intensity,look.ambient);
-    assert.equal(app.world.rim.intensity,look.rim);assert.equal(app.renderer.toneMappingExposure,look.exposure);
+    assert.equal(app.sunLight.intensity,look.sun*Math.PI);assert.equal(app.world.hemi.intensity,look.ambient*Math.PI);
+    assert.equal(app.world.rim.intensity,look.rim*Math.PI);assert.equal(app.renderer.toneMappingExposure,look.exposure);
     const disc=app.skyGroup.children.find(node=>node.isSprite);
     assert.equal(disc.visible,!look.overcast);
     if(id>=501) {

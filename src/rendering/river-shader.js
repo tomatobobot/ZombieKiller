@@ -132,7 +132,7 @@ const riverShader = {
       shaded = mix(shaded, foamColor, foam * 0.78*waterStyle.w);
       gl_FragColor = vec4(shaded, 1.0);
       #include <tonemapping_fragment>
-      #include <encodings_fragment>
+      #include <colorspace_fragment>
       #include <fog_fragment>
     }`
 };

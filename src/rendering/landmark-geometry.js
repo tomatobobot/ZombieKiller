@@ -4,7 +4,7 @@ function merged(parts) {
   const copies=parts.map(([geometry,x=0,y=0,z=0,angle=0])=>{
     const g=geometry.index?geometry.toNonIndexed():geometry.clone();g.rotateZ(angle);g.translate(x,y,z);return g;
   });
-  const result=THREE.mergeBufferGeometries(copies,false);copies.forEach(g=>g.dispose());
+  const result=THREE.mergeGeometries(copies,false);copies.forEach(g=>g.dispose());
   new Set(parts.map(p=>p[0])).forEach(g=>g.dispose());return result;
 }
 function turbineGeometries() {

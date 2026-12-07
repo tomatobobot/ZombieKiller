@@ -46,7 +46,7 @@ class VFXSystem {
 
     this.rings = new ObjectPool(
       () => {
-        const mat = new THREE.MeshBasicMaterial({ color: '#FF8A2B', transparent: true, opacity: 0.9, side: THREE.DoubleSide });
+        const mat = new THREE.MeshBasicMaterial({ color: '#FF8A2B', transparent: true, opacity: 0.9, side: THREE.DoubleSide,forceSinglePass:true });
         const mesh = new THREE.Mesh(geos.ringGeo, mat);
         mesh.rotation.x = -Math.PI / 2;
         mesh.visible = false;

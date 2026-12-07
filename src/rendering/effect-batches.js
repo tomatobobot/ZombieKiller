@@ -1,6 +1,10 @@
 import { THREE } from '../engine/three.js';
 import { disposeBranch } from './dispose.js';
 
+function uploadRange(attribute,count) {
+  attribute.clearUpdateRanges();attribute.addUpdateRange(0,count);attribute.needsUpdate=true;
+}
+
 // Keep pooled simulation objects off the render tree. Compatible effects share
 // one instanced draw, with their original geometry, colour and alpha per item.
 class EffectBatches {
@@ -58,12 +62,12 @@ class EffectBatches {
       this._append(entry);return;
     }
     const key=[geometry.uuid,source.map?.uuid,source.alphaMap?.uuid,source.transparent,source.blending,
-      source.depthTest,source.depthWrite,source.alphaTest,source.side,source.toneMapped,source.fog,node.isSprite].join(':');
+      source.depthTest,source.depthWrite,source.alphaTest,source.side,source.forceSinglePass,source.toneMapped,source.fog,node.isSprite].join(':');
     let bucket=this.pass.buckets.get(key);
     if(!bucket) {
       const material=new THREE.MeshBasicMaterial({color:0xffffff,map:source.map || null,alphaMap:source.alphaMap || null,
         transparent:source.transparent,blending:source.blending,depthTest:source.depthTest,depthWrite:source.depthWrite,
-        alphaTest:source.alphaTest,side:source.side,toneMapped:source.toneMapped,fog:source.fog});
+        alphaTest:source.alphaTest,side:source.side,forceSinglePass:source.forceSinglePass,toneMapped:source.toneMapped,fog:source.fog});
       material.userData.shared=true; // The registry owns it across buffer growth.
       material.onBeforeCompile=shader=>{
         shader.vertexShader='attribute vec4 effectTint; varying vec4 vEffectTint;\n'+shader.vertexShader;
@@ -137,10 +141,10 @@ class EffectBatches {
         tint.setXYZW(i,mat.color.r,mat.color.g,mat.color.b,mat.opacity);
         if(sprite) sprite.setXYZ(i,node.center.x,node.center.y,mat.rotation);
       }
-      mesh.instanceMatrix.updateRange.count=items.length*16;mesh.instanceMatrix.needsUpdate=true;
-      tint.updateRange.count=items.length*4;tint.needsUpdate=true;
-      if(sprite) {sprite.updateRange.count=items.length*3;sprite.needsUpdate=true;}
-      stats.items+=items.length;stats.draws+=bucket.material.transparent && bucket.material.side===THREE.DoubleSide?2:1;
+      uploadRange(mesh.instanceMatrix,items.length*16);
+      uploadRange(tint,items.length*4);
+      if(sprite) uploadRange(sprite,items.length*3);
+      stats.items+=items.length;stats.draws+=bucket.material.transparent && bucket.material.side===THREE.DoubleSide && !bucket.material.forceSinglePass?2:1;
     }
   }
 }

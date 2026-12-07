@@ -45,7 +45,7 @@ function setSoldierWeapon(unit,weaponId) {
   } else retirePrevious(art);
   if(art.figure) art.previous=art.figure;
   const texture=createSheetCloneTexture(spec.key,4,spec);
-  const material=new THREE.MeshBasicMaterial({map:texture,color:'#FFFFFF',transparent:true,opacity:0,alphaTest:.12,side:THREE.DoubleSide});
+  const material=new THREE.MeshBasicMaterial({map:texture,color:'#FFFFFF',transparent:true,opacity:0,alphaTest:.12,side:THREE.DoubleSide,forceSinglePass:true});
   const figure=new THREE.Mesh(art.geometry,material);
   figure.userData.loadoutSpec=spec;
   setSoldierFrame(figure,0);

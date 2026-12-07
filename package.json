@@ -29,6 +29,6 @@
   },
   "dependencies": {
     "@noble/ciphers": "2.4.0",
-    "three": "0.147.0"
+    "three": "0.187.0"
   }
 }

@@ -14,7 +14,7 @@ class TerrainScenery {
     const index=terrainCells[chapter.biome];
     if(index===undefined) return;
     const texture=cliffTexture(index);
-    const materialOptions={map:texture,transparent:true,alphaTest:0.02,side:THREE.DoubleSide,fog:true,toneMapped:false};
+    const materialOptions={map:texture,transparent:true,alphaTest:0.02,side:THREE.DoubleSide,forceSinglePass:true,fog:true,toneMapped:false};
     const geometry=new THREE.PlaneGeometry(1,1,8,1);
     const p=geometry.attributes.position;
     for(let i=0;i<p.count;i++) p.setZ(i,Math.cos(p.getX(i)*Math.PI)*0.12);
@@ -26,9 +26,9 @@ class TerrainScenery {
       mesh.material.onBeforeCompile = shader => {
         shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
           #include <map_fragment>
-          float toeBlend = smoothstep(0.10, 0.24, vUv.y);
+          float toeBlend = smoothstep(0.10, 0.24, vMapUv.y);
           diffuseColor.a *= toeBlend;
-          diffuseColor.rgb *= mix(vec3(0.56, 0.61, 0.58), vec3(1.0), smoothstep(0.12, 0.35, vUv.y));
+          diffuseColor.rgb *= mix(vec3(0.56, 0.61, 0.58), vec3(1.0), smoothstep(0.12, 0.35, vMapUv.y));
         `);
       };
       mesh.material.customProgramCacheKey = () => 'terrain-wet-toe-v1';

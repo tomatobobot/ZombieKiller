@@ -34,7 +34,7 @@ class ScenerySystem {
     for (let i = 0, z = 10; z < (frontier?this.poolSpan:chapter.length - 18); i++, z += 30) {
       const index = variants[i % variants.length];
       if (!frontier && !(index===2 && containers) && !mats.has(index)) mats.set(index, new THREE.MeshBasicMaterial({
-        map: propTexture(index), transparent: true, alphaTest: 0.16, side: THREE.DoubleSide
+        map: propTexture(index), transparent: true, alphaTest: 0.16, side: THREE.DoubleSide,forceSinglePass:true
       }));
       const side = i % 2 ? -1 : 1;
       const height = frontier?(biome==='storm_coast'?24:biome==='overgrown_city'?18:13):(index === 1 ? 2.2 : index === 2 ? 6.1 : 4.5);
@@ -53,7 +53,7 @@ class ScenerySystem {
       }
       const baseY=onBank?foundationTop+.1:0;
       const volume=surfaces && frontier;
-      const plane = volume?new THREE.Object3D():frontier?new THREE.Mesh(planeGeo,new THREE.MeshBasicMaterial({map:surfaces?.tile('frontier_landmarks_v1',frontier.sceneryCell),color:'#E0E7D9',transparent:true,alphaTest:.08,side:THREE.DoubleSide}))
+      const plane = volume?new THREE.Object3D():frontier?new THREE.Mesh(planeGeo,new THREE.MeshBasicMaterial({map:surfaces?.tile('frontier_landmarks_v1',frontier.sceneryCell),color:'#E0E7D9',transparent:true,alphaTest:.08,side:THREE.DoubleSide,forceSinglePass:true}))
         :index===2 && containers?containers.clone():new THREE.Mesh(planeGeo, mats.get(index));
       // Atlas cells are 384 x 512. Preserve the generated object's proportions.
       if(!frontier && index===2 && containers) {plane.position.set(x,baseY-.08,z);plane.rotation.y=side*.12;}
