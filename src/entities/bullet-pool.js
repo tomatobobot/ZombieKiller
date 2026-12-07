@@ -46,7 +46,7 @@ class BulletPool {
           x: 0,
           y: 0,
           z: 0,
-          prevZ: 0,
+          prevZ: 0,prevX:0,
           vx: 0,
           vz: 0,
           dmg: 10,
@@ -75,6 +75,7 @@ class BulletPool {
     b.y = opts.y;
     b.z = opts.z;
     b.prevZ = opts.z;
+    b.prevX = opts.x;
     b.vx = opts.vx || 0;
     b.vz = opts.vz || 44;
     b.dmg = opts.dmg || 10;
@@ -114,6 +115,7 @@ class BulletPool {
   }
 
   updateVisual(b,camera) {
+    b.mesh.position.set(b.x,b.y,b.z);
     const style=SHOT_STYLES[b.shotStyle];
     b.element.visible=!!style && this.skillArt.ready;
     b.core.visible=b.sheath.visible=b.halo.visible=!b.element.visible;
@@ -122,6 +124,7 @@ class BulletPool {
       b.element.rotateZ(Math.atan2(b.vx,b.vz));
     }
   }
+  syncVisual(camera) {for(const bullet of this.pool.active) this.updateVisual(bullet,camera);}
 
   clear() {
     this.pool.clear();

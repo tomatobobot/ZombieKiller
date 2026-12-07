@@ -62,6 +62,7 @@ class BuildSystem {
       bullet.cold?Math.max(bullet.slowDuration || 0,2):bullet.slowDuration,bullet.armorPierce || 0);
     if(bullet.knockback && !secondary && !enemy.dead && !enemy.isBoss && !enemy.movementLocked) {
       enemy.z+=bullet.knockback;enemy.group.position.z=enemy.z;
+      this.game.combat.index.enemies.relocate(enemy);
     }
     if(!secondary && bullet.electric && cold && this.has('stormLink') && (enemy.comboReadyAt || 0)<=this.game.runTime) {
       enemy.comboReadyAt=this.game.runTime+(this.has('thunderhead')?1.1:.7);

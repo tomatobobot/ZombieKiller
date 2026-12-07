@@ -7,6 +7,7 @@ class SimpleAudioKit {
       this.muted = globalThis.localStorage && globalThis.localStorage.getItem(MUTE_KEY) === '1';
     } catch (_) {}
     this._lastPlay = {};
+    this._noiseContext=null;this._explosionNoise=null;
   }
   unlock() {
     if (this.muted) return;
@@ -156,15 +157,14 @@ class SimpleAudioKit {
     if (!this._canPlay('boom', 70)) return;
     if (!this.ctx) return;
     const dur = 0.28;
-    const sampleRate = this.ctx.sampleRate;
-    const len = Math.floor(sampleRate * dur);
-    const buf = this.ctx.createBuffer(1, len, sampleRate);
-    const ch = buf.getChannelData(0);
-    for (let i = 0; i < len; i++) {
-      ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.8);
+    if(this._noiseContext!==this.ctx || !this._explosionNoise) {
+      const sampleRate=this.ctx.sampleRate,len=Math.floor(sampleRate*dur);
+      const buffer=this.ctx.createBuffer(1,len,sampleRate),data=buffer.getChannelData(0);
+      for(let i=0;i<len;i++) data[i]=(Math.random()*2-1)*Math.pow(1-i/len,1.8);
+      this._noiseContext=this.ctx;this._explosionNoise=buffer;
     }
     const src = this.ctx.createBufferSource();
-    src.buffer = buf;
+    src.buffer = this._explosionNoise;
     const filter = this.ctx.createBiquadFilter();
     filter.type = 'lowpass';
     filter.frequency.setValueAtTime(950, this.ctx.currentTime);
@@ -175,6 +175,7 @@ class SimpleAudioKit {
     src.connect(filter);
     filter.connect(gain);
     gain.connect(this.ctx.destination);
+    src.onended=()=>{src.disconnect();filter.disconnect();gain.disconnect();src.onended=null;};
     src.start();
     this._tone('sine', 130, 42, 0.25, 0.14);
   }

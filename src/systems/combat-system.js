@@ -2,12 +2,16 @@ import { CONFIG } from '../data/config.js';
 import { DoorEntity } from '../entities/door.js';
 import { Audio } from '../platform/audio.js';
 import {FORMATIONS,COUNTER} from '../data/formations.js';
+import {ZTargetIndex} from '../core/z-target-index.js';
+import {sweptHit} from '../core/swept-hit.js';
 
 class CombatSystem {
   constructor(game) {
     this.game = game;
     this.targets={gates:[],doors:[],props:[],enemies:[]};
+    this.index={gates:new ZTargetIndex(),doors:new ZTargetIndex(),props:new ZTargetIndex(),enemies:new ZTargetIndex()};
   }
+  clear() {for(const key of ['gates','doors','props','enemies']) {this.index[key].clear();this.targets[key].length=0;}}
 
   updateShooting(dt) {
     const wcfg = CONFIG.WEAPONS[this.game.player.weaponId] || CONFIG.WEAPONS.PuTongiNanAK;
@@ -129,15 +133,10 @@ class CombatSystem {
     if(!active.length) return;
     let minZ=Infinity,maxZ=-Infinity;
     for(const bullet of active) {minZ=Math.min(minZ,bullet.z,bullet.z+bullet.vz*dt);maxZ=Math.max(maxZ,bullet.z,bullet.z+bullet.vz*dt);}
-    // Reuse a broad-phase window once per step, instead of scanning the whole
-    // chapter again for each projectile. Exact swept collisions below stay unchanged.
+    // Build once per step, then query each projectile's short swept interval.
     for(const key of ['gates','doors','props','enemies']) {
-      const nearby=this.targets[key];nearby.length=0;
-      for(const entity of this.game[key]) {
-        if(entity.dead || entity.consumed) continue;
-        const radius=(entity.radius || 1)+1;
-        if(entity.z+radius>=minZ && entity.z-radius<=maxZ) nearby.push(entity);
-      }
+      this.index[key].rebuild(this.game[key],minZ,maxZ);
+      this.targets[key]=this.index[key].all;
     }
     for (let i = active.length - 1; i >= 0; i--) {
       const b = active[i];
@@ -146,11 +145,11 @@ class CombatSystem {
         this.game.bullets.pool.releaseAt(i);
         continue;
       }
+      const previousX=b.prevX=b.x;
       b.prevZ = b.z;
       b.x += b.vx * dt;
       b.z += b.vz * dt;
-      b.mesh.position.set(b.x, b.y, b.z);
-      this.game.bullets.updateVisual(b,this.game.camera);
+      const straight=b.vx===0,fromZ=Math.min(b.prevZ,b.z),toZ=Math.max(b.prevZ,b.z);
 
       let consumed = false;
 
@@ -161,10 +160,10 @@ class CombatSystem {
       }
 
       // A. 检测螺丝门 (LuosiDrillController)
-      for (const g of this.targets.gates) {
+      for (const g of (this.index.gates.linear?this.targets.gates:(this.targets.gates=this.index.gates.query(fromZ,toZ)))) {
         if (g.consumed || !g.hasScrew) continue;
         if (Math.abs(b.y - (g.y + 1.1)) > 1.8) continue;
-        if (Math.abs(b.x - g.x) <= g.width * 0.5 && b.z >= g.z - 0.6 && b.prevZ <= g.z + 0.6) {
+        if (straight?Math.abs(b.x-g.x)<=g.width*.5 && toZ>=g.z-.6 && fromZ<=g.z+.6:sweptHit(previousX,b.prevZ,b.x,b.z,g.x,g.z,g.width*.5,.6)) {
           const res = g.onBulletHit(b.dmg);
           if (res.hit) {
             this.game.vfx.burst(b.x, b.y, g.z - 0.3, res.flipped ? '#6CFD0F' : '#FFD23F', res.flipped ? 14 : 4, 5, 0.7);
@@ -185,10 +184,10 @@ class CombatSystem {
       }
 
       // B. 检测门 (DoorEntity)
-      for (const d of this.targets.doors) {
+      for (const d of (this.index.doors.linear?this.targets.doors:(this.targets.doors=this.index.doors.query(fromZ,toZ)))) {
         if (d.dead) continue;
         if (Math.abs(b.y - (d.y + 1.1)) > 1.6) continue;
-        if (Math.abs(b.x - d.x) <= d.width * 0.52 && b.z >= d.z - 0.45 && b.prevZ <= d.z + 0.45) {
+        if (straight?Math.abs(b.x-d.x)<=d.width*.52 && toZ>=d.z-.45 && fromZ<=d.z+.45:sweptHit(previousX,b.prevZ,b.x,b.z,d.x,d.z,d.width*.52,.45)) {
           const killed = d.takeDamage(b.dmg);
           this.game.vfx.burst(b.x, b.y, d.z, d.kind === 'LaserDoor' ? '#FF4E4E' : '#C88D4B', killed ? 16 : 4, 6, 0.75);
           if (killed) {
@@ -207,10 +206,10 @@ class CombatSystem {
       }
 
       // C. 检测可射击道具 (油桶 / 冰墙 / 武器箱 / 悬浮球 / 地刺)
-      for (const p of this.targets.props) {
+      for (const p of (this.index.props.linear?this.targets.props:(this.targets.props=this.index.props.query(fromZ,toZ)))) {
         if (p.dead || !p.isShootable()) continue;
         if (Math.abs(b.y - (p.y + 0.8)) > 1.7) continue;
-        if (Math.abs(b.x - p.x) <= p.radius + 0.25 && b.z >= p.z - p.radius - 0.3 && b.prevZ <= p.z + p.radius + 0.3) {
+        if (straight?Math.abs(b.x-p.x)<=p.radius+.25 && toZ>=p.z-p.radius-.3 && fromZ<=p.z+p.radius+.3:sweptHit(previousX,b.prevZ,b.x,b.z,p.x,p.z,p.radius+.25,p.radius+.3)) {
           const killed = p.takeDamage(b.dmg);
           this.game.vfx.burst(b.x, b.y, p.z, p.kind === 'iceWall' ? '#6EE7FF' : '#FFD23F', killed ? 14 : 3, 6, 0.7);
           if (killed) {
@@ -226,9 +225,9 @@ class CombatSystem {
       }
 
       // D. 检测僵尸敌人
-      for (const e of this.targets.enemies) {
+      for (const e of (this.index.enemies.linear?this.targets.enemies:(this.targets.enemies=this.index.enemies.query(fromZ,toZ)))) {
         if (e.dead || b.hitSet.has(e)) continue;
-        if (Math.abs(b.x - e.x) <= e.radius + 0.22 && b.z >= e.z - e.radius - 0.35 && b.prevZ <= e.z + e.radius + 0.35) {
+        if (straight?Math.abs(b.x-e.x)<=e.radius+.22 && toZ>=e.z-e.radius-.35 && fromZ<=e.z+e.radius+.35:sweptHit(previousX,b.prevZ,b.x,b.z,e.x,e.z,e.radius+.22,e.radius+.35)) {
           b.hitSet.add(e);
           this.game.builds.hit(e,b);
 

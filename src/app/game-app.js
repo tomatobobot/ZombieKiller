@@ -339,6 +339,7 @@ class GameApp {
   }
 
   _clearLevelEntities() {
+    this.combat.clear();
     this.performance.clear();
     this.dodge.clear();
     this.bosses.clear();
@@ -594,6 +595,8 @@ class GameApp {
   }
 
   renderScene() {
+    // Physics stays at 60Hz; billboards/transforms only need the frame we draw.
+    this.bullets.syncVisual(this.camera);
     // Include reflection and shadow passes; nested Reflector renders must not
     // reset counters partway through the main frame.
     this.renderer.info?.reset();

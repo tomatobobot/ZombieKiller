@@ -92,7 +92,9 @@ class InputController {
       this.game.keys.left = false;
       this.game.keys.right = false;
       endPointer();
+      this.game._handleVisibility(true);
     });
+    this.events.listen(globalThis,'focus',()=>{if(!document.hidden) this.game._handleVisibility(false);});
 
     this.events.listen(globalThis, 'resize', () => this.game._handleResize());
   }
