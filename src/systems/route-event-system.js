@@ -2,6 +2,7 @@ import { ROUTE_EVENTS, routeEventPlan, routeEventReward } from '../data/route-ev
 import { ROUTE_BUDGET } from '../data/route-packs.js';
 import { RouteEventView } from '../rendering/route-event-view.js';
 import { grantSupport } from './support-rewards.js';
+import {encounterMembers} from '../data/enemy-encounters.js';
 
 class RouteEventSystem {
   constructor(game) {this.game=game;this.clear();}
@@ -24,9 +25,11 @@ class RouteEventSystem {
       event.targets=g.enemies.filter(e=>!e.dead && !e.isBoss && e.z>p.z+14 && e.z<p.z+52)
         .sort((a,b)=>a.z-b.z).slice(0,6);
       let capacity=ROUTE_BUDGET.maxAlive-g.enemies.filter(e=>!e.dead && e.expedition).length;
+      const plan=encounterMembers(ch,event.index || 0,6);
       while(event.targets.length<6 && capacity-->0) {
         const i=event.targets.length;
-        const enemy=g.levels.spawnEnemy(i===0?'RunnerEnemy':'LittleEnemy',g.levels.laneX(ch,i%ch.lanes),p.z+30+Math.floor(i/ch.lanes)*3,(ch.hpScale || 1)*.7*g.activeDiff.hpMult,g.activeDiff.speedMult);
+        const enemy=g.levels.spawnEnemy(plan[i].type,g.levels.laneX(ch,i%ch.lanes),p.z+30+Math.floor(i/ch.lanes)*3,(ch.hpScale || 1)*.7*g.activeDiff.hpMult,g.activeDiff.speedMult);
+        enemy.encounterRole=plan[i].role;
         enemy.expedition=true;enemy.spawnFade=0;event.targets.push(enemy);
       }
       // The event remains optional even when another system has filled the enemy budget.

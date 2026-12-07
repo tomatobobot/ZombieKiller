@@ -3,6 +3,7 @@ import { disposeBranch } from '../rendering/dispose.js';
 import { ENEMY_ATTACKS, ENEMY_PRESSURE, attackKind, isChannel, isRangedAttack as rangedAttack } from '../data/enemy-tactics.js';
 import { wardTargets, finishReinforcementAttack, splitDefeatedEnemy } from './enemy-reinforcements.js';
 import {supportTargets,finishExpandedAttack,applyExpandedHit,updateExpandedField} from './enemy-expansion-abilities.js';
+import {createEnemyProjectile,updateEnemyProjectile} from '../rendering/enemy-projectile.js';
 
 function segmentDistance(px,pz,ax,az,bx,bz) {
   const dx=bx-ax,dz=bz-az,length=dx*dx+dz*dz;
@@ -64,7 +65,7 @@ class EnemyAbilitySystem {
     const marker=this.ring(x,z,spec.radius,color);
     let projectile=null,path=null;
     if(rangedAttack(kind)) {
-      projectile=new THREE.Mesh(new THREE.IcosahedronGeometry(.24,1),new THREE.MeshBasicMaterial({color,toneMapped:false}));this.root.add(projectile);
+      projectile=createEnemyProjectile(game,kind,color);this.root.add(projectile,projectile.userData.trail);
       projectile.position.set(enemy.x,1.2,enemy.z);
     } else if(spec.dash) {
       const dx=x-enemy.x,dz=z-enemy.z,length=Math.max(.5,Math.hypot(dx,dz));
@@ -76,6 +77,7 @@ class EnemyAbilitySystem {
     }
     const cast={source:enemy,kind,x,z,startX:enemy.x,startZ:enemy.z,timer:total,total,marker,projectile,path,phase:'windup',lockedBefore:enemy.movementLocked};
     this.pending.push(cast);enemy.casting=true;
+    if(rangedAttack(kind)) {enemy.attackState='aim';enemy.attackProgress=0;}
     if(!isChannel(kind) && !rangedAttack(kind)) {enemy.movementLocked=true;enemy.attackState='windup';}
     if(kind==='rush') enemy.chargeState='windup';
     if(!isChannel(kind)) {this.stats.started++;this.stats.byKind[kind]=(this.stats.byKind[kind] || 0)+1;this.nextAttackAt=game.runTime+this.pressure.stagger;}
@@ -129,10 +131,11 @@ class EnemyAbilitySystem {
   }
   release(cast,interrupted=false) {
     const source=cast.source;source.casting=false;source.movementLocked=cast.lockedBefore;
+    source.attackProgress=0;
     source.attackState='ready';source.chargeState='ready';
     if(!isChannel(cast.kind) && !rangedAttack(cast.kind)) source.recoveryTimer=.55;
     if(interrupted) this.stats.interrupted++;
-    for(const mesh of [cast.marker,cast.projectile,cast.path]) this.remove(mesh);
+    for(const mesh of [cast.marker,cast.projectile?.userData.trail,cast.projectile,cast.path]) this.remove(mesh);
   }
   update(dt) {
     const game=this.game,p=game.player;
@@ -161,7 +164,7 @@ class EnemyAbilitySystem {
       const progress=THREE.MathUtils.clamp(1-cast.timer/cast.total,0,1);
       cast.marker.scale.setScalar(.85+progress*.15);
       if(isChannel(cast.kind)) cast.marker.position.set(source.x,.09,source.z);
-      if(cast.projectile) cast.projectile.position.set(THREE.MathUtils.lerp(cast.startX,cast.x,progress),1.2+Math.sin(progress*Math.PI)*3.5,THREE.MathUtils.lerp(cast.startZ,cast.z,progress));
+      if(cast.projectile) {source.attackProgress=progress;updateEnemyProjectile(game,cast,progress);}
       if(cast.phase==='dash') {
         const previousX=source.x,previousZ=source.z;
         source.x=THREE.MathUtils.lerp(cast.startX,cast.x,progress);source.z=THREE.MathUtils.lerp(cast.startZ,cast.z,progress);

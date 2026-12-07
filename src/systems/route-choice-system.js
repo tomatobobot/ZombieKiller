@@ -1,6 +1,8 @@
 import { THREE } from '../engine/three.js';
 import { createCrateLabelTexture } from '../rendering/textures.js';
 import { grantSupport } from './support-rewards.js';
+import {encounterMembers} from '../data/enemy-encounters.js';
+import {ROUTE_BUDGET} from '../data/route-packs.js';
 
 class RouteChoiceSystem {
   constructor(game) {this.game=game;this.clear();}
@@ -52,8 +54,13 @@ class RouteChoiceSystem {
     } else {
       this.eliteCount++;
       const ch=game.currentChapter,hp=(ch.hpScale || 1)*.85;
-      const enemies=[game.levels.spawnMiniBoss(0,p.z+24,hp)];
-      for(let i=0;i<4;i++) enemies.push(game.levels.spawnEnemy(i===0?'RunnerEnemy':'LittleEnemy',(i-1.5)*ch.roadWidth*.17,p.z+19+(i%2)*4,hp*game.activeDiff.hpMult,game.activeDiff.speedMult));
+      const capacity=Math.max(0,ROUTE_BUDGET.maxAlive-game.enemies.filter(e=>!e.dead && e.expedition).length);
+      if(capacity===0) {choice.state='missed';return true;}
+      const enemies=encounterMembers(ch,choice.index,5,0).slice(0,capacity).map(member=>{
+        const x=member.elite?0:(member.index-2.5)*ch.roadWidth*.17;
+        const enemy=member.elite?game.levels.spawnMiniBoss(x,p.z+24,hp):game.levels.spawnEnemy(member.type,x,p.z+member.distance,hp*game.activeDiff.hpMult,game.activeDiff.speedMult);
+        enemy.encounterRole=member.role;if(member.role==='flank')game.enemyAbilities.armEntry(enemy);return enemy;
+      });
       enemies.forEach(enemy=>{enemy.expedition=true;enemy.spawnFade=0;});
       this.active={kind:'eliteRoute',choice,enemies,elapsed:0};
       game.ui.showToast('精英路线','行进中击败重装与护卫','胜利后额外三选一，错过继续前进');

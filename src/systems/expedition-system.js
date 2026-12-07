@@ -4,6 +4,8 @@ import { RouteChoiceSystem } from './route-choice-system.js';
 import { RouteDirector } from './route-director.js';
 import { RouteEventSystem } from './route-event-system.js';
 import { grantSupport } from './support-rewards.js';
+import {encounterMembers} from '../data/enemy-encounters.js';
+import {ROUTE_BUDGET} from '../data/route-packs.js';
 
 class ExpeditionSystem {
   constructor(game) { this.game = game; this.route=new RouteDirector(game); this.branches=new RouteChoiceSystem(game); this.events=new RouteEventSystem(game); this.clear(); }
@@ -47,15 +49,21 @@ class ExpeditionSystem {
     const {game}=this, stage=this.active, ch=game.currentChapter;
     const hp=(ch.hpScale || 1+(ch.id-1)*0.14)*0.65;
     const count=stage.kind==='hunt'?5:6+Math.min(4,Math.floor(ch.id/40));
-    for(let i=0;i<count;i++) {
+    const capacity=Math.max(0,ROUTE_BUDGET.maxAlive-game.enemies.filter(e=>!e.dead && e.expedition).length);
+    if(capacity===0) return false;
+    const plan=encounterMembers(ch,this.wave,count,stage.kind==='hunt'?Math.floor(count/2):-1);
+    if(stage.kind==='hunt') plan.sort((a,b)=>Number(b.elite)-Number(a.elite));
+    for(const member of plan.slice(0,capacity)) {
+      const {index:i,type,elite}=member;
       const x=(i/(count-1)-0.5)*ch.roadWidth*0.72;
-      const elite=stage.kind==='hunt' && i===Math.floor(count/2);
-      const type=elite?'PanHuEnemy':ch.id>=9 && i===0?'RunnerEnemy':'LittleEnemy';
-      const e=elite?game.levels.spawnMiniBoss(x,game.player.z+23,hp):game.levels.spawnEnemy(type,x,game.player.z+21+(i%3)*2,hp*game.activeDiff.hpMult,game.activeDiff.speedMult);
+      const e=elite?game.levels.spawnMiniBoss(x,game.player.z+23,hp):game.levels.spawnEnemy(type,x,game.player.z+member.distance,hp*game.activeDiff.hpMult,game.activeDiff.speedMult);
+      e.encounterRole=member.role;
+      if(member.role==='flank') game.enemyAbilities.armEntry(e);
       e.expedition=true;this.enemies.push(e);
     }
     this.wave++;
     this.waveClock=0;
+    return true;
   }
 
   update(dt) {

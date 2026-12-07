@@ -46,6 +46,7 @@ class EnemyEntity {
     this.hasteTimer=0;
     this.contactCooldown=0;
     this.attackState='ready';
+    this.attackProgress=0;this.attackTint=new THREE.Color(spec.accentColor);
     this.summons = 0;
     this.armor = this.maxHp*(spec.armorFraction || (spec.ability === 'shield' ? .45 : 0));
     this.chargeState = 'ready';
@@ -239,6 +240,7 @@ class EnemyEntity {
       else if(ranged && distZ<34) {directionZ=-.2;directionX=dx/Math.max(1,Math.abs(dx));}
       if(this.entryTimer>0 || this.recoveryTimer>0) stepDist*=.3;
       if(this.hasteTimer>0) stepDist*=1.25;
+      if(this.attackState==='aim') stepDist*=.55;
 
       this.z += directionZ * stepDist;
       this.x += directionX * stepDist * (this.isBoss ? 0.52 : 0.72);
@@ -276,6 +278,10 @@ class EnemyEntity {
       this.spriteMesh.scale.y=.92;
       this.spriteMat.color.set('#FFD6A0');
     }
+    if(this.attackState==='aim') {
+      this.spriteMat.color.lerp(this.attackTint,.35);this.spriteMesh.scale.y=.97;
+    }
+    if(this.intentRing) this.intentRing.material.opacity=this.attackState==='aim'?.6+this.attackProgress*.35:.6;
     this.group.position.set(this.x, 0, this.z);
     this.group.rotation.y = this.yaw;
 
