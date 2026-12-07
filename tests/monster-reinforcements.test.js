@@ -84,7 +84,7 @@ test('ember pools persist after the thrower dies, tick within the warning, freez
 
 test('ward armor is capped, excludes dead/far/boss targets, absorbs actual bullets and its channel can be interrupted',()=>{
   for(const interrupted of [false,true]) {
-    arena();const source=caster('AegisEnemy'),ally=app.levels.spawnEnemy('LittleEnemy',1,24),far=app.levels.spawnEnemy('LittleEnemy',0,40);
+    arena();const source=caster('AegisEnemy'),ally=app.levels.spawnEnemy('LittleEnemy',3,24),far=app.levels.spawnEnemy('LittleEnemy',0,40);
     const dead=app.levels.spawnEnemy('LittleEnemy',0,24);dead.kill();
     const boss=app.levels.spawnEnemy('BOSSEnemy',0,24);boss.isBoss=true;
     const pending=cast(source);if(interrupted) source.kill();app.enemyAbilities.update(pending.total+.01);
@@ -92,6 +92,8 @@ test('ward armor is capped, excludes dead/far/boss targets, absorbs actual bulle
     if(!interrupted) {
       ally.update(0,0,0,0,6);assert.equal(ally.spriteMat.color.getHexString(),'b4dcff');
       const next=cast(source);app.enemyAbilities.update(next.total+.01);assert.equal(ally.armor,ally.maxHp*.2);
+      // The ally's lane is clear of caster/boss footprints; trace tests cover
+      // interception separately, while this shot checks actual armor damage.
       const before=ally.hp;app.bullets.spawn({x:ally.x,y:1,z:ally.z-2,vz:100,dmg:10});app.combat.updateBullets(.02);
       assert.ok(before-ally.hp<10);assert.ok(ally.armor<ally.maxHp*.2);
     } else assert.equal(app.enemyAbilities.stats.interrupted,1);

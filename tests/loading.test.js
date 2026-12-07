@@ -25,7 +25,7 @@ test('characters created while assets load receive textures after repeated resta
     const png = fs.readFileSync(fileURLToPath(url));
     done(new THREE.Texture({ width: png.readUInt32BE(16), height: png.readUInt32BE(20) }));
   }
-  await Assets.preload();
+  await Assets.whenReady();
   for (const npc of app.survivors) assert.equal(npc.texture.image, Assets.textures[npc.art.asset].image);
   for (const enemy of app.enemies) assert.ok(enemy.sheetTex.image.width > 1);
   assert.equal(placeholderReleased, 4, 'Release the 1px GPU allocation before uploading both survivor sprite sheets');

@@ -191,6 +191,7 @@ class InteractionSystem {
   }
 
   applyGate(g) {
+    if(g.consumed || !this.game.player || this.game.player.count<=0) return;
     g.consume();
 
     if (g.op === 'addUnit') {
@@ -282,6 +283,7 @@ class InteractionSystem {
       g.update(dt, this.game.runTime, halfW);
       if (Math.abs(py - g.y) <= 1.8 && Math.abs(pz - g.z) <= 0.75 && Math.abs(px - g.x) <= g.width * 0.5 + pRadius * 0.4) {
         this.applyGate(g);
+        if(this.game.player.count<=0) return;
       }
     }
 
@@ -303,12 +305,14 @@ class InteractionSystem {
           this.damagePlayer(d.penaltyUnits, '撞门');
         }
         this.game.ui.syncTopHud();
+        if(this.game.player.count<=0) return;
       }
     }
 
     // 3. 道具更新与全类型拾取/碰撞/磁铁吸附处理
     const magnetActive = this.game.player.magnetTimer > 0;
     for (const p of this.game.props) {
+      if(this.game.player.count<=0) return;
       if (p.dead) {
         p.group.visible = false;
         continue;

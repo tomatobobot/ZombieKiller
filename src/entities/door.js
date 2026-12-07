@@ -62,7 +62,10 @@ class DoorEntity {
   refreshVisual() {
     Textures.createDoorTexture(this.canvas, this.ctx, this.kind, this.hp, this.maxHp);
     this.texture.needsUpdate = true;
+    this.visualDirty=false;
   }
+
+  flushVisual() {if(this.visualDirty && !this.dead && this.group.visible) this.refreshVisual();}
 
   takeDamage(dmg) {
     if (this.dead) return false;
@@ -72,7 +75,7 @@ class DoorEntity {
       this.kill();
       return true;
     }
-    this.refreshVisual();
+    this.visualDirty=true;
     return false;
   }
 

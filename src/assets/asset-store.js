@@ -1,89 +1,109 @@
 import { THREE } from '../engine/three.js';
 import { ASSET_MANIFEST,ASSET_CIPHER_KEY } from './manifest.js';
 import { ProtectedTextureLoader } from './protected-texture-loader.js';
-/** Shared source textures. Level-owned clones must unsubscribe before disposal. */
+
+// Canvas-only UI has no texture subscribers. Everything else is requested by
+// the scene/entity which actually uses it, rather than by the whole campaign.
+const UI_ASSETS=['skill_icons_v1','zombie_boss','player_supports_v1'];
+
+/** Deduplicated, bounded loading of shared source textures. Full preload is an
+ * explicit inspection/export operation; normal gameplay requests dependencies.
+ */
 class AssetStore {
-  constructor({ manifest = ASSET_MANIFEST, loader } = {}) {
-    this.manifest = manifest;
-    this.loader = loader;
-    this.textures = {};
-    this.aspects = {};
-    this.sheetMeta = {};
-    this.loadedKeys = {};
-    this.errors = {};
-    this.status = 'idle';
-    this.revision=0;
-    this.ready = false;
-    this.bossImg = null;
-    this.listeners = new Map();
-    this.preloadPromise = null;
-    for (const [key, spec] of Object.entries(manifest)) {
-      if (spec.aspect) this.aspects[key] = spec.aspect;
-      if (spec.sheet) this.sheetMeta[key] = { ...spec.sheet };
+  constructor({manifest=ASSET_MANIFEST,loader,autoLoad=false,concurrency=3}={}) {
+    this.manifest=manifest;this.loader=loader;this.autoLoad=autoLoad;
+    this.textures={};this.aspects={};this.sheetMeta={};this.loadedKeys={};this.errors={};
+    this.status='idle';this.revision=0;this.ready=false;this.bossImg=null;
+    this.listeners=new Map();this.failureListeners=new Set();this.preloadPromise=null;
+    this.promises=new Map();this.pending=new Map();this.requested=new Set();this.results=new Map();
+    this.queue=[];this.running=0;this.limit=Math.max(1,Math.min(6,Math.floor(concurrency)||3));this.pumping=false;
+    for(const [key,spec] of Object.entries(manifest)) {
+      if(spec.aspect) this.aspects[key]=spec.aspect;
+      if(spec.sheet) this.sheetMeta[key]={...spec.sheet};
     }
   }
-  onTextureReady(key, callback) {
-    if (!Object.hasOwn(this.manifest, key)) throw new Error(`Unknown asset: ${key}`);
-    if (this.loadedKeys[key]) {
-      callback(this.textures[key]);
-      return () => {};
-    }
-    if (this.errors[key]) return () => {};
-    if (!this.listeners.has(key)) this.listeners.set(key, new Set());
-    const callbacks = this.listeners.get(key);
-    callbacks.add(callback);
-    return () => {
-      callbacks.delete(callback);
-      if (callbacks.size === 0) this.listeners.delete(key);
-    };
+  onTextureReady(key,callback) {
+    if(!Object.hasOwn(this.manifest,key)) throw new Error(`Unknown asset: ${key}`);
+    if(this.loadedKeys[key]) {callback(this.textures[key]);return ()=>{};}
+    if(this.errors[key]) return ()=>{};
+    if(!this.listeners.has(key)) this.listeners.set(key,new Set());
+    const callbacks=this.listeners.get(key);callbacks.add(callback);
+    if(this.autoLoad) this.load(key,true);
+    return ()=>{callbacks.delete(callback);if(!callbacks.size && this.listeners.get(key)===callbacks) this.listeners.delete(key);};
   }
-  preload() {
-    if (this.preloadPromise) return this.preloadPromise;
-    this.status = 'loading';
-    const loader = this.loader || new THREE.TextureLoader();
-    const protectedLoader=new ProtectedTextureLoader({key:ASSET_CIPHER_KEY});
-    const tasks = Object.entries(this.manifest).map(([key, spec]) => new Promise((resolve) => {
-      const fail = (error) => {
-        this.revision++;
-        this.errors[key] = error || new Error(`Could not load ${key}`);
-        this.listeners.delete(key);
-        resolve({ key, status: 'rejected', reason: this.errors[key] });
-      };
-      try {
-        const source=spec.sealed?protectedLoader:loader;
-        source.load(spec.sealed?spec:spec.url, (texture) => {
-          texture.colorSpace = THREE.SRGBColorSpace;
-          texture.anisotropy = 8;
-          texture.needsUpdate = true;
-          this.textures[key] = texture;
-          this.loadedKeys[key] = true;
-          this.revision++;
-          const image = texture.image;
-          if (image?.width && image?.height) {
-            this.aspects[key] = image.width / image.height;
-            if (this.sheetMeta[key]) this.sheetMeta[key].aspect = image.width / this.sheetMeta[key].frames / image.height;
-          }
-          if (key === 'zombie_boss') this.bossImg = image;
-          const callbacks = this.listeners.get(key);
-          this.listeners.delete(key);
-          // One subscriber cannot prevent other objects or preload from completing.
-          for (const callback of callbacks || []) {
-            try { callback(texture); } catch (error) { console.error(`Asset subscriber failed: ${key}`, error); }
-          }
-          resolve({ key, status: 'fulfilled' });
-        }, undefined, fail);
-      } catch (error) { fail(error); }
-    }));
-    this.preloadPromise = Promise.all(tasks).then((results) => {
-      this.ready = Object.keys(this.errors).length === 0;
-      this.status = this.ready ? 'ready' : 'error';
-      return results;
-    });
-    return this.preloadPromise;
+  onFailure(callback) {this.failureListeners.add(callback);return ()=>this.failureListeners.delete(callback);}
+  _status() {
+    this.ready=this.requested.size>0 && !this.pending.size && !Object.keys(this.errors).length;
+    this.status=this.pending.size?'loading':this.ready?'ready':this.requested.size?'error':'idle';
+  }
+  load(key,priority=false) {
+    if(!Object.hasOwn(this.manifest,key)) throw new Error(`Unknown asset: ${key}`);
+    if(this.promises.has(key)) {
+      if(priority) {
+        const queued=this.queue.findIndex(job=>job.key===key);
+        if(queued>0) this.queue.unshift(this.queue.splice(queued,1)[0]);
+      }
+      return this.promises.get(key);
+    }
+    let resolve;const promise=new Promise(done=>{resolve=done;});
+    this.promises.set(key,promise);this.pending.set(key,promise);this.requested.add(key);
+    const job={key,spec:this.manifest[key],resolve};
+    if(priority) this.queue.unshift(job);else this.queue.push(job);
+    this._status();this._pump();return promise;
+  }
+  _pump() {
+    if(this.pumping) return;
+    this.pumping=true;
+    try {
+      while(this.running<this.limit && this.queue.length) {
+        const job=this.queue.shift();this.running++;
+        try {
+          const loader=job.spec.sealed
+            ? this.protectedLoader ||= new ProtectedTextureLoader({key:ASSET_CIPHER_KEY})
+            : this.plainLoader ||= this.loader || new THREE.TextureLoader();
+          loader.load(job.spec.sealed?job.spec:job.spec.url,texture=>this._settle(job,texture),undefined,error=>this._settle(job,null,error || new Error(`Could not load ${job.key}`)));
+        } catch(error) {this._settle(job,null,error);}
+      }
+    } finally {this.pumping=false;}
+  }
+  _settle(job,texture,error) {
+    if(job.settled) return;job.settled=true;
+    const {key}=job;this.running--;this.pending.delete(key);this.revision++;
+    const callbacks=this.listeners.get(key);this.listeners.delete(key);
+    const result=error?{key,status:'rejected',reason:error}:{key,status:'fulfilled'};
+    if(error) this.errors[key]=error;
+    else {
+      texture.colorSpace=THREE.SRGBColorSpace;texture.anisotropy=8;texture.needsUpdate=true;
+      this.textures[key]=texture;this.loadedKeys[key]=true;
+      const image=texture.image;
+      if(image?.width && image?.height) {
+        this.aspects[key]=image.width/image.height;
+        if(this.sheetMeta[key]) this.sheetMeta[key].aspect=image.width/this.sheetMeta[key].frames/image.height;
+      }
+      if(key==='zombie_boss') this.bossImg=image;
+    }
+    this.results.set(key,result);
+    if(!error) for(const callback of callbacks || []) {
+      try {callback(texture);} catch(cause) {console.error(`Asset subscriber failed: ${key}`,cause);}
+    }
+    this._status();job.resolve(result);
+    if(error) for(const callback of this.failureListeners) {
+      try {callback(key,error);} catch(cause) {console.error('Asset failure handler failed',cause);}
+    }
+    this._pump();
+  }
+  // Keep the explicit all-assets operation shared for art inspection/tests.
+  preload(keys) {
+    if(keys) return Promise.all([...new Set(keys)].map(key=>this.load(key)));
+    return this.preloadPromise ||= Promise.all(Object.keys(this.manifest).map(key=>this.load(key)));
+  }
+  async whenReady() {
+    // A subscriber may request another dependency during image publication.
+    while(this.pending.size) await Promise.all([...this.pending.values()]);
+    return [...this.requested].map(key=>this.results.get(key));
   }
 }
 
-const Assets = new AssetStore();
-const preloadGameAssets = () => Assets.preload();
-
-export { AssetStore, Assets, preloadGameAssets };
+const Assets=new AssetStore({autoLoad:true});
+const preloadGameAssets=()=>Assets.preload(UI_ASSETS);
+export {AssetStore,Assets,preloadGameAssets};

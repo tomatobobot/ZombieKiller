@@ -172,7 +172,7 @@ test('build refuses to replace project source directories', async () => {
   await assert.rejects(buildProject({ outputDir: fileURLToPath(new URL('../src', import.meta.url)) }), /cannot overwrite/);
 });
 
-test('default release loads all encrypted images without Web Crypto and omits application inspection handles',async()=>{
+test('default release loads only its boot dependencies without Web Crypto and omits application inspection handles',async()=>{
   assert.equal(release.includeReview,false);assert.equal(release.entries.review,null);
   assert.equal(release.files.filter(name=>name.endsWith('.js')).length,2);
   assert.ok(release.files.every(name=>!name.startsWith('tools/') && !name.includes('art-review')));
@@ -186,19 +186,25 @@ test('default release loads all encrypted images without Web Crypto and omits ap
   const fetcher=globalThis.fetch,ImageClass=globalThis.Image;
   const cryptoDescriptor=Object.getOwnPropertyDescriptor(globalThis,'crypto');
   Object.defineProperty(globalThis,'crypto',{value:undefined,configurable:true});
-  globalThis.fetch=async url=>new Response(await fs.readFile(fileURLToPath(url)));
-  let decoded=0;let completed;
-  const loaded=new Promise(resolve=>completed=resolve);
+  let decoded=0,pending=0,booted=false,completed,rejected;
+  const requested=new Set(),loaded=new Promise((resolve,reject)=>{completed=resolve;rejected=reject;});
+  const check=()=>setImmediate(()=>{if(booted && pending===0) completed();});
+  globalThis.fetch=async url=>{pending++;requested.add(await fs.realpath(fileURLToPath(url)));return new Response(await fs.readFile(fileURLToPath(url)));};
+  const timer=setTimeout(()=>rejected(new Error('Boot resources did not settle')),10000);
   globalThis.Image=class {set src(url){fetcher(url).then(response=>response.arrayBuffer()).then(bytes=>{
     const png=Buffer.from(bytes);this.width=png.readUInt32BE(16);this.height=png.readUInt32BE(20);this.onload?.();
-    if(++decoded===Object.keys(ASSET_MANIFEST).length) completed();
-  });}};
+    decoded++;pending--;check();
+  }).catch(rejected);}};
   try {
     await import(pathToFileURL(path.join(release.outputDir,release.entries.game.filename)).href);
+    booted=true;check();
     await loaded;
-    assert.equal(globalThis.gameApp,undefined);assert.deepEqual(detail,{ready:true});assert.equal(decoded,Object.keys(ASSET_MANIFEST).length);
+    assert.equal(globalThis.gameApp,undefined);assert.deepEqual(detail,{ready:true});
+    assert.ok(decoded>0 && decoded<Object.keys(ASSET_MANIFEST).length);
+    for(const key of ['skill_fx_v1','skill_icons_v1','player_loadouts_a_v2','harbor_horizon_v2']) assert.ok(requested.has(await fs.realpath(path.resolve(release.outputDir,release.assets[key].url))),key);
+    for(const key of ['lava_flow_v1','volcanic_horizon_v2','crystal_cavern_horizon_v1']) assert.equal(requested.has(await fs.realpath(path.resolve(release.outputDir,release.assets[key].url))),false,key);
   } finally {
-    globalThis.fetch=fetcher;globalThis.Image=ImageClass;browser.frames.clear();
+    clearTimeout(timer);globalThis.fetch=fetcher;globalThis.Image=ImageClass;browser.frames.clear();
     if(cryptoDescriptor) Object.defineProperty(globalThis,'crypto',cryptoDescriptor);else delete globalThis.crypto;
   }
 });

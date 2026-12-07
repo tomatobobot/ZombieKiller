@@ -39,10 +39,11 @@ function updateFrontierEvent(system,event,dt) {
     if(t.z<p.z-2) system.finish(false);
   } else if(t.z<p.z-2) system.finish(false);
 }
-function hitFrontierObjective(system,bullet) {
+function hitFrontierObjective(system,bullet,resolvedTarget) {
   const e=system.active;if(!e || !FRONTIER_EVENTS.has(e.kind) || e.kind==='convoy') return false;
   const g=system.game,t=e.target;
-  if(t.hp<=0 || Math.abs(bullet.y-1.4)>1.65 || !sweptHit(bullet.prevX ?? bullet.x,bullet.prevZ ?? bullet.z,bullet.x,bullet.z,t.x,t.z,1.2,1)) return false;
+  if(resolvedTarget && t!==resolvedTarget) return false;
+  if(t.hp<=0 || Math.abs(bullet.y-1.4)>1.65 || !resolvedTarget && !sweptHit(bullet.prevX ?? bullet.x,bullet.prevZ ?? bullet.z,bullet.x,bullet.z,t.x,t.z,1.2,1)) return false;
   t.hp=Math.max(0,t.hp-bullet.dmg);e.hurtAt=e.elapsed;
   g.vfx.burst(t.x,1.2,t.z,e.kind==='nest'?'#B7D479':'#A2DEF0',t.hp===0?10:2,4,.5);
   if(t.hp>0) return true;

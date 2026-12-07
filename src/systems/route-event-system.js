@@ -4,7 +4,7 @@ import { RouteEventView } from '../rendering/route-event-view.js';
 import { grantSupport } from './support-rewards.js';
 import {encounterMembers} from '../data/enemy-encounters.js';
 import {FRONTIER_EVENTS,beginFrontierEvent,updateFrontierEvent,hitFrontierObjective,frontierProgress} from './frontier-events.js';
-import {sweptHit} from '../core/swept-hit.js';
+import {sweptHit,sweptHitTime} from '../core/swept-hit.js';
 
 class RouteEventSystem {
   constructor(game) {this.game=game;this.clear();}
@@ -75,12 +75,20 @@ class RouteEventSystem {
     if(event.elapsed>=ROUTE_EVENTS[event.kind].duration || event.kind==='supply' && event.target.z<p.z+2) {this.finish(false);return;}
     this.view.sync(event);
   }
-  hitBullet(bullet) {
+  bulletHitTime(bullet,endX=bullet.x,endZ=bullet.z) {
+    const e=this.active,g=this.game;
+    if(!e || g.fsm.currentStateId!=='PLAYING' || g.player.count<=0) return Infinity;
+    const supply=e.kind==='supply',frontier=e.kind==='nest' || e.kind==='crystals';
+    if(!supply && !frontier || e.target.hp<=0 || Math.abs(bullet.y-(supply?1.3:1.4))>(supply?1.6:1.65)) return Infinity;
+    return sweptHitTime(bullet.prevX ?? bullet.x,bullet.prevZ ?? bullet.z,endX,endZ,e.target.x,e.target.z,supply?1:1.2,1);
+  }
+  hitBullet(bullet,resolvedTarget) {
     const e=this.active;
-    if(e && FRONTIER_EVENTS.has(e.kind) && this.game.fsm.currentStateId==='PLAYING' && this.game.player.count>0) return hitFrontierObjective(this,bullet);
+    if(resolvedTarget && e?.target!==resolvedTarget) return false;
+    if(e && FRONTIER_EVENTS.has(e.kind) && this.game.fsm.currentStateId==='PLAYING' && this.game.player.count>0) return hitFrontierObjective(this,bullet,resolvedTarget);
     if(!e || e.kind!=='supply' || this.game.fsm.currentStateId!=='PLAYING' || this.game.player.count<=0) return false;
     const t=e.target;
-    if(Math.abs(bullet.y-1.3)>1.6 || !sweptHit(bullet.prevX ?? bullet.x,bullet.prevZ ?? bullet.z,bullet.x,bullet.z,t.x,t.z,1,1)) return false;
+    if(Math.abs(bullet.y-1.3)>1.6 || !resolvedTarget && !sweptHit(bullet.prevX ?? bullet.x,bullet.prevZ ?? bullet.z,bullet.x,bullet.z,t.x,t.z,1,1)) return false;
     t.hp=Math.max(0,t.hp-bullet.dmg);
     this.game.vfx.burst(t.x,1.2,t.z,'#8fe2b0',t.hp===0?14:3,5,.7);
     if(t.hp===0) this.finish(true);

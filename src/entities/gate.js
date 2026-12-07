@@ -153,7 +153,10 @@ class BuffGate {
       screwRatio: this.hasScrew ? this.hitAccum / this.hitsPerStep : 0
     });
     this.texture.needsUpdate = true;
+    this.visualDirty=false;
   }
+
+  flushVisual() {if(this.visualDirty && !this.consumed && this.group.visible) this.refreshVisual();}
 
   onBulletHit(dmg) {
     if (!this.hasScrew || this.consumed) return { hit: false, flipped: false };
@@ -189,7 +192,7 @@ class BuffGate {
     const nowPositive = this.isPositive();
     const flipped = !wasPositive && nowPositive;
     if (stepped || this.hasScrew) {
-      this.refreshVisual();
+      this.visualDirty=true;
     }
     return { hit: true, flipped, stepped };
   }

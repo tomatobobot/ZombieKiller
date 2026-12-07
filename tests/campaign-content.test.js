@@ -99,6 +99,9 @@ test('new weapon caches unlock progressively, are reachable and award real loado
     const crate=app.props.find(p=>p.arsenalCache);assert.ok(crate,weapon.id);assert.equal(crate.weaponId,weapon.id);
     const blockers=[...app.gates,...app.doors,...app.props.filter(p=>p!==crate)];
     assert.equal(blockers.some(b=>Math.abs(b.z-crate.z)<7 && Math.abs(b.x-crate.x)<(b.width?b.width/2+.9:(b.radius || .8)+.9)),false);
+    // Isolate the pickup: a living monster in front now correctly intercepts
+    // the shot, rather than allowing prop-category priority through its body.
+    for(const enemy of app.enemies) enemy.dispose();app.enemies=[];app.boss=null;
     app.bullets.spawn({x:crate.x,y:1,z:crate.z-2,vz:100,dmg:crate.hp+10});app.combat.updateBullets(.03);
     assert.equal(crate.dead,true);assert.equal(app.player.weaponId,weapon.id);
     const art=app.player.visualUnits[0].userData.art;assert.match(art.spec.key,/player_loadouts_[cd]_v1/);

@@ -156,6 +156,23 @@ async function auditBossBattles(all=false) {
   if(all) status.textContent=`Boss 实战验收完成 ${results.filter(r=>r.passed).length}/${chapters.length} · GPU 错误 ${shaderErrors.length} · ${results.map(r=>r.label).join('，')}`;
 }
 
+function auditPanelRedraws() {
+  prepare();previewEncounterMode=true;
+  const gate=app.gates.find(g=>g.hasScrew),door=app.doors[0];
+  if(!gate || !door) {status.textContent='本关没有可验收的螺丝门与破坏门，请使用第 1 关。';return;}
+  for(const key of ['gates','doors','props','enemies','survivors']) for(const entity of app[key]) entity.group.visible=false;
+  gate.group.visible=door.group.visible=true;
+  gate.x=gate.baseX=-2.1;gate.z=13;gate.moveAmp=0;gate.group.position.set(gate.x,gate.y,gate.z);
+  door.x=2.1;door.z=13;door.hp=door.maxHp=1000;door.group.position.set(door.x,door.y,door.z);
+  let paints=0;const originals=[gate.refreshVisual,door.refreshVisual];
+  gate.refreshVisual=function(){paints++;originals[0].call(this);};door.refreshVisual=function(){paints++;originals[1].call(this);};
+  try {
+    for(let i=0;i<24;i++) {gate.onBulletHit(20);door.takeDamage(1);}
+    const pending=paints;render();const first=paints;render();
+    status.textContent=`门牌重绘验收 · 每张 24 次命中 · 绘制前 ${pending} 次 · 首帧 ${first} 次（两张各一次） · 重复绘制新增 ${paints-first} 次 · 破坏门生命 ${door.hp} · GPU 错误 ${shaderErrors.length}`;
+  } finally {[gate.refreshVisual,door.refreshVisual]=originals;}
+}
+
 // Controlled CPU submission comparison, not a GPU/phone frame-rate benchmark.
 // Both paths use identical art, cameras, shader quality and reflection frames.
 async function auditRenderWork() {
@@ -194,8 +211,9 @@ async function initialize(game) {
     const message=[gl.getProgramInfoLog(program),gl.getShaderInfoLog(vertex),gl.getShaderInfoLog(fragment)].filter(Boolean).join('\n');
     shaderErrors.push(message);status.textContent=`GPU 着色器编译失败：${message.slice(0,1800)}`;
   };
-  await app.assets.preload();
   const params=new URLSearchParams(location.search);
+  if(params.has('assetAudit')) await app.assets.whenReady();
+  else await app.assets.preload();
   if(params.has('mobile')) document.body.classList.add('mobile');
   const requestedQuality=params.get('quality');
   if(app.quality.valid(requestedQuality)) app.quality.setMode(requestedQuality);
@@ -220,6 +238,13 @@ async function initialize(game) {
   if(Object.hasOwn(roles,params.get('npc'))) document.getElementById('npc').value=params.get('npc');
   document.getElementById('enemy').value = 'BomberEnemy';
   preview();
+  if(params.has('assetAudit')) {
+    await app.assets.whenReady();render();
+    const keys=Object.keys(app.assets.loadedKeys);
+    const bytes=keys.reduce((sum,key)=>{const image=app.assets.textures[key].image;return sum+(image?.width || 0)*(image?.height || 0)*4;},0);
+    status.textContent=`按需加载 · ${keys.length}/${Object.keys(app.assets.manifest).length} 张 · 原图 RGBA 估算 ${(bytes/1048576).toFixed(1)} MiB（非实际显存） · 待加载 ${app.assets.pending.size} · 资源错误 ${Object.keys(app.assets.errors).length} · GPU 错误 ${shaderErrors.length} · 已加载：${keys.join(', ')}`;
+    return;
+  }
   for (const key of ['biome_horizons_v1', 'harbor_horizon_v2', 'roadside_props_v1', 'survivors_sheet_v1', 'specialists_sheet_v1', 'zombie_variants_v1', 'marine_painted_metal_v1', 'marine_teak_deck_v1', 'marine_cabin_windows_v1', 'vessel_wake_v1']) {
     app.assets.onTextureReady(key, render);
   }
@@ -227,6 +252,7 @@ async function initialize(game) {
   if(params.has('shaderAudit')) {await auditSceneShaders();return;}
   if(params.has('renderAudit')) {await auditRenderWork();return;}
   if(params.has('bossAudit')) {await auditBossBattles(params.get('bossAudit')==='all');return;}
+  if(params.has('panelAudit')) {auditPanelRedraws();return;}
   for (const key of ['canyon_horizon_v2','glacier_horizon_v2','desert_horizon_v2','volcanic_horizon_v2','terrain_cliffs_v1','riverbank_gravel_v1','shore_foam_mask_v1','lava_flow_v1','basalt_bank_v1','player_loadouts_a_v2','player_loadouts_b_v2','player_supports_v1']) app.assets.onTextureReady(key, render);
   if (new URLSearchParams(location.search).has('shore')) previewShoreline();
   if (new URLSearchParams(location.search).has('motion') && (app.world.river || app.world.lava)) playRiverDemo();

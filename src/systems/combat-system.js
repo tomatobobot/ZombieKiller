@@ -3,15 +3,15 @@ import { DoorEntity } from '../entities/door.js';
 import { Audio } from '../platform/audio.js';
 import {FORMATIONS,COUNTER} from '../data/formations.js';
 import {ZTargetIndex} from '../core/z-target-index.js';
-import {sweptHit} from '../core/swept-hit.js';
+import {ProjectileTrace} from '../core/projectile-trace.js';
 
 class CombatSystem {
   constructor(game) {
     this.game = game;
-    this.targets={gates:[],doors:[],props:[],enemies:[]};
+    this.targets={gates:[],doors:[],props:[],enemies:[]};this.trace=new ProjectileTrace();
     this.index={gates:new ZTargetIndex(),doors:new ZTargetIndex(),props:new ZTargetIndex(),enemies:new ZTargetIndex()};
   }
-  clear() {for(const key of ['gates','doors','props','enemies']) {this.index[key].clear();this.targets[key].length=0;}}
+  clear() {this.trace.clear();for(const key of ['gates','doors','props','enemies']) {this.index[key].clear();this.targets[key].length=0;}}
 
   updateShooting(dt) {
     const wcfg = CONFIG.WEAPONS[this.game.player.weaponId] || CONFIG.WEAPONS.PuTongiNanAK;
@@ -128,153 +128,132 @@ class CombatSystem {
     }
   }
 
+  _traceBullet(b,endX,endZ) {
+    const trace=this.trace,fromZ=Math.min(b.prevZ,endZ),toZ=Math.max(b.prevZ,endZ);
+    trace.begin(b,endX,endZ);
+    const events=this.game.expedition.events;
+    trace.addTime('objective',events.active?.target,events.bulletHitTime(b,endX,endZ));
+    const straight=b.vx===0;
+    // Preserve the cheap straight-shot rejection before calculating contact
+    // time. Only genuine intersections enter the shared, reusable hit list.
+    for(const g of (this.targets.gates=this.index.gates.linear?this.index.gates.all:this.index.gates.query(fromZ,toZ))) {
+      if(g.consumed || !g.hasScrew || Math.abs(b.y-(g.y+1.1))>1.8) continue;
+      if(straight && (Math.abs(b.x-g.x)>g.width*.5 || toZ<g.z-.6 || fromZ>g.z+.6)) continue;
+      trace.add('gate',g,g.width*.5,.6);
+    }
+    for(const d of (this.targets.doors=this.index.doors.linear?this.index.doors.all:this.index.doors.query(fromZ,toZ))) {
+      if(d.dead || Math.abs(b.y-(d.y+1.1))>1.6) continue;
+      if(straight && (Math.abs(b.x-d.x)>d.width*.52 || toZ<d.z-.45 || fromZ>d.z+.45)) continue;
+      trace.add('door',d,d.width*.52,.45);
+    }
+    for(const p of (this.targets.props=this.index.props.linear?this.index.props.all:this.index.props.query(fromZ,toZ))) {
+      if(p.dead || !p.isShootable() || Math.abs(b.y-(p.y+.8))>1.7) continue;
+      if(straight && (Math.abs(b.x-p.x)>p.radius+.25 || toZ<p.z-p.radius-.3 || fromZ>p.z+p.radius+.3)) continue;
+      trace.add('prop',p,p.radius+.25,p.radius+.3);
+    }
+    for(const e of (this.targets.enemies=this.index.enemies.linear?this.index.enemies.all:this.index.enemies.query(fromZ,toZ))) {
+      if(e.dead || b.hitSet.has(e)) continue;
+      if(straight && (Math.abs(b.x-e.x)>e.radius+.22 || toZ<e.z-e.radius-.35 || fromZ>e.z+e.radius+.35)) continue;
+      trace.add('enemy',e,e.radius+.22,e.radius+.35);
+    }
+    return trace.ordered();
+  }
+
   updateBullets(dt) {
-    const active = this.game.bullets.pool.active;
+    const active=this.game.bullets.pool.active;
     if(!active.length) return;
     let minZ=Infinity,maxZ=-Infinity;
-    for(const bullet of active) {minZ=Math.min(minZ,bullet.z,bullet.z+bullet.vz*dt);maxZ=Math.max(maxZ,bullet.z,bullet.z+bullet.vz*dt);}
-    // Build once per step, then query each projectile's short swept interval.
+    for(const b of active) {
+      const end=b.z+b.vz*Math.max(0,Math.min(dt,b.life));
+      minZ=Math.min(minZ,b.z,end);maxZ=Math.max(maxZ,b.z,end);
+    }
     for(const key of ['gates','doors','props','enemies']) {
-      this.index[key].rebuild(this.game[key],minZ,maxZ);
-      this.targets[key]=this.index[key].all;
+      this.index[key].rebuild(this.game[key],minZ,maxZ);this.targets[key]=this.index[key].all;
     }
-    for (let i = active.length - 1; i >= 0; i--) {
-      const b = active[i];
-      b.life -= dt;
-      if (b.life <= 0) {
-        this.game.bullets.pool.releaseAt(i);
-        continue;
-      }
-      const previousX=b.prevX=b.x;
-      b.prevZ = b.z;
-      b.x += b.vx * dt;
-      b.z += b.vz * dt;
-      const straight=b.vx===0,fromZ=Math.min(b.prevZ,b.z),toZ=Math.max(b.prevZ,b.z);
+    for(let i=active.length-1;i>=0;i--) {
+      const b=active[i];
+      if(b.life<=0) {this.game.bullets.pool.releaseAt(i);continue;}
+      const travel=Math.max(0,Math.min(dt,b.life));b.life-=travel;
+      b.prevX=b.x;b.prevZ=b.z;
+      const endX=b.x+b.vx*travel,endZ=b.z+b.vz*travel;
+      let consumed=false;
+      for(const hit of this._traceBullet(b,endX,endZ)) {
+        const e=hit.entity;
+        if(e.dead || e.consumed || hit.kind==='enemy' && b.hitSet.has(e)) continue;
+        b.x=b.prevX+(endX-b.prevX)*hit.time;b.z=b.prevZ+(endZ-b.prevZ)*hit.time;
+        if(hit.kind==='objective') {
+          if(!this.game.expedition.events.hitBullet(b,e)) continue;
+          consumed=true;break;
+        }
+        if(hit.kind==='gate') {
+          const res=e.onBulletHit(b.dmg);if(!res.hit) continue;
+          this.game.vfx.burst(b.x,b.y,b.z,res.flipped?'#6CFD0F':'#FFD23F',res.flipped?14:4,5,.7);
+          if(res.flipped) {
+            Audio.playGateFlip();this.game.hud.spawnFloater(e.x,e.y+2.7,e.z,'门已翻转!','#6CFD0F',20,1);
+          } else Audio.playScrewHit();
+          consumed=true;break;
+        }
+        if(hit.kind==='door') {
+          const killed=e.takeDamage(b.dmg);
+          this.game.vfx.burst(b.x,b.y,b.z,e.kind==='LaserDoor'?'#FF4E4E':'#C88D4B',killed?16:4,6,.75);
+          if(killed) {
+            this.game.runGold+=25;this.game.player.addUnits(e.rewardUnits);
+            this.game.hud.spawnFloater(e.x,e.y+2.2,e.z,`破门 +${e.rewardUnits}人`,'#6CFD0F',19,1);Audio.playEnemyDie();
+          }
+          consumed=true;break;
+        }
+        if(hit.kind==='prop') {
+          if(!e.isShootable()) continue;
+          const killed=e.takeDamage(b.dmg);
+          this.game.vfx.burst(b.x,b.y,b.z,e.kind==='iceWall'?'#6EE7FF':'#FFD23F',killed?14:3,6,.7);
+          if(killed) this.game.interactions.breakProp(e,{ignited:b.fire});
+          consumed=true;break;
+        }
+        b.hitSet.add(e);
+        this.game.builds.hit(e,b);
 
-      let consumed = false;
-
-      // Moving supply objectives use the same swept collision as normal shots.
-      if(this.game.expedition.events.hitBullet(b)) {
-        this.game.bullets.pool.releaseAt(i);
-        continue;
-      }
-
-      // A. 检测螺丝门 (LuosiDrillController)
-      for (const g of (this.index.gates.linear?this.targets.gates:(this.targets.gates=this.index.gates.query(fromZ,toZ)))) {
-        if (g.consumed || !g.hasScrew) continue;
-        if (Math.abs(b.y - (g.y + 1.1)) > 1.8) continue;
-        if (straight?Math.abs(b.x-g.x)<=g.width*.5 && toZ>=g.z-.6 && fromZ<=g.z+.6:sweptHit(previousX,b.prevZ,b.x,b.z,g.x,g.z,g.width*.5,.6)) {
-          const res = g.onBulletHit(b.dmg);
-          if (res.hit) {
-            this.game.vfx.burst(b.x, b.y, g.z - 0.3, res.flipped ? '#6CFD0F' : '#FFD23F', res.flipped ? 14 : 4, 5, 0.7);
-            if (res.flipped) {
-              Audio.playGateFlip();
-              this.game.hud.spawnFloater(g.x, g.y + 2.7, g.z, '门已翻转!', '#6CFD0F', 20, 1.0);
-            } else {
-              Audio.playScrewHit();
+        if (b.splashRadius > 0) {
+          this.game.vfx.explode(b.x, 0.5, b.z, {
+            type: 'rocket',
+            radius: b.splashRadius,
+            scale: b.isTankShell ? 0.95 : 0.72
+          });
+          for (const other of this.game.enemies) {
+            if (other === e || other.dead) continue;
+            if (Math.hypot(other.x - b.x, other.z - b.z) <= b.splashRadius + other.radius) {
+              this.game.builds.hit(other,b,0.65,true);
             }
-            consumed = true;
-            break;
           }
         }
-      }
-      if (consumed) {
-        this.game.bullets.pool.releaseAt(i);
-        continue;
-      }
 
-      // B. 检测门 (DoorEntity)
-      for (const d of (this.index.doors.linear?this.targets.doors:(this.targets.doors=this.index.doors.query(fromZ,toZ)))) {
-        if (d.dead) continue;
-        if (Math.abs(b.y - (d.y + 1.1)) > 1.6) continue;
-        if (straight?Math.abs(b.x-d.x)<=d.width*.52 && toZ>=d.z-.45 && fromZ<=d.z+.45:sweptHit(previousX,b.prevZ,b.x,b.z,d.x,d.z,d.width*.52,.45)) {
-          const killed = d.takeDamage(b.dmg);
-          this.game.vfx.burst(b.x, b.y, d.z, d.kind === 'LaserDoor' ? '#FF4E4E' : '#C88D4B', killed ? 16 : 4, 6, 0.75);
-          if (killed) {
-            this.game.runGold += 25;
-            this.game.player.addUnits(d.rewardUnits);
-            this.game.hud.spawnFloater(d.x, d.y + 2.2, d.z, `破门 +${d.rewardUnits}人`, '#6CFD0F', 19, 1.0);
-            Audio.playEnemyDie();
+        if (b.chainCount > 0) {
+          let jumps = b.chainCount;
+          let prevX = e.x;
+          let prevZ = e.z;
+          for (const other of this.game.enemies) {
+            if (jumps <= 0) break;
+            if (other === e || other.dead || b.hitSet.has(other)) continue;
+            if (Math.hypot(other.x - prevX, other.z - prevZ) <= b.chainRadius + other.radius) {
+              b.hitSet.add(other);
+              this.game.vfx.spawnLightning(prevX, 1.0, prevZ, other.x, 1.0, other.z, b.shotStyle==='storm'?'#C6A1FF':b.isDroneBolt?b.sheathMat.color:'#4DE8FF', 0.16);
+              this.game.builds.hit(other,b,0.75,true);
+              prevX = other.x;
+              prevZ = other.z;
+              jumps--;
+            }
           }
+        }
+
+        b.pierceLeft -= 1;
+        if (b.pierceLeft <= 0) {
           consumed = true;
           break;
         }
       }
-      if (consumed) {
-        this.game.bullets.pool.releaseAt(i);
-        continue;
-      }
-
-      // C. 检测可射击道具 (油桶 / 冰墙 / 武器箱 / 悬浮球 / 地刺)
-      for (const p of (this.index.props.linear?this.targets.props:(this.targets.props=this.index.props.query(fromZ,toZ)))) {
-        if (p.dead || !p.isShootable()) continue;
-        if (Math.abs(b.y - (p.y + 0.8)) > 1.7) continue;
-        if (straight?Math.abs(b.x-p.x)<=p.radius+.25 && toZ>=p.z-p.radius-.3 && fromZ<=p.z+p.radius+.3:sweptHit(previousX,b.prevZ,b.x,b.z,p.x,p.z,p.radius+.25,p.radius+.3)) {
-          const killed = p.takeDamage(b.dmg);
-          this.game.vfx.burst(b.x, b.y, p.z, p.kind === 'iceWall' ? '#6EE7FF' : '#FFD23F', killed ? 14 : 3, 6, 0.7);
-          if (killed) {
-            this.game.interactions.breakProp(p, { ignited:b.fire });
-          }
-          consumed = true;
-          break;
-        }
-      }
-      if (consumed) {
-        this.game.bullets.pool.releaseAt(i);
-        continue;
-      }
-
-      // D. 检测僵尸敌人
-      for (const e of (this.index.enemies.linear?this.targets.enemies:(this.targets.enemies=this.index.enemies.query(fromZ,toZ)))) {
-        if (e.dead || b.hitSet.has(e)) continue;
-        if (straight?Math.abs(b.x-e.x)<=e.radius+.22 && toZ>=e.z-e.radius-.35 && fromZ<=e.z+e.radius+.35:sweptHit(previousX,b.prevZ,b.x,b.z,e.x,e.z,e.radius+.22,e.radius+.35)) {
-          b.hitSet.add(e);
-          this.game.builds.hit(e,b);
-
-          if (b.splashRadius > 0) {
-            this.game.vfx.explode(b.x, 0.5, b.z, {
-              type: 'rocket',
-              radius: b.splashRadius,
-              scale: b.isTankShell ? 0.95 : 0.72
-            });
-            for (const other of this.game.enemies) {
-              if (other === e || other.dead) continue;
-              if (Math.hypot(other.x - b.x, other.z - b.z) <= b.splashRadius + other.radius) {
-                this.game.builds.hit(other,b,0.65,true);
-              }
-            }
-          }
-
-          if (b.chainCount > 0) {
-            let jumps = b.chainCount;
-            let prevX = e.x;
-            let prevZ = e.z;
-            for (const other of this.game.enemies) {
-              if (jumps <= 0) break;
-              if (other === e || other.dead || b.hitSet.has(other)) continue;
-              if (Math.hypot(other.x - prevX, other.z - prevZ) <= b.chainRadius + other.radius) {
-                b.hitSet.add(other);
-                this.game.vfx.spawnLightning(prevX, 1.0, prevZ, other.x, 1.0, other.z, b.shotStyle==='storm'?'#C6A1FF':b.isDroneBolt?b.sheathMat.color:'#4DE8FF', 0.16);
-                this.game.builds.hit(other,b,0.75,true);
-                prevX = other.x;
-                prevZ = other.z;
-                jumps--;
-              }
-            }
-          }
-
-          b.pierceLeft -= 1;
-          if (b.pierceLeft <= 0) {
-            consumed = true;
-            break;
-          }
-        }
-      }
-
-      if (consumed) {
-        this.game.bullets.pool.releaseAt(i);
-      }
+      if(consumed || b.life<=0) this.game.bullets.pool.releaseAt(i);
+      else {b.x=endX;b.z=endZ;}
     }
+    this.trace.clear();
   }
 
   damageEnemy(enemy, dmg, slowFactor = 1, slowDuration = 0,armorPierce=0) {

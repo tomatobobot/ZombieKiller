@@ -31,6 +31,7 @@ import { GameUI } from '../ui/game-ui.js';
 import { HudCanvas } from '../ui/hud-canvas.js';
 import { WorldRenderer } from '../world/world-renderer.js';
 import {BOSS_COMBAT} from '../data/bosses.js';
+import {PLAYER_LOADOUTS} from '../data/player-art.js';
 
 class GameApp {
   constructor({ storage, persist = true, autoStartLoop = true, quality } = {}) {
@@ -161,6 +162,8 @@ class GameApp {
     this.renderStats={frames:0,sceneFrames:0,simulationSteps:0};
     this._loop = this._loop.bind(this);
     this._disposed = false;
+    this._cancelAssetErrors=this.assets.onFailure(()=>this._handleAssetFailure());
+    this.assets.whenReady().then(()=>{if(!this.assets.ready) this._handleAssetFailure();});
     this._frameId = autoStartLoop ? requestAnimationFrame(this._loop) : null;
     if(document.addEventListener) this.input.events.listen(document,'visibilitychange',()=>this._handleVisibility());
     this.input.events.listen(globalThis,'pagehide',()=>this._handleVisibility(true));
@@ -180,6 +183,15 @@ class GameApp {
       goldMult: 1,
       summonInterval: 4.8
     };
+  }
+
+  _handleAssetFailure() {
+    if(this._disposed) return;
+    this.fsm.changeState('PAUSED');
+    const banner=document.getElementById('three-error-banner');
+    banner.querySelector('h2').textContent='游戏资源加载失败';
+    banner.querySelector('p').textContent='请检查网络连接和资源文件是否完整，然后刷新重试。';
+    banner.classList.remove('hidden');
   }
 
   _initStateMachines() {
@@ -414,6 +426,11 @@ class GameApp {
     this.levels.populate(base);
     for(const enemy of this.enemies) this.performance.observe(enemy);
     this.rescues.populate(base);
+    // Warm the art of actual pickups before the squad can reach them. A late
+    // weapon switch still keeps the previous generated figure until ready.
+    const weaponArt=new Set([...this.props,...this.gates].map(item=>PLAYER_LOADOUTS[item.weaponId]?.key).filter(Boolean));
+    for(const npc of this.survivors) {const key=PLAYER_LOADOUTS[npc.spec.effects.weapon]?.key;if(key) weaponArt.add(key);}
+    this.assets.preload([...weaponArt]);
     this.boss.z = ch.length;
     this.boss.group.position.z = ch.length;
     this.expedition.build(ch);
@@ -478,6 +495,7 @@ class GameApp {
 
     // 3. 自动开火 (WeaponBase + Tank + Drones)
     this.enemyAbilities.update(dt);
+    if(this._endIfDefeated()) return;
     this.combat.updateShooting(dt);
 
     // 4. 更新子弹并做扫描碰撞
@@ -485,10 +503,13 @@ class GameApp {
 
     // 5. 更新门、障碍、奖励球、敌人
     this.interactions.update(dt, halfW, previousX, previousZ);
+    if(this._endIfDefeated()) return;
     this.bosses.update(dt);
+    if(this._endIfDefeated()) return;
     this.rescues.update(dt);
     this.builds.update(dt);
     this.expedition.update(dt);
+    if(this._endIfDefeated()) return;
 
     // 5.5 处理空袭轰炸队列与 BOSS 陨石打击队列
     if (this.pendingAirstrikes && this.pendingAirstrikes.length > 0) {
@@ -508,6 +529,7 @@ class GameApp {
         if (m.timer <= 0) {
           this.pendingMeteors.splice(i, 1);
           this.combat.meteorImpact(m.x, m.z);
+          if(this._endIfDefeated()) return;
         }
       }
     }
@@ -520,13 +542,15 @@ class GameApp {
     this.skillFx.update(dt);
 
     // 8. 检查胜负
-    if (this.player.count <= 0) {
-      this.fsm.changeState('DEFEAT');
-      return;
-    }
+    if(this._endIfDefeated()) return;
     if (this.boss && this.boss.dead) {
       this.fsm.changeState('VICTORY');
     }
+  }
+
+  _endIfDefeated() {
+    if(this.player.count>0) return false;
+    this.fsm.changeState('DEFEAT');return true;
   }
 
   _loop(now) {
@@ -598,6 +622,9 @@ class GameApp {
   }
 
   renderScene() {
+    // A volley can change a panel many times; paint/upload only its final state.
+    for(const gate of this.gates) gate.flushVisual();
+    for(const door of this.doors) door.flushVisual();
     // Physics stays at 60Hz; billboards/transforms only need the frame we draw.
     this.bullets.syncVisual(this.camera);
     updateVisibleMatrices(this.scene);
@@ -611,6 +638,7 @@ class GameApp {
   destroy() {
     if (this._disposed) return;
     this._disposed = true;
+    this._cancelAssetErrors?.();
     if (this._frameId !== null) cancelAnimationFrame(this._frameId);
     this.input.events.dispose();
     this.ui.dispose();

@@ -53,7 +53,9 @@ DOM 引用归 `GameUI.dom` 管理。实体类负责自身状态和显示对象�
 | 资源加载订阅 | 保留 `onTextureReady()` 返回的取消函数，销毁实体时取消 |
 | DOM / 窗口事件 | 使用 `EventScope`，界面重新生成或应用销毁时清理 |
 
-所有源图片通过 `assets/manifest.js` 和 `AssetStore` 加载。URL 相对于清单模块解析，适配子目录托管和 `dist/` 预览。`preload()` 复用同一个 Promise，失败资源会记录在 `errors`，完成后进入 `ready` 或 `error` 状态，不让等待过程悬挂；刷新页面会重新加载。
+所有源图片通过 `assets/manifest.js` 和 `AssetStore` 加载。URL 相对于清单模块解析，适配子目录托管和 `dist/` 预览。运行时 `onTextureReady()` 首次订阅即请求对应资源，统一队列最多三路并发，当前显示订阅优先于预取；Canvas 专用 UI 另行请求三张必需图。本关武器箱、武器门和救援奖励会提前预取实际使用的武器图集。访问过的源图跨关缓存，尚未进入的地图不随启动加载；目前不淘汰已访问的源图。
+
+`load(key)` 复用每个资源的 Promise，`preload(keys)` 显式预取子集，空参 `preload()` 才请求全部 47 张并复用全量 Promise，供美术验收与导出使用。`whenReady()` 等待所有已请求依赖及发布回调新增的依赖；`ready/status` 表示已请求集合的状态。失败记录在 `errors`，Promise 仍正常结算，`GameApp` 通过可取消的 `onFailure()` 订阅统一暂停并显示错误，刷新重试。武器图集迟到时保留上一张人物图，资源到达后才交叉淡入。
 
 图集使用前先检查格数、行列顺序及透明通道。角色在源图到达前使用透明占位纹理；替换大图统一调用 `bindTextureImage()`，先释放占位图的 GPU 分配，避免 r187 在延迟加载时出现角色透明的问题。
 
@@ -131,7 +133,7 @@ HTML/CSS 压缩后引用最终哈希文件名。JS/HTML/CSS 生成 gzip 与 Brot
 
 `systems/dodge-system.js` 管理 3.2 秒冷却、0.24 秒平滑位移、0.2 秒无敌与前 0.12 秒精准判定；`PlayerEntity.dodgeX` 在闪避时覆盖原有横移插值。`InteractionSystem.damagePlayer()` 在伤害入口返回独立的 `dodge` 结果，空袭不会将其计作受伤，接触怪也不会因闪避直接死亡。真实攻击只触发一次充能奖励；已有受击无敌、滑翔、边界无有效位移不会刷奖励。键盘 Shift 和手机按钮调用同一入口，`tests/dodge.test.js` 覆盖方向、边界、暂停、奖励和伤害交互。前进动画使用实际位移速度，原地防守时不再持续跑步。
 
-山地主题由 `world/terrain-scenery.js` 使用四格透明素材构建固定 16 块岩壁，离开玩家后方才循环到远处；各块独立材质按距离渐隐，避免浓雾产生实心剪影。`rendering/atlas.js` 为四个山地主题选择独立的 2172×724 全景，使用前方宽面板保留自然中央山谷构图，取消旧的圆锥地标；其他主题保持原有全景环。素材仍通过统一清单预加载，并由生产构建哈希命名打包。
+山地主题由 `world/terrain-scenery.js` 使用四格透明素材构建固定 16 块岩壁，离开玩家后方才循环到远处；各块独立材质按距离渐隐，避免浓雾产生实心剪影。`rendering/atlas.js` 为四个山地主题选择独立的 2172×724 全景，使用前方宽面板保留自然中央山谷构图，取消旧的圆锥地标；其他主题保持原有全景环。素材通过统一清单按需加载，并由生产构建哈希命名打包。
 
 `tests/expedition.test.js` 覆盖全部 800 关的长度与任务边界、波次门控、空袭固定落点和飞行判定、奖励幂等、选择冻结、键盘选卡、重开清理、巡逻预算，以及真实战斗循环完成三项任务和最终 Boss。`tests/terrain.test.js` 检查原始透明像素、边缘杂色、完整格子、原始远景分辨率、无圆锥山体、循环池预算和释放。
 
@@ -316,7 +318,7 @@ BossSystem 在武器与两种主题技能之间轮换。`systems/boss-weapons.js
 
 `core/z-target-index.js` 为每类射击目标保留复用记录、桶数组与 Uint32Array 位图。每个物理步先用全弹幕纵向范围裁剪目标；不超过 48 个候选时直接扫描已有快照，大规模时才建立 8 米分桶。查询用每枚子弹的线段区间加最大目标半径扩张，位图按原始顺序输出，不依赖逐弹排序或全表复制。BuildSystem 的击退调用 relocate()，避免后续子弹漏掉跨桶移动；死亡状态仍由精确碰撞检查，分裂怪的新增对象沿用下一步进入直接候选的旧规则。切关 clear() 释放记录与查询数组中的实体引用，桶存储供以后复用。
 
-`core/swept-hit.js` 在 XZ 平面做线段与目标矩形的扫描碰撞。直行弹保留简短判定，斜射、反向与零位移分别覆盖；门和道具的高度筛选保持原逻辑。`BulletPool.syncVisual()` 从 renderScene() 调用一次，将物理数值同步到显示物体并按当前相机更新朝向，60Hz 仿真不再重复更新只会在下一张画面中显示的状态。
+`core/swept-hit.js` 在 XZ 平面做线段与目标矩形的扫描碰撞。`sweptHitTime()` 返回最早接触时间，`ProjectileTrace` 将敌人、门、道具与途中目标的真实相交记录按接触距离统一排序，消除类别／生成顺序导致的穿透遮挡；同一接触时间保留原类别与插入顺序。宽阶段索引仍按原顺序输出，无需排序整张候选表，直行弹保留快速排除；仅真实相交记录复用存储并排序。门和道具保留高度筛选与阻挡规则，穿透弹按前后顺序伤害敌人，溅射及爆炸从接触点产生。剩余寿命不足一物理步时仅飞行剩余时长，检查最后一段后释放。`BulletPool.syncVisual()` 从 renderScene() 调用一次，将物理数值同步到显示物体并按当前相机更新朝向，60Hz 仿真不再重复更新只会在下一张画面中显示的状态。
 
 `SimpleAudioKit` 按音频上下文缓存一份爆炸噪声，仍为每次播放创建一次性源节点，播放结束断开完整音频链；更换上下文才重建缓存。InputController 的 blur／focus 沿用 GameApp 可见性处理，失焦停下帧循环并进入暂停，聚焦重置时钟并显示暂停，不自动恢复战斗。
 
@@ -330,3 +332,9 @@ BossSystem 在武器与两种主题技能之间轮换。`systems/boss-weapons.js
 灯光强度由原主题值乘 Math.PI 迁移。WorldRenderer 构建完成后用 bindMaterialEnvironment() 将共享 PMREM 显式绑定到标准材质，保留 envMapIntensity 的各自配比，材质不会取得该源图的释放权。新版 CapsuleGeometry 的第二参数是完整高度，桥梁横梁增加原胶囊端部高度以保持跨距。图片面片显式 forceSinglePass，EffectBatches 在材质分组和绘制统计中保留此标记，上传前清理并设置新的 updateRanges。
 
 `tests/engine-upgrade.test.js` 核对版本／锁文件、颜色数值和数据纹理、实际 ShaderChunk 依赖、单次绘制、现代缓冲更新范围、环境图强度与生命周期。验收工具独立收集 renderer.debug.onShaderError，在 shaderAudit 参数下绘制全地图、近岸和实例特效，正式 dist 不包含该工具或错误日志收集逻辑。更多变更及来源见 `docs/three-r187-migration.md`。
+
+## 致命伤害与门牌绘制边界
+
+`GameApp._endIfDefeated()` 在敌方技能、障碍／接触、Boss、途中事件与陨石结算后检查小队人数，归零时立即结束后续战斗。`PlayerGroupController.addUnits()` 拒绝为归零小队补人，避免同一步的精英／破门奖励意外复活。新开局重新创建小队，不受此限制。增益门入口同时检查死亡与已消耗状态，防止内部重复调用奖励。
+
+`BuffGate` 与 `DoorEntity` 的战斗数值即时变化，贴图通过 `visualDirty` 合并刷新。`renderScene()` 在主画面和反射提交之前调用 `flushVisual()`，同一绘制帧只上传最终绘制结果；可见性与死亡／消耗状态共同决定是否需要重画。`tests/audit-regressions.test.js` 验证跨系统致命伤害、零人数奖励、重复门奖励，以及 24 次命中、隐藏／恢复、销毁时的绘制次数。

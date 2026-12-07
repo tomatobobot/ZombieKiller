@@ -211,6 +211,8 @@ class PlayerGroupController {
   }
 
   addUnits(delta) {
+    // A defeated squad cannot be resurrected by a later reward in this step.
+    if(this.count<=0 && delta>0) return;
     const prev = this.count;
     this.count = Math.min(CONFIG.MAX_LOGICAL_UNITS, Math.max(0, Math.round(this.count + delta)));
     if (this.count > this.maxReachedCount) this.maxReachedCount = this.count;
