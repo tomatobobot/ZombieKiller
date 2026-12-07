@@ -57,7 +57,6 @@ class GameApp {
     this.pendingAirstrikes = [];
     this.pendingMeteors = [];
     this.skillEnergy = 0;
-    this.surfaceScrollSpeed = 0.14;
     this.quality = new QualityController(this, {storage,enabled:persist,mode:quality});
 
     // 渲染器与场景（开启 sRGB 输出与 ACES 电影级色调映射，告别生硬色块）
@@ -86,7 +85,6 @@ class GameApp {
     this.cameraLook = new THREE.Vector3(0, 1.0, 10);
     this.shakeTime = 0;
     this.shakeMag = 0;
-    this.waterTex = null;
     this.portalRings = [];
 
     this.world = new WorldRenderer(this);

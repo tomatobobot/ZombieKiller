@@ -12,7 +12,7 @@ installBrowser();const app=new GameApp({persist:false,autoStartLoop:false});afte
 test('chapter seven and every toxic chapter build a real channel instead of the emissive scrolling plane',()=>{
   for(const chapter of CONFIG.CHAPTERS.filter(ch=>ch.biome==='toxic_swamp')) {
     app.startChapter(chapter.id);const river=app.world.river;
-    assert.ok(river);assert.equal(river.profile,WATERWAYS.toxic_swamp);assert.equal(app.waterTex,null);
+    assert.ok(river);assert.equal(river.profile,WATERWAYS.toxic_swamp);assert.equal(app.world.gridTexture,null);
     assert.equal(river.water.isReflector,true);assert.equal(river.shoreline.banks.length,2);
     assert.equal(river.water.position.y,WATER_LEVEL);assert.equal(river.boats.length,0);
     for(const item of app.scenery.items) {

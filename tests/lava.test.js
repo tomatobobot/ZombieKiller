@@ -15,7 +15,7 @@ const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-4,`${a} != ${b}`);
 test('every volcanic chapter has a bounded molten channel and keeps both banks clear of the playable bridge',()=>{
   for(const chapter of CONFIG.CHAPTERS.filter(c=>c.biome==='lava_foundry')) {
     app.startChapter(chapter.id);const lava=app.world.lava;
-    assert.ok(lava);assert.equal(app.world.river,null);assert.equal(app.waterTex,null);
+    assert.ok(lava);assert.equal(app.world.river,null);assert.equal(app.world.gridTexture,null);
     assert.equal(lava.surface.isReflector,undefined,'molten rock does not allocate a water reflection pass');
     assert.equal(lava.banks.length,2);assert.equal(lava.surface.position.y,WATER_LEVEL);
     assert.ok(lava.surface.geometry.attributes.position.count<30000);

@@ -217,141 +217,36 @@ function createSkyTexture(topHex, midHex, bottomHex) {
   return configureColorTex(tex, false);
 }
 
-function createSurfaceTexture(biomeId) {
-  const key = biomeId || 'harbor';
-  cache._surfaceTexCache = cache._surfaceTexCache || {};
-  if (cache._surfaceTexCache[key]) return cache._surfaceTexCache[key];
-
-  const size = 512;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d');
-
-  const tileBlobs = (count, minR, maxR, colorFn) => {
-    for (let i = 0; i < count; i++) {
-      const x = Math.random() * size;
-      const y = Math.random() * size;
-      const r = minR + Math.random() * (maxR - minR);
-      const col = colorFn(i);
-      for (const ox of [-size, 0, size]) {
-        for (const oy of [-size, 0, size]) {
-          const px = x + ox;
-          const py = y + oy;
-          if (px + r < 0 || px - r > size || py + r < 0 || py - r > size) continue;
-          const g = ctx.createRadialGradient(px, py, 2, px, py, r);
-          g.addColorStop(0, col[0]);
-          g.addColorStop(0.55, col[1] || col[0]);
-          g.addColorStop(1, col[2] || 'rgba(0,0,0,0)');
-          ctx.fillStyle = g;
-          ctx.beginPath();
-          ctx.arc(px, py, r, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-    }
-  };
-
-  if (key === 'sunset_canyon') {
-    ctx.fillStyle = '#733522';
-    ctx.fillRect(0, 0, size, size);
-    tileBlobs(36, 40, 95, (i) =>
-      i % 2 === 0
-        ? ['rgba(224, 134, 75, 0.24)', 'rgba(180, 90, 48, 0.14)', 'rgba(115, 53, 34, 0)']
-        : ['rgba(58, 26, 18, 0.28)', 'rgba(72, 32, 22, 0.14)', 'rgba(58, 26, 18, 0)']
-    );
-  } else if (key === 'arctic_glacier') {
-    ctx.fillStyle = '#9FE3F7';
-    ctx.fillRect(0, 0, size, size);
-    tileBlobs(34, 42, 96, () => ['rgba(240, 252, 255, 0.38)', 'rgba(145, 225, 250, 0.2)', 'rgba(145, 225, 250, 0)']);
-    ctx.strokeStyle = 'rgba(24, 118, 168, 0.42)';
-    ctx.lineWidth = 3;
-    for (let i = 0; i < 18; i++) {
-      const sx = Math.random() * size;
-      const sy = Math.random() * size;
-      const ex = sx + (Math.random() - 0.5) * 140;
-      const ey = sy + (Math.random() - 0.5) * 140;
-      ctx.beginPath();
-      ctx.moveTo(sx, sy);
-      ctx.lineTo(ex, ey);
-      ctx.stroke();
-    }
-  } else if (key === 'neon_cyber') {
-    ctx.fillStyle = '#09071A';
-    ctx.fillRect(0, 0, size, size);
-    ctx.strokeStyle = 'rgba(11, 248, 254, 0.32)';
-    ctx.lineWidth = 2;
-    for (let p = 0; p < size; p += 64) {
-      ctx.beginPath();
-      ctx.moveTo(p, 0);
-      ctx.lineTo(p, size);
-      ctx.moveTo(0, p);
-      ctx.lineTo(size, p);
-      ctx.stroke();
-    }
-    ctx.strokeStyle = 'rgba(255, 42, 133, 0.5)';
-    ctx.lineWidth = 4;
-    for (let p = 0; p < size; p += 256) {
-      ctx.beginPath();
-      ctx.moveTo(p, 0);
-      ctx.lineTo(p, size);
-      ctx.moveTo(0, p);
-      ctx.lineTo(size, p);
-      ctx.stroke();
-    }
-  } else if (key === 'lava_foundry') {
-    ctx.fillStyle = '#240E0C';
-    ctx.fillRect(0, 0, size, size);
-    tileBlobs(28, 36, 88, (i) =>
-      i % 3 === 0
-        ? ['rgba(255, 225, 95, 0.72)', 'rgba(255, 94, 24, 0.5)', 'rgba(255, 50, 10, 0)']
-        : ['rgba(255, 86, 20, 0.55)', 'rgba(190, 35, 12, 0.35)', 'rgba(80, 15, 10, 0)']
-    );
-    tileBlobs(20, 28, 64, () => ['rgba(24, 14, 16, 0.75)', 'rgba(32, 18, 20, 0.45)', 'rgba(24, 14, 16, 0)']);
-  } else if (key === 'desert_ruins') {
-    ctx.fillStyle = '#C79B52';
-    ctx.fillRect(0, 0, size, size);
-    tileBlobs(36, 44, 105, (i) =>
-      i % 2 === 0
-        ? ['rgba(245, 212, 145, 0.3)', 'rgba(220, 180, 105, 0.16)', 'rgba(199, 155, 82, 0)']
-        : ['rgba(155, 112, 48, 0.24)', 'rgba(175, 132, 68, 0.12)', 'rgba(155, 112, 48, 0)']
-    );
-  } else if (key === 'toxic_swamp') {
-    ctx.fillStyle = '#11291A';
-    ctx.fillRect(0, 0, size, size);
-    tileBlobs(32, 34, 84, (i) =>
-      i % 2 === 0
-        ? ['rgba(145, 255, 65, 0.55)', 'rgba(52, 214, 72, 0.32)', 'rgba(17, 41, 26, 0)']
-        : ['rgba(25, 165, 95, 0.35)', 'rgba(15, 95, 55, 0.2)', 'rgba(17, 41, 26, 0)']
-    );
-  } else if (key === 'orbital_deck') {
-    ctx.fillStyle = '#040714';
-    ctx.fillRect(0, 0, size, size);
-    tileBlobs(10, 60, 140, (i) =>
-      i % 2 === 0
-        ? ['rgba(45, 145, 255, 0.22)', 'rgba(28, 65, 150, 0.12)', 'rgba(4, 7, 20, 0)']
-        : ['rgba(140, 70, 235, 0.2)', 'rgba(70, 35, 140, 0.1)', 'rgba(4, 7, 20, 0)']
-    );
-    for (let i = 0; i < 160; i++) {
-      ctx.fillStyle = i % 7 === 0 ? '#78F5FF' : i % 11 === 0 ? '#FFE8A3' : 'rgba(255,255,255,0.85)';
-      const r = i % 9 === 0 ? 2.4 : 1.3;
-      ctx.beginPath();
-      ctx.arc(Math.random() * size, Math.random() * size, r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  } else {
-    ctx.fillStyle = '#124D78';
-    ctx.fillRect(0, 0, size, size);
-    tileBlobs(48, 36, 100, () => ['rgba(145, 232, 255, 0.14)', 'rgba(145, 232, 255, 0.06)', 'rgba(145, 232, 255, 0)']);
+// The virtual city intentionally uses a moving grid. Liquids have dedicated renderers.
+function createCyberGridTexture() {
+  if(cache.cyberGrid) return cache.cyberGrid;
+  const size=512,canvas=document.createElement('canvas');
+  canvas.width=canvas.height=size;
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle = '#09071A';
+  ctx.fillRect(0, 0, size, size);
+  ctx.strokeStyle = 'rgba(11, 248, 254, 0.32)';
+  ctx.lineWidth = 2;
+  for (let p = 0; p < size; p += 64) {
+    ctx.beginPath();
+    ctx.moveTo(p, 0);
+    ctx.lineTo(p, size);
+    ctx.moveTo(0, p);
+    ctx.lineTo(size, p);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(255, 42, 133, 0.5)';
+  ctx.lineWidth = 4;
+  for (let p = 0; p < size; p += 256) {
+    ctx.beginPath();
+    ctx.moveTo(p, 0);
+    ctx.lineTo(p, size);
+    ctx.moveTo(0, p);
+    ctx.lineTo(size, p);
+    ctx.stroke();
   }
 
-  const tex = configureColorTex(new THREE.CanvasTexture(canvas), true);
-  cache._surfaceTexCache[key] = tex;
-  return tex;
+  return cache.cyberGrid=configureColorTex(new THREE.CanvasTexture(canvas),true);
 }
 
-function createWaterTexture() {
-  return createSurfaceTexture('harbor');
-}
-
-export { createBossArenaTexture, createRoadTexture, createSkyTexture, createSurfaceTexture, createWaterTexture };
+export {createBossArenaTexture,createRoadTexture,createSkyTexture,createCyberGridTexture};

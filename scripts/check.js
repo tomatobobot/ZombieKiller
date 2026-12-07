@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { CONFIG } from '../src/data/config.js';
 import { ASSET_MANIFEST } from '../src/assets/manifest.js';
+import {surfaceMode} from '../src/data/surface-modes.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 async function walk(directory) {
@@ -42,6 +43,7 @@ function visit(file) {
 for (const file of graph.keys()) visit(file);
 
 assert.equal(CONFIG.CHAPTERS.length, CONFIG.TOTAL_CHAPTERS);
+for(const biome of Object.values(CONFIG.BIOMES)) surfaceMode(biome);
 for (const [index, chapter] of CONFIG.CHAPTERS.entries()) {
   assert.equal(chapter.id, index + 1);
   assert.ok(Object.hasOwn(CONFIG.BIOMES, chapter.biome), `Unknown biome in chapter ${chapter.id}`);

@@ -16,6 +16,7 @@ import { SceneBudget } from '../rendering/scene-budget.js';
 import {FRONTIER_REGIONS} from '../data/frontier-regions.js';
 import {environmentLook} from '../data/environment-look.js';
 import {createRoadMaterial} from '../rendering/road-material.js';
+import {surfaceMode} from '../data/surface-modes.js';
 
 class WorldRenderer {
   constructor(game) {
@@ -79,6 +80,7 @@ class WorldRenderer {
     disposeBranch(this.game.worldGroup);
     this.river = null;
     this.lava = null;
+    this.gridTexture = null;
     this.game.portalRings = [];
 
     const biome = (CONFIG.BIOMES && CONFIG.BIOMES[chapter.biome]) || (CONFIG.BIOMES && CONFIG.BIOMES.harbor) || {
@@ -105,7 +107,8 @@ class WorldRenderer {
       this.game.sunLight.color.set(biome.sunColor || '#FFF5E0');
       this.game.sunLight.intensity=look.sun;
     }
-    this.game.surfaceScrollSpeed = biome.scrollSpeed || 0.14;
+    const mode=surfaceMode(biome);
+    this.gridScrollSpeed=biome.scrollSpeed ?? .14;
 
     const totalLen = chapter.length + 45;
     const roadW = chapter.roadWidth;
@@ -175,34 +178,34 @@ class WorldRenderer {
     sunDisc.position.set(-28, 42, 170);
     this.game.skyGroup.add(sunDisc);
 
-    // 动态地形表面（海洋 / 熔岩河 / 冰川 / 赛博网格 / 峡谷 / 沙海 / 酸液 / 星穹深空）
-    if (biome.id === 'lava_foundry') {
-      this.game.waterTex = null;
+    // Explicit modes prevent liquids from falling through to the old flat texture.
+    // Orbital scenes look into the existing star field, with no horizontal star carpet.
+    if (mode === 'lava') {
       this.lava = new LavaSystem(this.game.worldGroup, chapter);
-    } else if (Object.hasOwn(WATERWAYS, biome.id)) {
-      this.game.waterTex = null;
+    } else if (mode === 'river') {
       this.river = new RiverSystem(this.game.worldGroup, chapter, { camera: this.game.camera, library: this.vessels, surfaces:this.surfaces, quality: this.game.quality.profile });
-    } else {
-      const floor=frontier?this.surfaces.tile(biome.id==='overgrown_city'?'riverbank_gravel_v1':'basalt_bank_v1',0,false,'ground'):Textures.createSurfaceTexture(biome.id);
-      this.game.waterTex = frontier?null:floor;
+    } else if (mode === 'ground' || mode === 'grid') {
+      const grid=mode==='grid';
+      const floor=grid?Textures.createCyberGridTexture():this.surfaces.tile(biome.id==='overgrown_city'?'riverbank_gravel_v1':'basalt_bank_v1',0,false,'ground');
+      this.gridTexture=grid?floor:null;
       floor.wrapS=floor.wrapT=THREE.RepeatWrapping;floor.repeat.set(20, (totalLen + 260) / 14);
       const surfaceMatOpts = {
-        map: floor,color:frontier?(biome.id==='overgrown_city'?'#628263':'#5E8491'):'#FFFFFF',
-        roughness: biome.id === 'harbor' || biome.id === 'arctic_glacier' || biome.id === 'neon_cyber' ? 0.22 : 0.72,
-        metalness: biome.id === 'neon_cyber' || biome.id === 'orbital_deck' ? 0.42 : 0.18
+        map:floor,color:grid?'#FFFFFF':biome.id==='overgrown_city'?'#628263':'#5E8491',
+        roughness:grid?.22:.72,metalness:grid?.42:.18
       };
-      if (biome.id === 'neon_cyber') {
+      if (grid) {
         surfaceMatOpts.emissive = new THREE.Color('#2D186B');
-        surfaceMatOpts.emissiveMap = this.game.waterTex;
+        surfaceMatOpts.emissiveMap = floor;
         surfaceMatOpts.emissiveIntensity = 0.45;
       }
-      const water = new THREE.Mesh(
+      const ground = new THREE.Mesh(
         new THREE.PlaneGeometry(360, totalLen + 260),
         new THREE.MeshStandardMaterial(surfaceMatOpts)
       );
-      water.rotation.x = -Math.PI / 2;
-      water.position.set(0, -6.5, totalLen / 2);
-      this.game.worldGroup.add(water);
+      ground.name=grid?'赛博虚拟网格':'固定陆地表面';
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.set(0, -6.5, totalLen / 2);
+      this.game.worldGroup.add(ground);
     }
 
     // 主题化桥面道路
@@ -383,9 +386,9 @@ class WorldRenderer {
     if (this.river) this.river.update(dt);
     this.lava?.update(dt);
     this.terrain?.update(this.game.player?.z || 0);
-    if (this.game.waterTex) {
-      this.game.waterTex.offset.y -= dt * (this.game.surfaceScrollSpeed || 0.14);
-      this.game.waterTex.offset.x += dt * 0.03;
+    if (this.gridTexture) {
+      this.gridTexture.offset.y -= dt * this.gridScrollSpeed;
+      this.gridTexture.offset.x += dt * 0.03;
     }
   }
 

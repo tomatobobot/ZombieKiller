@@ -25,7 +25,7 @@ test('all waterway themes have continuous banks, shallow-water assets and bounde
     assert.equal(river.water.material.uniforms.foamMap.value,Assets.textures.shore_foam_mask_v1);
     assert.equal(river.water.material.uniforms.bedMap.value,Assets.textures.riverbank_gravel_v1);
     assert.ok(river.water.geometry.attributes.position.count<20000,'concentrate geometry along shorelines');
-    assert.equal(app.waterTex,null,'avoid animating a second flat surface under the channel');
+    assert.equal(app.world.gridTexture,null,'avoid animating a second flat surface under the channel');
     for(let z=0;z<app.currentChapter.length;z+=17) {
       assert.ok(shoreX(1,z,river.profile)>chapter.roadWidth/2+7);
       assert.ok(shoreX(-1,z,river.profile)<-chapter.roadWidth/2-7);

@@ -2,12 +2,20 @@ import { THREE } from '../engine/three.js';
 import { Assets } from '../assets/asset-store.js';
 import { WATER_LEVEL, channelCenter, shoreX } from '../data/waterways.js';
 import { shorelineGLSL } from '../rendering/shoreline-shader.js';
+import {BANK_SECTION} from '../data/bank-profiles.js';
 
-// Offsets from the waterline: submerged gravel, wet shingle, bank and dry ground.
-const BANK_SECTION = [
-  [-2.4, -0.9], [-1.2, -0.36], [0, 0], [1, 0.12],
-  [3.6, 0.62], [7, 1.05], [14, 1.25], [42, 1.35], [180, 1.5]
-];
+function bankHeight(offset,z,side,profile,section=BANK_SECTION) {
+  const heightAt=([distance,height])=>{
+    const foothill=THREE.MathUtils.smoothstep(distance,7,42)*(1.2+Math.sin(z*.027+side*.8)*.8+Math.cos(z*.063)*.25);
+    const rough=(profile.roughnessHeight || 0)*THREE.MathUtils.smoothstep(distance,0,3)*(Math.sin(z*.27+distance*.37)+Math.cos(z*.48-distance*.67));
+    return WATER_LEVEL+height+foothill+rough;
+  };
+  for(let i=1;i<section.length;i++) if(offset<=section[i][0]) {
+    const a=section[i-1],b=section[i];
+    return THREE.MathUtils.lerp(heightAt(a),heightAt(b),THREE.MathUtils.clamp((offset-a[0])/(b[0]-a[0]),0,1));
+  }
+  return heightAt(section[section.length-1]);
+}
 
 function bankGeometry(side, startZ, endZ, profile, section=BANK_SECTION) {
   const steps = Math.ceil((endZ - startZ) / 5);
@@ -16,11 +24,9 @@ function bankGeometry(side, startZ, endZ, profile, section=BANK_SECTION) {
     const z = THREE.MathUtils.lerp(startZ, endZ, row / steps);
     const edge = shoreX(side, z, profile);
     for (let col = 0; col < section.length; col++) {
-      const [offset, height] = section[col];
+      const [offset] = section[col];
       const x = col === section.length - 1 ? side * 180 : edge + side * offset;
-      const foothill = THREE.MathUtils.smoothstep(offset,7,42) * (1.2 + Math.sin(z * 0.027 + side * 0.8) * 0.8 + Math.cos(z * 0.063) * 0.25);
-      const rough=(profile.roughnessHeight || 0)*THREE.MathUtils.smoothstep(offset,0,3)*(Math.sin(z*.27+offset*.37)+Math.cos(z*.48-offset*.67));
-      positions.push(x, WATER_LEVEL + height + foothill + rough, z);
+      positions.push(x,bankHeight(offset,z,side,profile,section),z);
       uvs.push(x / 5, z / 5);
       if (row < steps && col < section.length - 1) {
         const a = row * section.length + col, b = a + section.length;
@@ -146,4 +152,4 @@ class Shoreline {
   }
 }
 
-export { Shoreline, BANK_SECTION, bankGeometry, channelGeometry };
+export { Shoreline, BANK_SECTION, bankHeight, bankGeometry, channelGeometry };

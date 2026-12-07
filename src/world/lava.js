@@ -3,8 +3,8 @@ import { Assets } from '../assets/asset-store.js';
 import { LAVA_CHANNEL,WATER_LEVEL,shoreX } from '../data/waterways.js';
 import { bankGeometry,channelGeometry } from './shoreline.js';
 import { createLavaMaterial,addLavaBankShading } from '../rendering/lava-shader.js';
+import {LAVA_BANK_SECTION} from '../data/bank-profiles.js';
 
-const LAVA_BANK_SECTION=[[-2.4,-.36],[-1.2,-.12],[0,0],[.85,.16],[2.5,.55],[6,1.2],[12,2.1],[26,2.5],[180,3.4]];
 class LavaSystem {
   constructor(world,chapter) {
     this.time=0;this.disposed=false;this.cancelLoads=[];this.profile=LAVA_CHANNEL;
@@ -31,6 +31,7 @@ class LavaSystem {
     const count=Math.ceil((chapter.length+340)/16),transform=new THREE.Object3D();
     for(const side of [-1,1]) {
       const rocks=new THREE.InstancedMesh(geometry,bankMaterial,count);rocks.name='岸边冷却熔渣';
+      rocks.userData.dispose=()=>rocks.dispose();
       for(let i=0;i<count;i++) {
         const z=-140+i*16+Math.sin(i*4.7)*4,size=.45+(Math.sin(i*6.3+side)+1)*.42;
         transform.position.set(shoreX(side,z,this.profile)+side*(.5+(Math.cos(i*2.9)+1)*1.1),WATER_LEVEL+size*.12,z);

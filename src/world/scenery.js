@@ -4,7 +4,9 @@ import { createContainerStack } from './industrial-props.js';
 import {FRONTIER_REGIONS} from '../data/frontier-regions.js';
 import {LandmarkDepth} from './landmark-depth.js';
 import {SceneWeather} from './scene-weather.js';
-import {WATERWAYS,shoreX} from '../data/waterways.js';
+import {WATERWAYS,LAVA_CHANNEL,shoreX} from '../data/waterways.js';
+import {LAVA_BANK_SECTION} from '../data/bank-profiles.js';
+import {bankHeight} from './shoreline.js';
 
 class ScenerySystem {
   constructor(world, chapter,surfaces) {
@@ -14,6 +16,9 @@ class ScenerySystem {
     this.items = [];
     const biome = chapter.biome;
     const frontier=FRONTIER_REGIONS.find(r=>r.biome===biome);
+    const channel=WATERWAYS[biome] || (biome==='lava_foundry'?LAVA_CHANNEL:null);
+    const onBank=!!channel && !frontier;
+    const section=biome==='lava_foundry'?LAVA_BANK_SECTION:undefined;
     this.poolSpan=frontier?360:0;
     const variants = {
       harbor: [2, 0, 1], sunset_canyon: [4, 1], arctic_glacier: [3, 1],
@@ -21,7 +26,8 @@ class ScenerySystem {
       toxic_swamp: [6, 0, 2], orbital_deck: [7, 2]
     }[biome] || [2, 1];
     const plateMat = frontier?null:surfaces?surfaces.structure(0,'#aab0a6'):new THREE.MeshStandardMaterial({color:'#59675e',roughness:.9});
-    const plateGeo = frontier?null:new THREE.BoxGeometry(5.2, 0.35, 5.4);
+    const plateDepth=onBank?1.2:.35;
+    const plateGeo = frontier?null:new THREE.BoxGeometry(5.2,plateDepth,5.4);
     const planeGeo = new THREE.PlaneGeometry(1, 1);
     const mats = new Map();
     const containers=!frontier && surfaces && variants.includes(2)?createContainerStack(surfaces):null;
@@ -32,9 +38,20 @@ class ScenerySystem {
       }));
       const side = i % 2 ? -1 : 1;
       const height = frontier?(biome==='storm_coast'?24:biome==='overgrown_city'?18:13):(index === 1 ? 2.2 : index === 2 ? 6.1 : 4.5);
-      const onToxicBank=biome==='toxic_swamp',baseY=onToxicBank?-5.2:0;
-      const x = onToxicBank?shoreX(side,z,WATERWAYS.toxic_swamp)+side*7
+      const x = onBank?shoreX(side,z,channel)+side*7
         :side * (chapter.roadWidth * 0.5 + (frontier?height*.5+5:3.3));
+      // Level foundations embed in the sloped bank; decorations rest on their top.
+      let foundationTop,foundationDepth=plateDepth;
+      if(onBank) {
+        foundationTop=-Infinity;let lowest=Infinity;
+        for(const dx of [-2.6,0,2.6]) for(const dz of [-2.7,0,2.7]) {
+          const offset=side*(x+dx-shoreX(side,z+dz,channel));
+          const ground=bankHeight(offset,z+dz,side,channel,section);
+          foundationTop=Math.max(foundationTop,ground+.08);lowest=Math.min(lowest,ground);
+        }
+        foundationDepth=Math.max(plateDepth,foundationTop-lowest+.4);
+      }
+      const baseY=onBank?foundationTop+.1:0;
       const volume=surfaces && frontier;
       const plane = volume?new THREE.Object3D():frontier?new THREE.Mesh(planeGeo,new THREE.MeshBasicMaterial({map:surfaces?.tile('frontier_landmarks_v1',frontier.sceneryCell),color:'#E0E7D9',transparent:true,alphaTest:.08,side:THREE.DoubleSide}))
         :index===2 && containers?containers.clone():new THREE.Mesh(planeGeo, mats.get(index));
@@ -46,7 +63,10 @@ class ScenerySystem {
         plane.position.set(x, baseY+height * 0.5 - (frontier?6.5:.1), z);
       }
       const plate = frontier?null:new THREE.Mesh(plateGeo, plateMat);
-      if(plate) {plate.position.set(x, baseY-0.22, z + 0.2);this.root.add(plate);}
+      if(plate) {
+        plate.name=onBank?'落岸装饰基座':'装饰平台';plate.scale.y=foundationDepth/plateDepth;
+        plate.position.set(x,onBank?foundationTop-foundationDepth/2:baseY-.22,z);this.root.add(plate);
+      }
       this.root.add(plane);
       this.items.push({ plane, plate, z });
     }

@@ -141,7 +141,7 @@ HTML/CSS 压缩后引用最终哈希文件名。JS/HTML/CSS 生成 gzip 与 Brot
 
 `rendering/shoreline-shader.js` 提供岸线距离和双波峰的高度/坡度采样，浪峰从深处进入岸边并消散。`river-shader.js` 在同一波峰上绘制生成的泡沫密度素材；浅水显示生成砾石，深水增加反射与吸收。岸坡材质在编译时注入同一波高与时间引用，让水位和湿润边界同步；源纹理共享、订阅按关取消。`TerrainScenery` 根据岸线摆放山体，山脚渐隐并压暗，消除悬浮的硬底边。
 
-`tests/shoreline.test.js` 验证四种水域、岸坡与水面水线重合、法线朝向、剖面顺序、道路净空、山脚落在干岸、共享时钟/暂停/选卡冻结，以及反射和实例几何的单次释放。延迟纹理加载测试还验证旧岸坡已取消订阅，新河道仍能接收素材。验收页通过近景及动态预览检查实际 GPU 效果，正式游戏每帧仅推进一次环境。
+`tests/shoreline.test.js` 验证全部水域、岸坡与水面水线重合、法线朝向、剖面顺序、道路净空、山脚落在干岸、共享时钟/暂停/选卡冻结，以及反射和实例几何的单次释放。延迟纹理加载测试还验证旧岸坡已取消订阅，新河道仍能接收素材。验收页通过近景及动态预览检查实际 GPU 效果，正式游戏每帧仅推进一次环境。
 
 
 ## 战斗组合与首领
@@ -283,6 +283,15 @@ Canvas 入场使用 180ms 透明度与 10px 位移，仅推进 UI 时间；减�
 
 ### 生化绿水接入动态河道
 
-`WATERWAYS.toxic_swamp` 使第 7 关及全部对应章节直接构建 RiverSystem；WorldRenderer 不再创建旧的酸液发光平面，waterTex 保持 null。profile 的 turbidity、reflectivity、filmStrength、foamStrength 绑定到 waterStyle 四维 uniform，默认值为 [0,1,0,1]，其他水域沿用原输出。rippleSample() 将原有三次高度取样连同中心高度返回，漂浮纹理复用该高度，不增加采样或更新循环。几何位移、岸线解析距离、近岸浪峰和桥墩尾流仍由原实现负责。
+`WATERWAYS.toxic_swamp` 使第 7 关及全部对应章节直接构建 RiverSystem；WorldRenderer 不再创建旧的酸液发光平面，gridTexture 保持 null。profile 的 turbidity、reflectivity、filmStrength、foamStrength 绑定到 waterStyle 四维 uniform，默认值为 [0,1,0,1]，其他水域沿用原输出。rippleSample() 将原有三次高度取样连同中心高度返回，漂浮纹理复用该高度，不增加采样或更新循环。几何位移、岸线解析距离、近岸浪峰和桥墩尾流仍由原实现负责。
 
 ScenerySystem 的生化装饰和 WorldRenderer 的生化筒仓依据同一 shoreX() 移至干岸。岸边 InstancedMesh 湿石通过 userData.dispose 调用其 dispose()，释放专用实例缓冲；共享源图与反射缓存策略保持原归属。`tests/toxic-water.test.js` 验证全部生化关卡及原水域默认参数、暂停／选卡冻结、画质即时切换和反射缓存／资源生命周期。
+
+
+## 场景表面分支与装饰落岸审查
+
+`data/surface-modes.js` 按场景的 surface 类型明确选择 river／lava／ground／grid／space，构建检查覆盖所有 11 种地图与 800 关。液体地图缺少 WATERWAYS 配置会报错，禁止回退到通用滚动平面；已删除旧水面／酸液／熔岩 Canvas 贴图生成器。只有赛博地图使用专用 createCyberGridTexture() 和 gridTexture；遗城与洞窟地面固定，轨道地图透出既有空间星群，不再铺设移动星点地板。
+
+`data/bank-profiles.js` 集中管理普通岸坡和熔岩岸坡剖面，bankHeight() 与岸坡建模共享高度函数。普通河流及熔岩的沿线装饰按 shoreX() 放在干岸，九点采样基础范围的坡高，水平基座根据高差加深埋入岸坡，装饰底面与基础顶面相接。风暴海岸的既有海上风机保留独立基础。熔岩冷却石的两个 InstancedMesh 在切关时释放实例缓冲。
+
+`tests/surface-audit.test.js` 验证全战役的明确路由、配置遗漏、轨道星群和星点地板移除、陆地固定／网格动画冻结，并对实际岸坡三角网格射线检测，检查基座整个范围落在干岸、嵌地且未悬浮，以及多次切关的实例缓冲单次释放。
