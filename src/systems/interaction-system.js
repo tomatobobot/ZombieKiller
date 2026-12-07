@@ -3,6 +3,7 @@ import { THREE } from '../engine/three.js';
 import { Audio } from '../platform/audio.js';
 import { SUPPORT_ITEMS } from '../data/support-items.js';
 import { grantSupport } from './support-rewards.js';
+import {ENEMY_ENGAGEMENT} from '../data/enemy-tactics.js';
 
 // Closest approach in relative player/enemy motion, without temporary vectors.
 function contactDistanceSquared(ax,az,bx,bz) {
@@ -433,7 +434,7 @@ class InteractionSystem {
         e.group.visible = false;
         continue;
       }
-      e.group.visible=e.z>=pz-12 && e.z<=pz+85;
+      e.group.visible=e.z>=pz-12 && e.z<=pz+ENEMY_ENGAGEMENT.visibleAhead;
       if(!e.group.visible) continue;
       e.contactCooldown=Math.max(0,e.contactCooldown-dt);
       const oldX=e.x,oldZ=e.z;

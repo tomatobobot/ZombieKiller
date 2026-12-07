@@ -3,7 +3,7 @@ import { CONFIG } from '../data/config.js';
 import { THREE } from '../engine/three.js';
 import { disposeBranch } from '../rendering/dispose.js';
 import { getSharedGeos, createSheetCloneTexture, createContactShadow } from '../rendering/entity-resources.js';
-import { isRangedAttack, isChannel } from '../data/enemy-tactics.js';
+import { isRangedAttack, isChannel, enemyAwakeDistance, ENEMY_ATTACKS } from '../data/enemy-tactics.js';
 
 class EnemyEntity {
   constructor(scene, typeId, x, z, hpScale = 1, customHp = null, isMiniBoss = false, speedScale = 1, artOverride = null) {
@@ -217,13 +217,14 @@ class EnemyEntity {
     }
 
     const distZ = this.z - playerZ;
-    const activeMove = distZ < 52 && distZ > -4;
+    const activeMove = distZ < enemyAwakeDistance(this) && distZ > -4;
     this.recoveryTimer=Math.max(0,this.recoveryTimer-dt);
 
     if (activeMove && !this.movementLocked) {
       let dz = playerZ - this.z;
       const ability=this.spec.ability;
       const ranged=isRangedAttack(ability) || isChannel(ability);
+      const retreat=isRangedAttack(ability)?Math.min(38,Math.max(24,ENEMY_ATTACKS[ability].range*.45)):24;
       const flanker=ability==='runner' || ability==='weave';
       if(!this.isBoss && !ranged && distZ<1.5) dz=playerZ+2-this.z;
       let targetX=playerX;
@@ -236,8 +237,8 @@ class EnemyEntity {
       let stepDist = this.speed * this.slowFactor * dt;
       let directionX = dx / len, directionZ = dz / len;
       if(ability==='runner' && distZ<16) stepDist*=1.35;
-      if(ranged && distZ<24) {directionZ=1;directionX=dx/Math.max(1,Math.abs(dx));stepDist=(this.speed*1.25+Math.min(4,forwardSpeed*.35))*this.slowFactor*dt;}
-      else if(ranged && distZ<34) {directionZ=-.2;directionX=dx/Math.max(1,Math.abs(dx));}
+      if(ranged && distZ<retreat) {directionZ=1;directionX=dx/Math.max(1,Math.abs(dx));stepDist=(this.speed*1.25+Math.min(4,forwardSpeed*.35))*this.slowFactor*dt;}
+      else if(ranged && distZ<retreat+10) {directionZ=-.2;directionX=dx/Math.max(1,Math.abs(dx));}
       if(this.entryTimer>0 || this.recoveryTimer>0) stepDist*=.3;
       if(this.hasteTimer>0) stepDist*=1.25;
       if(this.attackState==='aim') stepDist*=.55;

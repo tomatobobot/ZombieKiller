@@ -167,6 +167,7 @@ async function initialize(game) {
     document.getElementById('branch-kind').value=params.get('branch')==='elite'?'elite':'supply';previewBranch();
   }
   if(params.has('threats')) previewThreats(params.has('threatSnapshot'));
+  if(params.has('range')) previewRange(params.has('rangeSnapshot'));
   if(params.has('contact')) previewContact(params.get('contact'));
   if(params.has('tactics')) previewTactics(params.get('tactics'));
   if(params.has('effects')) previewEffectBatch(params.get('batch')!=='0');
@@ -414,6 +415,23 @@ function previewThreats(snapshot=false) {
   }
 }
 document.getElementById('threat-demo').onclick=()=>previewThreats();
+function previewRange(snapshot=false) {
+  if(!app) return;
+  prepare();previewEncounterMode=true;
+  for(const key of ['enemies','props','gates','doors','survivors']) {app[key].forEach(e=>e.dispose());app[key]=[];}
+  app.boss=null;app.bosses.clear();app.enemyAbilities.clear();app.expedition.clear();
+  app.player.addUnits(8-app.player.count);app.player.addShield(4);app.player.setWeapon('Gatlin');
+  app.player.z=0;app.player.x=app.player.targetX=0;
+  for(const [id,x,z] of [['SpitterEnemy',-2,62],['MortarEnemy',2,78]]) app.levels.spawnEnemy(id,x,z,2,1);
+  app.cameraPos.set(0,9.5,-10.5);app.cameraLook.set(0,1,10);
+  app.fsm.changeState('PLAYING');
+  if(snapshot) {
+    for(let i=0;i<50;i++)app.fsm.update(1/60);
+    app.fsm.changeState('PAUSED');app.ui.dom.pauseModal.classList.add('hidden');
+  }
+  app.ui.syncTopHud();render();
+  status.textContent='远距离对射：喷吐者从 62m、炮尸从 78m 接战；落点锁定，远射增加预警时间';
+}
 document.getElementById('preview-upgrade').onclick = previewUpgrade;
 function previewEvolution() {
   if(!app) return;

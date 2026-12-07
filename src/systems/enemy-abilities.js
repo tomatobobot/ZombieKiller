@@ -1,6 +1,6 @@
 import { THREE } from '../engine/three.js';
 import { disposeBranch } from '../rendering/dispose.js';
-import { ENEMY_ATTACKS, ENEMY_PRESSURE, attackKind, isChannel, isRangedAttack as rangedAttack } from '../data/enemy-tactics.js';
+import { ENEMY_ATTACKS, ENEMY_PRESSURE, attackKind, isChannel, isRangedAttack as rangedAttack, enemyAwakeDistance, attackWarning } from '../data/enemy-tactics.js';
 import { wardTargets, finishReinforcementAttack, splitDefeatedEnemy } from './enemy-reinforcements.js';
 import {supportTargets,finishExpandedAttack,applyExpandedHit,updateExpandedField} from './enemy-expansion-abilities.js';
 import {createEnemyProjectile,updateEnemyProjectile} from '../rendering/enemy-projectile.js';
@@ -55,7 +55,7 @@ class EnemyAbilitySystem {
     if((kind==='rally' || kind==='purify') && !supportTargets(game,enemy,kind).length) return false;
     if(['ward','rally','purify'].includes(kind) && this.pending.filter(c=>['ward','rally','purify'].includes(c.kind)).length>=2) return false;
     if(!isChannel(kind) && this.pending.filter(c=>!isChannel(c.kind)).length>=this.pressure.slots) return false;
-    const total=isChannel(kind)?spec.windup:Math.max(.62,spec.windup*this.pressure.windup);
+    const total=attackWarning(kind,Math.hypot(enemy.x-p.x,enemy.z-p.z),this.pressure);
     let x=p.x,z=p.z+Math.max(0,p.forwardSpeed || 0)*(total+(spec.dash || 0)*.65);
     if(isChannel(kind) || kind==='detonate') {x=enemy.x;z=enemy.z;}
     else if(!rangedAttack(kind) && !spec.dash) z=THREE.MathUtils.clamp(z,enemy.z-3,enemy.z+3);
@@ -182,7 +182,8 @@ class EnemyAbilitySystem {
     }
     const candidates=[];
     for(const enemy of game.enemies) {
-      if(enemy.dead || enemy.isBoss || enemy.z<p.z-4 || enemy.z>p.z+52 || enemy.entryTimer>0) continue;
+      if(enemy.dead || enemy.isBoss || enemy.z<p.z-4 || enemy.z>p.z+enemyAwakeDistance(enemy) || enemy.entryTimer>0
+        || enemy.group.visible===false || enemy.spawnFade!==undefined && enemy.spawnFade<.9) continue;
       enemy.abilityCooldown=Math.max(0,enemy.abilityCooldown-dt);
       if(enemy.casting || enemy.recoveryTimer>0 || enemy.abilityCooldown>0) continue;
       const kind=attackKind(enemy),spec=ENEMY_ATTACKS[kind];
