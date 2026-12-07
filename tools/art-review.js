@@ -125,6 +125,37 @@ async function auditSceneShaders() {
   status.textContent=`Three.js r187 GPU 验收完成：${results.length}/${themes.length} 地图 · 编译错误 ${errors} · ${results.join('，')}${errors?` · ${shaderErrors[0].slice(0,1800)}`:''}`;
 }
 
+async function auditBossBattles(all=false) {
+  const chapters=all?Object.keys(app.config.BIOMES).map(b=>app.config.CHAPTERS.find(ch=>ch.biome===b)):[app.config.CHAPTERS[6]];
+  const results=[];
+  for(const chapter of chapters) {
+    selector.value=String(chapter.id);prepare();previewEncounterMode=true;
+    for(const enemy of app.enemies) if(enemy!==app.boss) enemy.kill();
+    app.expedition.clear();app.expedition.route.restTimer=1000;
+    const start=all?60:40,beforeErrors=shaderErrors.length;
+    app.player.z=app.boss.z-12;app.player.addUnits(start-app.player.count);app.player.shield=0;
+    app.player.fireTimer=100;app.player.invulnTimer=0;
+    const kinds=new Set(),frames=new Set();let minX=0,maxX=0;
+    app.fsm.changeState('PLAYING');
+    for(let i=0;i<60*(all?30:24) && app.fsm.currentStateId==='PLAYING';i++) {
+      app.fsm.update(1/60);app.world.updateEnvironment(1/60);
+      if(app.bosses.phase) kinds.add(app.bosses.phase.kind);
+      frames.add(app.boss.lastFrameIdx);minX=Math.min(minX,app.boss.x);maxX=Math.max(maxX,app.boss.x);
+      if(i%30===0) {
+        app.skyGroup.position.z=app.camera.position.z;app.scenery.update(0,app.runTime,app.player.z);
+        app.world.updateVisibility(app.camera.position.z+10);app.renderScene();
+      }
+    }
+    app.fsm.changeState('PAUSED');app.ui.dom.pauseModal.classList.add('hidden');render();
+    const passed=maxX-minX>1 && frames.size===4 && kinds.size===3 && app.player.count<start && shaderErrors.length===beforeErrors;
+    results.push({passed,label:`第${chapter.id}关 ${chapter.biome}:${passed?'通过':'失败'}（技能${kinds.size} / 动作${frames.size} / ${start}→${app.player.count}）`});
+    status.textContent=all?`Boss 实战验收 ${results.length}/${chapters.length} · ${results.map(r=>r.label).join('，')}`
+      :`第 7 关 Boss 自动验收 · 横向走位 ${minX.toFixed(1)}～${maxX.toFixed(1)}m · 动作帧 ${frames.size}/4 · 攻击 ${[...kinds].join('/')} · 站立小队 ${start} → ${app.player.count} · GPU 错误 ${shaderErrors.length}（实战循环，无手动触发技能）`;
+    await new Promise(requestAnimationFrame);
+  }
+  if(all) status.textContent=`Boss 实战验收完成 ${results.filter(r=>r.passed).length}/${chapters.length} · GPU 错误 ${shaderErrors.length} · ${results.map(r=>r.label).join('，')}`;
+}
+
 // Controlled CPU submission comparison, not a GPU/phone frame-rate benchmark.
 // Both paths use identical art, cameras, shader quality and reflection frames.
 async function auditRenderWork() {
@@ -195,6 +226,7 @@ async function initialize(game) {
   app.assets.preload().then(render);
   if(params.has('shaderAudit')) {await auditSceneShaders();return;}
   if(params.has('renderAudit')) {await auditRenderWork();return;}
+  if(params.has('bossAudit')) {await auditBossBattles(params.get('bossAudit')==='all');return;}
   for (const key of ['canyon_horizon_v2','glacier_horizon_v2','desert_horizon_v2','volcanic_horizon_v2','terrain_cliffs_v1','riverbank_gravel_v1','shore_foam_mask_v1','lava_flow_v1','basalt_bank_v1','player_loadouts_a_v2','player_loadouts_b_v2','player_supports_v1']) app.assets.onTextureReady(key, render);
   if (new URLSearchParams(location.search).has('shore')) previewShoreline();
   if (new URLSearchParams(location.search).has('motion') && (app.world.river || app.world.lava)) playRiverDemo();

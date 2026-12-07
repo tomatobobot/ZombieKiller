@@ -4,6 +4,7 @@ import { THREE } from '../engine/three.js';
 import { disposeBranch } from '../rendering/dispose.js';
 import { createSheetCloneTexture, createContactShadow } from '../rendering/entity-resources.js';
 import { isRangedAttack, isChannel, enemyAwakeDistance, ENEMY_ATTACKS } from '../data/enemy-tactics.js';
+import {updateBossArt} from '../rendering/boss-art.js';
 
 class EnemyEntity {
   constructor(scene, typeId, x, z, hpScale = 1, customHp = null, isMiniBoss = false, speedScale = 1, artOverride = null) {
@@ -263,18 +264,11 @@ class EnemyEntity {
     if(this.attackState==='aim') {
       this.spriteMat.color.lerp(this.attackTint,.35);this.spriteMesh.scale.y=.97;
     }
-    if(this.isBoss && this.attackState!=='ready') {
-      // Animate the existing generated frames even while movement is locked.
-      const frame=Math.min(this.frames-1,Math.floor(this.attackProgress*this.frames));
-      if(frame!==this.lastFrameIdx) {this.lastFrameIdx=frame;this.setFrame(frame);}
-      const impulse=this.attackState==='recoil'?Math.max(0,1-this.attackProgress*4):0;
-      this.spriteMesh.position.z=impulse*.22;
-      this.spriteMesh.rotation.x=-impulse*.045;
-    } else if(this.isBoss) {this.spriteMesh.position.z=0;this.spriteMesh.rotation.x=0;}
     if(this.attackState==='channel') this.spriteMat.color.lerp(this.attackTint,.2+this.attackProgress*.25);
     if(this.attackState==='dash') {
       this.spriteMesh.scale.set(1.08,.9,1);this.spriteMesh.position.y=this.spriteH*.45;
     }
+    if(this.isBoss && this.theme) updateBossArt(this,dt,time);
     this.group.position.set(this.x, 0, this.z);
     this.group.rotation.y = this.yaw;
 

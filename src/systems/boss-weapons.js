@@ -15,6 +15,7 @@ function leadTargetZ(game,boss,duration) {
 function beginBossWeapon(system,boss) {
   const game=system.game,p=game.player,spec=BOSS_WEAPONS[boss.theme];
   if(!spec) return false;
+  boss.strafeSpeed=0;
   const distance=Math.hypot(boss.x-p.x,boss.z-p.z),laneW=game.currentChapter.roadWidth/game.currentChapter.lanes;
   const flight=THREE.MathUtils.clamp(distance/BOSS_COMBAT.projectileSpeed,.45,1.8);
   const duration=BOSS_COMBAT.windup+flight,half=game.currentChapter.roadWidth/2-.8;

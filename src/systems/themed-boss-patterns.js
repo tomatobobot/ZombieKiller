@@ -1,5 +1,7 @@
 import {THREE} from '../engine/three.js';
 import {BOSS_THEMES} from '../data/bosses.js';
+import {createEnemyProjectile} from '../rendering/enemy-projectile.js';
+import {bossPatternZones} from './boss-pattern-zones.js';
 
 function ensureCovers(system) {
   if(system.covers.length) return;
@@ -28,21 +30,18 @@ function breakCovers(system,zones) {
 function themedPhase(system,boss,attack) {
   const g=system.game,p=g.player,ch=g.currentChapter,theme=BOSS_THEMES[boss.theme];
   if(!theme.patterns) return null;
-  const kind=theme.patterns[attack],laneW=ch.roadWidth/ch.lanes;
-  const lane=Math.max(0,Math.min(ch.lanes-1,Math.floor((p.x+ch.roadWidth/2)/laneW)));
-  const depth=boss.z-p.z+12,z=p.z+depth/2-6;
-  const zone=i=>({x:-ch.roadWidth/2+laneW*(i+.5),z,width:laneW*.82,length:depth});
-  let lanes=[lane],zones;
-  if(['rockfall','meteor','crystalVolley','sporeburst'].includes(kind)) lanes=[lane,(lane+Math.max(1,Math.floor(ch.lanes/2)))%ch.lanes];
-  if(kind==='laser' || kind==='gravity' || kind==='powerline') lanes=[0,ch.lanes-1];
-  if(kind==='pulse') lanes=Array.from({length:ch.lanes},(_,i)=>i).filter(i=>i%2===system.attackIndex%2);
-  if(kind==='lavafield' || kind==='resonance') {
-    const safe=(lane+1)%ch.lanes;lanes=Array.from({length:ch.lanes},(_,i)=>i).filter(i=>i!==safe);
-  }
-  lanes=[...new Set(lanes)].slice(0,Math.max(1,ch.lanes-1));zones=lanes.map(zone);
-  if(kind==='landslide' || kind==='stormfront') zones=[{x:(p.x>=0?1:-1)*ch.roadWidth/4,z,width:ch.roadWidth/2-.35,length:depth}];
-  if(kind==='sandblast') {ensureCovers(system);zones=[{x:0,z,width:ch.roadWidth,length:depth}];}
+  const kind=theme.patterns[attack];
+  const zones=bossPatternZones(ch,kind,system.attackIndex,p.x,p.z,boss.z);
+  if(kind==='sandblast') ensureCovers(system);
   const phase={kind,zones,elapsed:0,duration:1.4,impactZ:p.z,markers:zones.map(z=>system.marker(z,theme.color)),balls:[]};
+  if(kind==='poison') {
+    phase.shots=zones.map(zone=>{
+      const projectile=createEnemyProjectile(g,'venom',theme.color,6);
+      projectile.name='首领腐蚀毒团';projectile.visible=false;projectile.userData.trail.visible=false;
+      projectile.userData.figure.scale.set(1.2,1.5,1);system.root.add(projectile,projectile.userData.trail);
+      return {projectile,x:zone.x,z:p.z,startX:boss.x,startZ:boss.z,startY:boss.spriteH*.6,endY:.12,arcHeight:2.2};
+    });
+  }
   if(kind==='rockfall' || kind==='meteor' || kind==='crystalVolley') {
     phase.launch={x:boss.x,y:8,z:boss.z};
     for(const _ of zones) {
@@ -68,6 +67,7 @@ function impactThemed(system,boss,phase) {
     }
   }
   if(phase.kind==='sandblast' || phase.kind==='sandquake') breakCovers(system,phase.zones);
+  for(const shot of phase.shots || []) {system.remove(shot.projectile.userData.trail);system.remove(shot.projectile);}
   phase.balls.forEach(ball=>system.remove(ball));system.recover(boss);return true;
 }
 function updateField(system,hazard,dt) {
@@ -76,6 +76,7 @@ function updateField(system,hazard,dt) {
   if(hazard.tick>0 || !system.contains(hazard.zone)) return;
   hazard.tick=.9;
   const hit=system.damage(['eruption','lavafield'].includes(hazard.kind)?2:1,'首领领域',.04);
+  if(hazard.kind==='drain') g.vfx.spawnLightning(g.boss.x,g.boss.spriteH*.6,g.boss.z,p.x,1,p.z,'#B0DE75',.3);
   if(hit===true && hazard.kind==='drain') g.boss.hp=Math.min(g.boss.maxHp,g.boss.hp+g.boss.maxHp*.02);
   if(hit===true && hazard.kind==='roots') p.chillTimer=Math.max(p.chillTimer,1.5);
   if(hit===true && (!hazard.kind || hazard.kind==='fissure')) {system.chill=2;p.chillTimer=Math.max(p.chillTimer,2);}

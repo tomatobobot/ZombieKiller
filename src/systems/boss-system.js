@@ -5,6 +5,9 @@ import {BOSS_THEMES,BOSS_COMBAT} from '../data/bosses.js';
 import { disposeBranch } from '../rendering/dispose.js';
 import {themedPhase,impactThemed,updateField} from './themed-boss-patterns.js';
 import {beginBossWeapon,updateBossWeapon} from './boss-weapons.js';
+import {repositionBoss} from './boss-movement.js';
+import {updateEnemyProjectile} from '../rendering/enemy-projectile.js';
+import {bossLaneZone} from './boss-pattern-zones.js';
 
 /** Fixed targets, visible windups and bounded hazards, independent of decorative VFX. */
 class BossSystem {
@@ -17,6 +20,7 @@ class BossSystem {
     const theme=BOSS_THEMES[chapter.biome];
     if(!theme) return;
     boss.theme=chapter.biome;boss.displayName=theme.name;boss.movementLocked=true;
+    boss.patrolSide=1;boss.strafeSpeed=0;
     boss.attackTint.set(theme.color);
     boss.phaseLabel='观察预警，寻找反击时机';
     this.root=new THREE.Group();this.root.name='首领攻击预警';this.game.scene.add(this.root);
@@ -60,6 +64,7 @@ class BossSystem {
     // A melee charge must never cross an entire long-range engagement in half a second.
     if(boss.theme==='arctic_glacier' && this.attackIndex%2===0 && boss.z-p.z>28) {beginBossWeapon(this,boss);return;}
     const theme=BOSS_THEMES[boss.theme], attack=this.attackIndex++%2;
+    boss.strafeSpeed=0;
     this.weaponNext=true;boss.attackState='windup';boss.attackProgress=0;
     const themed=themedPhase(this,boss,attack);
     if(themed) {
@@ -71,7 +76,7 @@ class BossSystem {
     const lanes=[lane];
     if(boss.hp/boss.maxHp<.5 && attack===1 && ch.lanes>=3) lanes.push((lane+1)%ch.lanes);
     const minZ=p.z-7, maxZ=boss.z+5;
-    let zones=lanes.map(i=>({x:-ch.roadWidth/2+laneW*(i+.5),z:(minZ+maxZ)/2,width:laneW*.86,length:maxZ-minZ}));
+    let zones=lanes.map(i=>bossLaneZone(ch,i,(minZ+maxZ)/2,maxZ-minZ));
     if(boss.theme==='harbor' && attack===1) zones=[{x:(p.x>=0?1:-1)*ch.roadWidth/4,z:(minZ+maxZ)/2,width:ch.roadWidth/2-.35,length:maxZ-minZ}];
     const kind=boss.theme==='harbor' ? attack===0?'cannon':'chain' : attack===0?'charge':'fissure';
     const duration=kind==='charge'?1.5:1.35;
@@ -131,6 +136,9 @@ class BossSystem {
     }
     const phase=this.phase;
     if(!phase) {
+      repositionBoss(boss,game.currentChapter,dt);
+      const channel=this.hazards.find(h=>h.kind==='drain');
+      boss.attackState=channel?'channel':'ready';boss.attackProgress=channel?1-channel.life/2.4:0;
       this.cooldown-=dt;
       if(this.cooldown<=0 && !this.hazards.length) {
         if(this.weaponNext) beginBossWeapon(this,boss);else this.begin(boss);
@@ -160,6 +168,13 @@ class BossSystem {
     } else {
       phase.markers.forEach(marker=>{marker.children[0].material.opacity=.18+.18*Math.sin(t*Math.PI*5)**2;});
       phase.balls.forEach((ball,i)=>{const a=phase.launch,z=phase.zones[i];ball.position.set(THREE.MathUtils.lerp(a.x,z.x,t),THREE.MathUtils.lerp(a.y,.1,t)+Math.sin(t*Math.PI)*5,THREE.MathUtils.lerp(a.z,phase.impactZ,t));});
+      if(phase.shots) {
+        const flight=Math.max(0,(t-.3)/.7);
+        for(const shot of phase.shots) {
+          shot.projectile.visible=flight>0;shot.projectile.userData.trail.visible=flight>0;
+          if(flight>0) updateEnemyProjectile(game,shot,flight);
+        }
+      }
       if(t===1) this.impact(boss,phase);
     }
   }
