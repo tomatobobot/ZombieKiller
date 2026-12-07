@@ -13,7 +13,7 @@ function drawInterfaceScreen(view) {
   if(ui.screen==='lobby') {
     dim(ctx,w,h,.55);const r=l.lobby,ch=CONFIG.CHAPTERS[g.selectedChapterId-1] || CONFIG.CHAPTERS[0];
     text(ctx,'桥梁突围',w/2,r.titleY,l.short?28:38,'#f0f8fc','center',750);
-    text(ctx,`第 ${ch.id} / 300 关 · ${ch.name.replace(/^第\s*\d+\s*关\s*·\s*/,'')}`,w/2,r.titleY+40,13,'#b7d5e7','center');
+    text(ctx,`第 ${ch.id} / ${CONFIG.TOTAL_CHAPTERS} 关 · ${ch.name.replace(/^第\s*\d+\s*关\s*·\s*/,'')}`,w/2,r.titleY+40,13,'#b7d5e7','center');
     const best=g.saveData.bestRatings?.[`${ch.id}:${g.selectedDifficulty}`];
     if(best!==undefined) text(ctx,`最佳 ${gradeFor(best)}`,w/2,r.titleY+61,10,'#ffe29b','center');
     view.button(r.start,'btnStartSelected','出发',{selected:true,color:'#9ae5d6'});

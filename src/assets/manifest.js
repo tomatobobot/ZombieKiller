@@ -19,6 +19,8 @@ const ASSET_MANIFEST = {
   prop_crate: asset('prop_crate.png', { aspect: 440 / 299 }),
   player_loadouts_a_v2: asset('player_loadouts_a_v2.png', { grid: { columns: 4, rows: 5 }, fractionalCells: true, minCellSize: 192 }),
   player_loadouts_b_v2: asset('player_loadouts_b_v2.png', { grid: { columns: 4, rows: 5 }, fractionalCells: true, minCellSize: 192 }),
+  player_loadouts_c_v1: asset('player_loadouts_c_v1.png', { grid: { columns: 4, rows: 3 }, minCellSize: 256 }),
+  player_loadouts_d_v1: asset('player_loadouts_d_v1.png', { grid: { columns: 4, rows: 3 }, minCellSize: 256 }),
   player_supports_v1: asset('player_supports_v1.png', { grid: { columns: 2, rows: 2 }, fractionalCells: true }),
   skill_icons_v1: asset('skill_icons_v1.png', { grid: { columns: 6, rows: 4 }, minCellSize: 256 }),
   skill_fx_v1: asset('skill_fx_v1.png', { grid: { columns: 4, rows: 4 }, fractionalCells:true, minCellSize:192 }),
@@ -40,8 +42,10 @@ const ASSET_MANIFEST = {
   survivors_sheet_v1: asset('survivors_sheet_v1.png', { grid: { columns: 4, rows: 3 } }),
   // Preserve generated pixels; normalized UV cells support fractional pixel boundaries.
   specialists_sheet_v1: asset('specialists_sheet_v1.png', { grid: { columns: 5, rows: 3 }, fractionalCells: true }),
+  specialists_sheet_v2: asset('specialists_sheet_v2.png', { grid: { columns: 5, rows: 2 }, fractionalCells: true }),
   zombie_bomber_sheet_v1: asset('zombie_bomber_sheet_v1.png', { sheet: { frames: 4, aspect: 0.75 } }),
-  zombie_variants_v1: asset('zombie_variants_v1.png', { grid: { columns: 8, rows: 4 }, fractionalCells: true, minCellSize: 192 })
+  zombie_variants_v1: asset('zombie_variants_v1.png', { grid: { columns: 8, rows: 4 }, fractionalCells: true, minCellSize: 192 }),
+  zombie_variants_v2: asset('zombie_variants_v2.png', { grid: { columns: 4, rows: 6 }, minCellSize: 192 })
 };
 
 // Replaced with a fresh client-side decoding key by the production build only.

@@ -1,9 +1,10 @@
 import { DoorEntity } from '../entities/door.js';
 import { BuffGate } from '../entities/gate.js';
 import { BreakableProp } from '../entities/prop.js';
+import { unlockedArsenal } from './weapon-caches.js';
 
 function populateProceduralChapter(builder, ch) {
-  // 第 9~300 关确定性递进生成器。百关后限制波次规模以控制场景开销。
+  // 第 9~500 关确定性递进生成器。百关后限制波次规模以控制场景开销。
   let seed = ch.id * 9301 + 49297;
   const rand = () => {
     seed = (seed * 16807) % 2147483647;
@@ -103,7 +104,8 @@ function populateProceduralChapter(builder, ch) {
     } else if (roll === 1) {
       // 武器箱 / 破冰壁 / 黄金宝箱 + 激光门防线 + 战地磁铁/医疗箱
       const maxTier = Math.min(weaponsTier.length - 1, 1 + Math.floor((ch.id - 5) / 8) + Math.floor(progress * 3));
-      const wId = weaponsTier[maxTier];
+      const lateArsenal=ch.id>300?[...unlockedArsenal(ch.id).map(weapon=>weapon.id),'PlasmaRailgun','TeslaArc','RocketLauncher']:null;
+      const wId = lateArsenal?lateArsenal[(ch.id+Math.floor(waveIdx/5))%lateArsenal.length]:weaponsTier[maxTier];
       const crateKind = ch.biome === 'arctic_glacier' ? 'iceWall' : 'weaponCrate';
       builder.game.props.push(new BreakableProp(builder.game.scene, {
         kind: crateKind,

@@ -3,6 +3,7 @@ import { CONFIG } from '../data/config.js';
 import { THREE } from '../engine/three.js';
 import { disposeBranch } from '../rendering/dispose.js';
 import { getSharedGeos, createSheetCloneTexture, createContactShadow } from '../rendering/entity-resources.js';
+import { isRangedAttack, isChannel } from '../data/enemy-tactics.js';
 
 class EnemyEntity {
   constructor(scene, typeId, x, z, hpScale = 1, customHp = null, isMiniBoss = false, speedScale = 1, artOverride = null) {
@@ -38,7 +39,7 @@ class EnemyEntity {
     this.lastFrameIdx = this.stridePhase % 4;
     this.yaw = 0;
     this.abilityCooldown = .25 + this.phase / (Math.PI * 2) * .45;
-    if(['spit','frost'].includes(spec.ability)) this.abilityCooldown=.1+this.phase/(Math.PI*2)*.12;
+    if(isRangedAttack(spec.ability)) this.abilityCooldown=.1+this.phase/(Math.PI*2)*.12;
     this.tacticSide=this.phase<Math.PI?-1:1;
     this.entryTimer=0;
     this.recoveryTimer=0;
@@ -58,11 +59,12 @@ class EnemyEntity {
     this.frames = meta.frames || 4;
     this.atlasColumns = meta.columns || this.frames;
     this.atlasColumn = meta.column || 0;
+    this.atlasRects=meta.frameRects;this.atlasSize=meta.sourceSize;
     this.spriteH = spec.spriteH || (this.isBoss ? 4.45 : typeId === 'PanHuEnemy' ? 2.28 : this.isBomber ? 1.92 : 1.72);
     const spriteW = this.spriteH * meta.aspect;
 
     this.sheetTex = createSheetCloneTexture(sheetKey, this.frames, spec.atlas);
-    this.sheetTex.offset.x = (this.atlasColumn + this.lastFrameIdx % this.frames) / this.atlasColumns;
+    this.setFrame(this.lastFrameIdx % this.frames);
 
     this.spriteMat = new THREE.MeshBasicMaterial({
       map: this.sheetTex,
@@ -137,6 +139,14 @@ class EnemyEntity {
     this.group.visible = false;
   }
 
+  setFrame(frame) {
+    const rect=this.atlasRects?.[frame];
+    if(rect) {
+      const [x,y,w,h]=rect,[width,height]=this.atlasSize;
+      this.sheetTex.repeat.set(w/width,h/height);this.sheetTex.offset.set(x/width,1-(y+h)/height);
+    } else this.sheetTex.offset.x=(this.atlasColumn+frame)/this.atlasColumns;
+  }
+
   takeDamage(dmg, slowFactor = 1, slowDuration = 0,armorPierce=0) {
     if (this.dead) return false;
     if (this.armor > 0 && dmg > 0) {
@@ -195,7 +205,7 @@ class EnemyEntity {
       this.spriteMat.color.set('#74D7FF');
       this.group.scale.setScalar(this.baseScale);
     } else {
-      this.spriteMat.color.set('#FFFFFF');
+      this.spriteMat.color.set(this.warded && this.armor>0?'#B4DCFF':'#FFFFFF');
       this.group.scale.setScalar(this.baseScale);
     }
     if (this.volatileOrb) {
@@ -210,7 +220,7 @@ class EnemyEntity {
     if (activeMove && !this.movementLocked) {
       let dz = playerZ - this.z;
       const ability=this.spec.ability;
-      const ranged=['spit','frost','heal','summon'].includes(ability);
+      const ranged=isRangedAttack(ability) || isChannel(ability);
       const flanker=ability==='runner' || ability==='weave';
       if(!this.isBoss && !ranged && distZ<1.5) dz=playerZ+2-this.z;
       let targetX=playerX;
@@ -237,7 +247,7 @@ class EnemyEntity {
       const frameIdx = Math.floor(this.stridePhase) % this.frames;
       if (frameIdx !== this.lastFrameIdx) {
         this.lastFrameIdx = frameIdx;
-        this.sheetTex.offset.x = (this.atlasColumn + frameIdx) / this.atlasColumns;
+        this.setFrame(frameIdx);
         if (vfx && (frameIdx === 0 || frameIdx === 2)) {
           const isHeavy = this.isBoss || this.isMiniBoss || this.typeId === 'PanHuEnemy';
           if (isHeavy || Math.random() < 0.45) {

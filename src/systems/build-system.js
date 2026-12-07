@@ -1,5 +1,6 @@
 import { BUILD_CARDS, BUILD_PAIRS, FIRE_WEAPONS } from '../data/builds.js';
 import { SHOT_STYLES, shotStyle } from '../data/skill-effects.js';
+import { WEAPONS } from '../data/weapons.js';
 
 class BuildSystem {
   constructor(game) { this.game=game; this.clear(); }
@@ -31,11 +32,11 @@ class BuildSystem {
 
   projectile(weapon, drone=false) {
     const elements={
-      cold:!drone && (this.has('frostCore') || weapon.id==='BingNanBingQiang'),
+      cold:!drone && (this.has('frostCore') || weapon.element==='cold'),
       fire:!drone && (this.has('pyroCore') || FIRE_WEAPONS.has(weapon.id)),
-      electric:drone?this.has('droneRelay'):this.has('stormLink') || weapon.id==='TeslaArc'
+      electric:drone?this.has('droneRelay'):this.has('stormLink') || weapon.element==='electric'
     };
-    const style=shotStyle(this.modules,elements,drone);
+    const style=shotStyle(this.modules,elements,drone) || weapon.shotStyle || null;
     return {...elements,shotStyle:style,color:SHOT_STYLES[style]?.color || weapon.color};
   }
 
@@ -136,7 +137,7 @@ class BuildSystem {
 
   cardHint(id) {
     if(BUILD_CARDS[id]?.group) return '流派进阶二选一 · 选择后锁定该流派方向';
-    if(id==='stormLink' && (this.has('frostCore') || this.game.player.weaponId==='BingNanBingQiang')) return '组合就绪：霜电连锁';
+    if(id==='stormLink' && (this.has('frostCore') || WEAPONS[this.game.player.weaponId]?.element==='cold')) return '组合就绪：霜电连锁';
     if(id==='fuelCatalyst' && (this.has('pyroCore') || FIRE_WEAPONS.has(this.game.player.weaponId))) return '组合就绪：燃烧连爆';
     if(id==='droneRelay' && this.game.player.droneCount>0) return '组合就绪：无人机循环';
     if(BUILD_PAIRS[id]) return `后续可与「${BUILD_CARDS[BUILD_PAIRS[id]].name}」组合`;
@@ -145,7 +146,7 @@ class BuildSystem {
 
   summary() {
     const labels=[];
-    if(this.has('stormLink') && (this.has('frostCore') || this.game.player?.weaponId==='BingNanBingQiang')) labels.push('霜电连锁');
+    if(this.has('stormLink') && (this.has('frostCore') || WEAPONS[this.game.player?.weaponId]?.element==='cold')) labels.push('霜电连锁');
     if(this.has('fuelCatalyst') && (this.has('pyroCore') || FIRE_WEAPONS.has(this.game.player?.weaponId))) labels.push('燃烧连爆');
     if(this.has('droneRelay') && this.game.player?.droneCount>0) labels.push('无人机循环');
     for(const id of this.modules) if(BUILD_CARDS[id].group) labels.push(BUILD_CARDS[id].name);

@@ -15,7 +15,7 @@ function routeArena(chapter=17) {
   return app.expedition;
 }
 
-test('five route pack formations respect all 300 chapter unlocks, lanes, difficulty and per-pack limits',()=>{
+test('five route pack formations respect all 500 chapter unlocks, lanes, difficulty and per-pack limits',()=>{
   for(const ch of CONFIG.CHAPTERS) for(const diff of Object.values(CONFIG.DIFFICULTIES)) {
     const names=new Set(),types=new Set();
     for(let i=0;i<5;i++) {

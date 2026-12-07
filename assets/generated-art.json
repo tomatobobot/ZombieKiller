@@ -648,6 +648,77 @@
       "prompt": "Use case: stylized-concept. Asset type: production realistic game PBR albedo surface atlas, ONE 2048x2048 square, EXACTLY 2 columns by 2 rows of equal 1024 square texture tiles, no gutters, no borders. Each quadrant is an isolated full bleed seamless material tile, orthographic flat close-up, neutral diffuse lighting without baked cast shadows. Top left: light warm gray poured bridge concrete, tiny aggregate grains, hairline cracks, faint formwork traces and modest dark water staining, subtle realistic roughness, no large holes. Top right: desaturated weathered blue-gray painted structural steel, fine grain, subtle abrasion and restrained oxidation flecks, no large diagonal rust stripes, seamless evenly distributed detail. Bottom left: aged red-brown shipping-container corrugated steel, evenly repeated vertical ribs, chipped paint at crests, subtle rust along joints, no lettering, no logos. Bottom right: dark gray flat industrial rooftop membrane with patches, fine gravel, faint seams, subtle dampness, no objects or edges. Rich tactile surface detail appropriate for a realistic coastal bridge survival game, no oversaturated colors, no decorative illustrations, no perspective scene, no visible giant scratch or distinctive recurring spot. Every tile must repeat independently on both axes. No text, no numbers, no watermark.",
       "tool": "Built-in image_gen",
       "notes": "Original 1254x1254 PNG, source pixels preserved. Equal texture tiles, cropped at runtime and shared across chapters."
+    },
+    {
+      "file": "specialists_sheet_v2.png",
+      "grid": {
+        "columns": 5,
+        "rows": 2
+      },
+      "prompt": "Use case: stylized-concept. Asset type: transparent game sprite atlas for an existing polished 3D-rendered zombie runner game. Make exactly TEN distinct full-body rescue specialists in a perfectly regular FIVE-column TWO-row grid, landscape canvas 1536x1024. One isolated person centered in each equal cell; feet aligned at 94% of cell height, head at 8%, all equipment stays within cell with 10% side gutters. Front-facing, friendly adult proportions slightly stylized like high quality mobile military game renders, detailed fabric, armor and metal, soft neutral studio light, coherent scale and camera. Top row left to right: white/turquoise combat surgeon with medkit; navy riot shield guardian carrying a broad shield; red/orange demolitions technician with compact grenade belt; silver/violet railgun researcher carrying long futuristic electromagnetic rifle; teal ice ranger with crystalline cold canister. Bottom row: orange fire rescue commando with flamethrower fuel pack; purple lightning technician with glowing coil backpack; blue drone coordinator holding a tablet and a small quadcopter; sand/brown scavenger carrying supply backpack and scanner; gold/black veteran commander with tactical binoculars. Each raises one hand briefly as rescue signal where equipment permits. Distinct silhouettes and outfits, no huge glow outside bodies, no text, numbers, logos, ground, cast shadow, border, grid lines, scenery, cropped body or pixel art. True transparent alpha background throughout all empty areas, no painted checkerboard.",
+      "cells": [
+        "combatSurgeon",
+        "shieldGuardian",
+        "demolitionist",
+        "railResearcher",
+        "iceRanger",
+        "fireCommando",
+        "arcTechnician",
+        "droneCommander",
+        "scavenger",
+        "veteranCommander"
+      ],
+      "tool": "Built-in image_gen",
+      "notes": "Original generated PNG; alpha preserved. Runtime uses registered source cells, no resampling."
+    },
+    {
+      "file": "player_loadouts_c_v1.png",
+      "grid": {
+        "columns": 4,
+        "rows": 3
+      },
+      "prompt": "Use case: stylized-concept. Asset type: animated transparent armed player atlas for a 3D zombie runner. Exactly TWELVE full-body soldier sprites, FOUR equal columns and THREE equal rows, all cells square, landscape canvas aspect ratio 4:3, ideally1536x1152. Each row is one SAME soldier and gun in FOUR consecutive running gait frames left to right (left step, passing, right step, passing). Orthographic slightly overhead REAR view, soldiers running AWAY from viewer straight upward on the screen. Entire helmet, backpack, boots and forward pointing gun visible inside each cell with 10% clear gutters. Gun ALWAYS points straight UP the image parallel to vertical axis, never diagonal. Consistent camera, scale, anatomy and lighting across all frames. Polished detailed miniature sci-fi soldier renders matching a charcoal armored squad with teal helmet lights; realistic metal and fabric, slightly stylized sturdy proportions, no pixel art. ROW1 tan/yellow armored breach specialist with a chunky tactical shotgun held at right shoulder, short broad black barrel extending straight up beyond right shoulder. ROW2 silver/violet armored railgun specialist with a long heavy electromagnetic rifle and violet coils, barrel straight up. ROW3 white/teal cryogenic soldier with compact frost repeater and pale cyan canisters, barrel straight up. All rows clearly different equipment silhouettes. No projectile, muzzle flash, smoke, extra people, scenery, ground, cast shadows, labels, text, numbers, grids, logos or borders. True transparent alpha background everywhere between figures, no fake checkerboard. Keep poses compact so weapons never cross cell boundaries.",
+      "cells": [
+        "BreachShotgun",
+        "SiegeRailgun",
+        "CryoRepeater"
+      ],
+      "tool": "Built-in image_gen",
+      "notes": "Original generated PNG; alpha preserved. Runtime uses registered source cells, no resampling."
+    },
+    {
+      "file": "player_loadouts_d_v1.png",
+      "grid": {
+        "columns": 4,
+        "rows": 3
+      },
+      "prompt": "Use case: stylized-concept. Asset type: animated transparent armed player atlas for a 3D zombie runner. Exactly TWELVE full-body soldier sprites, FOUR equal columns and THREE equal rows, all cells square, landscape canvas aspect ratio4:3 ideally1536x1152. Each row one SAME soldier and gun in FOUR consecutive compact running gait frames (left step, passing, right step, passing). Orthographic slightly overhead REAR view, soldiers running AWAY from viewer straight upward. Entire helmet, backpack, boots and forward gun must fit inside each cell with at least12% fully transparent top and bottom padding and18% side padding; gun tips never touch cell edges. Gun ALWAYS points straight UP parallel to vertical image axis, never diagonally. Consistent neutral studio light, camera, scale, anatomy. Polished detailed miniature charcoal-armored sci-fi soldier renders, teal helmet light, realistic worn metal and fabric, slightly stylized sturdy proportions, no pixel art. ROW1 orange/charcoal demolition soldier with squat incendiary mortar launcher held along right shoulder and red fuel drums on backpack, straight up barrel. ROW2 navy/violet lightning commando with slim electric carbine pointing up and violet coil backpack. ROW3 silver/teal siege soldier holding a broad triple-barrel crystalline shard cannon aligned straight up, turquoise ammunition cartridge backpack. Distinct loadouts, no muzzle flash or projectile, no smoke or glowing halo outside figure. No ground, cast shadows, scenery, text, numbers, logos, frames or grid lines. Genuine transparent alpha background throughout empty areas, no fake checkerboard.",
+      "cells": [
+        "EmberMortar",
+        "StormCarbine",
+        "ShardCannon"
+      ],
+      "tool": "Built-in image_gen",
+      "notes": "Original generated PNG; alpha preserved. Runtime uses registered source cells, no resampling."
+    },
+    {
+      "file": "zombie_variants_v2.png",
+      "grid": {
+        "columns": 4,
+        "rows": 6
+      },
+      "cells": [
+        "ember",
+        "mortar",
+        "leech",
+        "disrupt",
+        "ward",
+        "split"
+      ],
+      "prompt": "Use case: stylized-concept. Asset type: production transparent animated monster sprite atlas for a polished 3D-rendered zombie survival runner game. Portrait canvas exactly1024x1536, precisely FOUR equal columns by SIX equal rows, 24 square cells. Each row is ONE distinct monster in four consistent consecutive walking gait frames from left to right, left step / passing / right step / passing. Front-facing, slightly overhead orthographic camera, walking toward camera, entire creature and equipment inside every cell. Each figure has at least8% clear top/bottom margin and12% side margin, aligned feet and consistent scale within each row. Detailed cinematic mobile game 3D renders, realistic worn armor and fabric, expressive monstrous faces, sturdy slightly stylized proportions, coherent neutral light. Row1 burned orange-black zombie with two glowing ember tanks on its back and a flame nozzle arm, no emitted fire. Row2 bulky rusty siege zombie with a short upward shoulder mortar tube and ammunition satchel. Row3 lean deep-crimson vampire parasite zombie with long segmented tendrils and red luminescent chest organ, no blood or gore. Row4 blue-violet cyber-infected zombie with twin antenna coils and a compact electromagnetic backpack. Row5 tall ivory/blue armored infected shaman with a shield-emitter staff and circular blue technology coils. Row6 squat moss-green brood mutant with a cluster of lime glowing pods on its back and two clawed arms, no gore. Every row unmistakably different silhouette. No scenery, floor, cast shadow, huge outside glow, smoke, attacks, projectiles, text, letters, numbers, grid lines, frames, logos, watermark or pixel art. Genuine transparent alpha background in every empty space, never painted checkerboard. Do not merge neighboring figures or crop feet/head/equipment.",
+      "editPrompt": "Use case: background-extraction. Edit target: attached 4-column 6-row monster sprite atlas. Remove ALL white, gray and pale background pixels, including the semi-transparent white haze currently covering every gutter. Output genuinely clear alpha0 outside the twenty-four monster silhouettes. Keep all 24 creatures, their order, anatomy, equipment, colors, exact positions and four-frame grid unchanged. Preserve pale armor and blue emitter coils inside creatures. No scenery, cast shadow, haze, colored panels, matte, checkerboard, text or new content. Crisp clean isolated sprite cutouts, with fully transparent corners and fully transparent cell gutters. Preserve canvas dimensions1024x1536 and existing square cells. Do not regenerate or rearrange the characters.",
+      "tool": "Built-in image_gen",
+      "notes": "Original generated PNG after built-in alpha extraction; six four-frame rows. Original pixels preserved at 1024×1536, no runtime external image service."
     }
   ]
 }

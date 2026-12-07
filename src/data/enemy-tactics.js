@@ -12,17 +12,23 @@ const ENEMY_ATTACKS = {
   spit:{range:48,windup:1.1,radius:1.65,cooldown:3.8,squadFraction:.075},
   frost:{range:48,windup:1.1,radius:1.65,cooldown:3.8,squadFraction:.04},
   heal:{range:46,windup:1.25,radius:10,cooldown:6},
-  summon:{range:46,windup:1.25,radius:3,cooldown:7}
+  summon:{range:46,windup:1.25,radius:3,cooldown:7},
+  ember:{range:44,windup:1.2,radius:1.65,cooldown:4.5,squadFraction:.06,projectile:true,damage:2,label:'燃烧弹'},
+  mortar:{range:50,windup:1.6,radius:2.15,cooldown:5.6,squadFraction:.09,projectile:true,damage:3,label:'攻城炮击'},
+  leech:{range:30,windup:1.15,radius:1.2,cooldown:4.8,squadFraction:.045,projectile:true,damage:1,label:'寄生弹'},
+  disrupt:{range:42,windup:1.3,radius:1.4,cooldown:5.5,squadFraction:.035,projectile:true,damage:1,label:'电磁干扰'},
+  ward:{range:46,windup:1.4,radius:8,cooldown:7,channel:true}
 };
 function attackKind(enemy) {
   if(enemy.isBoss) return null;
   const kind=enemy.spec.ability;
-  if(['spit','frost','heal','summon'].includes(kind)) return kind;
+  if(Object.hasOwn(ENEMY_ATTACKS,kind)) return kind;
   if(enemy.isBomber) return 'detonate';
   if(kind==='charge') return 'rush';
-  if(kind==='runner' || kind==='weave') return 'pounce';
+  if(kind==='runner' || kind==='weave' || kind==='split') return 'pounce';
   if(enemy.isMiniBoss || enemy.typeId==='PanHuEnemy') return 'slam';
   return 'swipe';
 }
-const isChannel=kind=>kind==='heal' || kind==='summon';
-export { ENEMY_PRESSURE, ENEMY_ATTACKS, attackKind, isChannel };
+const isChannel=kind=>kind==='heal' || kind==='summon' || !!ENEMY_ATTACKS[kind]?.channel;
+const isRangedAttack=kind=>kind==='spit' || kind==='frost' || !!ENEMY_ATTACKS[kind]?.projectile;
+export { ENEMY_PRESSURE, ENEMY_ATTACKS, attackKind, isChannel, isRangedAttack };

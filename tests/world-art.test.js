@@ -18,7 +18,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 installBrowser();
 const app = new GameApp({ persist: false, autoStartLoop: false });
 
-test('all 300 chapters have their full rescue roster reachable and clear of static obstacles', () => {
+test('all 500 chapters have their full rescue roster reachable and clear of static obstacles', () => {
   for (const ch of CONFIG.CHAPTERS) {
     app.startChapter(ch.id);
     assert.deepEqual(app.survivors.map(n => n.role), chapterRoles(ch), `chapter ${ch.id}`);

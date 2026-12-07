@@ -1,5 +1,8 @@
 // Visuals describe the actual projectile/status, independently of the equipped gun.
 const SHOT_STYLES = {
+  shrapnel:{cell:7,color:'#FFD18A',width:.35,height:.75,impact:10},
+  rail:{cell:8,color:'#D3AEFF',width:.5,height:2.1,impact:11},
+  shard:{cell:0,color:'#80FFE1',width:.5,height:1.25,impact:9},
   frost:{cell:0,color:'#8DE7FF',width:.58,height:1.35,impact:9},
   fire:{cell:1,color:'#FF963D',width:.66,height:1.45,impact:10},
   frostArc:{cell:2,color:'#A4EFFF',width:.64,height:1.5,impact:11},

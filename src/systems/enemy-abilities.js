@@ -1,8 +1,8 @@
 import { THREE } from '../engine/three.js';
 import { disposeBranch } from '../rendering/dispose.js';
-import { ENEMY_ATTACKS, ENEMY_PRESSURE, attackKind, isChannel } from '../data/enemy-tactics.js';
+import { ENEMY_ATTACKS, ENEMY_PRESSURE, attackKind, isChannel, isRangedAttack as rangedAttack } from '../data/enemy-tactics.js';
+import { wardTargets, finishReinforcementAttack, splitDefeatedEnemy } from './enemy-reinforcements.js';
 
-const rangedAttack=kind=>kind==='spit' || kind==='frost';
 function segmentDistance(px,pz,ax,az,bx,bz) {
   const dx=bx-ax,dz=bz-az,length=dx*dx+dz*dz;
   const t=length ? THREE.MathUtils.clamp(((px-ax)*dx+(pz-az)*dz)/length,0,1) : 0;
@@ -13,6 +13,7 @@ class EnemyAbilitySystem {
   constructor(game) {
     this.game=game;this.pending=[];this.hazards=[];this.entries=[];this.announcedTypes=new Set();
     this.nextAttackAt=0;this.stats={started:0,landed:0,dodged:0,interrupted:0,squadLost:0,byKind:{}};
+    this.handledDeaths=new WeakSet();
     this.root=new THREE.Group();this.root.name='怪物预警与投射物';game.scene.add(this.root);
   }
   get pressure() {return ENEMY_PRESSURE[this.game.activeDiff?.id] || ENEMY_PRESSURE.normal;}
@@ -42,12 +43,13 @@ class EnemyAbilitySystem {
       if(isChannel(cast.kind) || Math.abs(impactIn-delay)>.65) continue;
       zones.push({x:cast.x,z:cast.z,radius:ENEMY_ATTACKS[cast.kind].radius});
     }
-    for(const hazard of this.hazards) if(hazard.life>delay) zones.push({...hazard,radius:1.65});
+    for(const hazard of this.hazards) if(hazard.life>delay) zones.push({...hazard,radius:hazard.radius || 1.65});
     return [-1,-.5,0,.5,1].some(lane=>zones.every(zone=>Math.abs(zone.z-z)>zone.radius+1.3 || Math.abs(lane*limit-zone.x)>zone.radius+p.getRadius()*.18+.15));
   }
   cast(enemy,kind) {
     const spec=ENEMY_ATTACKS[kind],game=this.game,p=game.player;
     if(!spec || !p || enemy.casting || enemy.dead || this.pending.length>=24) return false;
+    if(kind==='ward' && (!wardTargets(game,enemy).length || this.pending.filter(c=>c.kind==='ward').length>=2)) return false;
     if(!isChannel(kind) && this.pending.filter(c=>!isChannel(c.kind)).length>=this.pressure.slots) return false;
     const total=isChannel(kind)?spec.windup:Math.max(.62,spec.windup*this.pressure.windup);
     let x=p.x,z=p.z+Math.max(0,p.forwardSpeed || 0)*(total+(spec.dash || 0)*.65);
@@ -79,7 +81,7 @@ class EnemyAbilitySystem {
   damage(cast,amount) {
     const before=this.game.player.count;
     amount=Math.max(amount,Math.ceil(before*(cast.hazard?.025:ENEMY_ATTACKS[cast.kind].squadFraction || 0)));
-    const result=this.game.interactions.damagePlayer(amount,cast.kind==='spit'?'腐蚀毒液':cast.kind==='frost'?'冰霜弹':'怪物攻击');
+    const result=this.game.interactions.damagePlayer(amount,ENEMY_ATTACKS[cast.kind].label || (cast.kind==='spit'?'腐蚀毒液':cast.kind==='frost'?'冰霜弹':'怪物攻击'));
     if(result===true || result==='shield') this.stats.landed++;
     if(result==='dodge') this.stats.dodged++;
     this.stats.squadLost+=Math.max(0,before-this.game.player.count);
@@ -91,6 +93,7 @@ class EnemyAbilitySystem {
   }
   finish(cast) {
     const {source,kind,x,z}=cast,game=this.game;
+    if(finishReinforcementAttack(this,cast)) return;
     if(rangedAttack(kind)) {
       if(kind==='frost') game.vfx.explode(x,.15,z,{type:'cryo',radius:1.8,scale:.7});
       else {game.vfx.burst(x,.4,z,'#A4DB55',12,4,.7);game.vfx.shockwave(x,.1,z,'#A4DB55',1.65,.4);}
@@ -141,7 +144,7 @@ class EnemyAbilitySystem {
       hazard.marker.material.opacity=.12+Math.min(.12,hazard.life*.1);
       if(hazard.tick<=0) {
         hazard.tick=.8;
-        if(p.y<1.3 && Math.hypot(p.x-hazard.x,p.z-hazard.z)<1.65) this.damage({...hazard,kind:'spit',hazard:true},1);
+        if(p.y<1.3 && Math.hypot(p.x-hazard.x,p.z-hazard.z)<(hazard.radius || 1.65)) this.damage({...hazard,kind:hazard.kind || 'spit',hazard:true},1);
       }
     }
     for(let i=this.pending.length-1;i>=0;i--) {
@@ -177,6 +180,7 @@ class EnemyAbilitySystem {
       if(!spec || distance>spec.range) continue;
       if(kind==='summon' && (enemy.summons>=6 || game.enemies.length>880)) continue;
       if(kind==='heal' && !game.enemies.some(ally=>!ally.dead && !ally.isBoss && ally.hp<ally.maxHp && Math.hypot(ally.x-enemy.x,ally.z-enemy.z)<10)) continue;
+      if(kind==='ward' && !wardTargets(game,enemy).length) {enemy.abilityCooldown=.5;continue;}
       candidates.push({enemy,kind,priority:distance<8?0:spec.dash?1:rangedAttack(kind)?2:3});
     }
     candidates.sort((a,b)=>a.priority-b.priority || (a.enemy.lastAttackAt || 0)-(b.enemy.lastAttackAt || 0));
@@ -192,7 +196,12 @@ class EnemyAbilitySystem {
     for(const cast of this.pending) this.release(cast);
     for(const entry of this.entries) entry.enemy.entryTimer=0;
     this.pending.length=0;this.hazards.length=0;this.entries.length=0;this.nextAttackAt=0;this.announcedTypes.clear();
+    this.handledDeaths=new WeakSet();
     this.stats={started:0,landed:0,dodged:0,interrupted:0,squadLost:0,byKind:{}};disposeBranch(this.root);
+  }
+  onDefeated(enemy) {
+    if(this.handledDeaths.has(enemy)) return;
+    this.handledDeaths.add(enemy);splitDefeatedEnemy(this.game,enemy);
   }
   dispose() {this.clear();this.game.scene.remove(this.root);}
 }

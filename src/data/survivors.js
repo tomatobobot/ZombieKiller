@@ -26,10 +26,27 @@ specialists.forEach(([id, name, color, unlock, reward, radio, effects], cell) =>
   roles[id] = { name, color, unlock, reward, radio, effects, row: Math.floor(cell / 5), column: cell % 5, atlas: 'specialists_sheet_v1' };
 });
 
+const veterans = [
+  ['combatSurgeon','战地外科医','#8FE9DA',75,'+4 队员 · +2 护盾 · 充能 +15',{units:4,shield:2,energy:15}],
+  ['shieldGuardian','防暴卫士','#89B6E8',95,'+2 队员 · +5 护盾',{units:2,shield:5}],
+  ['demolitionist','破阵专家','#FFAE6E',115,'+2 队员 · 破阵霰弹枪 · 狂暴 4 秒',{units:2,weapon:'BreachShotgun',overdrive:4}],
+  ['railResearcher','磁轨研究员','#CCA9FF',145,'+1 队员 · 攻城磁轨枪 · 伤害 +15%',{units:1,weapon:'SiegeRailgun',damage:.15}],
+  ['iceRanger','冰川猎手','#9CEAFF',185,'+2 队员 · 冰川连发器 · 冻结压制 4 秒',{units:2,weapon:'CryoRepeater',freeze:4}],
+  ['fireCommando','烈焰突击手','#FF9B62',235,'+2 队员 · 熔火迫击炮',{units:2,weapon:'EmberMortar'}],
+  ['arcTechnician','电弧技师','#BCA0FF',315,'+2 队员 · 风暴卡宾枪 · 充能 +25',{units:2,weapon:'StormCarbine',energy:25}],
+  ['droneCommander','蜂群指挥官','#8CD4FF',355,'+1 队员 · 无人机 · 无人机伤害 +35% · +2 护盾',{units:1,drone:true,droneDamage:.35,shield:2}],
+  ['scavenger','荒野拾荒者','#DEC18D',395,'+4 队员 · 磁吸 20 秒 · 金币 +180',{units:4,magnet:20,gold:180}],
+  ['veteranCommander','远征老兵','#FFE59A',445,'+3 队员 · 晶簇裂甲炮 · 伤害 +15%',{units:3,weapon:'ShardCannon',damage:.15}]
+];
+veterans.forEach(([id,name,color,unlock,reward,effects],cell)=>{
+  roles[id]={name,color,unlock,reward,effects,radio:'装备就绪，接应后立即支援。',
+    atlas:'specialists_sheet_v2',row:Math.floor(cell/5),column:cell%5,atlasRows:2,aspect:1536/5/512};
+});
+
 function survivorArt(role) {
   const spec = roles[role];
   return spec.atlas
-    ? { asset: spec.atlas, columns: 5, rows: 3, column: spec.column, row: spec.row, frames: 1 }
+    ? { asset: spec.atlas, columns: 5, rows: spec.atlasRows || 3, column: spec.column, row: spec.row, frames: 1, aspect:spec.aspect || 1 }
     : { asset: 'survivors_sheet_v1', columns: 4, rows: 3, column: 0, row: spec.row, frames: 4 };
 }
 
@@ -39,7 +56,10 @@ function chapterRoles(chapter) {
   const count = chapter.id >= 101 ? 5 : chapter.id >= 25 ? 4 : 3;
   const offset = (chapter.id - 9) % available.length;
   // Contiguous rotation guarantees unique roles and a regular appearance for every specialist.
-  return Array.from({ length: count }, (_, index) => available[(offset + index) % available.length]);
+  const roster=Array.from({ length: count }, (_, index) => available[(offset + index) % available.length]);
+  const debut=Object.keys(roles).find(id=>roles[id].atlasRows===2 && roles[id].unlock===chapter.id);
+  if(debut && !roster.includes(debut)) roster[0]=debut;
+  return roster;
 }
 
 export { roles, survivorArt, chapterRoles };

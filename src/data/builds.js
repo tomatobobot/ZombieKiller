@@ -1,3 +1,5 @@
+import { WEAPONS } from './weapons.js';
+
 const BUILD_CARDS = {
   frostCore: { name:'霜冻弹芯', tag:'冰霜', icon:'❄', description:'子弹附带 2 秒减速，为霜电连锁建立冰霜标记', effects:{ modules:['frostCore'] } },
   stormLink: { name:'电弧耦合', tag:'冰雷联动', icon:'ϟ', description:'子弹连锁一个目标；命中受寒目标时引发小范围霜电爆发', effects:{ modules:['stormLink'] } },
@@ -16,6 +18,6 @@ const BUILD_CARDS = {
 const BUILD_CORES = ['frostCore','pyroCore','droneCore'];
 const BUILD_PAIRS = { frostCore:'stormLink', pyroCore:'fuelCatalyst', droneCore:'droneRelay' };
 const BUILD_EVOLUTIONS = { stormLink:['absoluteZero','thunderhead'], fuelCatalyst:['wildfire','deepEmbers'], droneRelay:['supplyWing','assaultWing'] };
-const FIRE_WEAPONS = new Set(['NengLiangNanHongQiang','RocketLauncher','Flamethrower']);
+const FIRE_WEAPONS = new Set(Object.values(WEAPONS).filter(weapon=>weapon.element==='fire').map(weapon=>weapon.id));
 
 export { BUILD_CARDS, BUILD_CORES, BUILD_PAIRS, BUILD_EVOLUTIONS, FIRE_WEAPONS };

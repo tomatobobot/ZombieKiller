@@ -63,7 +63,7 @@ test('ratings reward engagement/rescues and penalise real hits, with best record
   assert.equal(app.performance.finish(true).grade,'S');assert.equal(app.saveData.bestRatings['1:normal'],100);
   app.performance.hurt(3);assert.equal(app.performance.hits,1);
   app.performance.finish(true);assert.equal(app.saveData.bestRatings['1:normal'],100);
-  const save=normalizeSave({...app.saveData,bestRatings:{'1:normal':100,'2:hard':77,'301:normal':90,'1:invalid':95}});
+  const save=normalizeSave({...app.saveData,bestRatings:{'1:normal':100,'2:hard':77,'501:normal':90,'1:invalid':95}});
   assert.deepEqual(save.bestRatings,{'1:normal':100,'2:hard':77});assert.equal(browser.storage.size,0);
   arena();for(let i=0;i<10;i++) app.performance.observe(app.levels.spawnEnemy('LittleEnemy',0,8));
   assert.notEqual(app.performance.snapshot(true).grade,'S');assert.equal(app.performance.finish(false).grade,'D');

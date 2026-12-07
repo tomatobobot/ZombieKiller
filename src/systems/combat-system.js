@@ -27,7 +27,9 @@ class CombatSystem {
       for (const m of this.game.muzzleScratch) {
         for (let p = 0; p < wcfg.pellets; p++) {
           const fan=Math.max(-1,Math.min(1,(m.x-this.game.player.x)/Math.max(.5,this.game.player.getRadius())))*formation.fan;
-          const spreadAngle = fan+(Math.random() - 0.5) * wcfg.spread * (wcfg.pellets > 1 ? 2.2 : 1)*formation.spread;
+          const spreadAngle = fan+(wcfg.unlock && wcfg.pellets>1
+            ? (p/(wcfg.pellets-1)-.5)*wcfg.spread*2.2
+            : (Math.random() - 0.5) * wcfg.spread * (wcfg.pellets > 1 ? 2.2 : 1))*formation.spread;
           this.game.bullets.spawn({
             ...elements,
             x: m.x,
@@ -37,7 +39,8 @@ class CombatSystem {
             vz: Math.cos(spreadAngle) * wcfg.bulletSpeed,
             dmg: dmgPerBullet / wcfg.pellets,
             pierce: wcfg.pierce+(counter?COUNTER.pierce:0),
-            armorPierce:formation.armorPierce,counter,knockback:counter?COUNTER.knockback:0,
+            armorPierce:Math.min(.7,formation.armorPierce+(wcfg.armorPierce || 0)),counter,
+            knockback:counter?COUNTER.knockback:wcfg.knockback || 0,
             splashRadius: wcfg.splashRadius,
             life: wcfg.life || 1.25,
             chainCount: Math.max(wcfg.chainCount || 0,this.game.builds.has('stormLink')?1:0),
@@ -297,6 +300,7 @@ class CombatSystem {
 
     if (killed) {
       enemy.combatDefeated=true;
+      this.game.enemyAbilities.onDefeated(enemy);
       this.game.builds.onKill(enemy);
       this.game.kills += 1;
       const diff = this.game.activeDiff || this.game._getDiff();

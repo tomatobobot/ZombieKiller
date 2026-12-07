@@ -10,6 +10,8 @@ function grantSupport(game, effects) {
   if (effects.energy) game.skillEnergy = Math.min(100, game.skillEnergy + effects.energy);
   if (effects.gold) game.runGold += effects.gold;
   if (effects.drone) player.enableDrone();
+  if (effects.droneDamage) player.droneDamageMult=Math.min(3,player.droneDamageMult+effects.droneDamage);
+  if (effects.weapon) player.setWeapon(effects.weapon);
   if (effects.tank) player.enableTank();
   if (effects.bulldozer) player.enableBulldozer();
   if (effects.overdrive) player.triggerOverdrive(effects.overdrive);

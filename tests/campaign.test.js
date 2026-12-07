@@ -28,20 +28,20 @@ test('first 100 chapters retain their original combat layouts and stats alongsid
       app.selectedDifficulty = expected.difficulty;
       app.startChapter(expected.chapter);
       const layout = Object.fromEntries(Object.entries(fields).map(([group, keys]) => [group,
-        app[group].filter(entity => (group !== 'props' || !SUPPORT_ITEMS[entity.kind]) && (group !== 'enemies' || !ENEMIES[entity.typeId].variant))
+        app[group].filter(entity => (group !== 'props' || !SUPPORT_ITEMS[entity.kind] && !entity.arsenalCache) && (group !== 'enemies' || !ENEMIES[entity.typeId].variant))
           .map(entity => Object.fromEntries(keys.map(key => [key, entity[key]])))
       ]));
       const counts = Object.fromEntries(Object.entries(layout).map(([key, entities]) => [key, entities.length]));
       const { survivors, ...combatCounts } = expected.counts;
       assert.deepEqual(counts, combatCounts, `chapter ${expected.chapter}/${expected.difficulty}`);
       // Reinsert the old rescue layout only when hashing the original combat baseline.
-      // New role rotation and pickups are validated independently in expansion.test.js.
+      // New role rotation, weapon caches and pickups are validated independently in expansion.test.js.
       // The authored opening is unchanged; the expedition and final arena extend beyond it.
       const chapter = CONFIG.CHAPTERS[expected.chapter - 1];
       const oldSurvivors = app.survivors;
       const oldProps = app.props;
       app.survivors = [];
-      app.props = oldProps.filter(entity => !SUPPORT_ITEMS[entity.kind]);
+      app.props = oldProps.filter(entity => !SUPPORT_ITEMS[entity.kind] && !entity.arsenalCache);
       app.rescues.populate(chapter, ['medic', 'engineer', 'scout']);
       const legacySurvivors = app.survivors;
       app.survivors = oldSurvivors;

@@ -38,6 +38,7 @@ const WEAPONS = {
   BingNanBingQiang: {
     id: 'BingNanBingQiang',
     name: '极寒冰枪',
+    element: 'cold',
     desc: '命中减速敌人 45%，风筝尸潮利器',
     roleType: 'BingNan',
     bulletType: 'Bullet3',
@@ -56,6 +57,7 @@ const WEAPONS = {
   NengLiangNanHongQiang: {
     id: 'NengLiangNanHongQiang',
     name: '赤炎重炮',
+    element: 'fire',
     desc: '高爆等离子弹，命中造成范围溅射',
     roleType: 'EnergyRole',
     bulletType: 'Bullet4',
@@ -110,6 +112,7 @@ const WEAPONS = {
   RocketLauncher: {
     id: 'RocketLauncher',
     name: '烈焰火箭筒',
+    element: 'fire',
     desc: '超大范围高爆溅射，一键清场尸潮',
     roleType: 'EnergyRole',
     bulletType: 'Bullet7',
@@ -146,6 +149,7 @@ const WEAPONS = {
   TeslaArc: {
     id: 'TeslaArc',
     name: '雷霆电弧枪',
+    element: 'electric',
     desc: '命中后触发 3 重连锁闪电清场',
     roleType: 'EnergyRole',
     bulletType: 'Bullet9',
@@ -166,6 +170,7 @@ const WEAPONS = {
   Flamethrower: {
     id: 'Flamethrower',
     name: '地狱喷火器',
+    element: 'fire',
     desc: '扇形三发烈焰爆弹，近中程融化尸潮',
     roleType: 'EnergyRole',
     bulletType: 'Bullet10',
@@ -181,6 +186,42 @@ const WEAPONS = {
     life: 0.58,
     slowFactor: 1,
     slowDuration: 0
+  },
+  BreachShotgun: {
+    id:'BreachShotgun',name:'破阵霰弹枪',desc:'五发扇形霰弹，近程击退并削弱护甲',unlock:75,
+    roleType:'EnergyRole',bulletType:'Bullet11',color:'#FFD18A',emissive:'#FFB34D',
+    dmg:48,fireInterval:.32,bulletSpeed:44,spread:.14,pellets:5,pierce:1,splashRadius:0,
+    life:.7,armorPierce:.15,knockback:.35,slowFactor:1,slowDuration:0,shotStyle:'shrapnel'
+  },
+  SiegeRailgun: {
+    id:'SiegeRailgun',name:'攻城磁轨枪',desc:'重型磁轨弹，贯穿八个目标并穿透六成护甲',unlock:125,
+    roleType:'EnergyRole',bulletType:'Bullet12',color:'#D3AEFF',emissive:'#A573FF',
+    dmg:92,fireInterval:.48,bulletSpeed:85,spread:.008,pellets:1,pierce:8,splashRadius:0,
+    armorPierce:.6,slowFactor:1,slowDuration:0,shotStyle:'rail'
+  },
+  CryoRepeater: {
+    id:'CryoRepeater',name:'冰川连发器',desc:'高速双穿冰弹，持续减速成群敌人',unlock:175,element:'cold',
+    roleType:'BingNan',bulletType:'Bullet13',color:'#B5F3FF',emissive:'#56D6FF',
+    dmg:22,fireInterval:.13,bulletSpeed:54,spread:.025,pellets:1,pierce:2,splashRadius:0,
+    slowFactor:.4,slowDuration:2.4
+  },
+  EmberMortar: {
+    id:'EmberMortar',name:'熔火迫击炮',desc:'燃烧爆弹覆盖三米范围，并留下持续灼烧',unlock:225,element:'fire',
+    roleType:'EnergyRole',bulletType:'Bullet14',color:'#FF9A4D',emissive:'#FF541F',
+    dmg:68,fireInterval:.42,bulletSpeed:36,spread:.02,pellets:1,pierce:1,splashRadius:3,
+    slowFactor:1,slowDuration:0
+  },
+  StormCarbine: {
+    id:'StormCarbine',name:'风暴卡宾枪',desc:'快速电弧连射，每发额外连锁四个近邻目标',unlock:305,element:'electric',
+    roleType:'EnergyRole',bulletType:'Bullet15',color:'#C9ABFF',emissive:'#9365FF',
+    dmg:25,fireInterval:.16,bulletSpeed:60,spread:.018,pellets:1,pierce:1,splashRadius:0,
+    chainCount:4,chainRadius:4,slowFactor:.75,slowDuration:.8
+  },
+  ShardCannon: {
+    id:'ShardCannon',name:'晶簇裂甲炮',desc:'三束晶簇穿透弹，兼具小范围爆破与破甲',unlock:405,
+    roleType:'EnergyRole',bulletType:'Bullet16',color:'#80FFE1',emissive:'#33DABB',
+    dmg:72,fireInterval:.3,bulletSpeed:62,spread:.085,pellets:3,pierce:3,splashRadius:1.2,
+    armorPierce:.35,slowFactor:1,slowDuration:0,shotStyle:'shard'
   }
 };
 

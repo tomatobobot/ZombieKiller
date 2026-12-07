@@ -1,14 +1,16 @@
 import {BUILD_CARDS,BUILD_PAIRS,FIRE_WEAPONS} from '../data/builds.js';
 import {PLAYER_LOADOUTS} from '../data/player-art.js';
 import {SHOT_STYLES,shotStyle} from '../data/skill-effects.js';
+import {WEAPONS} from '../data/weapons.js';
 
 function previewSpec(game,id) {
   const modules=new Set(game.builds.modules);modules.add(id);
   const drone=['droneCore','droneRelay','supplyWing','assaultWing','wingman'].includes(id);
-  const cold=modules.has('frostCore') || game.player.weaponId==='BingNanBingQiang';
+  const weapon=WEAPONS[game.player.weaponId];
+  const cold=modules.has('frostCore') || weapon?.element==='cold';
   const fire=modules.has('pyroCore') || FIRE_WEAPONS.has(game.player.weaponId);
-  const electric=modules.has('stormLink') || game.player.weaponId==='TeslaArc';
-  const style=shotStyle(modules,{cold,fire,electric},drone);
+  const electric=modules.has('stormLink') || weapon?.element==='electric';
+  const style=shotStyle(modules,{cold,fire,electric},drone) || weapon?.shotStyle || null;
   const support=['armor','battery','recovery','formation','salvage'].includes(id);
   return {style,shot:SHOT_STYLES[style],cold,fire,electric,drone,support};
 }
@@ -16,7 +18,7 @@ function synergyLinks(game,id) {
   const required=BUILD_CARDS[id]?.requires;
   if(required && game.builds.has(required)) return [required];
   const core=Object.keys(BUILD_PAIRS).find(core=>BUILD_PAIRS[core]===id);
-  if(core && (game.builds.has(core) || core==='frostCore' && game.player.weaponId==='BingNanBingQiang'
+  if(core && (game.builds.has(core) || core==='frostCore' && WEAPONS[game.player.weaponId]?.element==='cold'
     || core==='pyroCore' && FIRE_WEAPONS.has(game.player.weaponId) || core==='droneCore' && game.player.droneCount>0)) return [core];
   const pair=BUILD_PAIRS[id];return pair && game.builds.has(pair)?[pair]:[];
 }

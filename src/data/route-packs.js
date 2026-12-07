@@ -11,6 +11,7 @@ const specialists = {
 function routePack(chapter,index,difficulty) {
   const pattern=index%PACK_NAMES.length;
   const available=(specialists[chapter.biome] || specialists.harbor).filter(id=>ENEMIES[id].unlock<=chapter.id);
+  const reinforcements=Object.values(ENEMIES).filter(spec=>spec.reinforcement && spec.unlock<=chapter.id);
   const ranged=available.filter(id=>['spit','frost'].includes(ENEMIES[id].ability));
   const count=Math.min(14,Math.round((8+Math.min(2,Math.floor(chapter.id/70)))*(difficulty.countMult || 1)));
   return {name:PACK_NAMES[pattern],members:Array.from({length:count},(_,i)=>{
@@ -21,6 +22,8 @@ function routePack(chapter,index,difficulty) {
     if(available.length && (i===count-1 || pattern===3 && i===count-2)) type=available[(index+i)%available.length];
     if(chapter.id>=3 && i===count-1) type=ranged.length?ranged[index%ranged.length]:'SpitterEnemy';
     if(chapter.id>=3 && pattern===1 && i===count-2) type='BomberEnemy';
+    // Replace one existing member; special monsters share the original live budget.
+    if(i===count-3 && reinforcements.length && index%3!==1) type=reinforcements[(index+Math.floor(chapter.id/100))%reinforcements.length].id;
     let lane=i%chapter.lanes;
     if(pattern===1) lane=i%2 ? 0 : chapter.lanes-1;
     if(pattern===4) lane=(i*2+index)%chapter.lanes;

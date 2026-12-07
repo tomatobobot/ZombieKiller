@@ -20,5 +20,14 @@ const PLAYER_LOADOUTS = Object.fromEntries(weaponOrder.map((id,index)=>[id,{
   ...registered[index],columns:4,rows:5,row:index%5,column:0,frames:4,
   muzzleScale:['Gatlin','RocketLauncher','NengLiangNanHongQiang'].includes(id)?.24:.18
 }]));
+// Registered original expansion pixels and barrel tips; no atlas resampling.
+Object.assign(PLAYER_LOADOUTS,{
+  "BreachShotgun":{"key":"player_loadouts_c_v1","sourceSize":[1448,1086],"columns":4,"rows":3,"row":0,"column":0,"frames":4,"frameRects":[[0,0,362,362],[362,0,362,362],[724,0,362,362],[1086,0,362,362]],"muzzleFrames":[[0.679558,0.0220994],[0.6574586,0.0276243],[0.6353591,0.0359116],[0.6104972,0.0303867]],"muzzleScale":0.21},
+  "SiegeRailgun":{"key":"player_loadouts_c_v1","sourceSize":[1448,1086],"columns":4,"rows":3,"row":1,"column":0,"frames":4,"frameRects":[[0,355,362,362],[362,355,362,362],[724,355,362,362],[1086,355,362,362]],"muzzleFrames":[[0.6685083,0.0359116],[0.6491713,0.0359116],[0.6270718,0.0359116],[0.6049724,0.0276243]],"muzzleScale":0.21},
+  "CryoRepeater":{"key":"player_loadouts_c_v1","sourceSize":[1448,1086],"columns":4,"rows":3,"row":2,"column":0,"frames":4,"frameRects":[[0,724,362,362],[362,724,362,362],[724,724,362,362],[1086,724,362,362]],"muzzleFrames":[[0.6740331,0.058011],[0.6491713,0.0607735],[0.6353591,0.0662983],[0.6160221,0.0635359]],"muzzleScale":0.21},
+  "EmberMortar":{"key":"player_loadouts_d_v1","sourceSize":[1448,1086],"columns":4,"rows":3,"row":0,"column":0,"frames":4,"frameRects":[[0,0,362,362],[362,0,362,362],[724,0,362,362],[1086,0,362,362]],"muzzleFrames":[[0.7154696,0.038674],[0.6685083,0.038674],[0.6160221,0.0497238],[0.5718232,0.0441989]],"muzzleScale":0.21},
+  "StormCarbine":{"key":"player_loadouts_d_v1","sourceSize":[1448,1086],"columns":4,"rows":3,"row":1,"column":0,"frames":4,"frameRects":[[0,362,362,362],[362,362,362,362],[724,362,362,362],[1086,362,362,362]],"muzzleFrames":[[0.7154696,0.038674],[0.6629834,0.0359116],[0.6187845,0.0414365],[0.5745856,0.0359116]],"muzzleScale":0.21},
+  "ShardCannon":{"key":"player_loadouts_d_v1","sourceSize":[1448,1086],"columns":4,"rows":3,"row":2,"column":0,"frames":4,"frameRects":[[0,724,362,362],[362,724,362,362],[724,724,362,362],[1086,724,362,362]],"muzzleFrames":[[0.7209945,0.0414365],[0.6685083,0.038674],[0.6243094,0.0469613],[0.5745856,0.038674]],"muzzleScale":0.21}
+});
 const SUPPORT_ART = { drone:0, tank:1, bulldozer:2, skateboard:3 };
 export { PLAYER_LOADOUTS, SUPPORT_ART };

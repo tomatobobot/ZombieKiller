@@ -12,10 +12,10 @@ installBrowser();const app=new GameApp({persist:false,autoStartLoop:false});
 after(()=>app.destroy());
 function settle() {app.player.update(.3,0,app.currentChapter.roadWidth/2,0);}
 
-test('all ten weapons have distinct four-frame armed soldiers and the new originals have alpha in each cell',()=>{
+test('all sixteen weapons have distinct four-frame armed soldiers and the new originals have alpha in each cell',()=>{
   assert.deepEqual(Object.keys(PLAYER_LOADOUTS),Object.keys(CONFIG.WEAPONS));
-  const cells=new Set(Object.values(PLAYER_LOADOUTS).map(s=>`${s.key}:${s.row}`));assert.equal(cells.size,10);
-  for(const [key,columns,rows] of [['player_loadouts_a_v2',4,5],['player_loadouts_b_v2',4,5],['player_supports_v1',2,2]]) {
+  const cells=new Set(Object.values(PLAYER_LOADOUTS).map(s=>`${s.key}:${s.row}`));assert.equal(cells.size,16);
+  for(const [key,columns,rows] of [['player_loadouts_a_v2',4,5],['player_loadouts_b_v2',4,5],['player_loadouts_c_v1',4,3],['player_loadouts_d_v1',4,3],['player_supports_v1',2,2]]) {
     const png=readRgbaPng(new URL(`../assets/${key}.png`,import.meta.url));
     assert.ok(png.ratio>.25 && png.opaqueRatio>.15);assert.ok(png.corners.every(a=>a<=8));
     for(let row=0;row<rows;row++) for(let col=0;col<columns;col++) {

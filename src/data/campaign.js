@@ -1,6 +1,6 @@
 import { BIOMES } from './biomes.js';
 
-const TOTAL_CHAPTERS = 300;
+const TOTAL_CHAPTERS = 500;
 
 const CHAPTERS = [
   {
@@ -149,7 +149,7 @@ const CHAPTERS = [
   }
 ];
 
-// 三个百关战区；每十关首领要塞，每百关轨道决战。
+// 五个百关战区；每十关首领要塞，每百关轨道决战。
 const CHAPTER_THEMES = [
   { mode: 'GPFourRoad', biome: 'harbor', title: '海港大桥', lanes: 4, roadWidth: 11.2 },
   { mode: 'GP2000', biome: 'sunset_canyon', title: '落日峡谷', lanes: 2, roadWidth: 8.6 },

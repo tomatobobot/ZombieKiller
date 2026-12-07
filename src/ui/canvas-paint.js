@@ -17,7 +17,7 @@ function skillImage(ctx,assets,id,r) {
 function portrait(ctx,assets,role,r) {
   const spec=survivorArt(role),image=assets.textures[spec.asset]?.image;if(!image?.width) return;
   const w=image.width/spec.columns,h=image.height/spec.rows;
-  ctx.drawImage(image,spec.column*w+w*.14,spec.row*h+h*.05,w*.72,h*.64,r.x,r.y,r.w,r.h);
+  ctx.drawImage(image,spec.column*w+w*.14,spec.row*h+h*.05,w*.72,spec.aspect<.8?w*.72:h*.64,r.x,r.y,r.w,r.h);
 }
 function dim(ctx,w,h,opacity=.72) {
   const g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,`rgba(4,13,24,${opacity})`);g.addColorStop(.5,`rgba(4,13,24,${opacity*.72})`);g.addColorStop(1,`rgba(4,13,24,${Math.min(.96,opacity+.12)})`);ctx.fillStyle=g;ctx.fillRect(0,0,w,h);

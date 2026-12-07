@@ -18,7 +18,7 @@ function arena() {
 function card(id) {assert.equal(grantSupport(app,UPGRADES[id].effects),true);}
 
 test('every chapter offers three distinct cores, then an unowned matching combination',()=>{
-  for(let chapter=1;chapter<=300;chapter++) for(let seed=0;seed<6;seed++) {
+  for(let chapter=1;chapter<=500;chapter++) for(let seed=0;seed<6;seed++) {
     assert.deepEqual(new Set(upgradeChoices(chapter,0,seed)),new Set(BUILD_CORES));
     for(const core of BUILD_CORES) {
       const hand=upgradeChoices(chapter,1,seed,[core]);

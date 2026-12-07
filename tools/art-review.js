@@ -125,6 +125,7 @@ async function initialize(game) {
   for(const [id,spec] of Object.entries(BUILD_CARDS)) document.getElementById('skill-effect').add(new Option(spec.name,id));
   document.getElementById('skill-effect').add(new Option('冰火叠加','hybrid'));
   if(Object.hasOwn(app.config.WEAPONS,params.get('weapon'))) document.getElementById('weapon').value=params.get('weapon');
+  if(Object.hasOwn(roles,params.get('npc'))) document.getElementById('npc').value=params.get('npc');
   document.getElementById('enemy').value = 'BomberEnemy';
   preview();
   for (const key of ['biome_horizons_v1', 'harbor_horizon_v2', 'roadside_props_v1', 'survivors_sheet_v1', 'specialists_sheet_v1', 'zombie_variants_v1', 'marine_painted_metal_v1', 'marine_teak_deck_v1', 'marine_cabin_windows_v1', 'vessel_wake_v1']) {
@@ -151,8 +152,10 @@ async function initialize(game) {
   if (Object.hasOwn(ENEMIES, requestedEnemy)) {
     document.getElementById('enemy').value = requestedEnemy;
     previewEnemy();
+    if(params.has('monsterPlay')) document.getElementById('enemy-demo').click();
   }
   if(params.has('squad')) previewSquad(params.has('supports'));
+  if(Object.hasOwn(roles,params.get('npc'))) document.getElementById('preview-npc').click();
   if(params.has('aim')) previewAim();
   if(params.has('route')) previewRoute(params.get('route')==='still');
   if(['supply','charge','bounty'].includes(params.get('event'))) previewRouteEvent(params.get('event'),params.has('eventSnapshot'));
@@ -294,10 +297,11 @@ document.getElementById('enemy-demo').onclick = () => {
   app.player.addUnits(10);
   app.player.addShield(4);previewEncounterMode=true;
   app.ui.syncTopHud();
-  if (enemy.spec.ability === 'heal') {
+  if (enemy.spec.ability === 'heal' || enemy.spec.ability==='ward') {
     const ally = app.levels.spawnEnemy('LittleEnemy', 1.8, 24);
     ally.hp *= 0.3;
   }
+  if(enemy.spec.ability==='leech') enemy.hp*=.5;
   app.fsm.changeState('PLAYING');
   animateDemo(() => {
     if(enemy.dead || app.player.count<=0 || app.runTime>=20) {
@@ -444,7 +448,7 @@ function previewSquad(supports=false) {
   animateDemo(dt=>{
     app.runTime+=dt;app.player.update(dt,app.runTime,app.currentChapter.roadWidth/2,10.2,supports?'SLIDING':'GROUND');
   });
-  app.ui.syncTopHud();status.textContent='玩家动作预览：四帧跑步、十种武器独立持枪姿势；切换武器可检查换装过渡';
+  app.ui.syncTopHud();status.textContent=`玩家动作预览：四帧跑步、${Object.keys(app.config.WEAPONS).length} 种武器独立持枪姿势；切换武器可检查换装过渡`;
 }
 function previewAim() {
   if(!app) return;
@@ -453,7 +457,7 @@ function previewAim() {
   app.player.fireTimer=0;app.combat.updateShooting(0);
   // Freeze real shots just beyond each muzzle so page inspection is repeatable.
   app.combat.updateBullets(.025);render();
-  status.textContent='正后方射击快照：枪身朝前，枪口光与实弹同源；切换武器可检查十种持枪姿势';
+  status.textContent=`正后方射击快照：枪身朝前，枪口光与实弹同源；可检查 ${Object.keys(app.config.WEAPONS).length} 种持枪姿势`;
 }
 function previewRoute(still=false) {
   if(!app) return;

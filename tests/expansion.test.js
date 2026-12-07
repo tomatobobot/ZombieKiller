@@ -28,10 +28,10 @@ function rewardState() {
     p.hasTank, p.hasBulldozer, p.overdriveTimer, p.magnetTimer, app.skillEnergy, app.runGold, app.pendingAirstrikes.length];
 }
 
-test('all 300 chapters generate in three difficulties with bounded enemies, valid rescues and unlocked pickups', () => {
-  assert.equal(CONFIG.TOTAL_CHAPTERS, 300);
-  assert.equal(CONFIG.CHAPTERS.length, 300);
-  const foundRoles = new Set(), foundItems = new Set(), foundMonsters = new Set();
+test('all 500 chapters generate in three difficulties with bounded enemies, valid rescues and unlocked pickups', () => {
+  assert.equal(CONFIG.TOTAL_CHAPTERS, 500);
+  assert.equal(CONFIG.CHAPTERS.length, 500);
+  const foundRoles = new Set(), foundItems = new Set(), foundMonsters = new Set(),foundWeapons=new Set();
   for (const difficulty of Object.keys(CONFIG.DIFFICULTIES)) {
     app.selectedDifficulty = difficulty;
     for (const chapter of CONFIG.CHAPTERS) {
@@ -40,6 +40,14 @@ test('all 300 chapters generate in three difficulties with bounded enemies, vali
       assert.equal(app.enemies.filter(enemy => enemy.isBoss).length, 1);
       assert.ok(app.boss.maxHp > 0 && Number.isFinite(app.boss.maxHp));
       assert.ok(app.enemies.length < 850, `chapter ${chapter.id}/${difficulty}: ${app.enemies.length} enemies`);
+      const caches=app.props.filter(prop=>prop.arsenalCache);
+      assert.equal(caches.length,chapter.id>=75?1:0,`chapter ${chapter.id}/${difficulty} weapon cache`);
+      for(const prop of app.props.filter(prop=>prop.rewardType==='weapon')) {
+        assert.ok(Object.hasOwn(CONFIG.WEAPONS,prop.weaponId));
+        const weapon=CONFIG.WEAPONS[prop.weaponId];
+        assert.ok(!weapon.unlock || weapon.unlock<=chapter.id);
+        foundWeapons.add(prop.weaponId);
+      }
       for (const enemy of app.enemies.filter(enemy => enemy.spec.variant)) {
         assert.ok(enemy.spec.unlock <= chapter.id);
         foundMonsters.add(enemy.typeId);
@@ -66,14 +74,15 @@ test('all 300 chapters generate in three difficulties with bounded enemies, vali
   }
   assert.deepEqual(foundRoles, new Set(Object.keys(roles)));
   assert.deepEqual(foundItems, new Set(Object.keys(SUPPORT_ITEMS)));
-  assert.equal(foundMonsters.size, 8);
-  for (const id of [100, 200, 300]) assert.equal(CONFIG.CHAPTERS[id - 1].mode, 'GPOrbital');
-  assert.ok(CONFIG.CHAPTERS[299].name.includes('最终决战'));
+  assert.ok(Object.values(CONFIG.WEAPONS).filter(w=>w.unlock).every(w=>foundWeapons.has(w.id)));
+  assert.equal(foundMonsters.size, 14);
+  for (const id of [100, 200, 300, 400, 500]) assert.equal(CONFIG.CHAPTERS[id - 1].mode, 'GPOrbital');
+  assert.ok(CONFIG.CHAPTERS[499].name.includes('最终决战'));
   assert.ok(!CONFIG.CHAPTERS[99].name.includes('最终决战'));
 });
 
 test('support layouts and initial bonuses are repeatable across late chapter restarts', () => {
-  for (const id of [9, 25, 65, 101, 200, 299, 300]) {
+  for (const id of [9, 25, 65, 101, 200, 299, 300, 301, 400, 499, 500]) {
     app.startChapter(id);
     const layout = () => [app.survivors.map(npc => [npc.role, npc.x, npc.z]), app.props.filter(p => p.supportSpec).map(p => [p.kind, p.x, p.z])];
     const expected = layout();
@@ -106,7 +115,7 @@ test('15 new specialists each grant their advertised support exactly once', () =
     captain: [5, p => { assert.equal(p.damageMult, 1.15); assert.equal(p.overdriveTimer, 6); }],
     scientist: [2, p => { assert.equal(p.damageMult, 1.2); assert.equal(app.skillEnergy, 35); }]
   };
-  assert.equal(Object.keys(roles).length, 18);
+  assert.equal(Object.keys(roles).length, 28);
   assert.equal(Object.keys(cases).length, 15);
   for (const [role, [units, check]] of Object.entries(cases)) {
     emptyArena();
@@ -186,21 +195,21 @@ test('new pickups respect flight height, defeat, magnet collection, caps and fre
   assert.equal(rejected.dead, false);
 });
 
-test('legacy saves advance beyond chapter 100 and new saves round trip at chapter 300', () => {
+test('legacy saves advance beyond chapter 100 and new saves round trip at chapter 500', () => {
   const legacy = { cleared: [1, 99, 100], totalGold: 1200, difficulty: 'hard', currentLevel: 100 };
   assert.deepEqual(normalizeSave(legacy), legacy);
   const data = new Map([[CONFIG.STORAGE_KEY, JSON.stringify(legacy)]]);
   const store = new SaveStore({ storage: { getItem: key => data.get(key), setItem: (key, value) => data.set(key, value) } });
   const saved = store.load();
-  saved.currentLevel = 300;
-  saved.cleared.push(200, 299, 300);
+  saved.currentLevel = 500;
+  saved.cleared.push(200, 299, 300, 400, 499, 500);
   assert.equal(store.write(saved), true);
   assert.deepEqual(store.load(), saved);
-  for (const id of [100, 200, 299, 300]) {
+  for (const id of [100, 200, 299, 300, 301, 400, 499, 500]) {
     app.startChapter(id);
     app.saveData.currentLevel = id;
     app.fsm.changeState('VICTORY');
-    assert.equal(app.saveData.currentLevel, Math.min(300, id + 1));
-    assert.equal(app.ui.dom.btnNextLevel.textContent, id === 300 ? '重玩第 1 关' : '下一关');
+    assert.equal(app.saveData.currentLevel, Math.min(500, id + 1));
+    assert.equal(app.ui.dom.btnNextLevel.textContent, id === 500 ? '重玩第 1 关' : '下一关');
   }
 });

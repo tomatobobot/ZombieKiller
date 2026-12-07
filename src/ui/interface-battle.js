@@ -7,7 +7,7 @@ import {FORMATION_COOLDOWN} from '../data/formations.js';
 function drawBattleInterface(view,interactive) {
   const {ctx,layout:l,game:g,ui}=view,p=g.player;if(!p) return;
   const diff=g.activeDiff || g._getDiff(),weapon=CONFIG.WEAPONS[p.weaponId] || CONFIG.WEAPONS.PuTongiNanAK;
-  const stage=`第 ${g.currentChapter.id}/300 · ${diff.name}`;
+  const stage=`第 ${g.currentChapter.id}/${CONFIG.TOTAL_CHAPTERS} · ${diff.name}`;
   const chips=[[stage,148,'#e1edf4'],[`× ${p.count}`,52,'#a8d9ff'],[`● ${g.runGold}`,60,'#f2d595'],[`救 ${g.rescuedRoles.length}/${g.survivors.length}`,64,'#9ae3c9'],[weapon.name,120,weapon.color]];
   if(p.shield>0) chips.push([`◇ ${p.shield}`,44,'#9bd6ff']);if(p.droneCount>0) chips.push([`机 ${p.droneCount}`,44,'#8de8e3']);
   if(l.narrow) {

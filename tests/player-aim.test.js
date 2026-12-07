@@ -15,7 +15,7 @@ function near(a,b) {assert.ok(Math.abs(a-b)<eps,`${a} != ${b}`);}
 
 // Inspect real PNG alpha as well as metadata: a valid anchor must sit on the barrel,
 // and each registered frame must contain a complete, isolated silhouette.
-test('all forty forward-aim frames contain complete figures with anchors on their gun tips',()=>{
+test('all sixty-four forward-aim frames contain complete figures with anchors on their gun tips',()=>{
   const images=new Map();
   for(const [id,spec] of Object.entries(PLAYER_LOADOUTS)) {
     if(!images.has(spec.key)) images.set(spec.key,readRgbaPng(new URL(`../assets/${spec.key}.png`,import.meta.url)));

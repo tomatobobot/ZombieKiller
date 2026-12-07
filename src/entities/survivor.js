@@ -36,7 +36,7 @@ class SurvivorEntity {
       if (this.disposed) return;
       bindTextureImage(this.texture, base);
     });
-    this.figure = new THREE.Mesh(new THREE.PlaneGeometry(1.95, 1.95), new THREE.MeshBasicMaterial({
+    this.figure = new THREE.Mesh(new THREE.PlaneGeometry(1.95*(this.art.aspect || 1), 1.95), new THREE.MeshBasicMaterial({
       map: this.texture, transparent: true, alphaTest: 0.15, side: THREE.DoubleSide
     }));
     this.figure.rotation.y = Math.PI;

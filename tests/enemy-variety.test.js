@@ -19,21 +19,21 @@ function arena() {
   app.player.addUnits(20);
 }
 
-test('eight monster variants animate within their own four-frame atlas cells', () => {
+test('fourteen monster variants animate within their own four-frame atlas cells', () => {
   arena();
   const variants = Object.values(ENEMIES).filter(spec => spec.variant);
-  assert.equal(variants.length, 8);
+  assert.equal(variants.length, 14);
   for (const spec of variants) {
     const enemy = app.levels.spawnEnemy(spec.id, 0, 22);
-    assert.equal(enemy.sheetTex.image, Assets.textures.zombie_variants_v1.image);
-    assert.equal(enemy.sheetTex.repeat.x, 1 / 8);
-    assert.equal(enemy.sheetTex.repeat.y, 1 / 4);
+    assert.equal(enemy.sheetTex.image, Assets.textures[spec.atlas.key].image);
+    assert.equal(enemy.sheetTex.repeat.x, 1 / spec.atlas.columns);
+    assert.equal(enemy.sheetTex.repeat.y,spec.atlas.frameRects?spec.atlas.frameRects[0][3]/spec.atlas.sourceSize[1]:1/spec.atlas.rows);
     const row = enemy.sheetTex.offset.y;
     for (let frame = 0; frame < 120; frame++) {
       enemy.update(1 / 60, frame / 60, 0, 0, 5.6, app.vfx);
       assert.equal(enemy.sheetTex.offset.y, row);
-      assert.ok(enemy.sheetTex.offset.x >= spec.atlas.column / 8);
-      assert.ok(enemy.sheetTex.offset.x <= (spec.atlas.column + 3) / 8);
+      assert.ok(enemy.sheetTex.offset.x >= spec.atlas.column / spec.atlas.columns);
+      assert.ok(enemy.sheetTex.offset.x <= (spec.atlas.column + 3) / spec.atlas.columns);
       assert.ok(Math.abs(enemy.x) <= 5.6 - enemy.radius);
     }
   }

@@ -12,6 +12,7 @@ import { populateSupportPickups } from './support-pickups.js';
 import { BreakableProp } from '../entities/prop.js';
 import { populateEnemyVariety } from './enemy-variety.js';
 import { BOSS_THEMES } from '../data/bosses.js';
+import { populateWeaponCache } from './weapon-caches.js';
 
 const authoredChapters = [null, populateChapter1, populateChapter2, populateChapter3, populateChapter4, populateChapter5, populateChapter6, populateChapter7, populateChapter8];
 
@@ -69,6 +70,7 @@ class LevelBuilder {
     const build = authoredChapters[chapter.id] || populateProceduralChapter;
     build(this, chapter);
     populateEnemyVariety(this, chapter);
+    populateWeaponCache(this, chapter);
     populateSupportPickups(this, chapter);
   }
 

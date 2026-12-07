@@ -69,4 +69,21 @@ variants.forEach(([id, name, hp, speed, radius, gold, unlock, accentColor, abili
   };
 });
 
+const reinforcements = [
+  ['EmberEnemy','燃烬喷射者',168,3.9,.6,23,21,'#FF9A4E','ember','火弹锁定落点，命中后留下短暂燃烧区',2.15,2],
+  ['MortarEnemy','攻城炮尸',310,3.1,.76,32,45,'#E9B375','mortar','延迟炮击范围更大，横移离开橙色预警圈',2.5,3],
+  ['LeechEnemy','嗜血寄生者',195,5.2,.56,28,85,'#ED7794','leech','寄生弹实际造成减员后恢复自身生命',2.15,2],
+  ['DisruptorEnemy','电磁干扰者',205,4,.58,29,145,'#A79DFF','disrupt','干扰弹命中会削减技能充能，护盾可阻挡',2.2,2],
+  ['AegisEnemy','护盾祭司',265,3.5,.63,36,245,'#8CCEFF','ward','引导后为附近同伴补充护甲，击杀可打断',2.4,2],
+  ['SplitterEnemy','裂殖母体',285,4.8,.7,34,345,'#BBD96C','split','扑击接近，遭武器击杀后裂出两只小型快怪',2.25,3]
+];
+reinforcements.forEach(([id,name,hp,speed,radius,gold,unlock,accentColor,ability,description,spriteH,contactDamage],row)=>{
+  // Register complete source silhouettes; the generated poses cross a few nominal row boundaries.
+  const y=[0,252,509,755,1008,1278][row],height=[252,258,246,253,270,258][row];
+  ENEMIES[id]={id,name,hp,speed,radius,gold,unlock,accentColor,ability,description,spriteH,contactDamage,
+    variant:true,reinforcement:true,bodyColor:accentColor,scale:1,
+    atlas:{key:'zombie_variants_v2',columns:4,rows:6,column:0,row,frames:4,aspect:256/height,
+      sourceSize:[1024,1536],frameRects:Array.from({length:4},(_,column)=>[column*256,y,256,height])}};
+});
+
 export { ENEMIES };

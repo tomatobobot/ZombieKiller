@@ -17,7 +17,7 @@ function arena(kind) {
   assert.equal(system.begin(event),true);return {system,event};
 }
 
-test('all 300 routes and six rotations contain three moving objective types with room before missions, forks and boss',()=>{
+test('all 500 routes and six rotations contain three moving objective types with room before missions, forks and boss',()=>{
   for(const base of CONFIG.CHAPTERS) for(let seed=0;seed<6;seed++) {
     const ch=expeditionChapter(base),stages=encounterPlan(ch,seed);
     const choices=[.28,.6].map(f=>({z:ch.baseLength-20+(ch.length-ch.baseLength)*f}));
