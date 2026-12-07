@@ -1,0 +1,88 @@
+import {THREE} from '../engine/three.js';
+import {turbineGeometries,crystalGeometry,rubbleGeometry} from '../rendering/landmark-geometry.js';
+
+// The same twelve recycled locations now have volume. Geometry and textures are
+// shared per batch; only the rotor batch changes every animated frame.
+class LandmarkDepth {
+  constructor(root,chapter,surfaces,items) {
+    this.items=items;this.biome=chapter.biome;this.clock=0;this.cached=items.map(()=>({z:NaN,scale:NaN}));this.first=true;
+    this.root=new THREE.Group();this.root.name='实体地标与地面衔接';root.add(this.root);
+    this.scratch=new THREE.Object3D();this.batches=[];
+    const material=(cell,color,options={})=>new THREE.MeshStandardMaterial({map:surfaces.tile('scene_surfaces_v1',cell),color,roughness:.8,metalness:.05,...options});
+    if(this.biome==='storm_coast') {
+      const geos=turbineGeometries();
+      this.base=this.batch(geos.foundation,surfaces.structure(0,'#87928C'),items.length,'风机混凝土基座');
+      const steel=material(3,'#C4CDC8',{roughness:.64,metalness:.3});
+      this.metal=this.batch(geos.metal,steel,items.length,'风机塔筒与机舱');
+      this.rotors=this.batch(geos.rotor,steel,items.length,'缓速转动的三叶叶轮');
+    } else {
+      if(this.biome==='overgrown_city') {
+        const body=new THREE.BoxGeometry(12.5,14,5),uv=body.attributes.uv,n=body.attributes.normal;
+        for(let i=0;i<uv.count;i++) uv.setXY(i,uv.getX(i)*(Math.abs(n.getX(i))>.5?1.25:3.125),uv.getY(i)*(Math.abs(n.getY(i))>.5?1.25:3.5));
+        this.body=this.batch(body,material(1,'#A7B69E',{roughness:.96}),items.length,'废楼实体侧墙与屋顶');
+      } else {
+        this.crystals=this.batch(crystalGeometry(),material(2,'#293D62',{roughness:.58,metalness:.1,emissive:'#1D4C63',emissiveIntensity:.08,envMapIntensity:.45}),items.length*5,'晶簇侧向体积');
+        this.rocks=this.batch(rubbleGeometry(),new THREE.MeshStandardMaterial({map:surfaces.tile('basalt_bank_v1'),color:'#70828A',roughness:.96}),items.length,'晶簇碎石基座');
+      }
+      const detail=new THREE.MeshBasicMaterial({map:surfaces.tile('frontier_landmarks_v1',this.biome==='overgrown_city'?1:2),
+        color:this.biome==='overgrown_city'?'#DEE7D5':'#D5E1E8',transparent:true,alphaTest:.08,side:THREE.DoubleSide});
+      detail.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+        diffuseColor.a*=smoothstep(.025,.16,vUv.y);
+        diffuseColor.rgb*=mix(.62,1.0,smoothstep(.02,.25,vUv.y));
+      `);};
+      detail.customProgramCacheKey=()=> 'landmark-detailed-front-v1';
+      this.detail=this.batch(new THREE.PlaneGeometry(1,1),detail,items.length,'保留原图细节的地标表面');
+      const map=surfaces.tile(this.biome==='overgrown_city'?'scene_surfaces_v1':'basalt_bank_v1',this.biome==='overgrown_city'?1:0);
+      const ground=new THREE.MeshStandardMaterial({map,color:this.biome==='overgrown_city'?'#7A8D68':'#4C6671',roughness:.98,
+        transparent:true,opacity:.5,depthWrite:false,alphaTest:.01,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+      ground.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+        vec2 toeUV=vUv-.5;
+        float toeEdge=length(toeUV)+.025*sin(vUv.x*31.0)*sin(vUv.y*27.0);
+        diffuseColor.a*=1.0-smoothstep(.25,.49,toeEdge);
+      `);};
+      ground.customProgramCacheKey=()=> 'landmark-organic-footing-v1';
+      const plane=new THREE.PlaneGeometry(1,1);plane.rotateX(-Math.PI/2);
+      this.ground=this.batch(plane,ground,items.length,'自然混合的苔藓与碎石');
+    }
+  }
+  batch(geometry,material,count,name) {
+    const mesh=new THREE.InstancedMesh(geometry,material,count);mesh.name=name;mesh.frustumCulled=false;
+    mesh.userData.dispose=()=>mesh.dispose();
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.receiveShadow=true;
+    this.root.add(mesh);this.batches.push(mesh);return mesh;
+  }
+  place(mesh,index,x,y,z,sx=1,sy=1,sz=1,ry=0,rz=0) {
+    const object=this.scratch;object.position.set(x,y,z);object.scale.set(sx,sy,sz);object.rotation.set(0,ry,rz);object.updateMatrix();mesh.setMatrixAt(index,object.matrix);
+  }
+  update(dt) {
+    const animated=dt>0;this.clock+=Math.max(0,dt)*.32;
+    let changed=this.first;
+    for(let i=0;i<this.items.length;i++) {
+      const item=this.items[i],x=item.plane.position.x,z=item.z,scale=item.visible?1:0;
+      const cached=this.cached[i];
+      if(this.first || cached.z!==z || cached.scale!==scale) {
+        cached.z=z;cached.scale=scale;changed=true;
+        if(this.base) {this.place(this.base,i,x,-5.4,z,scale,scale,scale);this.place(this.metal,i,x,-6.5,z,scale,scale,scale);}
+        if(this.body) this.place(this.body,i,x,.5,z+2.65,scale,scale,scale);
+        if(this.detail) {
+          const height=this.biome==='overgrown_city'?18:13;
+          this.place(this.detail,i,x,height/2-6.5,z-.12,scale*height,scale*height,scale,Math.PI);
+        }
+        if(this.crystals) {
+          for(let j=0;j<5;j++) {
+            const angle=j*2.4+i*.7,r=j===0?0:2.6,height=j===0?12:5+(j*7+i)%5;
+            this.place(this.crystals,i*5+j,x+Math.cos(angle)*r,-6.5,z+4.4+Math.sin(angle)*r,scale*(j===0?1.9:1+j*.14),height*.84*scale,scale*1.4,angle,.12*Math.sin(angle));
+          }
+          this.place(this.rocks,i,x,-6.2,z,scale*4.4,scale*1.6,scale*3.7,i*.7);
+        }
+        if(this.ground) this.place(this.ground,i,x,-6.475,z,scale*19,scale,scale*11);
+      }
+      if(this.rotors && (animated || changed)) this.place(this.rotors,i,x,12.6,z-.95,scale,scale,scale,0,this.clock+i*.8);
+      item.plane.visible=false;
+    }
+    if(changed) for(const batch of this.batches) batch.instanceMatrix.needsUpdate=true;
+    else if(animated && this.rotors) this.rotors.instanceMatrix.needsUpdate=true;
+    this.first=false;
+  }
+}
+export {LandmarkDepth};

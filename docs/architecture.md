@@ -267,8 +267,16 @@ Canvas 入场使用 180ms 透明度与 10px 位移，仅推进 UI 时间；减�
 
 ### 新战区的地图与目标
 
-`data/frontier-regions.js` 集中登记三个新战区的范围、主地图、两种轮换环境、地标图片格、怪物编组和途中目标。`campaign.js` 只在 501 关起应用配置；原有 1～500 关数值与布局保持原规则。`biomes.js` 合并三份配色；`atlas.js` 为新全景保留 2172×724 像素，并复用现有边缘渐隐。`WorldRenderer` 采用平面远景、风暴海岸河道或不滚动的砾石／岩石地表，关闭矿洞中的太阳与云朵及新环境中的旧城市几何地标。`ScenerySystem` 对新环境固定创建十二件生成图片地标，使用 360 米循环范围和原近景可见窗口，不按关卡全长累积物体。共享裁片纹理由 WorldSurfaceLibrary 归属。
+`data/frontier-regions.js` 集中登记三个新战区的范围、主地图、两种轮换环境、地标图片格、怪物编组和途中目标。`campaign.js` 只在 501 关起应用配置；原有 1～500 关数值与布局保持原规则。`biomes.js` 合并三份配色；`atlas.js` 为新全景保留 2172×724 像素，并复用现有边缘渐隐。`WorldRenderer` 对新环境采用 216° 弧形远景、风暴海岸河道或不滚动的砾石／岩石地表，关闭矿洞中的太阳与云朵及新环境中的旧城市几何地标。`ScenerySystem` 对新环境固定创建十二件生成图片地标，使用 360 米循环范围和原近景可见窗口，不按关卡全长累积物体。共享裁片纹理由 WorldSurfaceLibrary 归属。
 
 `routeEventPlan()` 在清爽延伸路段用新目标替换一个既有八秒事件位，保留任务／分支缓冲及总事件数量。`systems/frontier-events.js` 只处理维修车、孢巢、晶核三种机制，复用 RouteEventSystem 的开始／超时／打断／奖励及暂停守卫。维修车累计贴近护送，WeakSet 防止同名敌人反复撞击扣耐久；孢巢在动态上限内最多生成四名守卫，调用真实击杀后的范围减速；晶核顺序命中并通过 CombatSystem 对至多六个附近敌人造成真实连锁伤害。不会修改玩家前进速度或进入新的阻塞状态。
 
-`rendering/frontier-event-view.js` 为单个活动事件持有至多三张图片、血条和接触阴影，私有几何／材质由旧 view.dispose() 统一释放，源图与共享裁片跨关保留。图集及三幅全景登记在 manifest 与 generated-art 元数据中，构建继续压缩混淆并加密全部 46 份运行时图片。`tests/frontier.test.js` 验证状态冻结、顺序命中、增援上限、真正自动开火／移动完成和重开资源释放；全战役生成与所有主题首领测试继续覆盖新增环境。
+`rendering/frontier-event-view.js` 为单个活动事件持有至多三张图片、血条和接触阴影，私有几何／材质由旧 view.dispose() 统一释放，源图与共享裁片跨关保留。图集及三幅全景登记在 manifest 与 generated-art 元数据中，构建继续压缩混淆并加密全部 47 份运行时图片。`tests/frontier.test.js` 验证状态冻结、顺序命中、增援上限、真正自动开火／移动完成和重开资源释放；全战役生成与所有主题首领测试继续覆盖新增环境。
+
+### 主题光照、扫描材质与地标厚度
+
+`data/environment-look.js` 将十一种地图的视觉参数独立登记，WorldRenderer 在每次 build 时重置半球光、地面反照、主光、轮廓光和曝光，避免矿洞等暗场景沿用海港强光。画质切换仍由 QualityController 管理，不更改任何战斗参数。`rendering/road-material.js` 保留道路标线图，增加一份扫描图采样并复用其屏幕导数构造骨料凹凸，粗糙度随主题湿润参数变化；readyUniform 与 WorldSurfaceLibrary 的纹理就绪事件绑定，迟到资源不需重建材质。tile() 的可选 usage 区分地面与物件的 UV repeat，同时保留共享源图与统一销毁入口。
+
+`rendering/landmark-geometry.js` 提供可复用的实体风机部件、矿物体积和碎石几何；`world/landmark-depth.js` 将十二个循环位置写入 InstancedMesh，风机三批、废楼三批、晶簇四批，保留生成图中的植物、矿脉和根部细节。固定部件只在位置或可见度变化时更新矩阵，叶轮仅更新自身批次；零 dt 不推进角度或上传缓冲。实例节点通过 userData.dispose 调用 InstancedMesh.dispose() 释放专属矩阵缓冲，几何与私有材质由 disposeBranch 的去重集合释放，扫描源图由 WorldSurfaceLibrary 保留到应用销毁。
+
+`world/scene-weather.js` 使用一组固定数组实现短雨丝及其他环境微粒，保留余量取模以保持不同帧率下的运动一致；雨丝两端同步回收，避免穿越整个画面的长线。新增近景验收仅位于 tools/art-review.js，发布构建不包含该工具或调试接口。

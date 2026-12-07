@@ -14,6 +14,8 @@ import { WorldSurfaceLibrary } from '../rendering/world-surface-library.js';
 import { addBuilding } from './architecture.js';
 import { SceneBudget } from '../rendering/scene-budget.js';
 import {FRONTIER_REGIONS} from '../data/frontier-regions.js';
+import {environmentLook} from '../data/environment-look.js';
+import {createRoadMaterial} from '../rendering/road-material.js';
 
 class WorldRenderer {
   constructor(game) {
@@ -50,7 +52,7 @@ class WorldRenderer {
   }
 
   setupLights() {
-    const hemi = new THREE.HemisphereLight('#E4F3FF', '#2C3F5E', 0.95);
+    const hemi = this.hemi=new THREE.HemisphereLight('#E4F3FF', '#2C3F5E', 0.95);
     this.game.scene.add(hemi);
 
     this.game.sunLight = new THREE.DirectionalLight('#FFF5E0', 1.3);
@@ -68,7 +70,7 @@ class WorldRenderer {
     this.game.scene.add(this.game.sunLight);
     this.game.scene.add(this.game.sunLight.target);
 
-    const rim = new THREE.DirectionalLight('#6CC8FF', 0.65);
+    const rim = this.rim=new THREE.DirectionalLight('#6CC8FF', 0.65);
     rim.position.set(-14, 14, 24);
     this.game.scene.add(rim);
   }
@@ -94,9 +96,14 @@ class WorldRenderer {
     };
 
     this.game.scene.background = new THREE.Color(chapter.skyTop || biome.skyTop);
+    const look=environmentLook(biome.id);this.look=look;
+    if(this.hemi) {this.hemi.color.set(look.sky);this.hemi.groundColor.set(look.ground);this.hemi.intensity=look.ambient;}
+    if(this.rim) {this.rim.color.set(biome.lampColor);this.rim.intensity=look.rim;}
+    this.game.renderer.toneMappingExposure=look.exposure;
     this.game.scene.fog = new THREE.Fog(chapter.fogColor || biome.fogColor, 46, 155);
     if (this.game.sunLight) {
       this.game.sunLight.color.set(biome.sunColor || '#FFF5E0');
+      this.game.sunLight.intensity=look.sun;
     }
     this.game.surfaceScrollSpeed = biome.scrollSpeed || 0.14;
 
@@ -143,13 +150,14 @@ class WorldRenderer {
     const frontier=FRONTIER_REGIONS.find(r=>r.biome===biome.id);
     const mountainBackdrop = Object.hasOwn(terrainCells, biome.id) || !!frontier;
     const skyHorizon = new THREE.Mesh(
-      mountainBackdrop ? new THREE.PlaneGeometry(570, 190) : new THREE.CylinderGeometry(190, 190, 118, 64, 1, true),
+      frontier ? new THREE.CylinderGeometry(190,190,236,64,1,true,-Math.PI*.6,Math.PI*1.2)
+        : mountainBackdrop ? new THREE.PlaneGeometry(570, 190) : new THREE.CylinderGeometry(190, 190, 118, 64, 1, true),
       new THREE.MeshBasicMaterial({
-        map: horizonTexture(biome.id), side: mountainBackdrop ? THREE.DoubleSide : THREE.BackSide,
+        map: horizonTexture(biome.id), side: frontier?THREE.BackSide:mountainBackdrop ? THREE.DoubleSide : THREE.BackSide,
         transparent: true, fog: false, depthWrite: false, toneMapped: false
       })
     );
-    skyHorizon.position.set(0, mountainBackdrop ? 5 : 39, mountainBackdrop ? 190 : 0);
+    skyHorizon.position.set(0, mountainBackdrop ? 5 : 39, frontier?0:mountainBackdrop ? 190 : 0);
     this.game.skyGroup.add(skyHorizon);
 
     const sunDisc = new THREE.Sprite(
@@ -163,7 +171,7 @@ class WorldRenderer {
       })
     );
     sunDisc.scale.set(42, 42, 1);
-    if(biome.id==='crystal_cavern') sunDisc.visible=false;
+    if(look.overcast) sunDisc.visible=false;
     sunDisc.position.set(-28, 42, 170);
     this.game.skyGroup.add(sunDisc);
 
@@ -175,7 +183,7 @@ class WorldRenderer {
       this.game.waterTex = null;
       this.river = new RiverSystem(this.game.worldGroup, chapter, { camera: this.game.camera, library: this.vessels, surfaces:this.surfaces, quality: this.game.quality.profile });
     } else {
-      const floor=frontier?this.surfaces.tile(biome.id==='overgrown_city'?'riverbank_gravel_v1':'basalt_bank_v1'):Textures.createSurfaceTexture(biome.id);
+      const floor=frontier?this.surfaces.tile(biome.id==='overgrown_city'?'riverbank_gravel_v1':'basalt_bank_v1',0,false,'ground'):Textures.createSurfaceTexture(biome.id);
       this.game.waterTex = frontier?null:floor;
       floor.wrapS=floor.wrapT=THREE.RepeatWrapping;floor.repeat.set(20, (totalLen + 260) / 14);
       const surfaceMatOpts = {
@@ -211,7 +219,7 @@ class WorldRenderer {
       roadUv.setXY(i,roadUv.getX(i)*u/4,roadUv.getY(i)*v/4);
     }
     const roadEdge=this.surfaces.structure(0,'#aeb5ae');
-    const asphalt=new THREE.MeshStandardMaterial({map:roadTex,roughness:biome.id==='arctic_glacier'?.32:.7,metalness:biome.id==='orbital_deck'?.3:.1});
+    const asphalt=createRoadMaterial(this.surfaces,roadTex,biome.id,roadW);
     const road = new THREE.Mesh(
       roadGeometry,[roadEdge,roadEdge,asphalt,roadEdge,roadEdge,roadEdge]
     );
@@ -326,7 +334,7 @@ class WorldRenderer {
       }
 
       // 柔和飘浮云团
-      if (biome.id !== 'orbital_deck' && biome.id!=='crystal_cavern' && Math.random() > 0.55) {
+      if (biome.id !== 'orbital_deck' && !look.overcast && Math.random() > 0.55) {
         const cloud = new THREE.Sprite(
           new THREE.SpriteMaterial({ map: glowTex, color: '#FFFFFF', transparent: true, opacity: 0.16, depthWrite: false })
         );

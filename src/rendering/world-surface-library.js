@@ -4,16 +4,16 @@ import { Assets } from '../assets/asset-store.js';
 /** Generated tiles are shared across chapters. Only this library owns their GPU lifetime. */
 class WorldSurfaceLibrary {
   constructor({assets=Assets}={}) {this.assets=assets;this.tiles=new Map();this.materials=new Map();this.cancelLoads=[];this.disposed=false;}
-  tile(asset,cell=0,data=false) {
+  tile(asset,cell=0,data=false,usage='') {
     if(this.disposed) throw new Error('World surface library has been disposed');
-    const id=`${asset}:${cell}:${data}`;
+    const id=`${asset}:${cell}:${data}${usage?`:${usage}`:''}`;
     if(this.tiles.has(id)) return this.tiles.get(id);
     const canvas=document.createElement('canvas');canvas.width=canvas.height=1;
     const ctx=canvas.getContext('2d');ctx.fillStyle='#808080';ctx.fillRect(0,0,1,1);
     const texture=new THREE.CanvasTexture(canvas);
     texture.name=id;texture.encoding=data?THREE.LinearEncoding:THREE.sRGBEncoding;
     texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.anisotropy=8;
-    texture.userData.asset=asset;texture.userData.cell=cell;texture.userData.ready=false;
+    texture.userData.asset=asset;texture.userData.cell=cell;texture.userData.ready=false;texture.userData.readyUniform={value:0};
     this.tiles.set(id,texture);
     this.cancelLoads.push(this.assets.onTextureReady(asset,source=>{
       // r147 uses immutable WebGL2 storage. Resizing an uploaded 1px fallback
@@ -26,7 +26,7 @@ class WorldSurfaceLibrary {
         canvas.width=Math.round(w);canvas.height=Math.round(h);
         ctx.drawImage(source.image,cell%grid.columns*w,Math.floor(cell/grid.columns)*h,w,h,0,0,canvas.width,canvas.height);
       }
-      texture.userData.ready=true;texture.needsUpdate=true;
+      texture.userData.ready=true;texture.userData.readyUniform.value=1;texture.needsUpdate=true;
     }));
     return texture;
   }

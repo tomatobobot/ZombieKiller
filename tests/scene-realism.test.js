@@ -1,0 +1,102 @@
+import {test,after} from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {installBrowser,THREE} from './helpers/browser.js';
+import {GameApp} from '../src/app/game-app.js';
+import {ENVIRONMENT_LOOKS,environmentLook} from '../src/data/environment-look.js';
+import {AssetStore} from '../src/assets/asset-store.js';
+import {WorldSurfaceLibrary} from '../src/rendering/world-surface-library.js';
+import {createRoadMaterial} from '../src/rendering/road-material.js';
+import {SceneWeather} from '../src/world/scene-weather.js';
+import {disposeBranch} from '../src/rendering/dispose.js';
+
+installBrowser();const app=new GameApp({persist:false,autoStartLoop:false});after(()=>app.destroy());
+
+test('all themes reset their own lighting and exposure, while the cave and storm avoid a daylight sun glow',()=>{
+  assert.equal(Object.keys(ENVIRONMENT_LOOKS).length,11);
+  for(const id of [501,701,601,1]) {
+    app.startChapter(id);const look=environmentLook(app.currentChapter.biome);
+    assert.equal(app.sunLight.intensity,look.sun);assert.equal(app.world.hemi.intensity,look.ambient);
+    assert.equal(app.world.rim.intensity,look.rim);assert.equal(app.renderer.toneMappingExposure,look.exposure);
+    const disc=app.skyGroup.children.find(node=>node.isSprite);
+    assert.equal(disc.visible,!look.overcast);
+    if(id>=501) {
+      const backdrop=app.skyGroup.children[1];assert.equal(backdrop.geometry.type,'CylinderGeometry');
+      assert.ok(backdrop.geometry.parameters.thetaLength>Math.PI);
+    }
+    const p=app.player,z=p.z,hp=app.boss.hp,count=p.count;
+    app.world.updateEnvironment(.2);assert.equal(p.z,z);assert.equal(p.count,count);assert.equal(app.boss.hp,hp);
+  }
+  assert.ok(ENVIRONMENT_LOOKS.crystal_cavern.sun<ENVIRONMENT_LOOKS.harbor.sun*.6);
+});
+
+test('the four original material scans retain source resolution and their generation prompt',()=>{
+  const bytes=fs.readFileSync(new URL('../assets/scene_surfaces_v1.png',import.meta.url));
+  assert.ok(bytes.readUInt32BE(16)/2>=512 && bytes.readUInt32BE(20)/2>=512);
+  const record=JSON.parse(fs.readFileSync(new URL('../assets/generated-art.json',import.meta.url))).assets.find(a=>a.file==='scene_surfaces_v1.png');
+  assert.equal(record.tool,'Built-in image_gen');assert.ok(record.prompt.includes('asphalt'));
+});
+
+test('road detail shares its single shader sample and late readiness, with separate floor and object UV state',async()=>{
+  let deliver;
+  const assets=new AssetStore({manifest:{scene_surfaces_v1:{url:'sample',grid:{columns:2,rows:2}}},loader:{load(url,done){deliver=done;}}});
+  const surfaces=new WorldSurfaceLibrary({assets}),paint=new THREE.Texture();
+  const material=createRoadMaterial(surfaces,paint,'storm_coast',11.2);
+  const shader={uniforms:{},fragmentShader:THREE.ShaderLib.standard.fragmentShader};material.onBeforeCompile(shader);
+  assert.equal(shader.uniforms.roadDetailReady.value,0);assert.equal(shader.uniforms.roadWetness.value,.85);
+  assert.equal((shader.fragmentShader.match(/texture2D\(roadDetail,/g) || []).length,1);
+  assert.ok(!shader.fragmentShader.includes('#include <normal_fragment_maps>'));
+  const pending=assets.preload();deliver(new THREE.Texture({width:1536,height:1536}));await pending;
+  assert.equal(shader.uniforms.roadDetailReady.value,1);assert.equal(shader.uniforms.roadDetail.value.image.width,768);
+  const ground=surfaces.tile('scene_surfaces_v1',0,false,'ground');ground.repeat.set(20,80);
+  assert.equal(shader.uniforms.roadDetail.value.repeat.x,1);assert.notEqual(ground,shader.uniforms.roadDetail.value);
+  material.dispose();paint.dispose();surfaces.dispose();
+});
+
+test('storm landmarks have batched towers, nacelles and three solid blades, which rotate continuously and freeze at zero time',()=>{
+  app.startChapter(501);const scenery=app.scenery;scenery.update(0,0,0);const depth=scenery.depth;
+  assert.equal(depth.batches.length,3);assert.ok(depth.batches.every(m=>m.isInstancedMesh && m.count===12));
+  depth.rotors.geometry.computeBoundingBox();const size=depth.rotors.geometry.boundingBox.getSize(new THREE.Vector3());
+  assert.ok(size.x>10 && size.y>10 && size.z>.2);
+  const before=Array.from(depth.rotors.instanceMatrix.array);scenery.update(.5,.5,0);
+  const after=Array.from(depth.rotors.instanceMatrix.array);assert.notDeepEqual(after,before);
+  const version=depth.metal.instanceMatrix.version,rotorVersion=depth.rotors.instanceMatrix.version;
+  scenery.update(0,0,0);assert.deepEqual(Array.from(depth.rotors.instanceMatrix.array),after);
+  assert.equal(depth.metal.instanceMatrix.version,version);assert.equal(depth.rotors.instanceMatrix.version,rotorVersion);
+  assert.ok(scenery.items.every(item=>!item.plane.visible));
+});
+
+test('ruins have deep side walls and roofs; crystal clusters have solid facets and blended foundations',()=>{
+  app.startChapter(601);let depth=app.scenery.depth;depth.body.geometry.computeBoundingBox();
+  const size=depth.body.geometry.boundingBox.getSize(new THREE.Vector3());assert.ok(size.z>=5 && size.y>=14);
+  assert.ok(depth.ground.material.transparent && !depth.ground.material.depthWrite);
+  app.startChapter(701);depth=app.scenery.depth;assert.equal(depth.crystals.count,60);assert.equal(depth.rocks.count,12);
+  assert.equal(depth.detail.count,12);assert.equal(depth.detail.material.map.userData.asset,'frontier_landmarks_v1');
+  assert.equal(depth.detail.material.map.userData.cell,2);assert.ok(depth.batches.length<=4);
+  assert.ok(depth.crystals.geometry.attributes.normal.count>50);assert.ok(depth.crystals.material.isMeshStandardMaterial);
+  assert.ok(depth.crystals.material.emissiveIntensity>0);
+  for(let z=0;z<8000;z+=137) {app.scenery.update(.1,z/10,z);assert.equal(depth.crystals.count,60);assert.ok(Array.from(depth.crystals.instanceMatrix.array).every(Number.isFinite));}
+});
+
+test('instance buffers, private materials and geometry release once, while shared material scans survive chapter changes',()=>{
+  for(const id of [501,601,701]) {
+    app.startChapter(id);app.scenery.update(0,0,0);const batch=app.scenery.depth.batches.find(m=>!m.material.userData.shared);
+    let instances=0,geometry=0,material=0,texture=0;
+    batch.addEventListener('dispose',()=>instances++);batch.geometry.addEventListener('dispose',()=>geometry++);batch.material.addEventListener('dispose',()=>material++);
+    const map=batch.material.map,onDispose=()=>texture++;map.addEventListener('dispose',onDispose);
+    app.startChapter(1);assert.deepEqual([instances,geometry,material,texture],[1,1,1,0]);map.removeEventListener('dispose',onDispose);
+  }
+});
+
+test('rain uses bounded short streaks; snow and rain integrate time consistently and freeze without buffer uploads',()=>{
+  for(const biome of ['storm_coast','arctic_glacier','overgrown_city']) {
+    const a=new SceneWeather(biome),b=new SceneWeather(biome);
+    assert.ok(a.mesh.geometry.attributes.position.count<=100);
+    for(let i=0;i<60;i++)a.update(1/60,50);for(let i=0;i<30;i++)b.update(1/30,50);
+    const p=a.mesh.geometry.attributes.position,q=b.mesh.geometry.attributes.position;
+    for(let i=0;i<p.count;i++)assert.ok(Math.abs(p.getY(i)-q.getY(i))<.001);
+    const version=p.version;a.update(0,50);assert.equal(p.version,version);
+    if(biome==='storm_coast') {assert.ok(a.mesh.isLineSegments);for(let i=0;i<p.count;i+=2)assert.ok(Math.abs(p.getY(i+1)-p.getY(i)-.72)<.0001);}
+    const root=new THREE.Group();root.add(a.mesh,b.mesh);disposeBranch(root);
+  }
+});

@@ -1,0 +1,42 @@
+import {THREE} from '../engine/three.js';
+
+function merged(parts) {
+  const copies=parts.map(([geometry,x=0,y=0,z=0,angle=0])=>{
+    const g=geometry.index?geometry.toNonIndexed():geometry.clone();g.rotateZ(angle);g.translate(x,y,z);return g;
+  });
+  const result=THREE.mergeBufferGeometries(copies,false);copies.forEach(g=>g.dispose());
+  new Set(parts.map(p=>p[0])).forEach(g=>g.dispose());return result;
+}
+function turbineGeometries() {
+  const blade=new THREE.Shape();blade.moveTo(-.16,.3);blade.lineTo(.24,.4);blade.lineTo(.65,2.1);
+  blade.lineTo(.12,7.4);blade.lineTo(-.07,7.55);blade.lineTo(-.2,2.4);blade.closePath();
+  const bladeGeo=new THREE.ExtrudeGeometry(blade,{depth:.1,bevelEnabled:false,curveSegments:1});
+  return {
+    foundation:new THREE.CylinderGeometry(1.7,2.1,2.6,12),
+    metal:merged([[new THREE.CylinderGeometry(.22,.64,17,10),0,10.7],
+      [new THREE.BoxGeometry(1.05,.9,2.1),0,19.1,.55],[new THREE.SphereGeometry(.44,10,8),0,19.1,-.8]]),
+    rotor:merged([[bladeGeo,0,0,0,0],[bladeGeo,0,0,0,Math.PI*2/3],[bladeGeo,0,0,0,Math.PI*4/3],
+      [new THREE.SphereGeometry(.34,10,8),0,0,-.1]])
+  };
+}
+function crystalGeometry() {
+  const positions=[],uvs=[];
+  const triangle=(a,b,c)=>{positions.push(...a,...b,...c);uvs.push(0,0,1,0,.5,1);};
+  for(let i=0;i<6;i++) {
+    const a=i*Math.PI/3,b=(i+1)*Math.PI/3;
+    const lowA=[Math.cos(a),0,Math.sin(a)],lowB=[Math.cos(b),0,Math.sin(b)];
+    const topA=[Math.cos(a)*.85,.76,Math.sin(a)*.85],topB=[Math.cos(b)*.85,.76,Math.sin(b)*.85];
+    triangle(lowA,topA,lowB);triangle(lowB,topA,topB);triangle(topA,[.12,1,.08],topB);
+  }
+  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.computeVertexNormals();return geometry;
+}
+function rubbleGeometry() {
+  const geometry=new THREE.IcosahedronGeometry(1,1),p=geometry.attributes.position;
+  for(let i=0;i<p.count;i++) {
+    const x=p.getX(i),y=p.getY(i),z=p.getZ(i),r=1+.09*Math.sin(x*7+y*4+z*9);
+    p.setXYZ(i,x*r,y*r*.6,z*r);
+  }
+  geometry.computeVertexNormals();return geometry;
+}
+export {turbineGeometries,crystalGeometry,rubbleGeometry};

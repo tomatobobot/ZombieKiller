@@ -270,6 +270,14 @@ GitHub Actions 在 Node.js 20、22 上运行 `npm run validate`。CI 配置随�
 
 每个战区以新主题为主并轮换两种已有环境，整十关使用本区主题。第 600／700／800 关分别采用风墙与放电、缠根与孢潮、晶锥与共振攻击。三种新途中目标各占用原路线中的一个八秒事件位，避开任务点、分支和开局障碍；成功直接发奖，错过继续前进，不增加等待、选卡或路程。HUD 使用既有技能图片和短进度，场景显示生成的维修车、孢巢、晶核及血条。新地标为固定 12 件循环池，持续伤害／动态敌人预算沿用原值。
 
-新增四份原始素材由内置 image_gen 生成： [风暴海岸](assets/storm_coast_horizon_v1.png)、[蔓生遗城](assets/overgrown_city_horizon_v1.png)、[晶脉深窟](assets/crystal_cavern_horizon_v1.png)、[六格地标与目标图集](assets/frontier_landmarks_v1.png)。原始提示词、透明清理编辑提示词保存在 [frontier-art-prompts.json](assets/frontier-art-prompts.json)，并登记在 [generated-art.json](assets/generated-art.json)。发布构建包含 46 份加密素材，不含 PNG 和提示词。
+新增四份原始素材由内置 image_gen 生成： [风暴海岸](assets/storm_coast_horizon_v1.png)、[蔓生遗城](assets/overgrown_city_horizon_v1.png)、[晶脉深窟](assets/crystal_cavern_horizon_v1.png)、[六格地标与目标图集](assets/frontier_landmarks_v1.png)。原始提示词、透明清理编辑提示词保存在 [frontier-art-prompts.json](assets/frontier-art-prompts.json)，并登记在 [generated-art.json](assets/generated-art.json)。发布构建包含 47 份加密素材，不含 PNG 和提示词。
 
 可使用 `tools/art-review.html?mobile=1&chapter=501&event=convoy&eventSnapshot=1`、`?mobile=1&chapter=601&event=nest&eventSnapshot=1`、`?mobile=1&chapter=701&event=crystals&eventSnapshot=1` 查看定格；去掉 `eventSnapshot` 即可实际试玩。`tests/frontier.test.js` 覆盖三个战区的布局、原图透明像素、地标复用、护送与碰撞、孢巢增援上限、晶核顺序与实际伤害、全程行进自动开火通关、奖励幂等和暂停／死亡／重开释放。
+
+### 场景真实感与立体地标
+
+十一种地图分别使用自己的天空／地面环境光、主光强度、轮廓光和曝光，风暴、林地与矿洞不显示晴天太阳光斑。所有道路保留原车道标线，叠加生成的细骨料起伏与按地图变化的湿润粗糙度；细节颜色和凹凸复用一次纹理取样，切换地图不会反复创建扫描纹理。
+
+风暴海岸的风机改为实体塔筒、机舱、混凝土基础和三叶叶轮，叶轮缓速转动；蔓生遗城的废楼补充真实侧墙和屋顶；晶脉深窟在原始生成图片细节后补充矿石侧向体积、碎石基座及软边地面过渡。新地标沿用十二个循环位置，实体和细节图层按类型合并为三至四个实例批次。三张新远景改为 216° 弧形，侧看不再露出平面背景边缘。雨天使用短雨丝，其他地图保留更克制的雪、灰尘、孢子或余烬。
+
+新增 [scene_surfaces_v1.png](assets/scene_surfaces_v1.png) 由内置 image_gen 生成，四格分别为沥青、苔藓混凝土、石英矿物、风化钢漆；[scene-art-prompts.json](assets/scene-art-prompts.json) 保留完整原始提示词，并同步登记在 generated-art 元数据中。发布包共加密 47 份运行时图片。可用 `tools/art-review.html?chapter=501&sceneClose=1`（或 601、701）检查近景，点击“场景预览”恢复游戏视角。`tests/scene-realism.test.js` 覆盖主题光照重置、材质延迟就绪、共享采样、叶轮冻结、实例预算、细节原图保留、雨丝帧率一致性与资源释放。

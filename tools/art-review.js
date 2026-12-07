@@ -50,6 +50,8 @@ function prepare() {
   previewSquadMode = false;
   previewAimMode = false;
   previewMaterial=null;
+  app.ui.interface.canvas.style.visibility='';
+  if(app.hud.canvas) app.hud.canvas.style.visibility='';
   app.startChapter(Number(selector.value));
   app.fsm.changeState('PAUSED');
   app.ui.dom.pauseModal.classList.add('hidden');
@@ -60,6 +62,12 @@ function render() {
   if(previewMaterial) {
     const {kind,object}=previewMaterial;
     if(kind==='water') {app.camera.position.set(-12,-1.4,-9);app.camera.lookAt(-5,-6.3,14);}
+    else if(kind==='landmark') {
+      const p=object.position,biome=app.currentChapter.biome;
+      const y=biome==='storm_coast'?7:biome==='overgrown_city'?3:-.5;
+      app.camera.position.set(p.x+(biome==='crystal_cavern'?13:18),y,p.z-24);
+      app.camera.lookAt(p.x,biome==='storm_coast'?8:biome==='overgrown_city'?1:-.5,p.z+1);
+    }
     else if(kind==='containers') {const p=object.position;app.camera.position.set(p.x+7,5.3,p.z-9);app.camera.lookAt(p.x,2,p.z);}
     else {const p=object.position,h=object.geometry.parameters.height,d=Math.max(24,h*1.55);app.camera.position.set(p.x+d*.42,p.y+h*.08,p.z-d);app.camera.lookAt(p.x,p.y,p.z);}
   } else if (previewAimMode) {
@@ -171,6 +179,13 @@ async function initialize(game) {
   if(params.has('contact')) previewContact(params.get('contact'));
   if(params.has('tactics')) previewTactics(params.get('tactics'));
   if(params.has('effects')) previewEffectBatch(params.get('batch')!=='0');
+  if(params.has('sceneClose') && app.scenery.depth) {
+    prepare();previewMaterial={kind:'landmark',object:app.scenery.items[0].plane};
+    for(const key of ['enemies','props','gates','doors','survivors']) for(const entity of app[key]) entity.group.visible=false;
+    app.player.group.visible=false;app.ui.interface.canvas.style.visibility='hidden';
+    if(app.hud.canvas)app.hud.canvas.style.visibility='hidden';
+    render();status.textContent='场景近看：实体地标、材质与地面衔接；点击场景预览恢复正常视角。';
+  }
   const uiScreen=params.get('ui');
   if(uiScreen==='lobby') app.fsm.changeState('LOBBY');
   else if(uiScreen==='pause') {app.ui.showScreen('paused');}

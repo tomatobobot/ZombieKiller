@@ -5,6 +5,7 @@ const asset = (file, metadata = {}) => ({
 });
 
 const ASSET_MANIFEST = {
+  scene_surfaces_v1:asset('scene_surfaces_v1.png',{grid:{columns:2,rows:2},fractionalCells:true,minCellSize:512}),
   storm_coast_horizon_v1:asset('storm_coast_horizon_v1.png',{grid:{columns:1,rows:1}}),
   overgrown_city_horizon_v1:asset('overgrown_city_horizon_v1.png',{grid:{columns:1,rows:1}}),
   crystal_cavern_horizon_v1:asset('crystal_cavern_horizon_v1.png',{grid:{columns:1,rows:1}}),

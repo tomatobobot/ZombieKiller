@@ -781,6 +781,16 @@
       "tool": "Built-in image_gen",
       "editPrompt": "Use case: background-extraction. Edit target: the provided six-object 3-column by 2-row sprite atlas, exactly 1536x1024. Remove ALL grey, brown, violet and green background haze and ALL floor/shadows. Every empty pixel outside the six objects must be fully transparent alpha ZERO, not low-opacity haze or a colored matte. Preserve the exact six object positions, grid, object colors, composition and original canvas dimensions: top wind turbine, overgrown building, crystal cluster; bottom repair rover, fungal nest, crystal mining core. Preserve all turbine blades, tracks, roots and crystal facets. Clean isolated tight alpha silhouettes; do not make a checkerboard, no new background, no outlines or labels. Restore true fully clear gutters between all six objects and fully clear corners. Keep every object complete inside its equal 512x512 cell with at least a few pixels of transparent border.",
       "notes": "Original 1536x1024 RGBA atlas, generated alpha cleanup; six 512x512 cells."
+    },
+    {
+      "file": "scene_surfaces_v1.png",
+      "grid": {
+        "columns": 2,
+        "rows": 2
+      },
+      "tool": "Built-in image_gen",
+      "prompt": "Use case: photorealistic-natural. Asset type: production texture atlas for a physically based real-time 3D environment. Make ONE square 2-by-2 equal-cell material albedo atlas, at least 1536x1536, ideally 2048x2048. Four completely separate full-bleed square scan-like texture tiles, no gutters, borders, labels, objects, perspective, horizon, directional cast shadows or baked specular highlights. Every tile should independently tile seamlessly in X and Y. Neutral overcast illumination and fine natural microdetail, credible scale, subtle variation, restrained colors. Top-left: worn medium-dark neutral grey road asphalt, tightly packed small mineral aggregate, fine hairline cracks, slightly abraded binder, NO lane paint and NO potholes or large fissures. Top-right: weathered grey structural concrete with organic olive-green moss and lichen concentrated in irregular patches, small exposed aggregate and damp stains, no man-made pattern. Bottom-left: cloudy pale blue-grey quartz mineral surface with fine crystalline striations, subtle internal fissures and weak cyan/amethyst mineral variation, rough natural rock rather than glass, no drawn large geometric polygons. Bottom-right: salt-weathered pale grey painted industrial steel, subtle scratches, tiny rust freckles and streaking, no screws or visible panel boundaries. Photorealistic scanned game material quality, not illustrated, no text or watermark, no floor scene. Make the four equal squares clear in location with absolutely no grid lines.",
+      "notes": "Original generated four-tile atlas: asphalt, mossy concrete, quartz, salt-weathered painted metal; runtime crops preserve source pixels."
     }
   ]
 }
