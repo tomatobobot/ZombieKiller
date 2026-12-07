@@ -14,6 +14,7 @@ import { disposeBranch } from '../rendering/dispose.js';
 import * as Textures from '../rendering/textures.js';
 import { VFXSystem } from '../rendering/vfx.js';
 import { EffectBatches } from '../rendering/effect-batches.js';
+import {updateVisibleMatrices} from '../rendering/frame-transforms.js';
 import { SkillFxArt } from '../rendering/skill-fx-art.js';
 import { SkillEffects } from '../systems/skill-effects.js';
 import { CombatSystem } from '../systems/combat-system.js';
@@ -78,6 +79,8 @@ class GameApp {
 
     this.scene = new THREE.Scene();
     this.scene.matrixAutoUpdate=false;
+    // renderScene owns one transform update, shared by the main/reflection passes.
+    this.scene.matrixWorldAutoUpdate=false;
     this.scene.background = new THREE.Color('#1B3661');
     this.scene.fog = new THREE.Fog('#4E82B4', 44, 145);
 
@@ -597,6 +600,8 @@ class GameApp {
   renderScene() {
     // Physics stays at 60Hz; billboards/transforms only need the frame we draw.
     this.bullets.syncVisual(this.camera);
+    updateVisibleMatrices(this.scene);
+    this.effectBatches.prepare();
     // Include reflection and shadow passes; nested Reflector renders must not
     // reset counters partway through the main frame.
     this.renderer.info?.reset();

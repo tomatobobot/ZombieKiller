@@ -1,5 +1,6 @@
 import { THREE } from '../engine/three.js';
 import { disposeBranch } from './dispose.js';
+import {updateVisibleMatrices} from './frame-transforms.js';
 
 function uploadRange(attribute,count) {
   attribute.clearUpdateRanges();attribute.addUpdateRange(0,count);attribute.needsUpdate=true;
@@ -27,6 +28,7 @@ class EffectBatches {
     };
     const onAfter=(...args)=>{
       depth--;if(depth>0) {this.main.root.visible=true;this.reflection.root.visible=false;}
+      else this.prepared=false;
       after.apply(scene,args);
     };
     scene.onBeforeRender=onBefore;scene.onAfterRender=onAfter;
@@ -42,6 +44,10 @@ class EffectBatches {
     };
   }
   add(node) {this.sources.add(node);return node;}
+  prepare() {
+    if(!this.enabled) return;
+    updateVisibleMatrices(this.sources);this.prepared=true;
+  }
   // The art-review page can compare both render paths using identical objects.
   setEnabled(enabled) {
     this.enabled=enabled;this.root.visible=enabled;
@@ -119,7 +125,8 @@ class EffectBatches {
     for(const bucket of this.pass.buckets.values()) bucket.items.length=0;
     for(const source of this.sources.children) {
       if(!source.visible) continue;
-      source.updateMatrixWorld();source.traverseVisible(this.visit);
+      if(!this.prepared) updateVisibleMatrices(source);
+      source.traverseVisible(this.visit);
     }
     for(const bucket of this.pass.buckets.values()) {
       const items=bucket.items;this._grow(bucket,items.length);

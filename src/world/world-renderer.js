@@ -158,7 +158,7 @@ class WorldRenderer {
         : mountainBackdrop ? new THREE.PlaneGeometry(570, 190) : new THREE.CylinderGeometry(190, 190, 118, 64, 1, true),
       new THREE.MeshBasicMaterial({
         map: horizonTexture(biome.id), side: frontier?THREE.BackSide:mountainBackdrop ? THREE.DoubleSide : THREE.BackSide,
-        transparent: true, fog: false, depthWrite: false, toneMapped: false
+        transparent: true, forceSinglePass:true, fog: false, depthWrite: false, toneMapped: false
       })
     );
     skyHorizon.position.set(0, mountainBackdrop ? 5 : 39, frontier?0:mountainBackdrop ? 190 : 0);

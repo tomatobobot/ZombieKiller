@@ -125,6 +125,37 @@ async function auditSceneShaders() {
   status.textContent=`Three.js r187 GPU 验收完成：${results.length}/${themes.length} 地图 · 编译错误 ${errors} · ${results.join('，')}${errors?` · ${shaderErrors[0].slice(0,1800)}`:''}`;
 }
 
+// Controlled CPU submission comparison, not a GPU/phone frame-rate benchmark.
+// Both paths use identical art, cameras, shader quality and reflection frames.
+async function auditRenderWork() {
+  prepare();app.fsm.changeState('PLAYING');app.interactions.update(0,app.currentChapter.roadWidth/2);
+  app.fsm.changeState('PAUSED');app.ui.dom.pauseModal.classList.add('hidden');render();
+  const results=[],objectPrototype=Object.getPrototypeOf(Object.getPrototypeOf(app.scene));
+  const nativeUpdate=objectPrototype.updateMatrix;
+  for(const legacy of [true,false]) {
+    let compositions=0;const durations=[],calls=[];
+    objectPrototype.updateMatrix=function(){compositions++;return nativeUpdate.call(this);};
+    try {
+      for(let i=0;i<72;i++) {
+        app.scene.matrixWorldAutoUpdate=legacy;
+        app.world.river?.reflections.invalidate();
+        const start=performance.now();
+        if(legacy) {
+          app.bullets.syncVisual(app.camera);app.renderer.info.reset();app.renderer.render(app.scene,app.camera);
+        } else app.renderScene();
+        if(i>=12) {durations.push(performance.now()-start);calls.push(app.renderer.info.render.calls);}
+        if(i===11) compositions=0;
+        status.textContent=`渲染工作对照 ${legacy?'原更新路径':'可见分支复用'} ${i+1}/72`;
+        await new Promise(requestAnimationFrame);
+      }
+      durations.sort((a,b)=>a-b);
+      results.push({matrices:Math.round(compositions/60),cpu:durations[30].toFixed(2),calls:Math.round(calls.reduce((a,b)=>a+b,0)/calls.length)});
+    } finally {objectPrototype.updateMatrix=nativeUpdate;app.scene.matrixWorldAutoUpdate=false;}
+  }
+  const [before,after]=results;render();
+  status.textContent=`渲染对照完成 · 同画质/同反射 · 变换 ${before.matrices} → ${after.matrices}/帧 · CPU 提交中位 ${before.cpu} → ${after.cpu}ms · 绘制 ${before.calls} → ${after.calls} 次 · GPU 错误 ${shaderErrors.length}（桌面 CPU 数据，不代表手机帧率）`;
+}
+
 async function initialize(game) {
   if (app === game) return;
   app = game;
@@ -163,6 +194,7 @@ async function initialize(game) {
   }
   app.assets.preload().then(render);
   if(params.has('shaderAudit')) {await auditSceneShaders();return;}
+  if(params.has('renderAudit')) {await auditRenderWork();return;}
   for (const key of ['canyon_horizon_v2','glacier_horizon_v2','desert_horizon_v2','volcanic_horizon_v2','terrain_cliffs_v1','riverbank_gravel_v1','shore_foam_mask_v1','lava_flow_v1','basalt_bank_v1','player_loadouts_a_v2','player_loadouts_b_v2','player_supports_v1']) app.assets.onTextureReady(key, render);
   if (new URLSearchParams(location.search).has('shore')) previewShoreline();
   if (new URLSearchParams(location.search).has('motion') && (app.world.river || app.world.lava)) playRiverDemo();
