@@ -11,7 +11,7 @@ const catalog = [
   ['WarDrummerEnemy','战鼓狂徒',260,3.6,.68,35,305,'#E4BE6B','rally','可打断战鼓，使附近同伴短暂加速',2.35,2],
   ['PurifierEnemy','腐疫净化师',230,3.5,.58,36,365,'#C0EB87','purify','引导净化附近同伴的减速灼烧并少量治疗',2.25,2],
   ['VoltRunnerEnemy','闪电掠食者',165,7.3,.47,30,415,'#88CDFF','voltRush','长预警后的高速掠袭，侧移避开锁定路线',2.1,2],
-  ['GravityTrapperEnemy','引力缚网者',255,3.6,.62,39,465,'#C4A2F2','gravityTrap','引力场轻微牵引横向目标位置，及时离开紫圈',2.3,2]
+  ['GravityTrapperEnemy','引力缚网者',255,3.6,.62,39,465,'#C4A2F2','gravityTrap','引力场轻微牵引横向目标位置，及时离开残留能量',2.3,2]
 ];
 const EXPANDED_ENEMIES=Object.fromEntries(catalog.map(([id,name,hp,speed,radius,gold,unlock,accentColor,ability,description,spriteH,contactDamage],index)=>{
   const row=index%6,key=index<6?'zombie_variants_v3':'zombie_variants_v4';

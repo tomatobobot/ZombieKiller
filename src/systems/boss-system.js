@@ -16,7 +16,7 @@ class BossSystem {
     const theme=BOSS_THEMES[chapter.biome];
     if(!theme) return;
     boss.theme=chapter.biome;boss.displayName=theme.name;boss.movementLocked=true;
-    boss.dangerRing.material.color.set(theme.color);
+    boss.attackTint.set(theme.color);
     boss.phaseLabel='观察预警，寻找反击时机';
     this.root=new THREE.Group();this.root.name='首领攻击预警';this.game.scene.add(this.root);
   }

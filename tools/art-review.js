@@ -407,7 +407,7 @@ function previewThreats(snapshot=false) {
     enemy.expedition=true;app.expedition.enemies.push(enemy);
     if(type==='RunnerEnemy') app.enemyAbilities.armEntry(enemy);
   }
-  status.textContent='主动进攻训练：观察落点和冲锋线，拖动／A D 横移，Shift 闪避；击杀蓄力怪可打断';
+  status.textContent='主动进攻训练：观察蓄力动作、飞行弹道和冲锋扬尘，拖动／A D 横移，Shift 闪避；击杀蓄力怪可打断';
   if(snapshot) {
     for(let i=0;i<103;i++) app.fsm.update(1/60);
     app.fsm.changeState('PAUSED');app.ui.dom.pauseModal.classList.add('hidden');app.ui.dom.expeditionHud.classList.add('hidden');render();

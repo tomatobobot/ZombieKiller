@@ -2,7 +2,7 @@ import { Assets } from '../assets/asset-store.js';
 import { CONFIG } from '../data/config.js';
 import { THREE } from '../engine/three.js';
 import { disposeBranch } from '../rendering/dispose.js';
-import { getSharedGeos, createSheetCloneTexture, createContactShadow } from '../rendering/entity-resources.js';
+import { createSheetCloneTexture, createContactShadow } from '../rendering/entity-resources.js';
 import { isRangedAttack, isChannel, enemyAwakeDistance, ENEMY_ATTACKS } from '../data/enemy-tactics.js';
 
 class EnemyEntity {
@@ -55,7 +55,6 @@ class EnemyEntity {
     this.group.position.set(this.x, 0, this.z);
     this.group.scale.setScalar(this.baseScale);
 
-    const geos = getSharedGeos();
     const sheetKey = artOverride || spec.atlas?.key || (this.isBoss ? 'zombie_boss_sheet' : this.isBomber ? 'zombie_bomber_sheet_v1' : typeId === 'PanHuEnemy' ? 'zombie_brute_sheet' : 'zombie_normal_sheet');
     const meta = spec.atlas || Assets.sheetMeta[sheetKey] || { frames: 4, aspect: 0.85 };
     this.frames = meta.frames || 4;
@@ -84,13 +83,6 @@ class EnemyEntity {
     this.shadow = createContactShadow(this.isBoss ? 1.85 : typeId === 'PanHuEnemy' ? 1.05 : 0.72);
     this.group.add(this.shadow, this.spriteMesh);
 
-    if (spec.variant) {
-      this.intentRing = new THREE.Mesh(new THREE.RingGeometry(this.radius + 0.1, this.radius + 0.19, 28), new THREE.MeshBasicMaterial({ color: spec.accentColor, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false }));
-      this.intentRing.rotation.x = -Math.PI / 2;
-      this.intentRing.position.y = 0.035;
-      this.group.add(this.intentRing);
-    }
-
     if (this.isBomber) {
       this.volatileOrb = new THREE.Mesh(
         new THREE.SphereGeometry(0.12, 10, 8),
@@ -98,17 +90,6 @@ class EnemyEntity {
       );
       this.volatileOrb.position.set(0, this.spriteH + 0.15, 0);
       this.group.add(this.volatileOrb);
-    }
-
-    if (this.isBoss || this.isMiniBoss) {
-      const ringMat = new THREE.MeshBasicMaterial({ color: this.isBoss ? '#FF2A55' : '#FF8A2B' });
-      const dangerRing = new THREE.Mesh(geos.bossRing, ringMat);
-      dangerRing.rotation.x = Math.PI / 2;
-      dangerRing.position.y = 0.05;
-      dangerRing.scale.setScalar(this.isBoss ? 2.5 : 1.55);
-      this.dangerRing = dangerRing;
-      this.dangerRingBase = this.isBoss ? 2.5 : 1.55;
-      this.group.add(dangerRing);
     }
 
     if (!this.isBoss) {
@@ -155,7 +136,6 @@ class EnemyEntity {
       const absorbed = Math.min(this.armor, dmg * 0.65*(1-Math.max(0,Math.min(.7,armorPierce))));
       this.armor -= absorbed;
       dmg -= absorbed;
-      if (this.armor <= 0 && this.intentRing) this.intentRing.visible = false;
     }
     this.hp -= dmg;
     this.hurtFlashTimer = 0.09;
@@ -275,21 +255,21 @@ class EnemyEntity {
     }
 
     if(this.attackState==='windup') {
-      this.spriteMesh.position.y=this.spriteH*.46;
-      this.spriteMesh.scale.y=.92;
+      const brace=.06+.07*this.attackProgress;
+      this.spriteMesh.scale.set(1+brace*.4,1-brace,1);
+      this.spriteMesh.position.y=this.spriteH*(1-brace)/2;
       this.spriteMat.color.set('#FFD6A0');
     }
     if(this.attackState==='aim') {
       this.spriteMat.color.lerp(this.attackTint,.35);this.spriteMesh.scale.y=.97;
     }
-    if(this.intentRing) this.intentRing.material.opacity=this.attackState==='aim'?.6+this.attackProgress*.35:.6;
+    if(this.attackState==='channel') this.spriteMat.color.lerp(this.attackTint,.2+this.attackProgress*.25);
+    if(this.attackState==='dash') {
+      this.spriteMesh.scale.set(1.08,.9,1);this.spriteMesh.position.y=this.spriteH*.45;
+    }
     this.group.position.set(this.x, 0, this.z);
     this.group.rotation.y = this.yaw;
 
-    if (this.dangerRing) {
-      const pulse = (this.dangerRingBase || 2.2) * (1 + Math.sin(time * 5) * 0.08);
-      this.dangerRing.scale.setScalar(pulse);
-    }
   }
 
   dispose() {

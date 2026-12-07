@@ -55,11 +55,11 @@ const ENEMIES = {
 const variants = [
   ['RunnerEnemy', '狂奔感染者', 52, 8.5, 0.42, 8, 1, '#EC6C69', 'runner', '近距离加速扑击，优先清理快怪', 1.8],
   ['ShieldEnemy', '盾卫丧尸', 240, 3.5, 0.68, 20, 2, '#6FADDF', 'shield', '护甲吸收部分伤害，持续射击可破甲', 2.2],
-  ['SpitterEnemy', '腐蚀喷吐者', 112, 3.8, 0.56, 16, 3, '#A4DB55', 'spit', '远程抛射毒液，离开绿圈躲避', 2.05],
+  ['SpitterEnemy', '腐蚀喷吐者', 112, 3.8, 0.56, 16, 3, '#A4DB55', 'spit', '远程抛射毒液，观察弹道横移躲避', 2.05],
   ['ChargerEnemy', '攻城蛮尸', 250, 4.6, 0.72, 24, 4, '#FFA259', 'charge', '蓄力后沿固定方向冲锋，横移躲开', 2.45],
   ['PlagueMedicEnemy', '疫病巫医', 160, 3.4, 0.53, 22, 6, '#CB87EA', 'heal', '周期治疗附近同伴，优先击杀', 2.05],
   ['SummonerEnemy', '尸群唤者', 180, 3.2, 0.55, 25, 8, '#D57C8B', 'summon', '引导召唤感染者，击杀可打断', 2.2],
-  ['FrostEnemy', '霜蚀行者', 150, 4.1, 0.58, 19, 11, '#95E7FF', 'frost', '冰弹命中会短暂降低射速，避开蓝圈', 2.1],
+  ['FrostEnemy', '霜蚀行者', 150, 4.1, 0.58, 19, 11, '#95E7FF', 'frost', '冰弹命中会短暂降低射速，横移避开飞弹', 2.1],
   ['StalkerEnemy', '潜行猎手', 96, 6.8, 0.44, 15, 14, '#79C5BF', 'weave', '蛇形接近，范围武器更有效', 1.85]
 ];
 variants.forEach(([id, name, hp, speed, radius, gold, unlock, accentColor, ability, description, spriteH], cell) => {
@@ -73,7 +73,7 @@ variants.forEach(([id, name, hp, speed, radius, gold, unlock, accentColor, abili
 
 const reinforcements = [
   ['EmberEnemy','燃烬喷射者',168,3.9,.6,23,21,'#FF9A4E','ember','火弹锁定落点，命中后留下短暂燃烧区',2.15,2],
-  ['MortarEnemy','攻城炮尸',310,3.1,.76,32,45,'#E9B375','mortar','延迟炮击范围更大，横移离开橙色预警圈',2.5,3],
+  ['MortarEnemy','攻城炮尸',310,3.1,.76,32,45,'#E9B375','mortar','延迟炮击范围更大，观察抛物线横移躲避',2.5,3],
   ['LeechEnemy','嗜血寄生者',195,5.2,.56,28,85,'#ED7794','leech','寄生弹实际造成减员后恢复自身生命',2.15,2],
   ['DisruptorEnemy','电磁干扰者',205,4,.58,29,145,'#A79DFF','disrupt','干扰弹命中会削减技能充能，护盾可阻挡',2.2,2],
   ['AegisEnemy','护盾祭司',265,3.5,.63,36,245,'#8CCEFF','ward','引导后为附近同伴补充护甲，击杀可打断',2.4,2],

@@ -78,7 +78,7 @@ test('ember pools persist after the thrower dies, tick within the warning, freez
   assert.equal(hazard.kind,'ember');app.player.x=hazard.x;app.player.z=hazard.z;
   app.enemyAbilities.update(.71);assert.ok(app.player.count<20);
   for(const state of ['PAUSED','CHOOSING']) {app.fsm.changeState(state);const life=hazard.life;app.enemyAbilities.update(5);assert.equal(hazard.life,life);}
-  let disposed=0;hazard.marker.geometry.addEventListener('dispose',()=>disposed++);
+  let disposed=0;hazard.marker.material.addEventListener('dispose',()=>disposed++);
   app.startChapter(1);assert.equal(disposed,1);assert.equal(app.enemyAbilities.hazards.length,0);assert.equal(app.enemyAbilities.root.children.length,0);
 });
 

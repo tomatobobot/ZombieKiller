@@ -35,7 +35,6 @@ function getSharedGeos() {
     zombieJaw: new THREE.SphereGeometry(0.132, 12, 10),
     zombieEye: new THREE.SphereGeometry(0.042, 10, 8),
     bossHorn: new THREE.ConeGeometry(0.068, 0.25, 10),
-    bossRing: new THREE.TorusGeometry(0.68, 0.038, 8, 32),
 
     bulletCore,
     bulletSheath,

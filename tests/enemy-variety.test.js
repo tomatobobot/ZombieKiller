@@ -89,7 +89,7 @@ test('ranged attacks warn at a fixed point, can be dodged and cannot hit airborn
     enemy.abilityCooldown = 100;
     assert.equal(app.enemyAbilities.cast(enemy, 'spit'), true);
     const cast = app.enemyAbilities.pending[0];
-    assert.ok(cast.marker && cast.projectile);
+    assert.ok(cast.projectile);assert.equal(cast.marker,undefined);
     app.player.z = cast.z;
     if (dodge === 'sidestep') app.player.x = cast.x + 3;
     if (dodge === 'airborne') app.player.y = 3;

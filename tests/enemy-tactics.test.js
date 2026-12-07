@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { installBrowser } from './helpers/browser.js';
 import { GameApp } from '../src/app/game-app.js';
 import { ENEMY_ATTACKS } from '../src/data/enemy-tactics.js';
+import { EnemyEntity } from '../src/entities/enemy.js';
 
 installBrowser();const random=Math.random;Math.random=()=>.25;
 const app=new GameApp({persist:false,autoStartLoop:false});after(()=>{app.destroy();Math.random=random;});
@@ -13,6 +14,38 @@ function arena(chapter=17) {
   app.player.addUnits(20);app.player.shield=0;app.player.invulnTimer=0;
 }
 function tick(dt) {app.runTime+=dt;app.enemyAbilities.update(dt);}
+
+test('all monster bodies, including elites and bosses, use contact shadows without permanent colored rings',()=>{
+  arena();
+  for(const type of Object.keys(app.config.ENEMIES)) for(const elite of [false,true]) {
+    const enemy=new EnemyEntity(app.scene,type,0,24,1,null,elite);
+    assert.ok(enemy.shadow.visible);
+    enemy.group.traverse(node=>assert.ok(!['RingGeometry','CircleGeometry','TorusGeometry'].includes(node.geometry?.type),type));
+    assert.equal(enemy.intentRing,undefined);assert.equal(enemy.dangerRing,undefined);
+    enemy.dispose();
+  }
+});
+
+test('residual hazards use atlas patches and release private materials without disposing shared art',()=>{
+  for(const [type,kind] of [['SpitterEnemy','spit'],['EmberEnemy','ember'],['HailEnemy','hail'],['VenomEnemy','venom'],['GravityTrapperEnemy','gravityTrap']]) {
+    arena();const enemy=app.levels.spawnEnemy(type,0,24);enemy.abilityCooldown=100;
+    assert.equal(app.enemyAbilities.cast(enemy,kind),true);
+    const cast=app.enemyAbilities.pending[0];assert.equal(cast.marker,undefined);
+    app.player.x=4;tick(cast.total+.01);
+    const field=app.enemyAbilities.hazards[0].marker;
+    assert.equal(field.visible,true);assert.equal(field.userData.patches.length,3);
+    let released=0,sharedReleased=0;
+    const onSharedDispose=()=>sharedReleased++;
+    app.skillFxArt.texture.addEventListener('dispose',onSharedDispose);
+    for(const patch of field.userData.patches) {
+      assert.equal(patch.geometry.type,'PlaneGeometry');assert.equal(patch.material.map,app.skillFxArt.texture);
+      patch.material.addEventListener('dispose',()=>released++);
+    }
+    const opacity=field.material.opacity;app.fsm.changeState('PAUSED');tick(5);assert.equal(field.material.opacity,opacity);
+    app.startChapter(17);assert.equal(released,3);assert.equal(sharedReleased,0);
+    app.skillFxArt.texture.removeEventListener('dispose',onSharedDispose);
+  }
+});
 
 test('ranged enemies engage before the first long-range volley arrives; killing a thrower does not erase the launched projectile',()=>{
   arena();app.player.forwardSpeed=11;
@@ -49,10 +82,10 @@ test('committed dashes keep their warning target, use swept collision and can be
   }
 });
 
-test('killing a charging enemy interrupts its attack and releases its markers and movement lock',()=>{
+test('killing a charging enemy interrupts its attack and releases its movement lock without ground overlays',()=>{
   arena();const enemy=app.levels.spawnEnemy('ChargerEnemy',0,18);app.enemyAbilities.cast(enemy,'rush');
-  const cast=app.enemyAbilities.pending[0];let disposed=0;cast.marker.geometry.addEventListener('dispose',()=>disposed++);
-  enemy.kill();tick(.1);assert.equal(app.enemyAbilities.pending.length,0);assert.equal(enemy.casting,false);assert.ok(!enemy.movementLocked);assert.equal(disposed,1);
+  assert.equal(app.enemyAbilities.root.children.length,0);
+  enemy.kill();tick(.1);assert.equal(app.enemyAbilities.pending.length,0);assert.equal(enemy.casting,false);assert.ok(!enemy.movementLocked);
   arena();const shield=app.levels.spawnEnemy('ShieldEnemy',0,0);app.enemyAbilities.cast(shield,'swipe');app.player.enableBulldozer();
   app.interactions.update(.01,6);tick(.01);assert.equal(shield.dead,true);assert.equal(app.enemyAbilities.pending.length,0);
 });
@@ -63,11 +96,12 @@ test('ranged enemies retreat and strafe, while fast enemies approach through the
   assert.ok(caster.z>18);assert.ok(Math.abs(caster.x)>.1);assert.ok(runner.z<32 && Math.abs(runner.x)>.1);
 });
 
-test('flank waves enter ahead at the bridge edges with a grace period and visible entry markers',()=>{
+test('flank waves enter ahead at the bridge edges with dust and a grace period, without entry circles',()=>{
   arena();app.expedition.route.wave=1;app.expedition.route.spawn(52,36);
   const flank=app.enemies.filter(e=>e.flankEntry);assert.equal(flank.length,2);assert.equal(app.enemyAbilities.entries.length,2);
   for(const enemy of flank) {assert.ok(enemy.z>=app.player.z+24);assert.ok(Math.abs(enemy.x)>3);assert.ok(enemy.entryTimer>=.9);}
-  tick(.4);assert.ok(flank.every(e=>!e.casting));assert.ok(app.enemyAbilities.entries.every(e=>e.marker.visible));
+  tick(.4);assert.ok(flank.every(e=>!e.casting));assert.ok(app.enemyAbilities.entries.every(e=>e.enemy.entryTimer>0 && !e.marker));
+  assert.ok(app.vfx.particles.active.length>0);
 });
 
 test('difficulty controls simultaneous attack slots and warning times; overlapping attacks retain an escape lane and ignore graphics quality',()=>{

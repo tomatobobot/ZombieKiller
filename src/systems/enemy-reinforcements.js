@@ -37,7 +37,7 @@ function finishReinforcementAttack(system,cast) {
     }
   }
   if(kind==='ember' && system.hazards.length<4) {
-    system.hazards.push({kind:'ember',x,z,radius:spec.radius,life:2.5,tick:.7,marker:system.ring(x,z,spec.radius,'#FF9A4E',true)});
+    system.hazards.push({kind:'ember',x,z,radius:spec.radius,life:2.5,tick:.7,marker:system.field(kind,x,z,spec.radius,'#FF9A4E')});
   }
   return true;
 }

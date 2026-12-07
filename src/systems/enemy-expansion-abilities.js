@@ -47,7 +47,7 @@ function finishExpandedAttack(system,cast) {
   if(system.contains(cast)) applyExpandedHit(game,kind,system.damage(cast,spec.damage));
   const field=fieldSpecs[kind];
   if(field && system.hazards.length<4) system.hazards.push({kind,x,z,radius:field.radius,life:field.life,tick:.7,
-    marker:system.ring(x,z,field.radius,field.color,true)});
+    marker:system.field(kind,x,z,field.radius,field.color)});
   return true;
 }
 export {supportTargets,finishExpandedAttack,applyExpandedHit,updateExpandedField};

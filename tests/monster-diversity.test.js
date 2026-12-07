@@ -106,7 +106,7 @@ test('three new fields share a four-field budget; gravity affects lateral intent
     const z=app.player.z;app.enemyAbilities.update(.1);
     if(id==='GravityTrapperEnemy'){assert.ok(app.player.targetX<3);assert.equal(app.player.x,h.x);assert.equal(app.player.z,z);}
     for(const state of ['PAUSED','CHOOSING']){app.fsm.changeState(state);const life=h.life;app.enemyAbilities.update(2);assert.equal(h.life,life);}
-    let disposed=0;h.marker.geometry.addEventListener('dispose',()=>disposed++);app.startChapter(1);assert.equal(disposed,1);
+    let disposed=0;h.marker.material.addEventListener('dispose',()=>disposed++);app.startChapter(1);assert.equal(disposed,1);
   }
   arena();const e=spawn('VenomEnemy');app.player.x=4;
   for(let i=0;i<7;i++){const c=cast(e);c.x=0;app.enemyAbilities.finish(c);app.enemyAbilities.release(c);app.enemyAbilities.pending.pop();}
