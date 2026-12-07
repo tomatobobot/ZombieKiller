@@ -4,7 +4,7 @@ import { BreakableProp } from '../entities/prop.js';
 import { unlockedArsenal } from './weapon-caches.js';
 
 function populateProceduralChapter(builder, ch) {
-  // 第 9~500 关确定性递进生成器。百关后限制波次规模以控制场景开销。
+  // 第 9 关起确定性递进生成。百关后限制波次规模以控制场景开销。
   let seed = ch.id * 9301 + 49297;
   const rand = () => {
     seed = (seed * 16807) % 2147483647;

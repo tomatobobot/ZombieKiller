@@ -1,4 +1,6 @@
+import {FRONTIER_BIOMES} from './frontier-regions.js';
 const BIOMES = {
+  ...FRONTIER_BIOMES,
   harbor: {
     id: 'harbor',
     name: '海港大桥',

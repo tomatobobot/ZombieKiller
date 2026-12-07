@@ -5,6 +5,10 @@ const asset = (file, metadata = {}) => ({
 });
 
 const ASSET_MANIFEST = {
+  storm_coast_horizon_v1:asset('storm_coast_horizon_v1.png',{grid:{columns:1,rows:1}}),
+  overgrown_city_horizon_v1:asset('overgrown_city_horizon_v1.png',{grid:{columns:1,rows:1}}),
+  crystal_cavern_horizon_v1:asset('crystal_cavern_horizon_v1.png',{grid:{columns:1,rows:1}}),
+  frontier_landmarks_v1:asset('frontier_landmarks_v1.png',{grid:{columns:3,rows:2},minCellSize:512}),
   water_ripple_height_v1: asset('water_ripple_height_v1.png', { grid:{columns:1,rows:1} }),
   architecture_facades_v1: asset('architecture_facades_v1.png', { grid:{columns:2,rows:2},fractionalCells:true,minCellSize:512 }),
   infrastructure_surfaces_v1: asset('infrastructure_surfaces_v1.png', { grid:{columns:2,rows:2},fractionalCells:true,minCellSize:512 }),

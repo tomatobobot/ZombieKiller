@@ -14,7 +14,7 @@ function card(id) {assert.equal(grantSupport(app,UPGRADES[id].effects),true);}
 function route(core) {card(core);card(BUILD_PAIRS[core]);}
 
 test('each completed core offers two mutually exclusive evolutions plus survival on all chapters',()=>{
-  for(let chapter=1;chapter<=500;chapter++) for(const [core,pair] of Object.entries(BUILD_PAIRS)) {
+  for(let chapter=1;chapter<=app.config.TOTAL_CHAPTERS;chapter++) for(const [core,pair] of Object.entries(BUILD_PAIRS)) {
     const hand=upgradeChoices(chapter,2,0,[core,pair]);
     assert.deepEqual(hand.slice(0,2),BUILD_EVOLUTIONS[pair]);assert.equal(new Set(hand).size,3);
   }

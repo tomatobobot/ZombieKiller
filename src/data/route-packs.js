@@ -1,8 +1,11 @@
 import { ENEMIES } from './enemies.js';
+import {FRONTIER_REGIONS} from './frontier-regions.js';
+import {isRangedAttack} from './enemy-tactics.js';
 
 const ROUTE_BUDGET = { maxAlive:36, targetAhead:16, lookAhead:64, arrivalDistance:44, minimumInterval:1.4, spacing:26 };
 const PACK_NAMES = ['交错尸群','两翼夹击','重装护卫','远近协同','疾行突袭'];
 const specialists = {
+  ...Object.fromEntries(FRONTIER_REGIONS.map(r=>[r.biome,r.monsters])),
   harbor:['ShieldEnemy','SpitterEnemy','SummonerEnemy'], sunset_canyon:['ChargerEnemy','StalkerEnemy','SpitterEnemy'],
   arctic_glacier:['FrostEnemy','ShieldEnemy','PlagueMedicEnemy'], desert_ruins:['StalkerEnemy','ChargerEnemy','SpitterEnemy'],
   neon_cyber:['ShieldEnemy','SummonerEnemy','RunnerEnemy'], lava_foundry:['ChargerEnemy','SpitterEnemy','ShieldEnemy'],
@@ -12,7 +15,7 @@ function routePack(chapter,index,difficulty) {
   const pattern=index%PACK_NAMES.length;
   const available=(specialists[chapter.biome] || specialists.harbor).filter(id=>ENEMIES[id].unlock<=chapter.id);
   const reinforcements=Object.values(ENEMIES).filter(spec=>spec.reinforcement && spec.unlock<=chapter.id);
-  const ranged=available.filter(id=>['spit','frost'].includes(ENEMIES[id].ability));
+  const ranged=available.filter(id=>isRangedAttack(ENEMIES[id].ability));
   const count=Math.min(14,Math.round((8+Math.min(2,Math.floor(chapter.id/70)))*(difficulty.countMult || 1)));
   return {name:PACK_NAMES[pattern],members:Array.from({length:count},(_,i)=>{
     let type='LittleEnemy';

@@ -407,7 +407,7 @@ class GameApp {
 
     this.subFsm.changeState('GROUND');
 
-    // 1~8 关精编 + 9~500 关确定性递进；救援和补给随后按解锁配置生成。
+    // 1~8 关精编，其余关卡确定性递进；救援和补给随后按解锁配置生成。
     this.levels.populate(base);
     for(const enemy of this.enemies) this.performance.observe(enemy);
     this.rescues.populate(base);

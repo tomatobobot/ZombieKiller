@@ -18,7 +18,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 installBrowser();
 const app = new GameApp({ persist: false, autoStartLoop: false });
 
-test('all 500 chapters have their full rescue roster reachable and clear of static obstacles', () => {
+test('all campaign chapters have their full rescue roster reachable and clear of static obstacles', () => {
   for (const ch of CONFIG.CHAPTERS) {
     app.startChapter(ch.id);
     assert.deepEqual(app.survivors.map(n => n.role), chapterRoles(ch), `chapter ${ch.id}`);
@@ -102,7 +102,7 @@ test('pause freezes rescue timers; restart clears NPCs, support and old scenery 
   assert.equal(app.scene.children.includes(npc.group), false);
 });
 
-test('all eight themes have distinct cached horizon cells and bounded weather', () => {
+test('all map themes have distinct cached horizon cells and bounded weather', () => {
   const textures = new Set();
   for (const biome of themeOrder) {
     const texture = horizonTexture(biome);
@@ -117,7 +117,7 @@ test('all eight themes have distinct cached horizon cells and bounded weather', 
     assert.equal(scenery.particles.position.z, 990);
     disposeBranch(scenery.root);
   }
-  assert.equal(textures.size, 8);
+  assert.equal(textures.size, Object.keys(CONFIG.BIOMES).length);
 });
 
 test('bomber uses its own four-frame texture and survivor rows never overlap', () => {

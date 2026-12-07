@@ -1,16 +1,18 @@
 import { Assets } from '../assets/asset-store.js';
 import { THREE } from '../engine/three.js';
+import {FRONTIER_REGIONS} from '../data/frontier-regions.js';
 
 const cells = new Map();
-const themeOrder = ['harbor', 'sunset_canyon', 'arctic_glacier', 'desert_ruins', 'neon_cyber', 'lava_foundry', 'toxic_swamp', 'orbital_deck'];
+const themeOrder = ['harbor', 'sunset_canyon', 'arctic_glacier', 'desert_ruins', 'neon_cyber', 'lava_foundry', 'toxic_swamp', 'orbital_deck',...FRONTIER_REGIONS.map(r=>r.biome)];
 const mountainHorizons = { sunset_canyon: 'canyon_horizon_v2', arctic_glacier: 'glacier_horizon_v2', desert_ruins: 'desert_horizon_v2', lava_foundry: 'volcanic_horizon_v2' };
+const frontierHorizons=Object.fromEntries(FRONTIER_REGIONS.map(r=>[r.biome,r.horizon]));
 
 function atlasCell(key, columns, rows, column, row, horizon) {
   const id = `${key}:${column}:${row}`;
   if (cells.has(id)) return cells.get(id);
   const canvas = document.createElement('canvas');
-  canvas.width = key.endsWith('horizon_v2') ? 2172 : key === 'terrain_cliffs_v1' ? 1024 : horizon ? 384 : 288;
-  canvas.height = key.endsWith('horizon_v2') ? 724 : key === 'terrain_cliffs_v1' ? 512 : horizon ? 512 : 384;
+  canvas.width = key.includes('_horizon_v') ? 2172 : key === 'terrain_cliffs_v1' ? 1024 : horizon ? 384 : 288;
+  canvas.height = key.includes('_horizon_v') ? 724 : key === 'terrain_cliffs_v1' ? 512 : horizon ? 512 : 384;
   const tex = new THREE.CanvasTexture(canvas);
   tex.encoding = THREE.sRGBEncoding;
   tex.anisotropy = 4;
@@ -33,7 +35,7 @@ function atlasCell(key, columns, rows, column, row, horizon) {
       ctx.globalCompositeOperation = 'destination-in';
       ctx.fillStyle = fade;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      if (Object.values(mountainHorizons).includes(key)) {
+      if (Object.values({...mountainHorizons,...frontierHorizons}).includes(key)) {
         const sides = ctx.createLinearGradient(0, 0, canvas.width, 0);
         sides.addColorStop(0, 'rgba(255,255,255,0)');
         sides.addColorStop(0.1, 'rgba(255,255,255,1)');
@@ -51,11 +53,12 @@ function atlasCell(key, columns, rows, column, row, horizon) {
 
 function horizonTexture(biome) {
   const index = Math.max(0, themeOrder.indexOf(biome));
-  const texture = mountainHorizons[biome] ? atlasCell(mountainHorizons[biome], 1, 1, 0, 0, true)
+  const panorama=mountainHorizons[biome] || frontierHorizons[biome];
+  const texture = panorama ? atlasCell(panorama, 1, 1, 0, 0, true)
     : biome === 'harbor' ? atlasCell('harbor_horizon_v2', 1, 1, 0, 0, true)
     : atlasCell('biome_horizons_v1', 4, 2, index % 4, Math.floor(index / 4), true);
-  texture.wrapS = mountainHorizons[biome] ? THREE.ClampToEdgeWrapping : THREE.MirroredRepeatWrapping;
-  texture.repeat.set(mountainHorizons[biome] ? 1 : biome === 'harbor' ? 3 : 8, 1);
+  texture.wrapS = panorama ? THREE.ClampToEdgeWrapping : THREE.MirroredRepeatWrapping;
+  texture.repeat.set(panorama ? 1 : biome === 'harbor' ? 3 : 8, 1);
   return texture;
 }
 

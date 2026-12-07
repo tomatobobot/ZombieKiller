@@ -89,7 +89,7 @@ class InterfaceCanvas {
     const g=this.game,p=g.player,d=this.ui.dom,m=this.ui.expeditionView;
     return JSON.stringify([this.ui.screen,g.selectedChapterId,g.selectedDifficulty,g.currentChapter.id,g.activeDiff?.id,Audio.muted,
       p?.count,p?.shield,p?.droneCount,p?.weaponId,p?.formationMode,Math.ceil((p?.formationCooldown || 0)*10),g.dodge.counterTimer>0,g.runGold,Math.floor(g.skillEnergy),Math.ceil(g.dodge.cooldown*10),g.subFsm.currentStateId,
-      m && [m.title,m.detail,Math.floor(m.progress),m.completed,m.kind,m.selected,m.routeEvent,m.time,Math.floor(m.eventProgress*30)],g.bossEngaged,g.rescuedRoles,g.survivors.map(n=>n.role),this.ui.radioView,this.ui.toastView,
+      m && [m.title,m.detail,Math.floor(m.progress),m.completed,m.kind,m.artCell,m.selected,m.routeEvent,m.time,Math.floor(m.eventProgress*30)],g.bossEngaged,g.rescuedRoles,g.survivors.map(n=>n.role),this.ui.radioView,this.ui.toastView,
       !d.radio.classList.contains('hidden'),!d.weaponToast.classList.contains('hidden'),!d.supportRoster.classList.contains('hidden'),!d.expeditionHud.classList.contains('hidden'),!d.pauseModal.classList.contains('hidden'),
       g.quality.mode,g.quality.level,d.resultTitle.textContent,d.resKills.textContent,d.resMaxSquad.textContent,d.resGold.textContent,d.resTime.textContent,d.resRescues.textContent]);
   }

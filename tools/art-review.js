@@ -158,7 +158,7 @@ async function initialize(game) {
   if(Object.hasOwn(roles,params.get('npc'))) document.getElementById('preview-npc').click();
   if(params.has('aim')) previewAim();
   if(params.has('route')) previewRoute(params.get('route')==='still');
-  if(['supply','charge','bounty'].includes(params.get('event'))) previewRouteEvent(params.get('event'),params.has('eventSnapshot'));
+  if(['supply','charge','bounty','convoy','nest','crystals'].includes(params.get('event'))) previewRouteEvent(params.get('event'),params.has('eventSnapshot'));
   if(params.has('evolution')) previewEvolution();
   if(Object.hasOwn(BUILD_CARDS,params.get('skill')) || params.get('skill')==='hybrid') {
     document.getElementById('skill-effect').value=params.get('skill');previewSkill(params.has('skillSnapshot'));
@@ -494,6 +494,8 @@ function previewRoute(still=false) {
 }
 function previewRouteEvent(kind,still=false) {
   if(!app) return;
+  const regionChapter={convoy:501,nest:601,crystals:701}[kind];
+  if(regionChapter && app.currentChapter.frontierEvent!==kind) selector.value=String(regionChapter);
   prepare();previewEncounterMode=true;
   document.getElementById('route-event').value=kind;
   app.player.addUnits(6);app.player.addShield(5);
@@ -506,7 +508,11 @@ function previewRouteEvent(kind,still=false) {
   app.cameraPos.set(0,9.5,app.player.z-10.5);app.cameraLook.set(0,1,app.player.z+10);
   app.fsm.changeState('PLAYING');events.begin(event);app.expedition.route.update(.01,null);
   app.expedition.syncHud();
-  if(still) {app.fsm.changeState('PAUSED');app.ui.dom.pauseModal.classList.add('hidden');render();app.ui.interface.dirty=true;app.ui.interface.render();}
+  if(still) {
+    const age=Math.max(0,Math.min(6,Number(new URLSearchParams(location.search).get('eventAge')) || 0));
+    for(let i=0;i<age*60 && app.fsm.currentStateId==='PLAYING';i++) app.fsm.update(1/60);
+    app.fsm.changeState('PAUSED');app.ui.dom.pauseModal.classList.add('hidden');render();app.ui.interface.dirty=true;app.ui.interface.render();
+  }
   status.textContent=`途中事件 · 自动开火，拖动换道；P 暂停／继续。奖励直接生效，不弹出选卡。`;
 }
 document.getElementById('event-demo').onclick=()=>previewRouteEvent(document.getElementById('route-event').value);

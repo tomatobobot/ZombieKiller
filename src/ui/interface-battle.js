@@ -1,6 +1,6 @@
 import {CONFIG} from '../data/config.js';
 import {Audio} from '../platform/audio.js';
-import {panel,text,skillImage,portrait} from './canvas-paint.js';
+import {panel,text,skillImage,frontierImage,portrait} from './canvas-paint.js';
 import {wrapCanvasText} from './upgrade-layout.js';
 import {FORMATION_COOLDOWN} from '../data/formations.js';
 
@@ -24,7 +24,9 @@ function drawBattleInterface(view,interactive) {
   const mission=ui.expeditionView;
   if(mission && !g.bossEngaged && !ui.dom.expeditionHud.classList.contains('hidden')) {
     const r={...l.objective,h:mission.kind==='branch'?100:mission.routeEvent?66:56};panel(ctx,r,'#0d2330df','#75b6bf55');
-    skillImage(ctx,g.assets,mission.kind==='hunt' || mission.kind==='branch'?'elite':mission.kind,{x:r.x+7,y:r.y+8,w:32,h:32});
+    const picture={x:r.x+7,y:r.y+8,w:32,h:32};
+    if(Number.isInteger(mission.artCell)) frontierImage(ctx,g.assets,mission.artCell,picture);
+    else skillImage(ctx,g.assets,mission.kind==='hunt' || mission.kind==='branch'?'elite':mission.kind,picture);
     text(ctx,mission.title,r.x+46,r.y+17,12,'#d9efe9','left',650);text(ctx,mission.routeEvent?(mission.time===null?'✓':`${mission.time}s`):`${mission.completed}/3`,r.x+r.w-8,r.y+17,10,'#91aebc','right');
     text(ctx,mission.detail,r.x+46,r.y+36,11,'#a9c4d1');
     if(mission.routeEvent) {

@@ -1,0 +1,43 @@
+[
+  {
+    "file": "storm_coast_horizon_v1.png",
+    "grid": {
+      "columns": 1,
+      "rows": 1
+    },
+    "prompt": "Use case: stylized-concept. Asset type: high-resolution ultrawide panoramic environment background for an existing semi-realistic 3D zombie bridge survival game. Create a sweeping STORM COAST offshore wind farm: storm-tossed dark teal sea below, huge rocky sea cliffs on both sides, distant damaged coastal power station, weathered wind turbines with believable scale, low rain clouds and silver shafts of light, subtle lightning far away. Panoramic landscape ratio 3:1, at least 2000 pixels wide. Cinematic physically grounded PBR texture detail, crisp rock strata and corroded industrial concrete, blue-grey and muted amber, readable and atmospheric, not pixel art, not a flat cartoon. Center is distant open horizon and storm clouds, large landmarks weighted to left and right so the actual playable bridge will be added later by the game. Bottom fades naturally into dark sea mist, upper quarter mainly smooth blue-grey cloud. No road, no bridge deck, no characters, no UI, no lettering, no watermark, no border.",
+    "tool": "Built-in image_gen",
+    "notes": "Original 2172x724 full-width generated panorama."
+  },
+  {
+    "file": "overgrown_city_horizon_v1.png",
+    "grid": {
+      "columns": 1,
+      "rows": 1
+    },
+    "prompt": "Use case: stylized-concept. Asset type: high-resolution ultrawide panoramic background for an existing semi-realistic 3D zombie bridge survival game. Create an OVERGROWN ABANDONED CITY in a lush rainforest valley, enormous buttress-root trees swallowing believable ruined concrete apartment towers and transit stations on both sides, vines and moss climbing cracked buildings, distant waterfalls threading terraces, drifting low mist and pale sun filtered through a high canopy. Panoramic landscape ratio 3:1, at least 2000 pixels wide. Cinematic physically grounded detailed game environment matte painting, PBR-like natural materials, deep jade green, moss ochre, faded concrete and humid warm daylight. Center has a distant open misty valley for the game to add its playable elevated causeway; structures weighted to both sides. Bottom naturally fades into humid dark mist, upper quarter pale diffuse sky/canopy haze. Distinct from a generic toxic swamp. No roadway or foreground bridge, no characters, no UI, no text, no watermark, no border, not pixel art.",
+    "tool": "Built-in image_gen",
+    "notes": "Original 2172x724 full-width generated panorama."
+  },
+  {
+    "file": "crystal_cavern_horizon_v1.png",
+    "grid": {
+      "columns": 1,
+      "rows": 1
+    },
+    "prompt": "Use case: stylized-concept. Asset type: high-resolution ultrawide panoramic background for an existing semi-realistic 3D zombie bridge survival game. Create a colossal UNDERGROUND CRYSTAL MINING CAVERN, towering rough dark mineral walls left and right, massive translucent cyan and amethyst quartz outcrops rooted organically in rock, believable abandoned mining galleries and weathered steel gantries far in the distance, underground pools and thin mineral mist, cyan bounce light with a restrained amber mining lamp accent. Panoramic landscape ratio 3:1, at least 2000 pixels wide. Cinematic physically grounded detailed game matte painting, real rock geology and refractive crystals, rich depth, not a neon grid or outer space. Central corridor recedes into an open dark misty gap for game bridge geometry added later, landmarks on either side. Upper region is dark smoky cavern ceiling, bottom dissolves softly into dark mineral haze. No foreground bridge deck, no characters, no UI, no text, no watermark, no borders, not pixel art.",
+    "tool": "Built-in image_gen",
+    "notes": "Original 2172x724 full-width generated panorama."
+  },
+  {
+    "file": "frontier_landmarks_v1.png",
+    "grid": {
+      "columns": 3,
+      "rows": 2
+    },
+    "prompt": "Use case: stylized-concept. Asset type: ONE transparent 3-column by 2-row environment sprite atlas for a semi-realistic 3D survival game, six separate fully visible isolated landmarks. Exactly equal cells, generous transparent padding in every cell, each object centered and grounded near bottom, no overlap or crop, front three-quarter view with similar camera height and subtle diffuse lighting, detailed realistic game render materials, no hard cast ground shadow. Top row from left to right: 1 weathered offshore wind turbine with rusted concrete base and THREE intact slender blades all inside its cell; 2 ruined concrete apartment facade densely overgrown with vines and tropical plants; 3 large organically rooted cyan/amethyst crystal cluster on dark mineral rock. Bottom row from left to right: 4 compact rugged orange tracked industrial repair rover with a visible battery housing and tool rack, facing front-left; 5 swollen organic fungal spore nest rooted in cracked concrete, green pods and thick twisting roots with warm glowing core, readable organic enemy objective; 6 tall fractured translucent cyan crystal energy core surrounded by a small battered metal mining cradle, bright amber weak point inside. Transparent alpha background throughout, no sky, no scenery backdrop, no letters, no labels, no UI borders, no numbers, no watermark, no people, no pixel art, consistent detailed game style. At least 1536 pixels wide and 1024 high.",
+    "tool": "Built-in image_gen",
+    "editPrompt": "Use case: background-extraction. Edit target: the provided six-object 3-column by 2-row sprite atlas, exactly 1536x1024. Remove ALL grey, brown, violet and green background haze and ALL floor/shadows. Every empty pixel outside the six objects must be fully transparent alpha ZERO, not low-opacity haze or a colored matte. Preserve the exact six object positions, grid, object colors, composition and original canvas dimensions: top wind turbine, overgrown building, crystal cluster; bottom repair rover, fungal nest, crystal mining core. Preserve all turbine blades, tracks, roots and crystal facets. Clean isolated tight alpha silhouettes; do not make a checkerboard, no new background, no outlines or labels. Restore true fully clear gutters between all six objects and fully clear corners. Keep every object complete inside its equal 512x512 cell with at least a few pixels of transparent border.",
+    "notes": "Original 1536x1024 RGBA atlas, generated alpha cleanup; six 512x512 cells."
+  }
+]

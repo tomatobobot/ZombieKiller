@@ -13,6 +13,7 @@ import { batchStaticMeshes } from '../rendering/static-batches.js';
 import { WorldSurfaceLibrary } from '../rendering/world-surface-library.js';
 import { addBuilding } from './architecture.js';
 import { SceneBudget } from '../rendering/scene-budget.js';
+import {FRONTIER_REGIONS} from '../data/frontier-regions.js';
 
 class WorldRenderer {
   constructor(game) {
@@ -139,7 +140,8 @@ class WorldRenderer {
       }
     }
 
-    const mountainBackdrop = Object.hasOwn(terrainCells, biome.id);
+    const frontier=FRONTIER_REGIONS.find(r=>r.biome===biome.id);
+    const mountainBackdrop = Object.hasOwn(terrainCells, biome.id) || !!frontier;
     const skyHorizon = new THREE.Mesh(
       mountainBackdrop ? new THREE.PlaneGeometry(570, 190) : new THREE.CylinderGeometry(190, 190, 118, 64, 1, true),
       new THREE.MeshBasicMaterial({
@@ -161,6 +163,7 @@ class WorldRenderer {
       })
     );
     sunDisc.scale.set(42, 42, 1);
+    if(biome.id==='crystal_cavern') sunDisc.visible=false;
     sunDisc.position.set(-28, 42, 170);
     this.game.skyGroup.add(sunDisc);
 
@@ -172,10 +175,11 @@ class WorldRenderer {
       this.game.waterTex = null;
       this.river = new RiverSystem(this.game.worldGroup, chapter, { camera: this.game.camera, library: this.vessels, surfaces:this.surfaces, quality: this.game.quality.profile });
     } else {
-      this.game.waterTex = Textures.createSurfaceTexture(biome.id);
-      this.game.waterTex.repeat.set(20, (totalLen + 260) / 14);
+      const floor=frontier?this.surfaces.tile(biome.id==='overgrown_city'?'riverbank_gravel_v1':'basalt_bank_v1'):Textures.createSurfaceTexture(biome.id);
+      this.game.waterTex = frontier?null:floor;
+      floor.wrapS=floor.wrapT=THREE.RepeatWrapping;floor.repeat.set(20, (totalLen + 260) / 14);
       const surfaceMatOpts = {
-        map: this.game.waterTex,
+        map: floor,color:frontier?(biome.id==='overgrown_city'?'#628263':'#5E8491'):'#FFFFFF',
         roughness: biome.id === 'harbor' || biome.id === 'arctic_glacier' || biome.id === 'neon_cyber' ? 0.22 : 0.72,
         metalness: biome.id === 'neon_cyber' || biome.id === 'orbital_deck' ? 0.42 : 0.18
       };
@@ -301,7 +305,7 @@ class WorldRenderer {
       }
 
       // 城市与工业地标；山地主题由独立的高清素材池负责。
-      if (!Object.hasOwn(terrainCells, biome.id) && Math.random() > 0.28) {
+      if (!frontier && !Object.hasOwn(terrainCells, biome.id) && Math.random() > 0.28) {
         const side = Math.random() > 0.5 ? 1 : -1;
         const distX = side * (biome.id === 'harbor' ? 79 + Math.random() * 26 : roadW / 2 + 14 + Math.random() * 18);
         if (biome.id === 'toxic_swamp') {
@@ -322,7 +326,7 @@ class WorldRenderer {
       }
 
       // 柔和飘浮云团
-      if (biome.id !== 'orbital_deck' && Math.random() > 0.55) {
+      if (biome.id !== 'orbital_deck' && biome.id!=='crystal_cavern' && Math.random() > 0.55) {
         const cloud = new THREE.Sprite(
           new THREE.SpriteMaterial({ map: glowTex, color: '#FFFFFF', transparent: true, opacity: 0.16, depthWrite: false })
         );

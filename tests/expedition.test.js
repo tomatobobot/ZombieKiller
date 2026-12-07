@@ -22,7 +22,7 @@ function finishCombat(stage) {
   }
 }
 
-test('500 extended routes retain their opening and give about two minutes of travel before combat stops',()=>{
+test('all campaign routes retain their opening and give about two minutes of travel before combat stops',()=>{
   for(const base of CONFIG.CHAPTERS) {
     const ch=expeditionChapter(base),stages=encounterPlan(ch);
     assert.equal(ch.baseLength,base.length);

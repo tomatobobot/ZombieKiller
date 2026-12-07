@@ -3,6 +3,7 @@ import { ROUTE_BUDGET } from '../data/route-packs.js';
 import { RouteEventView } from '../rendering/route-event-view.js';
 import { grantSupport } from './support-rewards.js';
 import {encounterMembers} from '../data/enemy-encounters.js';
+import {FRONTIER_EVENTS,beginFrontierEvent,updateFrontierEvent,hitFrontierObjective,frontierProgress} from './frontier-events.js';
 
 class RouteEventSystem {
   constructor(game) {this.game=game;this.clear();}
@@ -15,7 +16,8 @@ class RouteEventSystem {
     const g=this.game,p=g.player,ch=g.currentChapter;
     if(this.active || !this.events.includes(event) || event.state!=='pending' || g.fsm.currentStateId!=='PLAYING' || p.count<=0 || g.bossEngaged) return false;
     event.state='active';event.elapsed=0;this.active=event;this.result=null;
-    if(event.kind==='supply') {
+    if(FRONTIER_EVENTS.has(event.kind)) beginFrontierEvent(g,event);
+    else if(event.kind==='supply') {
       const hp=200*Math.sqrt(ch.hpScale || 1)*(g.activeDiff.propHpMult || 1);
       event.target={x:g.levels.laneX(ch,event.lane),z:p.z+17,hp,maxHp:hp};
     } else if(event.kind==='charge') {
@@ -51,7 +53,9 @@ class RouteEventSystem {
     }
     const event=this.active;if(!event) return;
     event.elapsed+=dt;
-    if(event.kind==='supply') {
+    if(FRONTIER_EVENTS.has(event.kind)) {
+      updateFrontierEvent(this,event,dt);if(this.active!==event)return;
+    } else if(event.kind==='supply') {
       event.target.z+=g.currentChapter.moveSpeed*.85*dt;
       const center=g.levels.laneX(g.currentChapter,event.lane),amp=g.currentChapter.roadWidth*.12;
       event.target.x=Math.max(-g.currentChapter.roadWidth*.36,Math.min(g.currentChapter.roadWidth*.36,center+Math.sin(event.elapsed*.9)*amp));
@@ -72,6 +76,7 @@ class RouteEventSystem {
   }
   hitBullet(bullet) {
     const e=this.active;
+    if(e && FRONTIER_EVENTS.has(e.kind) && this.game.fsm.currentStateId==='PLAYING' && this.game.player.count>0) return hitFrontierObjective(this,bullet);
     if(!e || e.kind!=='supply' || this.game.fsm.currentStateId!=='PLAYING' || this.game.player.count<=0) return false;
     const t=e.target;
     if(Math.abs(bullet.y-1.3)>1.6 || Math.abs(bullet.x-t.x)>1 || bullet.z<t.z-1 || bullet.prevZ>t.z+1) return false;
@@ -101,7 +106,11 @@ class RouteEventSystem {
     if(e?.kind==='supply') {eventProgress=1-e.target.hp/e.target.maxHp;detail='射击补给';}
     if(e?.kind==='charge') {eventProgress=(e.nodes+e.held/1.4)/2;detail=`站入光区 ${e.nodes}/2`;}
     if(e?.kind==='bounty') {const kills=e.targets.filter(t=>t.combatDefeated).length;eventProgress=kills/e.targets.length;detail=`标记目标 ${kills}/${e.targets.length}`;}
-    return {kind:spec.icon,title:spec.name,detail,routeEvent:true,eventProgress,time:e?Math.ceil(Math.max(0,spec.duration-e.elapsed)):null,rewards:routeEventReward(kind)};
+    if(e && FRONTIER_EVENTS.has(e.kind)) {
+      eventProgress=frontierProgress(e);
+      detail=e.kind==='convoy'?`${Math.ceil(e.escorted)}/6`:e.kind==='nest'?'击破核心':`${e.broken}/3`;
+    }
+    return {kind:spec.icon,artCell:spec.artCell,title:spec.name,detail,routeEvent:true,eventProgress,time:e?Math.ceil(Math.max(0,spec.duration-e.elapsed)):null,rewards:routeEventReward(kind)};
   }
 }
 export { RouteEventSystem };

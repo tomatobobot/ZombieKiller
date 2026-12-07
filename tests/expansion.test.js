@@ -28,9 +28,9 @@ function rewardState() {
     p.hasTank, p.hasBulldozer, p.overdriveTimer, p.magnetTimer, app.skillEnergy, app.runGold, app.pendingAirstrikes.length];
 }
 
-test('all 500 chapters generate in three difficulties with bounded enemies, valid rescues and unlocked pickups', () => {
-  assert.equal(CONFIG.TOTAL_CHAPTERS, 500);
-  assert.equal(CONFIG.CHAPTERS.length, 500);
+test('all 800 chapters generate in three difficulties with bounded enemies, valid rescues and unlocked pickups', () => {
+  assert.equal(CONFIG.TOTAL_CHAPTERS, 800);
+  assert.equal(CONFIG.CHAPTERS.length, CONFIG.TOTAL_CHAPTERS);
   const foundRoles = new Set(), foundItems = new Set(), foundMonsters = new Set(),foundWeapons=new Set();
   for (const difficulty of Object.keys(CONFIG.DIFFICULTIES)) {
     app.selectedDifficulty = difficulty;
@@ -76,13 +76,14 @@ test('all 500 chapters generate in three difficulties with bounded enemies, vali
   assert.deepEqual(foundItems, new Set(Object.keys(SUPPORT_ITEMS)));
   assert.ok(Object.values(CONFIG.WEAPONS).filter(w=>w.unlock).every(w=>foundWeapons.has(w.id)));
   assert.equal(foundMonsters.size, 26);
-  for (const id of [100, 200, 300, 400, 500]) assert.equal(CONFIG.CHAPTERS[id - 1].mode, 'GPOrbital');
-  assert.ok(CONFIG.CHAPTERS[499].name.includes('最终决战'));
-  assert.ok(!CONFIG.CHAPTERS[99].name.includes('最终决战'));
+  for (let id=100;id<=500;id+=100) assert.equal(CONFIG.CHAPTERS[id - 1].mode, 'GPOrbital');
+  for(const id of [600,700,800]) assert.match(CONFIG.CHAPTERS[id-1].name,/决战/);
+  assert.ok(CONFIG.CHAPTERS.at(-1).name.includes('最终决战'));
+  assert.ok(CONFIG.CHAPTERS.slice(0,-1).every(ch=>!ch.name.includes('最终决战')));
 });
 
 test('support layouts and initial bonuses are repeatable across late chapter restarts', () => {
-  for (const id of [9, 25, 65, 101, 200, 299, 300, 301, 400, 499, 500]) {
+  for (const id of [9, 25, 65, 101, 200, 299, 300, 301, 400, 499, 500, 501, 600, 700, 799, 800]) {
     app.startChapter(id);
     const layout = () => [app.survivors.map(npc => [npc.role, npc.x, npc.z]), app.props.filter(p => p.supportSpec).map(p => [p.kind, p.x, p.z])];
     const expected = layout();
@@ -195,21 +196,21 @@ test('new pickups respect flight height, defeat, magnet collection, caps and fre
   assert.equal(rejected.dead, false);
 });
 
-test('legacy saves advance beyond chapter 100 and new saves round trip at chapter 500', () => {
+test('legacy saves advance beyond former finales and new saves round trip at the campaign limit', () => {
   const legacy = { cleared: [1, 99, 100], totalGold: 1200, difficulty: 'hard', currentLevel: 100 };
   assert.deepEqual(normalizeSave(legacy), legacy);
   const data = new Map([[CONFIG.STORAGE_KEY, JSON.stringify(legacy)]]);
   const store = new SaveStore({ storage: { getItem: key => data.get(key), setItem: (key, value) => data.set(key, value) } });
   const saved = store.load();
-  saved.currentLevel = 500;
-  saved.cleared.push(200, 299, 300, 400, 499, 500);
+  saved.currentLevel = CONFIG.TOTAL_CHAPTERS;
+  saved.cleared.push(200, 299, 300, 400, 499, 500, 600, 700, 799, 800);
   assert.equal(store.write(saved), true);
   assert.deepEqual(store.load(), saved);
-  for (const id of [100, 200, 299, 300, 301, 400, 499, 500]) {
+  for (const id of [100, 200, 299, 300, 301, 400, 499, 500, 501, 600, 700, 799, 800]) {
     app.startChapter(id);
     app.saveData.currentLevel = id;
     app.fsm.changeState('VICTORY');
-    assert.equal(app.saveData.currentLevel, Math.min(500, id + 1));
-    assert.equal(app.ui.dom.btnNextLevel.textContent, id === 500 ? '重玩第 1 关' : '下一关');
+    assert.equal(app.saveData.currentLevel, Math.min(CONFIG.TOTAL_CHAPTERS, id + 1));
+    assert.equal(app.ui.dom.btnNextLevel.textContent, id === CONFIG.TOTAL_CHAPTERS ? '重玩第 1 关' : '下一关');
   }
 });

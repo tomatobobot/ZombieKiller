@@ -84,10 +84,10 @@ test('dragging, resize, cancellation and stale screen gestures do not activate a
   pointer('pointerdown',h);app.fsm.changeState('PAUSED');pointer('pointerup',h);assert.equal(app.fsm.currentStateId,'PAUSED');
 });
 
-test('keyboard menu focus uses real actions; result navigation advances 500 to 1 and defeat retries the same chapter',()=>{
+test('keyboard menu focus uses real actions; final result navigation wraps to 1 and defeat retries the same chapter',()=>{
   app.fsm.changeState('LOBBY');size();key('Tab');assert.equal(view.focused,'btnStartSelected');key('Enter');assert.equal(app.fsm.currentStateId,'PLAYING');
   key('KeyP');key('Tab');assert.equal(view.focused,'btnResume');key('Enter');assert.equal(app.fsm.currentStateId,'PLAYING');
-  app.startChapter(500);app.fsm.changeState('VICTORY');tap('btnNextLevel');assert.equal(app.currentChapter.id,1);
+  app.startChapter(app.config.TOTAL_CHAPTERS);app.fsm.changeState('VICTORY');tap('btnNextLevel');assert.equal(app.currentChapter.id,1);
   app.fsm.changeState('DEFEAT');tap('btnRetry');assert.equal(app.currentChapter.id,1);assert.equal(app.fsm.currentStateId,'PLAYING');
 });
 

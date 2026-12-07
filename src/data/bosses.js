@@ -1,4 +1,7 @@
 const BOSS_THEMES = {
+  storm_coast:{name:'风暴驭潮者',color:'#A5D8DF',attacks:['风墙横扫','高压放电'],patterns:['stormfront','powerline']},
+  overgrown_city:{name:'蔓城母巢',color:'#C2D692',attacks:['缠根穿刺','孢潮喷涌'],patterns:['roots','sporeburst']},
+  crystal_cavern:{name:'晶脉共鸣体',color:'#B8B3EF',attacks:['晶锥落雨','共振断层'],patterns:['crystalVolley','resonance']},
   harbor: { name:'锈潮舰长', art:'boss_harbor_sheet_v1', color:'#FF8D4D', attacks:['舰炮齐射','锚链横扫'] },
   arctic_glacier: { name:'霜脊巨擘', art:'boss_glacier_sheet_v1', color:'#92E7FF', attacks:['冰脊冲锋','冻土裂隙'] },
   sunset_canyon:{name:'裂谷撼地者',color:'#E7AD83',attacks:['锁定落石','半幅山崩'],patterns:['rockfall','landslide']},

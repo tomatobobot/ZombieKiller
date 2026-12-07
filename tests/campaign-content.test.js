@@ -23,19 +23,40 @@ function shot(id) {
   return chosen;
 }
 
-test('old chapter 300 saves continue to 301, sector 400 continues and only 500 wraps to 1',()=>{
+test('old chapter 300 and 500 saves continue onward, with only chapter 800 wrapping to 1',()=>{
   const old={currentLevel:300,cleared:[100,200,300],totalGold:1234,difficulty:'hard',bestRatings:{'300:hard':91}};
   assert.deepEqual(normalizeSave(old),old);
-  for(const id of [300,400,499,500]) {
+  const formerFinal={...old,currentLevel:500,cleared:[100,200,300,400,500],bestRatings:{'500:hard':97}};
+  assert.deepEqual(normalizeSave(formerFinal),formerFinal);
+  for(const id of [300,400,499,500,501,599,600,699,700,799,800]) {
     app.startChapter(id);app.saveData.currentLevel=id;app.fsm.changeState('VICTORY');
-    assert.equal(app.saveData.currentLevel,Math.min(500,id+1));
+    assert.equal(app.saveData.currentLevel,Math.min(CONFIG.TOTAL_CHAPTERS,id+1));
     app.ui.dom.btnNextLevel.dispatch('click');
-    assert.equal(app.currentChapter.id,id===500?1:id+1);
+    assert.equal(app.currentChapter.id,id===CONFIG.TOTAL_CHAPTERS?1:id+1);
   }
-  assert.deepEqual(normalizeSave({...old,currentLevel:999,bestRatings:{'500:nightmare':95,'501:normal':99}}).bestRatings,{'500:nightmare':95});
-  assert.equal(normalizeSave({currentLevel:999}).currentLevel,500);
-  assert.match(CONFIG.CHAPTERS[499].name,/最终决战/);
-  assert.ok(!CONFIG.CHAPTERS[299].name.includes('最终决战'));
+  assert.deepEqual(normalizeSave({...old,currentLevel:999,bestRatings:{'500:nightmare':95,'800:normal':99,'801:hard':98}}).bestRatings,{'500:nightmare':95,'800:normal':99});
+  assert.equal(normalizeSave({currentLevel:999}).currentLevel,800);
+  assert.match(CONFIG.CHAPTERS.at(-1).name,/最终决战/);
+  assert.ok(!CONFIG.CHAPTERS[499].name.includes('最终决战'));
+  assert.match(CONFIG.CHAPTERS[499].name,/战区决战/);
+});
+
+test('chapters 501–800 form three complete sectors with bounded travel and continuing combat growth',()=>{
+  const extension=CONFIG.CHAPTERS.slice(500);
+  assert.equal(extension.length,300);
+  assert.deepEqual([...new Set(extension.map(ch=>ch.sector))],[6,7,8]);
+  assert.equal(new Set(extension.map(ch=>ch.biome)).size,9);
+  for(const ch of extension) {
+    assert.ok(ch.length<=910 && ch.moveSpeed<=14.2);
+    assert.ok(ch.hpScale>=CONFIG.CHAPTERS[499].hpScale && Number.isFinite(ch.bossHp));
+    assert.ok(ch.startingDamage>=CONFIG.CHAPTERS[499].startingDamage);
+    assert.ok(ch.startUnits>=CONFIG.CHAPTERS[499].startUnits);
+    if(ch.id%100===0) {assert.equal(ch.biome,ch.region);assert.match(ch.name,/决战/);}
+    else if(ch.id%10===0) assert.match(ch.name,/首领要塞/);
+  }
+  const final=CONFIG.CHAPTERS.at(-1);
+  assert.ok(final.hpScale>CONFIG.CHAPTERS[499].hpScale);
+  assert.ok(final.bossHp>CONFIG.CHAPTERS[499].bossHp);
 });
 
 test('ten new specialists have real transparent art, debut on unlock and grant their equipment only once',()=>{
