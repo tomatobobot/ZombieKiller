@@ -9,7 +9,7 @@ import {bossPatternZones,bossLaneZone} from '../src/systems/boss-pattern-zones.j
 const targeted=new Set(['rockfall','meteor','crystalVolley','sporeburst','roots','eruption','sandquake','poison','drain','laser','gravity','powerline']);
 const covered=(zones,x)=>zones.some(z=>Math.abs(x-z.x)<z.width/2+.2);
 
-test('all 800 chapter layouts aim at lane seams and retain a usable escape area for every non-cover pattern',()=>{
+test('all chapter layouts aim at lane seams and retain a usable escape area for every non-cover pattern',()=>{
   for(const ch of CHAPTERS) {
     assert.ok(BOSS_THEMES[ch.biome] && BOSS_WEAPONS[ch.biome]);
     const limit=ch.roadWidth/2-1.6,laneW=ch.roadWidth/ch.lanes;

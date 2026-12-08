@@ -12,7 +12,7 @@ after(()=>app.destroy());
 const chapterFor=biome=>CONFIG.CHAPTERS.find(c=>c.biome===biome).id;
 const flatFloors=()=>app.worldGroup.children.filter(n=>n.geometry?.type==='PlaneGeometry' && n.geometry.parameters.width===360);
 
-test('all 800 chapters have an explicit surface mode; missing liquid profiles and unknown surfaces fail early',()=>{
+test('all chapters have an explicit surface mode; missing liquid profiles and unknown surfaces fail early',()=>{
   for(const chapter of CONFIG.CHAPTERS) assert.ok(surfaceMode(CONFIG.BIOMES[chapter.biome]));
   assert.throws(()=>surfaceMode({id:'new_lake',surface:'water'}),/Missing waterway profile/);
   assert.throws(()=>surfaceMode({id:'new_theme',surface:'unknown'}),/Unknown scene surface/);

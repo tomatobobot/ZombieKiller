@@ -2,6 +2,7 @@ import { DoorEntity } from '../entities/door.js';
 import { BuffGate } from '../entities/gate.js';
 import { BreakableProp } from '../entities/prop.js';
 import { unlockedArsenal } from './weapon-caches.js';
+import { endgameSector } from '../data/endgame-sectors.js';
 
 function populateProceduralChapter(builder, ch) {
   // 第 9 关起确定性递进生成。百关后限制波次规模以控制场景开销。
@@ -29,8 +30,10 @@ function populateProceduralChapter(builder, ch) {
 
   // 开局增益门与护盾/弹药起步
   const openLane = Math.floor(rand() * lanes);
+  // A late-game lane mistake should cost troops rather than wipe a fresh team.
+  const openingLoss = endgameSector(ch.id) ? Math.ceil(ch.startUnits / 2) : 7 + Math.floor(ch.id / 10);
   builder.game.gates.push(new BuffGate(builder.game.scene, { x: x(openLane), z: 24, width: laneW, op: 'addUnit', value: 4 + Math.floor(ch.id / 15) }));
-  builder.game.gates.push(new BuffGate(builder.game.scene, { x: x(openLane + 1), z: 24, width: laneW, op: 'subUnit', value: 7 + Math.floor(ch.id / 10), hasScrew: true, hitsPerStep: 2 }));
+  builder.game.gates.push(new BuffGate(builder.game.scene, { x: x(openLane + 1), z: 24, width: laneW, op: 'subUnit', value: openingLoss, hasScrew: true, hitsPerStep: 2 }));
   if (lanes >= 3) {
     builder.game.gates.push(new BuffGate(builder.game.scene, { x: x(openLane + 2), z: 24, width: laneW, op: 'shield', value: 2 + Math.floor(ch.id / 25) }));
   }

@@ -64,10 +64,10 @@ where $\text{eff}(n) = n$ for $n \le 10$ and $10 + (n - 10)^{0.78}$ for $n > 10$
 
 **Proof:** `target` is clamped to $[-L, L]$, `boss.x` is updated by `step = clamp(target - boss.x, -maxStep, maxStep)` (convex combination of two points in $[-L, L]$) and then clamped to $[-L, L]$. `boss.z` is never written. $\square$
 
-### I07. Universal Safe-Lane Existence Across All 800 Chapters (`src/systems/boss-pattern-zones.js`)
-**Statement:** For every chapter $c \in \{1, \dots, 800\}$, every non-`sandblast` pattern $k$, every `attackIndex` $\ge 0$, and every player position $x_p \in [-W/2, W/2]$, `bossPatternZones` produces $\ge 1$ zone and leaves a non-empty safe lateral interval inside $[-W/2 + 0.6, W/2 - 0.6]$.
+### I07. Universal Safe-Lane Existence Across All 1000 Chapters (`src/systems/boss-pattern-zones.js`)
+**Statement:** For every chapter $c \in \{1, \dots, 1000\}$, every non-`sandblast` pattern $k$, every `attackIndex` $\ge 0$, and every player position $x_p \in [-W/2, W/2]$, `bossPatternZones` produces $\ge 1$ zone and leaves a non-empty safe lateral interval inside $[-W/2 + 0.6, W/2 - 0.6]$.
 
-**Proof:** Exhaustive finite-domain verification over all 800 chapters (whose `(lanes, roadWidth)` span only 5 distinct pairs: `(2, 8.6), (3, 9.6), (3, 9.8), (4, 11.2), (4, 11.6)`) and all non-`sandblast` patterns, verified mechanically in `tests/invariants-formal.test.js`. $\square$
+**Proof:** Exhaustive finite-domain verification over all 1000 chapters (whose `(lanes, roadWidth)` span six distinct pairs: `(2, 8.6), (3, 9.6), (3, 9.8), (3, 10.6), (4, 11.2), (4, 11.6)`) and all non-`sandblast` patterns, verified mechanically in `tests/invariants-formal.test.js`. $\square$
 
 ### I08. `RunPerformance` Monotone Bounds & Idempotence (`src/systems/run-performance.js`)
 **Statement:** Under any finite sequence of `observe(e)`, `kill(e)`, `hurt(n)`:
@@ -136,5 +136,5 @@ Evaluating across all 7 profiles yields minimum lower bound $17.57 > 0$ (achieve
 These three counterexamples exist by current architectural/balance design and are documented with executable witnesses in `tests/invariants-formal.test.js` rather than silently altering authored behavior:
 
 1. **CE16 — `waterways.js` `shoreDistance` Centerline Discontinuity:** Because left (`side = -1`) and right (`side = +1`) shore curves are asymmetric (`shoreRadius(-1, z, p) !== shoreRadius(+1, z, p)`), `shoreDistance(x, z, p)` jumps by `2.71m` across `x = channelCenter(z, p)` on `toxic_swamp` (`z = 0`: `24.240` vs `21.529`). The water shader only samples `shoreDistance` near the banks (`< 12m`), so the centerline jump is visually invisible, though `shoreDistance` is not a true continuous SDF across the centerline.
-2. **CE17 — Chapters 1–8 `hpScale` Schema Omission:** Authored chapters 1–8 omit `hpScale` (unlike procedural chapters 9–800), causing `expedition-system.js` (`1 + (id - 1) * 0.14`) and `route-director.js` (`ch.hpScale || 1`) to use different scales (`1.98` vs `1.0` on chapter 8). Preserved so existing chapter 1–8 campaign balance and snapshots remain unchanged.
+2. **CE17 — Chapters 1–8 `hpScale` Schema Omission:** Authored chapters 1–8 omit `hpScale` (unlike procedural chapters 9–1000), causing `expedition-system.js` (`1 + (id - 1) * 0.14`) and `route-director.js` (`ch.hpScale || 1`) to use different scales (`1.98` vs `1.0` on chapter 8). Preserved so existing chapter 1–8 campaign balance and snapshots remain unchanged.
 3. **CE18 — `static-batches.js` Visibility / Winding Preconditions:** `batchStaticMeshes(root)` assumes all eligible opaque static meshes in `root` are visible (`mesh.visible === true`) and have positive determinant transforms (`det(matrix) > 0`). Passing a hidden mesh bakes it into a visible batch; negative scale flips triangle winding.

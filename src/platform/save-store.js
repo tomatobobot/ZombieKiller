@@ -1,4 +1,5 @@
 import { CONFIG } from '../data/config.js';
+import { PREVIOUS_CHAPTER_LIMIT } from '../data/endgame-sectors.js';
 
 function browserStorage() {
   try { return globalThis.localStorage; } catch { return null; }
@@ -8,16 +9,21 @@ function normalizeSave(value) {
   const data = value && typeof value === 'object' ? value : {};
   const level = typeof data.currentLevel === 'number' || typeof data.currentLevel === 'string' && data.currentLevel.trim() !== '' ? Number(data.currentLevel) : NaN;
   const gold = typeof data.totalGold === 'number' || typeof data.totalGold === 'string' && data.totalGold.trim() !== '' ? Number(data.totalGold) : NaN;
+  const cleared=Array.isArray(data.cleared) ? [...new Set(data.cleared.filter(id => Number.isInteger(id) && id >= 1 && id <= CONFIG.CHAPTERS.length))] : [];
+  // The previous finale capped currentLevel even after a victory. Advance
+  // completed saves only; a squad still attempting chapter 800 stays there.
+  const resumeLevel=level===PREVIOUS_CHAPTER_LIMIT && cleared.includes(PREVIOUS_CHAPTER_LIMIT)
+    ? PREVIOUS_CHAPTER_LIMIT+1 : level;
   const bestRatings={};
   for(const [key,score] of Object.entries(data.bestRatings && typeof data.bestRatings === 'object' ? data.bestRatings : {})) {
     const match=/^([1-9]\d*):(normal|hard|nightmare)$/.exec(key);
     if(match && Number(match[1])<=CONFIG.CHAPTERS.length && typeof score === 'number' && Number.isFinite(score) && score>=0 && score<=100) bestRatings[key]=Math.round(score) || 0;
   }
   return {
-    cleared: Array.isArray(data.cleared) ? [...new Set(data.cleared.filter(id => Number.isInteger(id) && id >= 1 && id <= CONFIG.CHAPTERS.length))] : [],
+    cleared,
     totalGold: Number.isFinite(gold) ? Math.max(0, Math.floor(gold)) || 0 : 0,
     difficulty: Object.hasOwn(CONFIG.DIFFICULTIES, data.difficulty) ? data.difficulty : 'normal',
-    currentLevel: Number.isFinite(level) ? Math.max(1, Math.min(CONFIG.CHAPTERS.length, Math.floor(level))) : 1,
+    currentLevel: Number.isFinite(resumeLevel) ? Math.max(1, Math.min(CONFIG.CHAPTERS.length, Math.floor(resumeLevel))) : 1,
     ...(Object.keys(bestRatings).length?{bestRatings}:{})
   };
 }

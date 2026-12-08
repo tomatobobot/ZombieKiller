@@ -1,6 +1,7 @@
 import { ENEMIES } from './enemies.js';
 import {FRONTIER_REGIONS} from './frontier-regions.js';
 import {isRangedAttack} from './enemy-tactics.js';
+import {endgameSector} from './endgame-sectors.js';
 
 const ROUTE_BUDGET = { maxAlive:36, targetAhead:16, lookAhead:64, arrivalDistance:44, minimumInterval:1.4, spacing:26 };
 const PACK_NAMES = ['交错尸群','两翼夹击','重装护卫','远近协同','疾行突袭'];
@@ -13,7 +14,9 @@ const specialists = {
 };
 function routePack(chapter,index,difficulty) {
   const pattern=index%PACK_NAMES.length;
-  const available=(specialists[chapter.biome] || specialists.harbor).filter(id=>ENEMIES[id].unlock<=chapter.id);
+  const sector=endgameSector(chapter.id);
+  const roster=sector?[...sector.ranged,...sector.support]:specialists[chapter.biome] || specialists.harbor;
+  const available=roster.filter(id=>ENEMIES[id].unlock<=chapter.id);
   const reinforcements=Object.values(ENEMIES).filter(spec=>spec.reinforcement && spec.unlock<=chapter.id);
   const ranged=available.filter(id=>isRangedAttack(ENEMIES[id].ability));
   const count=Math.min(14,Math.round((8+Math.min(2,Math.floor(chapter.id/70)))*(difficulty.countMult || 1)));
@@ -34,7 +37,10 @@ function routePack(chapter,index,difficulty) {
     if(pattern===1) lane=i%2 ? 0 : chapter.lanes-1;
     if(pattern===4) lane=(i*2+index)%chapter.lanes;
     const flank=(pattern===1 || pattern===4) && i<2;
-    if(flank) {type='RunnerEnemy';lane=i===0?0:chapter.lanes-1;}
+    if(flank) {
+      type=sector ? sector.flank[(index+i)%sector.flank.length] : 'RunnerEnemy';
+      lane=i===0?0:chapter.lanes-1;
+    }
     return {type,lane,entry:flank?'flank':'front',depth:Math.floor(i/chapter.lanes)*3+(pattern===3 && i>=count-2 ? 7 : 0),elite:pattern===2 && type==='PanHuEnemy' && index%3===2};
   })};
 }

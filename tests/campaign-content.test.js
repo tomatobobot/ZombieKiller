@@ -7,6 +7,11 @@ import {roles,chapterRoles,survivorArt} from '../src/data/survivors.js';
 import {normalizeSave} from '../src/platform/save-store.js';
 import {readRgbaPng} from './helpers/png.js';
 import {synergyLinks,previewSpec} from '../src/ui/skill-preview.js';
+import {ENDGAME_SECTORS} from '../src/data/endgame-sectors.js';
+import {encounterPlan,expeditionChapter} from '../src/data/expeditions.js';
+import {routeEventPlan,ROUTE_EVENTS} from '../src/data/route-events.js';
+import {encounterMembers} from '../src/data/enemy-encounters.js';
+import {routePack,ROUTE_BUDGET} from '../src/data/route-packs.js';
 
 installBrowser();const app=new GameApp({persist:false,autoStartLoop:false});after(()=>app.destroy());
 function arena() {
@@ -23,26 +28,30 @@ function shot(id) {
   return chosen;
 }
 
-test('old chapter 300 and 500 saves continue onward, with only chapter 800 wrapping to 1',()=>{
+test('old chapter 300, 500 and 800 saves continue onward, with only chapter 1000 wrapping to 1',()=>{
   const old={currentLevel:300,cleared:[100,200,300],totalGold:1234,difficulty:'hard',bestRatings:{'300:hard':91}};
   assert.deepEqual(normalizeSave(old),old);
   const formerFinal={...old,currentLevel:500,cleared:[100,200,300,400,500],bestRatings:{'500:hard':97}};
   assert.deepEqual(normalizeSave(formerFinal),formerFinal);
-  for(const id of [300,400,499,500,501,599,600,699,700,799,800]) {
+  const former800={...old,currentLevel:800,cleared:[...old.cleared,800],bestRatings:{'800:hard':98}};
+  assert.deepEqual(normalizeSave(former800),{...former800,currentLevel:801});
+  assert.equal(normalizeSave({...old,currentLevel:800}).currentLevel,800);
+  for(const id of [300,400,499,500,501,599,600,699,700,799,800,801,899,900,901,999,1000]) {
     app.startChapter(id);app.saveData.currentLevel=id;app.fsm.changeState('VICTORY');
     assert.equal(app.saveData.currentLevel,Math.min(CONFIG.TOTAL_CHAPTERS,id+1));
     app.ui.dom.btnNextLevel.dispatch('click');
     assert.equal(app.currentChapter.id,id===CONFIG.TOTAL_CHAPTERS?1:id+1);
   }
-  assert.deepEqual(normalizeSave({...old,currentLevel:999,bestRatings:{'500:nightmare':95,'800:normal':99,'801:hard':98}}).bestRatings,{'500:nightmare':95,'800:normal':99});
-  assert.equal(normalizeSave({currentLevel:999}).currentLevel,800);
+  const ratings={'500:nightmare':95,'800:normal':99,'801:hard':98,'1000:hard':97};
+  assert.deepEqual(normalizeSave({...old,bestRatings:{...ratings,'1001:hard':96}}).bestRatings,ratings);
+  assert.equal(normalizeSave({currentLevel:1001}).currentLevel,1000);
   assert.match(CONFIG.CHAPTERS.at(-1).name,/最终决战/);
   assert.ok(!CONFIG.CHAPTERS[499].name.includes('最终决战'));
   assert.match(CONFIG.CHAPTERS[499].name,/战区决战/);
 });
 
 test('chapters 501–800 form three complete sectors with bounded travel and continuing combat growth',()=>{
-  const extension=CONFIG.CHAPTERS.slice(500);
+  const extension=CONFIG.CHAPTERS.slice(500,800);
   assert.equal(extension.length,300);
   assert.deepEqual([...new Set(extension.map(ch=>ch.sector))],[6,7,8]);
   assert.equal(new Set(extension.map(ch=>ch.biome)).size,9);
@@ -54,9 +63,50 @@ test('chapters 501–800 form three complete sectors with bounded travel and con
     if(ch.id%100===0) {assert.equal(ch.biome,ch.region);assert.match(ch.name,/决战/);}
     else if(ch.id%10===0) assert.match(ch.name,/首领要塞/);
   }
-  const final=CONFIG.CHAPTERS.at(-1);
+  const final=extension.at(-1);
   assert.ok(final.hpScale>CONFIG.CHAPTERS[499].hpScale);
   assert.ok(final.bossHp>CONFIG.CHAPTERS[499].bossHp);
+});
+
+test('chapters 801–1000 form two sectors with distinct squads and moving objectives within the existing route budgets',()=>{
+  for (const sector of ENDGAME_SECTORS) {
+    const chapters=CONFIG.CHAPTERS.slice(sector.from-1,sector.to);
+    assert.equal(chapters.length,100);
+    assert.equal(chapters.filter(ch=>ch.biome===sector.main.biome).length,70);
+    assert.deepEqual(new Set(chapters.map(ch=>ch.biome)),new Set([sector.main,...sector.detours].map(route=>route.biome)));
+    assert.equal(chapters.at(-1).biome,sector.main.biome);
+    assert.match(chapters.at(-1).name,/决战/);
+    for(const chapter of [chapters[0],chapters.at(-1)]) {
+      app.startChapter(chapter.id);
+      assert.equal(app.player.weaponId,sector.startingWeapon);
+      assert.ok(CONFIG.WEAPONS[sector.startingWeapon].unlock<=chapter.id);
+      const penalty=app.gates.find(gate=>gate.z===24 && gate.op==='subUnit');
+      assert.equal(penalty.value,Math.ceil(chapter.startUnits/2));
+    }
+    for (const base of chapters) {
+      const ch=expeditionChapter(base);
+      assert.ok(ch.travelSeconds<145);
+      const members=encounterMembers(ch,0,6,2);
+      assert.ok(members.some(e=>e.role==='flank' && sector.flank.includes(e.type)));
+      assert.ok(members.some(e=>e.role==='ranged' && sector.ranged.includes(e.type)));
+      assert.ok(members.some(e=>e.role==='support' && sector.support.includes(e.type)));
+      for(const difficulty of Object.values(CONFIG.DIFFICULTIES)) {
+        const pack=routePack(ch,1,difficulty);
+        assert.ok(pack.members.length<=14 && pack.members.length<ROUTE_BUDGET.maxAlive);
+        assert.ok(pack.members.some(e=>e.entry==='flank' && sector.flank.includes(e.type)));
+      }
+      for(let seed=0;seed<6;seed++) {
+        const stages=encounterPlan(ch,seed);
+        const forks=[.28,.6].map(f=>({z:ch.baseLength-20+(ch.length-ch.baseLength)*f}));
+        const events=routeEventPlan(ch,stages,forks,seed);
+        const matching=events.filter(event=>event.kind===base.frontierEvent);
+        assert.equal(matching.length,1);
+        const [event]=matching,end=event.z+ch.moveSpeed*ROUTE_EVENTS[event.kind].duration;
+        assert.ok(event.z>=ch.baseLength && end<ch.length-75);
+        assert.ok([...stages,...forks].every(point=>end<=point.z-ch.moveSpeed*1.5 || event.z>=point.z+ch.moveSpeed*1.5));
+      }
+    }
+  }
 });
 
 test('ten new specialists have real transparent art, debut on unlock and grant their equipment only once',()=>{

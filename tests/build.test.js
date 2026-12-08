@@ -122,7 +122,7 @@ test('the actual obfuscated game starts, resolves its image paths and grants res
     const app = await ready;
     await app.assets.preload();
     assert.equal(app.assets.ready, true);
-    assert.equal(app.config.CHAPTERS.length, 800);
+    assert.equal(app.config.CHAPTERS.length, 1000);
     app.startChapter(1);
     const boatZ = app.world.river.boats[0].z;
     app.world.updateEnvironment(0.5);
@@ -148,8 +148,9 @@ test('the actual obfuscated game starts, resolves its image paths and grants res
     assert.equal(events.completed,1);assert.equal(app.player.count,count+4);
     app.expedition.syncHud();assert.equal(app.ui.expeditionView.routeEvent,true);
     assert.equal(app.ui.expeditionView.time,null);
-    app.startChapter(800);
-    assert.equal(app.currentChapter.id, 800);
+    app.startChapter(1000);
+    assert.equal(app.currentChapter.id, 1000);
+    assert.equal(app.currentChapter.biome, 'orbital_deck');
     assert.equal(app.survivors.length, 5);
     for (const npc of app.survivors) {
       assert.ok(npc.texture.image.width > 1);

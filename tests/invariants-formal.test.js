@@ -209,8 +209,8 @@ test('CE09–CE15: CHOOSING short-circuit, upgradeChoices, gate/enemy guards, gr
 // Part 2: Exhaustive verification of provable invariants (I07, I09)
 // ===========================================================================
 
-test('I07 & I09: exhaustive 800-chapter safe-lane guarantee and global waterway non-degeneracy', () => {
-  // I07: every chapter 1..800 and every non-sandblast boss pattern leaves a safe lateral spot
+test('I07 & I09: exhaustive campaign safe-lane guarantee and global waterway non-degeneracy', () => {
+  // I07: every chapter and every non-sandblast boss pattern leaves a safe lateral spot
   const patterns = ['laser', 'pulse', 'eruption', 'lavafield', 'poison', 'drain', 'gravity', 'powerline', 'roots', 'resonance', 'rockfall', 'meteor', 'crystalVolley', 'sandquake'];
   for (const ch of CONFIG.CHAPTERS) {
     const half = ch.roadWidth / 2 - 0.6;
@@ -247,7 +247,7 @@ test('CE16–CE18: documented architectural counterexamples remain reproducible 
   const rightVal = shoreDistance(cx + 1e-9, 0, profile);
   assert.ok(Math.abs(leftVal - rightVal) > 2.0, `expected >2m jump at centerline, got ${Math.abs(leftVal - rightVal)}`);
 
-  // CE17: authored chapters 1..8 omit explicit hpScale while 9..800 define it
+  // CE17: authored chapters 1..8 omit explicit hpScale while later chapters define it
   assert.equal(CONFIG.CHAPTERS[7].hpScale, undefined);
   assert.ok(Number.isFinite(CONFIG.CHAPTERS[8].hpScale));
 

@@ -417,6 +417,7 @@ class GameApp {
       this.ui.dom.squadCount.textContent = cnt.toString();
     });
     this.player.damageMult = ch.startingDamage || 1;
+    if(ch.startingWeapon) this.player.setWeapon(ch.startingWeapon);
 
     this.subFsm.changeState('GROUND');
 
