@@ -5,7 +5,7 @@ const beamKinds=new Set(['drain','laser','powerline']);
 
 // Actual attack forms, separate from the restrained warning footprint. Every
 // view is bounded by its logical zone and disposed with that phase/field.
-function createBossFieldView(game,boss,kind,zone) {
+function createBossFieldView(game,boss,kind,zone,hand=boss.art.hand) {
   const root=new THREE.Group();root.name=`首领实体领域:${kind}`;
   const beam=beamKinds.has(kind),venom=kind==='poison' || kind==='roots',gravity=kind==='gravity';
   if(beam) {
@@ -26,12 +26,12 @@ function createBossFieldView(game,boss,kind,zone) {
       for(let i=0;i<5;i++) {const spike=new THREE.Mesh(geometry,material);spike.position.set(zone.x+Math.sin(i*2.4)*zone.width*.3,.3,zone.z+(i-2)*Math.min(1.1,zone.length/6));spike.userData.spike=true;root.add(spike);}
     }
   }
-  root.userData={kind,zone,beam,age:0};return root;
+  root.userData={kind,zone,beam,hand,age:0};return root;
 }
 function updateBossFieldView(game,boss,view,dt) {
   const d=view.userData;d.age+=dt;
   if(d.beam) {
-    const origin=boss.art.origin('cast');start.set(origin.x,origin.y,origin.z);
+    const origin=boss.art.origin('cast',d.hand);start.set(origin.x,origin.y,origin.z);
     for(const ray of view.children) {
       const target=ray.userData.target;delta.set(target.x,.12,target.z).sub(start);
       ray.position.copy(start).addScaledVector(delta,.5);ray.scale.y=delta.length();ray.quaternion.setFromUnitVectors(up,delta.normalize());
@@ -55,7 +55,7 @@ const matrix=new THREE.Matrix4(),rotation=new THREE.Quaternion(),scale=new THREE
 function updateBossSweepView(game,boss,phase,view,t) {
   view.visible=t>0;const zone=phase.zones[0],z=THREE.MathUtils.lerp(boss.z,phase.impactZ,t);
   if(view.userData.chain) {
-    const hand=boss.art.origin('cast'),mesh=view.children[0];
+    const hand=boss.art.origin('cast',phase.hand),mesh=view.children[0];
     for(let i=0;i<16;i++) {const s=i/15;position.set(THREE.MathUtils.lerp(hand.x,zone.x+Math.sin(t*Math.PI*1.8)*zone.width*.45,s),THREE.MathUtils.lerp(hand.y,.2,s),THREE.MathUtils.lerp(hand.z,z,s));rotation.setFromAxisAngle(up,(i%2)*Math.PI/2);matrix.compose(position,rotation,scale);mesh.setMatrixAt(i,matrix);}
     mesh.instanceMatrix.needsUpdate=true;
     view.children[1].position.set(position.x,position.y,position.z);view.children[1].quaternion.copy(game.camera.quaternion);

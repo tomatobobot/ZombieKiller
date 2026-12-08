@@ -49,7 +49,7 @@ test('each of eleven themes moves, uses a weapon and both skills, changes body f
       frames.add(boss.lastFrameIdx);minX=Math.min(minX,boss.x);maxX=Math.max(maxX,boss.x);
     }
     assert.ok(kinds.has('weapon') && kinds.size===3,`${biome}/${difficulty}: ${[...kinds]}`);
-    assert.equal(frames.size,4,`${biome}/${difficulty}: body frames`);
+    assert.ok(frames.size>=12,`${biome}/${difficulty}: body frames`);
     assert.ok(maxX-minX>1,`${biome}/${difficulty}: lateral movement`);
     assert.ok(app.player.count<58,`${biome}/${difficulty}: actual damage`);
   }

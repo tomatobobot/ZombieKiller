@@ -61,8 +61,8 @@ function impactThemed(system,boss,phase) {
     g.vfx.shockwave(zone.x,.12,g.player.z,theme.color,zone.width,.4);
     if(fieldKinds.has(phase.kind)) {
       if(system.hazards.length>=4) {const old=system.hazards.shift();system.remove(old.marker);if(old.view)system.remove(old.view);}
-      const view=createBossFieldView(g,boss,phase.kind,zone);system.root.add(view);
-      system.hazards.push({kind:phase.kind,zone,marker:phase.markers[i],view,life:phase.kind==='poison' || phase.kind==='drain'?2.4:1.8,tick:0});
+      const view=createBossFieldView(g,boss,phase.kind,zone,phase.hand);system.root.add(view);
+      system.hazards.push({kind:phase.kind,hand:phase.hand,zone,marker:phase.markers[i],view,life:phase.kind==='poison' || phase.kind==='drain'?2.4:1.8,tick:0});
       phase.markers[i].children[0].material.opacity=.06;
     } else {
       if(!covered && system.contains(zone)) system.damage(phase.kind==='rockfall'?3:2,theme.attacks[(system.attackIndex-1)%2]);
@@ -79,7 +79,7 @@ function updateField(system,hazard,dt) {
   if(hazard.tick>0 || !system.contains(hazard.zone)) return;
   hazard.tick=.9;
   const hit=system.damage(['eruption','lavafield'].includes(hazard.kind)?2:1,'首领领域',.04);
-  if(hazard.kind==='drain') {const origin=g.boss.art.origin('cast');g.vfx.spawnLightning(origin.x,origin.y,origin.z,p.x,1,p.z,'#B0DE75',.3);}
+  if(hazard.kind==='drain') {const origin=g.boss.art.origin('cast',hazard.hand);g.vfx.spawnLightning(origin.x,origin.y,origin.z,p.x,1,p.z,'#B0DE75',.3);}
   if(hit===true && hazard.kind==='drain') g.boss.hp=Math.min(g.boss.maxHp,g.boss.hp+g.boss.maxHp*.02);
   if(hit===true && hazard.kind==='roots') p.chillTimer=Math.max(p.chillTimer,1.5);
   if(hit===true && (!hazard.kind || hazard.kind==='fissure')) {system.chill=2;p.chillTimer=Math.max(p.chillTimer,2);}

@@ -1,56 +1,88 @@
-import {Assets} from '../assets/asset-store.js';
 import {BOSS_POSE_TIMING} from '../data/boss-art.js';
-import {BOSS_RIGS} from '../data/boss-rig.js';
-import {createSheetCloneTexture} from './entity-resources.js';
-import {BossRig} from './boss-rig.js';
+import {BOSS_MOTION} from '../data/boss-motion.js';
+import {BossSequenceView} from './boss-sequence-view.js';
 
-// The semantic pose remains inspectable; the visible character is continuously
-// articulated, never switched between full-body cards once its atlas arrives.
+// Combat owns release events; chronological full-body recovery plays through
+// independently of projectile flight. No rigid-piece puppet remains visible.
 class BossArt {
   constructor(boss,game) {
-    this.boss=boss;this.spec=BOSS_RIGS[boss.theme] || BOSS_RIGS.default;
-    this.texture=createSheetCloneTexture(this.spec.key,1);this.texture.userData.levelOwned=false;
-    boss.sheetTex.userData.levelOwned=false;
-    this.rig=new BossRig(boss,this.texture,game);
-    this.mode='idle';this.style='throw';this.elapsed=0;this.clock=0;this.frame=0;this.pose='walk:1';this.disposed=false;
-    boss.group.userData.dispose=()=>this.dispose();
-    this.update(0);
+    this.boss=boss;this.family=boss.theme==='harbor'?'harbor':boss.theme==='arctic_glacier'?'glacier':'generic';
+    this.spec=BOSS_MOTION[this.family];this.view=new BossSequenceView(boss,this.spec,game,this.family);this.mesh=this.view.mesh;
+    boss.sheetTex.userData.levelOwned=false;boss.group.userData.dispose=()=>this.dispose();
+    this.mode='idle';this.style='throw';this.clip='walk';this.action='walk';this.hand='left';this.handCounts={};this.frameFloat=0;this.frame=0;this.elapsed=0;this.clock=0;this.walkPhase=0;
+    this.lastX=boss.x;this.lastZ=boss.z;this.transitionAge=1;this.duration=1;this.update(0);
   }
-  begin(kind,duration=0,style='throw') {this.mode=kind;this.style=style;this.duration=duration;this.elapsed=0;this.releaseKind=null;}
-  release(kind='cast') {this.mode='release';this.releaseKind=kind;this.elapsed=0;}
+  select(clip) {
+    if(clip===this.clip) return;
+    this.previousClip=this.clip;this.previousFrame=Math.min(this.spec[this.clip].frames.length-1,Math.round(this.frameFloat));this.transitionAge=0;this.clip=clip;
+  }
+  selectAction(action) {
+    this.action=action;
+    const right=this.hand==='right';
+    this.select(right && this.family!=='harbor' && (action==='weapon' || action==='throw')?'rightCast':right && this.family==='harbor' && action==='sweep'?'rightSweep':action);
+  }
+  chooseHand(action,kind) {
+    if(action==='weapon' && this.family==='harbor') return 'cannon';
+    if(kind==='roar' || action==='slam' || action==='walk' || action==='sweep' && this.family!=='harbor') return 'both';
+    const turn=this.handCounts[action] || 0;this.handCounts[action]=turn+1;
+    return turn%2?'right':'left';
+  }
+  begin(kind,duration=0,style='throw') {
+    this.mode=kind;this.style=style;this.duration=duration;this.elapsed=0;this.releaseKind=null;this.holding=false;
+    const action=kind==='weapon' || style==='weapon'?'weapon':kind==='roar'?'channel':kind==='dash' || kind==='return' || kind==='idle' || kind==='settle' || style==='rush'?'walk':style==='slam' || style==='sweep' || style==='channel'?style:'throw';
+    this.hand=this.chooseHand(action,kind);this.selectAction(action);
+    this.frameFloat=0;
+  }
+  release(kind='cast',contactDelay=0) {
+    this.mode='release';this.releaseKind=kind;this.elapsed=0;this.contactDelay=contactDelay;this.releaseStart=this.spec[this.clip].release ?? 5;
+    this.frameFloat=this.releaseStart;this.draw(); // Update source coordinates before emitting.
+  }
   canMove() {return this.mode==='idle' || this.mode==='return';}
-  origin(kind='weapon') {return this.rig.origin(kind);}
+  origin(kind='weapon',hand=this.hand) {return this.view.origin(this.clip,this.frameFloat,kind,hand);}
   update(dt,phase) {
     if(this.disposed) return;
-    this.elapsed+=dt;this.clock+=dt;
+    const b=this.boss;this.elapsed+=dt;this.clock+=dt;this.transitionAge+=dt;
     if((this.mode==='weapon' || this.mode==='cast') && phase) this.elapsed=phase.elapsed;
-    const b=this.boss,t=Math.min(1,this.elapsed/Math.max(.001,this.duration));
-    let frame=0,walking=false;
-    if(this.mode==='weapon') frame=t<.18?0:t<.48?1:6;
-    else if(this.mode==='cast') frame=t<.16?0:t<.5?1:2;
-    else if(this.mode==='dash') frame=2;
-    else if(this.mode==='release') {
-      const length=this.releaseKind==='weapon'?BOSS_POSE_TIMING.weaponFollow:BOSS_POSE_TIMING.castFollow;
-      const p=this.elapsed/length;
-      frame=this.releaseKind==='weapon'?(p<.4?7:p<.78?5:0):(p<.25?3:p<.55?4:p<.88?5:0);
-      if(p>=1) {this.mode='idle';this.elapsed=0;}
-    } else if(this.mode==='settle') {
-      frame=5;if(this.elapsed>=BOSS_POSE_TIMING.settle) {this.mode='idle';this.elapsed=0;}
-    } else if(b.attackState==='channel') frame=3;
-    else if(this.mode==='return' || Math.abs(b.strafeSpeed || 0)>.01) {
-      walking=true;b.stridePhase+=Math.hypot(b.x-(this.lastX ?? b.x),b.z-(this.lastZ ?? b.z))*1.8;
-      frame=Math.floor(b.stridePhase)%b.frames;b.lastFrameIdx=frame;
+    const distance=Math.hypot(b.x-this.lastX,b.z-this.lastZ);
+    if(distance<Math.max(2,dt*35)) {
+      const step=distance/1.5*12;
+      const advance=this.mode==='dash'?Math.min(step,dt*18):this.mode==='return'?-Math.min(step,dt*14):step;
+      this.walkPhase=(this.walkPhase+advance+12)%12;
     }
-    this.frame=frame;this.pose=`${walking?'walk':'action'}:${frame}`;
-    this.rig.update(dt,this);
-    const ready=!!Assets.loadedKeys[this.spec.key];
-    this.rig.mesh.visible=ready;b.spriteMesh.visible=!ready;
-    if(!ready) {b.setFrame(walking?frame:1);b.spriteMesh.scale.set(1,1,1);b.spriteMesh.position.set(0,b.spriteH/2,0);}
     this.lastX=b.x;this.lastZ=b.z;
+    if(b.attackState==='channel' && this.style==='channel') {
+      this.selectAction('channel');this.holding=true;this.frameFloat=6+Math.sin(this.clock*2.5)*.65;
+    } else {
+      if(this.holding) {this.holding=false;this.mode='release';this.elapsed=0;this.releaseStart=8;this.contactDelay=0;}
+      const clip=this.spec[this.clip],release=clip.release ?? 5,last=clip.frames.length-1,contact=clip.contact ?? 6;
+      if(this.mode==='weapon' || this.mode==='cast') this.frameFloat=Math.min(release,release*this.elapsed/Math.max(.001,this.duration));
+      else if(this.mode==='release') {
+        const length=this.releaseKind==='weapon'?BOSS_POSE_TIMING.weaponFollow:BOSS_POSE_TIMING.castFollow;
+        if(this.clip==='slam' && this.contactDelay>0 && this.elapsed<this.contactDelay) this.frameFloat=release+(contact-release)*this.elapsed/this.contactDelay;
+        else {
+          const start=this.clip==='slam'?contact:this.releaseStart;
+          const age=this.elapsed-(this.clip==='slam'?this.contactDelay:0);
+          this.frameFloat=start+(last-start)*Math.min(1,age/length);
+          if(age>=length) {this.mode='idle';this.elapsed=0;}
+        }
+      } else if(this.mode==='roar') this.frameFloat=Math.min(11,this.elapsed/Math.max(.001,this.duration)*11);
+      else if(this.mode==='dash' || this.mode==='return' || Math.abs(b.strafeSpeed || 0)>.01) {this.selectAction('walk');this.frameFloat=this.walkPhase;}
+      else {this.selectAction('walk');this.frameFloat=0;if(this.mode==='settle' && this.elapsed>=BOSS_POSE_TIMING.settle) this.mode='idle';}
+    }
+    this.draw();
+  }
+  draw() {
+    const count=this.spec[this.clip].frames.length;
+    this.frame=Math.min(count-1,Math.floor(this.frameFloat));this.pose=`${this.action}:${this.frame}`;this.boss.lastFrameIdx=this.frame;
+    const next=this.clip==='walk'?(this.frame+1)%count:Math.min(count-1,this.frame+1);
+    const mix=this.frameFloat-this.frame;
+    if(this.transitionAge<.09 && this.previousClip) this.view.setFrame(this.previousClip,this.previousFrame,this.clip,this.frame,this.transitionAge/.09);
+    else this.view.setFrame(this.clip,this.frame,this.clip,next,mix);
+    if(this.boss.spriteMesh.visible) {this.boss.setFrame(this.clip==='walk'?Math.floor(this.frame/3)%this.boss.frames:1);this.boss.spriteMesh.scale.set(1,1,1);}
   }
   dispose() {
-    if(this.disposed) return;this.disposed=true;
-    for(const texture of [this.texture,this.boss.sheetTex]) {texture.userData.cancelReady?.();texture.dispose();}
+    if(this.disposed) return;this.disposed=true;this.view.dispose();
+    this.boss.sheetTex.userData.cancelReady?.();this.boss.sheetTex.dispose();
   }
 }
 export {BossArt};

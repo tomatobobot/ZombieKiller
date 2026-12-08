@@ -77,6 +77,9 @@ class BossSystem {
     if(themed) {
       this.phase=themed;boss.phaseLabel=theme.attacks[attack];
       themed.releaseAt=bossReleaseAt(themed);boss.art.begin('cast',themed.releaseAt,BOSS_ATTACK_STYLES[themed.kind]);
+      themed.hand=boss.art.hand;
+      const origin=boss.art.origin('cast',themed.hand);
+      for(const shot of themed.shots || []) {shot.hand=themed.hand;if(!shot.overhead) {shot.startX=origin.x;shot.startY=origin.y;shot.startZ=origin.z;}}
       Audio.playBossWindup(BOSS_ATTACK_STYLES[themed.kind]);
       themed.sweep=createBossSweepView(game,boss,themed);if(themed.sweep) this.root.add(themed.sweep);
       game.ui.dom.expeditionHud.classList.add('hidden');return;
@@ -92,7 +95,8 @@ class BossSystem {
     const duration=kind==='charge'?1.5:1.35;
     this.phase={kind,elapsed:0,duration,zones,impactZ:p.z,markers:zones.map(z=>this.marker(z,theme.color)),start:{x:boss.x,z:boss.z},target:{x:zones[0].x,z:p.z+2.5},balls:[]};
     this.phase.releaseAt=kind==='cannon'?duration*.3:bossReleaseAt(this.phase);
-    boss.art.begin('cast',this.phase.releaseAt,BOSS_ATTACK_STYLES[kind]);Audio.playBossWindup(BOSS_ATTACK_STYLES[kind]);
+    boss.art.begin('cast',this.phase.releaseAt,kind==='cannon'?'weapon':BOSS_ATTACK_STYLES[kind]);Audio.playBossWindup(BOSS_ATTACK_STYLES[kind]);
+    this.phase.hand=boss.art.hand;
     if(kind==='cannon') {
       const origin=boss.art.origin('weapon');
       this.phase.shots=zones.map(zone=>{const projectile=createEnemyProjectile(game,'mortar',theme.color,0,game.bossFxArt);
@@ -202,12 +206,14 @@ class BossSystem {
       }
     } else {
       phase.markers.forEach(marker=>{marker.children[0].material.opacity=.025+.075*t;marker.children[0].scale.y=Math.max(.01,t);marker.children[0].position.z=(1-t)*phase.zones[phase.markers.indexOf(marker)].length/2;});
-      if(phase.elapsed>=Math.max(0,(phase.releaseAt ?? phase.duration)-.12) && !phase.released) {phase.released=true;boss.art.release('cast');}
+      if(phase.elapsed>=Math.max(0,phase.releaseAt ?? phase.duration) && !phase.released) {
+        phase.released=true;boss.art.release('cast',boss.art.style==='slam'?phase.duration-phase.releaseAt:0);
+      }
       if(phase.sweep) updateBossSweepView(game,boss,phase,phase.sweep,Math.max(0,Math.min(1,(phase.elapsed-phase.releaseAt)/Math.max(.01,phase.duration-phase.releaseAt))));
       const flight=Math.max(0,(t-.3)/.7);
       if((phase.balls.length || phase.shots?.length) && flight>0 && !phase.fired) {
         phase.fired=true;Audio.playBossAttack(phase.kind==='cannon'?'mortar':'venom');
-        const origin=boss.art.origin(phase.kind==='cannon'?'weapon':'cast');
+        const origin=boss.art.origin(phase.kind==='cannon'?'weapon':'cast',phase.hand);
         for(const shot of phase.shots || []) if(!shot.overhead) {shot.startX=origin.x;shot.startY=origin.y;shot.startZ=origin.z;}
       }
       phase.balls.forEach((ball,i)=>{const a=phase.launch,z=phase.zones[i];ball.visible=flight>0;ball.position.set(THREE.MathUtils.lerp(a.x,z.x,flight),THREE.MathUtils.lerp(a.y,.1,flight)+Math.sin(flight*Math.PI)*5,THREE.MathUtils.lerp(a.z,phase.impactZ,flight));});

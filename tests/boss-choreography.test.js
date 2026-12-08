@@ -16,29 +16,29 @@ function arena(theme='toxic_swamp') {
 }
 function tick(time) {for(let t=0;t<time-1e-7;t+=1/60)app.bosses.update(1/60);}
 
-test('a single two-group skinned body has valid weights and moves continuously between the same semantic poses',()=>{
-  const boss=arena(),rig=boss.art.rig;app.bosses.begin(boss);
-  assert.equal(rig.mesh.isSkinnedMesh,true);assert.equal(rig.mesh.geometry.groups.length,2);assert.equal(rig.bones.list.length,18);
-  const weights=rig.mesh.geometry.attributes.skinWeight;
-  assert.equal(rig.side.map,rig.front.map);assert.ok(rig.side.alphaTest>0,'volume sides preserve generated cutouts rather than exposing opaque background strips');
-  for(let i=0;i<weights.count;i++) assert.equal(weights.getX(i)+weights.getY(i)+weights.getZ(i)+weights.getW(i),1);
-  tick(.15);const hand=rig.origin('cast'),texture=rig.front.map,uv=texture.offset.clone();
-  tick(.05);const moved=rig.origin('cast');assert.ok(Math.hypot(moved.x-hand.x,moved.y-hand.y,moved.z-hand.z)>.03);
-  assert.equal(rig.front.map,texture);assert.deepEqual(texture.offset,uv,'continuous limbs do not depend on swapping full-body frames');
-  const geometry=rig.mesh.geometry;app.startChapter(6);assert.equal(app.boss.art.rig.mesh.geometry,geometry,'the same family reuses its immutable geometry');
+test('full-body motion uses one subdivided surface and shared sources, moving pixels between native poses',()=>{
+  const boss=arena(),art=boss.art;app.bosses.begin(boss);
+  assert.equal(art.mesh.isSkinnedMesh,undefined);assert.equal(art.mesh.geometry.attributes.position.count,33*33);
+  assert.equal(art.view.textures.size,4);
+  const shader={uniforms:{},vertexShader:THREE.ShaderLib.basic.vertexShader,fragmentShader:THREE.ShaderLib.basic.fragmentShader};art.view.material.onBeforeCompile(shader);
+  assert.ok(shader.fragmentShader.includes('bossSample(map,bossRectA,bossCellA,bossUvA)'));
+  assert.ok(shader.vertexShader.includes('transformed.xy+=displacement*bossFrameMix*bossSpan'));
+  assert.equal(shader.fragmentShader.includes('#include <map_fragment>'),false,'the real Three shader template must sample a registered frame, not the entire atlas');
+  const values=new Set();for(let i=0;i<18;i++) {tick(1/60);values.add(art.view.uniforms.bossFrameMix.value.toFixed(4));}
+  assert.ok(values.size>10,'render poses interpolate between native chronological frames');
+  assert.equal(art.view.uniforms.bossMotionEnabled.value,1);
+  for(const [key,texture] of art.view.textures) assert.equal(texture.source,app.assets.textures[key].source,'pixel storage is shared');
 });
 
-test('authored-length extension and explicit placement reset feet instead of producing enormous walking steps',()=>{
-  const boss=arena(),rig=boss.art.rig;app.bosses.update(1/60);
-  for(const f of rig.feet)assert.ok(Math.abs(f.z-boss.z)<.2);
-  boss.z=16;boss.group.position.z=16;app.player.z=4;app.bosses.update(1/60);
-  for(const f of rig.feet)assert.ok(Math.abs(f.z-16)<.2);
-  for(let i=0;i<90;i++) {app.bosses.update(1/60);for(const f of rig.feet)assert.ok(Math.abs(f.z-boss.z)<2);}
+test('authored-length extension and explicit placement do not advance walking time by a teleport distance',()=>{
+  const boss=arena(),art=boss.art;art.update(0);const before=art.walkPhase;
+  boss.z=16;boss.group.position.z=16;art.update(1/60);assert.equal(art.walkPhase,before);
+  boss.x+=.3;boss.group.position.x=boss.x;art.update(1/60);assert.ok(Math.abs(art.walkPhase-before-2.4)<1e-6);
 });
 
-test('attached skinning remains correct with visible-only matrices and reuses the same world transforms in another render pass',()=>{
-  const boss=arena(),mesh=boss.art.rig.mesh;tick(.5);
-  function vertex() {updateVisibleMatrices(app.scene);mesh.skeleton.update();return mesh.applyBoneTransform(0,new THREE.Vector3().fromBufferAttribute(mesh.geometry.attributes.position,0)).applyMatrix4(mesh.matrixWorld);}
+test('full-body world placement remains correct with visible-only matrices and reflection reuse',()=>{
+  const boss=arena(),mesh=boss.art.mesh;tick(.5);
+  function vertex() {updateVisibleMatrices(app.scene);return new THREE.Vector3().fromBufferAttribute(mesh.geometry.attributes.position,0).applyMatrix4(mesh.matrixWorld);}
   const before=vertex();boss.group.position.x+=3.5;
   const after=vertex();assert.ok(Math.abs(after.x-before.x-3.5)<1e-5);assert.ok(Math.abs(after.z-before.z)<1e-5);
   const again=vertex();assert.ok(after.distanceTo(again)<1e-5,'reflection preparation must not apply the parent transform twice');
@@ -76,5 +76,5 @@ test('slam, sweep, throwing and channel attacks drive different choreography wit
   assert.equal(app.bosses.hazards[0].view.userData.beam,true);
   boss=arena('arctic_glacier');app.bosses.attackIndex=1;app.bosses.begin(boss);
   let lowest=Infinity;for(let i=0;i<100;i++) {app.bosses.update(1/60);lowest=Math.min(lowest,boss.art.origin('cast').y);}
-  assert.ok(lowest<.4,'the slam hand reaches the ground contact region instead of stopping at knee height');
+  assert.ok(lowest<.4,'the slam contact frame reaches the ground rather than stopping at knee height');
 });

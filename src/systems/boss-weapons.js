@@ -21,6 +21,7 @@ function beginBossWeapon(system,boss) {
   const duration=BOSS_COMBAT.windup+flight,half=game.currentChapter.roadWidth/2-.8;
   // Lead follows the same approach/deceleration as gameplay, then stays locked.
   const targetZ=leadTargetZ(game,boss,duration);
+  boss.art.begin('weapon',BOSS_COMBAT.windup);
   const origin=boss.art.origin('weapon');
   const offsets=boss.hp<boss.maxHp*.5 && game.currentChapter.lanes>=3?[0,p.x>=0?-laneW:laneW]:[0];
   const shots=offsets.map(offset=>{
@@ -29,13 +30,12 @@ function beginBossWeapon(system,boss) {
     projectile.name=`首领${spec.name}`;projectile.visible=false;projectile.userData.trail.visible=false;
     system.root.add(projectile,projectile.userData.trail);
     return {projectile,x:THREE.MathUtils.clamp(p.x+offset,-half,half),z:targetZ,
-      startX:origin.x,startZ:origin.z,startY:origin.y,endY:.65,arcHeight:['frost','hail','arc'].includes(spec.kind)?0:spec.kind==='mortar'?2.6:1.2,boss:true,delay:offsets.indexOf(offset)*.18};
+      startX:origin.x,startZ:origin.z,startY:origin.y,endY:.65,arcHeight:['frost','hail','arc'].includes(spec.kind)?0:spec.kind==='mortar'?2.6:1.2,boss:true,hand:boss.art.hand,delay:offsets.indexOf(offset)*.18};
   });
   const charge=game.bossFxArt.mesh(spec.cell,true);charge.name='首领武器蓄能';charge.scale.setScalar(.25);
   charge.position.set(origin.x,origin.y,origin.z);system.root.add(charge);
-  system.phase={kind:'weapon',spec,elapsed:0,duration:duration+(shots.length-1)*.18,flight,shots,charge,markers:[],balls:[],fired:false};
+  system.phase={kind:'weapon',spec,hand:boss.art.hand,elapsed:0,duration:duration+(shots.length-1)*.18,flight,shots,charge,markers:[],balls:[],fired:false};
   boss.attackState='aim';boss.attackProgress=0;boss.phaseLabel=spec.name;
-  boss.art.begin('weapon',BOSS_COMBAT.windup);
   system.weaponNext=false;
   return true;
 }
@@ -45,7 +45,7 @@ function updateBossWeapon(system,boss,phase) {
   if(phase.elapsed<windup) {
     boss.attackState='aim';boss.attackProgress=phase.elapsed/windup;
     phase.charge.quaternion.copy(game.camera.quaternion);
-    const origin=boss.art.origin('weapon');phase.charge.position.set(origin.x,origin.y,origin.z);
+    const origin=boss.art.origin('weapon',phase.hand);phase.charge.position.set(origin.x,origin.y,origin.z);
     phase.charge.scale.setScalar(.15+boss.attackProgress*.25);
     phase.charge.material.opacity=.35+boss.attackProgress*.6;
     return;
@@ -64,9 +64,9 @@ function updateBossWeapon(system,boss,phase) {
     const local=phase.elapsed+1e-8>=windup+shot.delay+phase.flight?1:Math.max(0,Math.min(1,(phase.elapsed-windup-shot.delay)/phase.flight));
     if(phase.elapsed<windup+shot.delay) continue;
     if(!shot.launched) {
-      shot.launched=true;const origin=boss.art.origin('weapon');shot.startX=origin.x;shot.startY=origin.y;shot.startZ=origin.z;
+      shot.launched=true;const origin=boss.art.origin('weapon',phase.hand);shot.startX=origin.x;shot.startY=origin.y;shot.startZ=origin.z;
       game.vfx.burst(origin.x,origin.y,origin.z,phase.spec.color,5,2,.35);
-      if(shot.delay) {boss.art.release('weapon');Audio.playBossAttack(phase.spec.kind);}
+      if(shot.delay) Audio.playBossAttack(phase.spec.kind);
     }
     shot.projectile.visible=true;shot.projectile.userData.trail.visible=true;
     updateEnemyProjectile(game,shot,local);

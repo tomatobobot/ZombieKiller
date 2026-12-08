@@ -270,7 +270,7 @@ GitHub Actions 在 Node.js 20、22 上运行 `npm run validate`。CI 配置随�
 
 每个战区以新主题为主并轮换两种已有环境，整十关使用本区主题。第 600／700／800 关分别采用风墙与放电、缠根与孢潮、晶锥与共振攻击。三种新途中目标各占用原路线中的一个八秒事件位，避开任务点、分支和开局障碍；成功直接发奖，错过继续前进，不增加等待、选卡或路程。HUD 使用既有技能图片和短进度，场景显示生成的维修车、孢巢、晶核及血条。新地标为固定 12 件循环池，持续伤害／动态敌人预算沿用原值。
 
-新增四份原始素材由内置 image_gen 生成： [风暴海岸](assets/storm_coast_horizon_v1.png)、[蔓生遗城](assets/overgrown_city_horizon_v1.png)、[晶脉深窟](assets/crystal_cavern_horizon_v1.png)、[六格地标与目标图集](assets/frontier_landmarks_v1.png)。原始提示词、透明清理编辑提示词保存在 [frontier-art-prompts.json](assets/frontier-art-prompts.json)，并登记在 [generated-art.json](assets/generated-art.json)。发布构建包含 51 份加密素材，不含 PNG 和提示词。
+新增四份原始素材由内置 image_gen 生成： [风暴海岸](assets/storm_coast_horizon_v1.png)、[蔓生遗城](assets/overgrown_city_horizon_v1.png)、[晶脉深窟](assets/crystal_cavern_horizon_v1.png)、[六格地标与目标图集](assets/frontier_landmarks_v1.png)。原始提示词、透明清理编辑提示词保存在 [frontier-art-prompts.json](assets/frontier-art-prompts.json)，并登记在 [generated-art.json](assets/generated-art.json)。发布构建包含 60 份加密素材，不含 PNG 和提示词。
 
 可使用 `tools/art-review.html?mobile=1&chapter=501&event=convoy&eventSnapshot=1`、`?mobile=1&chapter=601&event=nest&eventSnapshot=1`、`?mobile=1&chapter=701&event=crystals&eventSnapshot=1` 查看定格；去掉 `eventSnapshot` 即可实际试玩。`tests/frontier.test.js` 覆盖三个战区的布局、原图透明像素、地标复用、护送与碰撞、孢巢增援上限、晶核顺序与实际伤害、全程行进自动开火通关、奖励幂等和暂停／死亡／重开释放。
 
@@ -280,7 +280,7 @@ GitHub Actions 在 Node.js 20、22 上运行 `npm run validate`。CI 配置随�
 
 风暴海岸的风机改为实体塔筒、机舱、混凝土基础和三叶叶轮，叶轮缓速转动；蔓生遗城的废楼补充真实侧墙和屋顶；晶脉深窟在原始生成图片细节后补充矿石侧向体积、碎石基座及软边地面过渡。新地标沿用十二个循环位置，实体和细节图层按类型合并为三至四个实例批次。三张新远景改为 216° 弧形，侧看不再露出平面背景边缘。雨天使用短雨丝，其他地图保留更克制的雪、灰尘、孢子或余烬。
 
-新增 [scene_surfaces_v1.png](assets/scene_surfaces_v1.png) 由内置 image_gen 生成，四格分别为沥青、苔藓混凝土、石英矿物、风化钢漆；[scene-art-prompts.json](assets/scene-art-prompts.json) 保留完整原始提示词，并同步登记在 generated-art 元数据中。发布包共加密 51 份运行时图片。可用 `tools/art-review.html?chapter=501&sceneClose=1`（或 601、701）检查近景，点击“场景预览”恢复游戏视角。`tests/scene-realism.test.js` 覆盖主题光照重置、材质延迟就绪、共享采样、叶轮冻结、实例预算、细节原图保留、雨丝帧率一致性与资源释放。
+新增 [scene_surfaces_v1.png](assets/scene_surfaces_v1.png) 由内置 image_gen 生成，四格分别为沥青、苔藓混凝土、石英矿物、风化钢漆；[scene-art-prompts.json](assets/scene-art-prompts.json) 保留完整原始提示词，并同步登记在 generated-art 元数据中。发布包共加密 60 份运行时图片。可用 `tools/art-review.html?chapter=501&sceneClose=1`（或 601、701）检查近景，点击“场景预览”恢复游戏视角。`tests/scene-realism.test.js` 覆盖主题光照重置、材质延迟就绪、共享采样、叶轮冻结、实例预算、细节原图保留、雨丝帧率一致性与资源释放。
 
 ### 生化禁区河道修复
 
@@ -305,3 +305,11 @@ GitHub Actions 在 Node.js 20、22 上运行 `npm run validate`。CI 配置随�
 Three.js 已迁移到 npm 最新正式版 `0.187.0`（r187），版本和锁文件固定。颜色贴图使用 SRGBColorSpace，高度数据使用 NoColorSpace，移除旧的手动重复颜色转换；自定义材质迁移到 vMapUv／colorspace_fragment，几何合并使用 mergeGeometries，实例缓冲使用 addUpdateRange()／clearUpdateRanges()。灯光依据新版强度规则迁移，显式共享 PMREM 保留各材质的反射强度。平面图片和特效设置 forceSinglePass，避免新版默认双面透明绘制增加提交次数。
 
 仍使用 npm 的 WebGLRenderer 和 Reflector，通过本地 ESM／生产打包运行。r187 需要支持 WebGL2 的现代浏览器，图形初始化失败时提供对应提示。验收页 `tools/art-review.html?shaderAudit=1` 会实际渲染全部 11 种地图与水岸近景并报告 GPU 编译错误；可加 `mobile=1`、`quality=low` 检查手机尺寸和低档路径。迁移细节见 [引擎升级记录](docs/three-r187-migration.md)。
+
+
+本轮 Boss 改为完整身体逐帧动画：通用／海港／冰川共六张原图、216 个原始姿态帧。步行、武器、投掷、砸地、横扫、引导各 12 帧，发射与落地事件跟随对应动作，收招完整播放。原始生成提示词见 [boss-motion-prompts.json](assets/boss-motion-prompts.json)。可用 `tools/art-review.html?chapter=7&bossMotion=1` 检查实际战斗。
+
+针对逐帧播放的翻页感，Boss 已增加离线位移对应与顶点形变：相邻姿态先沿动作方向对齐，再混合细节。砸地使用新生成的 24 帧动作，当前实际使用 252 个姿态；其他五段各保留 12 帧。原图／清理提示词见 [boss-slam-prompts-v3.json](assets/boss-slam-prompts-v3.json)。验收入口可加 `bossFadeOnly=1` 对照此前的单纯淡化。
+
+
+Boss 支持左右手交替施法：通用／冰川增加独立右手动作，海港增加右手甩锚，持续引导在两只前伸的手掌间轮流。肩炮位置固定，双手砸地不变。各动作独立计数，暂停不推进，重开从左手开始；发射口、蓄能、光束及锚链跟随选手，弹数和伤害规则保持一致。新增三张原图与提示词见 [boss-right-prompts-v4.json](assets/boss-right-prompts-v4.json)，当前 288 个动作帧、60 份运行时素材。

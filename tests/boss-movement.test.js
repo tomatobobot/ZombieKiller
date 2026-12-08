@@ -35,7 +35,7 @@ test('chapter seven naturally patrols, animates all generated poses and uses wea
       assert.ok(Math.abs(boss.x)<=app.currentChapter.roadWidth/2-boss.radius-.45+1e-6);
       assert.equal(boss.z,app.currentChapter.length);
     }
-    assert.deepEqual([...kinds].sort(),['drain','poison','weapon']);assert.equal(frames.size,4);
+    assert.deepEqual([...kinds].sort(),['drain','poison','weapon']);assert.equal(frames.size,12);
     assert.ok(Math.max(...x)-Math.min(...x)>5);assert.ok(maxStep<=1.8/60+1e-6);
     assert.equal(sawPoisonFlight,true);assert.equal(sawDrainBeam,true);
     assert.ok(app.player.count<=count-6,'standing still must take repeated real damage');
@@ -97,7 +97,7 @@ test('full authored seventh chapter reaches an active final boss through normal 
     if(app.bosses.phase && app.bosses.phase!==previous) attacks++;
     previous=app.bosses.phase;
     if(app.bossEngaged) {moved ||=Math.abs(boss.x)>.4;frames.add(boss.lastFrameIdx);}
-    if(attacks>=4 && frames.size===4 && moved) break;
+    if(attacks>=4 && frames.size===12 && moved) break;
   }
-  assert.equal(app.bossEngaged,true);assert.ok(attacks>=2);assert.equal(moved,true);assert.equal(frames.size,4);
+  assert.equal(app.bossEngaged,true);assert.ok(attacks>=2);assert.equal(moved,true);assert.equal(frames.size,12);
 });
