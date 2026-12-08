@@ -59,7 +59,7 @@ const ASSET_MANIFEST = {
   glacier_horizon_v2: asset('glacier_horizon_v2.png', { grid: { columns: 1, rows: 1 } }),
   desert_horizon_v2: asset('desert_horizon_v2.png', { grid: { columns: 1, rows: 1 } }),
   volcanic_horizon_v2: asset('volcanic_horizon_v2.png', { grid: { columns: 1, rows: 1 } }),
-  terrain_cliffs_v1: asset('terrain_cliffs_v1.png', { grid: { columns: 2, rows: 2 }, fractionalCells: true, minCellSize: 384 }),
+  terrain_rock_surfaces_v1: asset('terrain_rock_surfaces_v1.png', { grid: { columns: 2, rows: 2 }, minCellSize: 600 }),
   riverbank_gravel_v1: asset('riverbank_gravel_v1.png', { grid: { columns: 1, rows: 1 } }),
   shore_foam_mask_v1: asset('shore_foam_mask_v1.png', { grid: { columns: 1, rows: 1 } }),
   marine_painted_metal_v1: asset('marine_painted_metal_v1.png', { grid: { columns: 1, rows: 1 } }),

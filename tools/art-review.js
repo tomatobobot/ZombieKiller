@@ -266,7 +266,7 @@ async function initialize(game) {
   if(params.has('monsterMotion')) {await app.assets.whenReady();previewMonsterAttack(params.get('monsterMotion'),params.get('monsterFrame'));return;}
   if(params.has('bossMotion')) {previewBossMotion(params.get('pose'));return;}
   if(params.has('panelAudit')) {auditPanelRedraws();return;}
-  for (const key of ['canyon_horizon_v2','glacier_horizon_v2','desert_horizon_v2','volcanic_horizon_v2','terrain_cliffs_v1','riverbank_gravel_v1','shore_foam_mask_v1','lava_flow_v1','basalt_bank_v1','player_loadouts_a_v2','player_loadouts_b_v2','player_supports_v1']) app.assets.onTextureReady(key, render);
+  for (const key of ['canyon_horizon_v2','glacier_horizon_v2','desert_horizon_v2','volcanic_horizon_v2','terrain_rock_surfaces_v1','riverbank_gravel_v1','shore_foam_mask_v1','lava_flow_v1','basalt_bank_v1','player_loadouts_a_v2','player_loadouts_b_v2','player_supports_v1']) app.assets.onTextureReady(key, render);
   if (new URLSearchParams(location.search).has('shore')) previewShoreline();
   if (new URLSearchParams(location.search).has('motion') && (app.world.river || app.world.lava)) playRiverDemo();
   if(['water','buildings','containers'].includes(params.get('materials'))) previewMaterials(params.get('materials'));

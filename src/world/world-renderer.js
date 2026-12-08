@@ -7,7 +7,8 @@ import { ScenerySystem } from './scenery.js';
 import { RiverSystem } from './river.js';
 import { LavaSystem } from './lava.js';
 import { VesselLibrary } from '../rendering/vessel-library.js';
-import { TerrainScenery, terrainCells } from './terrain-scenery.js';
+import { TerrainScenery } from './terrain-scenery.js';
+import { TERRAIN_PROFILES } from '../data/terrain-profiles.js';
 import { WATERWAYS,shoreX } from '../data/waterways.js';
 import { batchStaticMeshes } from '../rendering/static-batches.js';
 import { WorldSurfaceLibrary } from '../rendering/world-surface-library.js';
@@ -111,7 +112,8 @@ class WorldRenderer {
     if(this.hemi) {this.hemi.color.set(look.sky);this.hemi.groundColor.set(look.ground);this.hemi.intensity=look.ambient*Math.PI;}
     if(this.rim) {this.rim.color.set(biome.lampColor);this.rim.intensity=look.rim*Math.PI;}
     this.game.renderer.toneMappingExposure=look.exposure;
-    this.game.scene.fog = new THREE.Fog(chapter.fogColor || biome.fogColor, 46, 155);
+    const hasTerrain=Object.hasOwn(TERRAIN_PROFILES,biome.id);
+    this.game.scene.fog = new THREE.Fog(chapter.fogColor || biome.fogColor,hasTerrain?58:46,hasTerrain?175:155);
     if (this.game.sunLight) {
       this.game.sunLight.color.set(biome.sunColor || '#FFF5E0');
       this.game.sunLight.intensity=look.sun*Math.PI;
@@ -159,17 +161,16 @@ class WorldRenderer {
     }
 
     const frontier=frontierMap(biome.id);
-    const mountainBackdrop = Object.hasOwn(terrainCells, biome.id) || !!frontier;
     const skyHorizon = new THREE.Mesh(
-      frontier ? sharedWorldGeo('horizonFrontier', () => new THREE.CylinderGeometry(190,190,236,64,1,true,-Math.PI*.6,Math.PI*1.2))
-        : mountainBackdrop ? sharedWorldGeo('horizonPlane', () => new THREE.PlaneGeometry(570, 190))
-        : sharedWorldGeo('horizonCyl', () => new THREE.CylinderGeometry(190, 190, 118, 64, 1, true)),
+      hasTerrain ? sharedWorldGeo('horizonTerrain', () => new THREE.CylinderGeometry(207,207,210,48,1,true,-Math.PI*.6,Math.PI*1.2))
+        : frontier ? sharedWorldGeo('horizonFrontier', () => new THREE.CylinderGeometry(190,190,236,64,1,true,-Math.PI*.6,Math.PI*1.2))
+        : sharedWorldGeo('horizonCyl', () => new THREE.CylinderGeometry(190,190,118,64,1,true)),
       new THREE.MeshBasicMaterial({
-        map: horizonTexture(biome.id), side: frontier?THREE.BackSide:mountainBackdrop ? THREE.DoubleSide : THREE.BackSide,
+        map: horizonTexture(biome.id), side:THREE.BackSide,
         transparent: true, forceSinglePass:true, fog: false, depthWrite: false, toneMapped: false
       })
     );
-    skyHorizon.position.set(0, frontier?.horizonY ?? (mountainBackdrop ? 5 : 39), frontier?0:mountainBackdrop ? 190 : 0);
+    skyHorizon.position.set(0,frontier?.horizonY ?? (hasTerrain?0:frontier?5:39),0);
     this.game.skyGroup.add(skyHorizon);
 
     const sunDisc = new THREE.Sprite(
@@ -355,7 +356,7 @@ class WorldRenderer {
       }
 
       // 城市与工业地标；山地主题由独立的高清素材池负责。
-      if (!frontier && !Object.hasOwn(terrainCells, biome.id) && Math.random() > 0.28) {
+      if (!frontier && !hasTerrain && Math.random() > 0.28) {
         const side = Math.random() > 0.5 ? 1 : -1;
         const distX = biome.id==='toxic_swamp'?shoreX(side,z,WATERWAYS.toxic_swamp)+side*(7+Math.random()*15)
           :side * (biome.id === 'harbor' ? 79 + Math.random() * 26 : roadW / 2 + 14 + Math.random() * 18);
@@ -417,7 +418,7 @@ class WorldRenderer {
     this.game.worldGroup.add(outerPortal, innerPortal, vortex);
     this.game.portalRings.push(outerPortal, innerPortal);
     this.game.scenery = new ScenerySystem(this.game.worldGroup, chapter,this.surfaces);
-    this.terrain = new TerrainScenery(this.game.worldGroup, chapter);
+    this.terrain = new TerrainScenery(this.game.worldGroup,chapter,this.surfaces);
     bindMaterialEnvironment(this.game.worldGroup,this.game.scene.environment);
     batchStaticMeshes(this.game.worldGroup,this.game.portalRings);
     this.budget=new SceneBudget(this.game.worldGroup,[this.game.skyGroup,this.river?.root,this.lava?.root,this.game.scenery.root,this.terrain.root,...this.game.portalRings]);

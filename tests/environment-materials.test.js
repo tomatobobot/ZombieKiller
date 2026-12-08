@@ -85,7 +85,9 @@ test('chapter changes reuse cached materials and their GPU resources dispose exa
   const other=new GameApp({persist:false,autoStartLoop:false}),surfaces=other.world.surfaces;
   try {
     for(let i=1;i<=16;i++) other.startChapter(i);
-    assert.ok(surfaces.tiles.size<=10);assert.ok(surfaces.materials.size<=40);
+    const terrainTiles=[...surfaces.tiles.keys()].filter(key=>key.startsWith('terrain_rock_surfaces_v1:'));
+    assert.equal(terrainTiles.length,4);
+    assert.ok(surfaces.tiles.size-terrainTiles.length<=12);assert.ok(surfaces.materials.size<=40);
     assert.equal([...surfaces.tiles.keys()].filter(key=>key.startsWith('scene_surfaces_v1:')).length,1);
     const tile=surfaces.tile('water_ripple_height_v1',0,true),material=surfaces.structure(0);
     let tiles=0,materials=0,sources=0;tile.addEventListener('dispose',()=>tiles++);material.addEventListener('dispose',()=>materials++);

@@ -1,58 +1,115 @@
-import { THREE } from '../engine/three.js';
-import { cliffTexture } from '../rendering/atlas.js';
-import { WATERWAYS, LAVA_CHANNEL, shoreX } from '../data/waterways.js';
+import {THREE} from '../engine/three.js';
+import {WorldSurfaceLibrary} from '../rendering/world-surface-library.js';
+import {createTerrainMaterial} from '../rendering/terrain-material.js';
+import {WATERWAYS,LAVA_CHANNEL,WATER_LEVEL,shoreX} from '../data/waterways.js';
+import {LAVA_BANK_SECTION} from '../data/bank-profiles.js';
+import {TERRAIN_PROFILES} from '../data/terrain-profiles.js';
+import {bankHeight} from './shoreline.js';
 
-const terrainCells = { sunset_canyon:0, arctic_glacier:1, desert_ruins:2, lava_foundry:3 };
+const CHUNK_LENGTH=56;
+const CHUNKS_PER_SIDE=8;
+const Z_INTERVALS=20;
+const Z_STEP=CHUNK_LENGTH/Z_INTERVALS;
+const ROWS=Z_INTERVALS+3;
+const OFFSETS=[0,.05,.12,.21,.32,.46,.62,.8,1,1.25,1.58,1.95,2.4,2.95,3.55,4.2];
+const STRIP_INDICES=(OFFSETS.length-1)*6;
+const smooth=THREE.MathUtils.smoothstep;
 
-// A fixed pool of textured landforms creates parallax without allocating scenery for the whole route.
+function createStripGeometry(side) {
+  const size=ROWS*OFFSETS.length;
+  const geometry=new THREE.BufferGeometry();
+  for(const [name,components] of [['position',3],['normal',3],['color',3],['uv',2],['terrainFace',1]]) {
+    geometry.setAttribute(name,new THREE.BufferAttribute(new Float32Array(size*components),components).setUsage(THREE.DynamicDrawUsage));
+  }
+  const indices=[];
+  for(let row=0;row<ROWS-1;row++) for(let column=0;column<OFFSETS.length-1;column++) {
+    const a=row*OFFSETS.length+column,b=a+OFFSETS.length;
+    if(side>0) indices.push(a,b,a+1,a+1,b,b+1);
+    else indices.push(a,a+1,b,a+1,b+1,b);
+  }
+  geometry.setIndex(indices);
+  // The two neighboring strips contribute to normals but never render.
+  geometry.setDrawRange(STRIP_INDICES,(ROWS-3)*STRIP_INDICES);
+  return geometry;
+}
+
+function rockRelief(offset,z,side,profile) {
+  const phase=profile.phase+side*2.1;
+  const axis=offset+.13*Math.sin(z*.059+phase)+.07*Math.sin(z*.123+phase);
+  const face=smooth(axis,.04,1.05);
+  const crest=.58+.25*Math.sin(z*.035+phase)+.14*Math.sin(z*.087+phase)+.07*Math.cos(z*.169-phase);
+  const gullies=Math.abs(Math.sin(z*.118+offset*2.6+phase))**2.6;
+  const ledges=Math.sin(offset*18-z*.045+phase)*.7+Math.sin(offset*31+z*.079)*.35;
+  const inner=face*(1-.72*smooth(axis,1.08,2.25))*(crest*profile.height-gullies*3.1+ledges*2);
+  const outerRidge=smooth(axis,1.2,2.55)*(1-.72*smooth(axis,2.85,4.3));
+  const outer=outerRidge*profile.back*(.38+.2*Math.sin(z*.037-phase)+.13*Math.sin(z*.099+phase+offset));
+  const apron=smooth(offset,0,.29+.08*Math.sin(z*.081+phase));
+  return apron*(inner+outer)-.4;
+}
+
+// Opaque terrain follows the shoreline in world space. Adjacent chunks share
+// positions, UVs and normals even when a buffer is reused further down the route.
 class TerrainScenery {
-  constructor(world,chapter) {
-    this.root=new THREE.Group();this.root.name='高清岩壁与山脊';world.add(this.root);
-    this.pieces=[];this.spacing=48;this.span=8*this.spacing;
-    this.waterway = WATERWAYS[chapter.biome] || (chapter.biome==='lava_foundry'?LAVA_CHANNEL:null);
-    this.roadHalfWidth = chapter.roadWidth / 2;
-    const index=terrainCells[chapter.biome];
-    if(index===undefined) return;
-    const texture=cliffTexture(index);
-    const materialOptions={map:texture,transparent:true,alphaTest:0.02,side:THREE.DoubleSide,forceSinglePass:true,fog:true,toneMapped:false};
-    const geometry=new THREE.PlaneGeometry(1,1,8,1);
-    const p=geometry.attributes.position;
-    for(let i=0;i<p.count;i++) p.setZ(i,Math.cos(p.getX(i)*Math.PI)*0.12);
-    geometry.computeVertexNormals();
-    for(let i=0;i<8;i++) for(const side of [-1,1]) {
-      const height=17+(i%3)*3.4, width=height*2;
-      const mesh=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial(materialOptions));mesh.name=`${chapter.biome}岩壁`;
-      mesh.userData.side = side;
-      mesh.material.onBeforeCompile = shader => {
-        shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
-          #include <map_fragment>
-          float toeBlend = smoothstep(0.10, 0.24, vMapUv.y);
-          diffuseColor.a *= toeBlend;
-          diffuseColor.rgb *= mix(vec3(0.56, 0.61, 0.58), vec3(1.0), smoothstep(0.12, 0.35, vMapUv.y));
-        `);
-      };
-      mesh.material.customProgramCacheKey = () => 'terrain-wet-toe-v1';
-      mesh.scale.set(width,height,width);
-      mesh.position.set(side*(chapter.roadWidth/2+width*0.5+9+(i%2)*12),height*0.4-6.5,(i-1)*this.spacing);
-      mesh.rotation.y=Math.PI-side*0.28;
-      this.root.add(mesh);this.pieces.push(mesh);
+  constructor(world,chapter,surfaces) {
+    this.root=new THREE.Group();
+    this.root.name='立体岸坡与岩层';
+    world.add(this.root);
+    this.pieces=[];
+    this.span=CHUNKS_PER_SIDE*CHUNK_LENGTH;
+    this.profile=TERRAIN_PROFILES[chapter.biome];
+    if(!this.profile) return;
+    this.waterway=WATERWAYS[chapter.biome] || (chapter.biome==='lava_foundry'?LAVA_CHANNEL:null);
+    this.section=chapter.biome==='lava_foundry'?LAVA_BANK_SECTION:undefined;
+    this.roadHalfWidth=chapter.roadWidth/2;
+    this.surfaces=surfaces || new WorldSurfaceLibrary();
+    if(!surfaces) this.root.userData.dispose=()=>this.surfaces.dispose();
+    const material=createTerrainMaterial(this.surfaces,this.profile,this.waterway,!!this.section);
+    for(let i=0;i<CHUNKS_PER_SIDE;i++) for(const side of [-1,1]) {
+      const mesh=new THREE.Mesh(createStripGeometry(side),material);
+      mesh.name='岸边地形网格';
+      mesh.position.z=(i-2)*CHUNK_LENGTH;
+      mesh.userData.side=side;
+      this.root.add(mesh);
+      this.pieces.push(mesh);
     }
     this.update(0);
   }
 
-  update(playerZ) {
-    for(const piece of this.pieces) {
-      if(piece.position.z<playerZ-55) piece.position.z+=Math.ceil((playerZ-55-piece.position.z)/this.span)*this.span;
-      if (this.waterway) {
-        const side = piece.userData.side;
-        const edge = Math.abs(shoreX(side,piece.position.z,this.waterway));
-        piece.position.x = side * (Math.max(edge + 1.4,this.roadHalfWidth + 8.1) + piece.scale.x / 2);
+  rebuild(mesh) {
+    const {position,uv,color,normal,terrainFace}=mesh.geometry.attributes;
+    const side=mesh.userData.side,origin=mesh.position.z,profile=this.profile;
+    for(let row=0;row<ROWS;row++) {
+      const z=origin+(row-1)*Z_STEP;
+      const edge=this.waterway?shoreX(side,z,this.waterway):side*this.roadHalfWidth;
+      const toe=profile.toe+Math.sin(z*.061+side*profile.phase)*1.2+Math.cos(z*.125+profile.phase)*.45;
+      for(const [column,offset] of OFFSETS.entries()) {
+        const i=row*OFFSETS.length+column,distance=toe+offset*profile.rise;
+        const ground=this.waterway?bankHeight(distance,z,side,this.waterway,this.section):WATER_LEVEL;
+        const relief=rockRelief(offset,z,side,profile),x=edge+side*distance;
+        const seam=smooth(offset,0,.35);
+        const stratum=Math.sin(relief*.7+x*.16+z*.033)*.065;
+        const tone=1.19-seam*(.23-stratum);
+        position.setXYZ(i,x,ground+relief,z-origin);
+        uv.setXY(i,(z+x*.27)/14,(distance*.46+relief*.68)/9);
+        color.setXYZ(i,tone,tone,tone);
+        terrainFace.setX(i,smooth(offset,.025,.46));
       }
-      const distance=Math.hypot(piece.position.x,piece.position.z-playerZ);
-      piece.material.opacity=1-THREE.MathUtils.smoothstep(distance,85,145);
-      piece.visible=piece.position.z>playerZ-40 && piece.material.opacity>0.001;
+    }
+    mesh.geometry.computeVertexNormals();
+    mesh.geometry.computeBoundingSphere();
+    position.needsUpdate=uv.needsUpdate=color.needsUpdate=terrainFace.needsUpdate=true;
+    mesh.userData.builtZ=origin;
+  }
+
+  update(playerZ) {
+    const recycleBefore=playerZ-112;
+    for(const mesh of this.pieces) {
+      const delta=mesh.position.z-recycleBefore;
+      if(delta<0 || delta>=this.span) mesh.position.z-=Math.floor(delta/this.span)*this.span;
+      mesh.visible=mesh.position.z+CHUNK_LENGTH>=playerZ-28 && mesh.position.z<=playerZ+176;
+      if(mesh.visible && mesh.userData.builtZ!==mesh.position.z) this.rebuild(mesh);
     }
   }
 }
 
-export { TerrainScenery, terrainCells };
+export {TerrainScenery};

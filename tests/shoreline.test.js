@@ -93,14 +93,15 @@ test('shore geometry and reflection targets release once while generated texture
   source.removeEventListener('dispose',listener);
 });
 
-test('mountain silhouettes sit on the dry bank beyond the river edge as their pool recycles', () => {
+test('the near edge of recycled mountain meshes stays on the dry side of the river', () => {
   app.startChapter(2);const terrain=app.world.terrain;
   for(let playerZ=0;playerZ<4000;playerZ+=67) {
     terrain.update(playerZ);
-    for(const piece of terrain.pieces) {
+    for(const piece of terrain.pieces.filter(m=>m.visible)) {
       const side=piece.userData.side;
-      const inner=piece.position.x-side*piece.scale.x/2;
-      assert.ok(side*(inner-shoreX(side,piece.position.z,terrain.waterway))>1,'leave a textured bank between the river and rock silhouette');
+      const first=piece.geometry.drawRange.start/6+1;
+      const inner=piece.geometry.attributes.position.getX(first);
+      assert.ok(side*(inner-shoreX(side,piece.position.z,terrain.waterway))>1);
     }
   }
 });

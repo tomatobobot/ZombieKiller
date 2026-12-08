@@ -76,8 +76,9 @@ test('volcanic landforms remain grounded outside the lava channel when their sce
   app.startChapter(6);const terrain=app.world.terrain,pieces=terrain.pieces.slice();assert.equal(terrain.waterway,LAVA_CHANNEL);
   for(let z=0;z<6000;z+=67) {
     terrain.update(z);assert.deepEqual(terrain.pieces,pieces);
-    for(const piece of pieces) {
-      const side=piece.userData.side,inner=piece.position.x-side*piece.scale.x/2;
+    for(const piece of pieces.filter(m=>m.visible)) {
+      const side=piece.userData.side,first=piece.geometry.drawRange.start/6+1;
+      const inner=piece.geometry.attributes.position.getX(first);
       assert.ok(side*(inner-shoreX(side,piece.position.z,LAVA_CHANNEL))>1);
     }
   }
