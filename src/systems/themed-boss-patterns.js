@@ -1,5 +1,5 @@
 import {THREE} from '../engine/three.js';
-import {BOSS_THEMES} from '../data/bosses.js';
+import {BOSS_THEMES,BOSS_DAMAGE} from '../data/bosses.js';
 import {createEnemyProjectile} from '../rendering/enemy-projectile.js';
 import {bossPatternZones} from './boss-pattern-zones.js';
 import {leadTargetZ} from './boss-weapons.js';
@@ -42,7 +42,7 @@ function themedPhase(system,boss,attack) {
   const targetZ=leadTargetZ(g,boss,1.4);
   const zones=bossPatternZones(ch,kind,system.attackIndex,p.x,targetZ,boss.z);
   if(kind==='sandblast') ensureCovers(system,targetZ);
-  const phase={kind,zones,elapsed:0,duration:1.4,impactZ:p.z,markers:zones.map(z=>system.marker(z,theme.color)),balls:[]};
+  const phase={kind,zones,elapsed:0,duration:1.4,impactZ:targetZ,markers:zones.map(z=>system.marker(z,theme.color)),balls:[]};
   if(kind==='poison') {
     const origin=boss.art.origin('cast');
     phase.shots=zones.map(zone=>{
@@ -65,7 +65,7 @@ function impactThemed(system,boss,phase) {
   const theme=BOSS_THEMES[boss.theme];if(!theme.patterns) return false;
   const g=system.game,covered=phase.kind==='sandblast' && isCovered(system);
   for(const [i,zone] of phase.zones.entries()) {
-    g.vfx.shockwave(zone.x,.12,g.player.z,theme.color,zone.width,.4);
+    g.vfx.shockwave(zone.x,.12,phase.shots?.[i]?.z ?? phase.impactZ,theme.color,zone.width,.4);
     if(fieldKinds.has(phase.kind)) {
       if(system.hazards.length>=4) {const old=system.hazards.shift();system.remove(old.marker);if(old.view)system.remove(old.view);}
       const view=createBossFieldView(g,boss,phase.kind,zone,phase.hand);system.root.add(view);
@@ -85,7 +85,7 @@ function updateField(system,hazard,dt) {
   if(hazard.kind==='gravity' && system.contains(hazard.zone) && !g.dodge.active) p.targetX+=Math.sign(hazard.zone.x-p.x)*dt*.6;
   if(hazard.tick>0 || !system.contains(hazard.zone)) return;
   hazard.tick=.9;
-  const hit=system.damage(['eruption','lavafield'].includes(hazard.kind)?2:1,'首领领域',.04);
+  const hit=system.damage(['eruption','lavafield'].includes(hazard.kind)?2:1,'首领领域',BOSS_DAMAGE.field);
   if(hazard.kind==='drain') {const origin=g.boss.art.origin('cast',hazard.hand);g.vfx.spawnLightning(origin.x,origin.y,origin.z,p.x,1,p.z,'#B0DE75',.3);}
   if(hit===true && hazard.kind==='drain') g.boss.hp=Math.min(g.boss.maxHp,g.boss.hp+g.boss.maxHp*.02);
   if(hit===true && hazard.kind==='roots') p.chillTimer=Math.max(p.chillTimer,1.5);

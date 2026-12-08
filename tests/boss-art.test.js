@@ -30,14 +30,35 @@ test('288 active full-body frames are cutouts, including opposite-hand casts and
     if(!loaded.has(clip.key)) loaded.set(clip.key,readRgbaPng(new URL(`../assets/${clip.key}.png`,import.meta.url)));
     const png=loaded.get(clip.key);assert.deepEqual([png.width,png.height],clip.size);assert.ok(png.opaqueRatio<.65);
     assert.equal(clip.frames.length,name==='slam'?24:12);const hashes=new Set(),heights=[];
-    for(const [x,y,w,h] of clip.frames) {
+    for(const [index,[x,y,w,h]] of clip.frames.entries()) {
       const b=png.bounds(x,y,w,h,90);assert.ok(b && b.height>70 && b.width>50);heights.push(b.height);
+      assert.equal(y+clip.frameGround[index],b.y+b.height,'each pose reuses the same world-space sole position');
       const hash=createHash('sha256');for(let row=y;row<y+h;row++) hash.update(png.pixels.subarray((row*png.width+x)*4,(row*png.width+x+w)*4));hashes.add(hash.digest('hex'));count++;
     }
     assert.equal(hashes.size,clip.frames.length,'native frames are generated poses rather than copies of a still');
     if(name==='slam') assert.ok(heights[clip.contact]<heights[0]*.85,'the original crouched body is lower in its fixed canvas');
   }
   assert.equal(count,288);assert.equal(loaded.size,12);
+});
+
+test('the sustained cast enters its hold and resumes recovery from the displayed pose',()=>{
+  const boss=arena(),art=boss.art;
+  app.bosses.attackIndex=1;app.bosses.begin(boss);
+  let before=art.frameFloat;
+  for(let i=0;i<60*5;i++) {
+    const holding=art.holding;
+    before=art.frameFloat;
+    app.bosses.update(1/60);
+    if(holding!==art.holding) {
+      assert.ok(Math.abs(art.frameFloat-before)<.2);
+      if(holding) {
+        assert.equal(art.mode,'release');
+        assert.equal(art.releaseStart,before);
+        return;
+      }
+    }
+  }
+  assert.fail('drain should finish and recover within five seconds');
 });
 
 test('all eleven bosses play full chronological attacks and retain fixed body scale and world foot baseline',()=>{

@@ -6,7 +6,7 @@ import {CHAPTERS} from '../src/data/campaign.js';
 import {BOSS_THEMES,BOSS_WEAPONS} from '../src/data/bosses.js';
 import {bossPatternZones,bossLaneZone} from '../src/systems/boss-pattern-zones.js';
 
-const targeted=new Set(['rockfall','meteor','crystalVolley','sporeburst','roots','eruption','sandquake','poison','drain']);
+const targeted=new Set(['rockfall','meteor','crystalVolley','sporeburst','roots','eruption','sandquake','poison','drain','laser','gravity','powerline']);
 const covered=(zones,x)=>zones.some(z=>Math.abs(x-z.x)<z.width/2+.2);
 
 test('all 800 chapter layouts aim at lane seams and retain a usable escape area for every non-cover pattern',()=>{
@@ -75,13 +75,31 @@ test('all aimed theme skills hit stationary lane seams, keep their warnings fixe
   }
 });
 
-test('cyber pulses alternate real lane sets over successive rounds while lasers retain their central safe lane',()=>{
+test('cyber pulses alternate real lane sets over successive rounds',()=>{
   const ch=CHAPTERS.find(c=>c.biome==='neon_cyber'),boss=arena(ch),sets=[];
   for(const attackIndex of [1,3,5,7]) {
     app.bosses.attackIndex=attackIndex;app.bosses.begin(boss);
     sets.push(app.bosses.phase.zones.map(z=>z.x));
   }
   assert.notDeepEqual(sets[0],sets[1]);assert.deepEqual(sets[0],sets[2]);assert.deepEqual(sets[1],sets[3]);
-  const lasers=bossPatternZones(ch,'laser',1,0,0,12);
-  assert.equal(covered(lasers,0),false,'the central safe lane of fixed outer lasers is intentional');
+});
+
+test('a moving squad sees the sweep and its impact at the locked point ahead of its initial position',()=>{
+  for(const biome of ['harbor','sunset_canyon','storm_coast']) {
+    const boss=arena(CHAPTERS.find(ch=>ch.biome===biome));
+    const p=app.player;p.z=boss.z-32;p.forwardSpeed=10;
+    app.bosses.attackIndex=biome==='storm_coast'?0:1;
+    app.bosses.begin(boss);
+    const phase=app.bosses.phase;
+    assert.ok(phase.impactZ>p.z+10,biome);
+    const original=app.vfx.shockwave;
+    const impactPoints=[];
+    app.vfx.shockwave=(x,y,z)=>impactPoints.push(z);
+    try {
+      app.bosses.update(phase.duration);
+      assert.deepEqual(impactPoints,phase.zones.map(()=>phase.impactZ),biome);
+    } finally {
+      app.vfx.shockwave=original;
+    }
+  }
 });

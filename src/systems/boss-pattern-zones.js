@@ -13,7 +13,9 @@ function bossPatternZones(chapter,kind,attackIndex,playerX,playerZ,bossZ) {
   const depth=bossZ-playerZ+12,z=playerZ+depth/2-6;
   let lanes=[lane];
   if(['rockfall','meteor','crystalVolley','sporeburst'].includes(kind)) lanes=[lane,(lane+Math.max(1,Math.floor(chapter.lanes/2)))%chapter.lanes];
-  if(kind==='laser' || kind==='gravity' || kind==='powerline') lanes=[0,chapter.lanes-1];
+  if(kind==='laser' || kind==='gravity' || kind==='powerline') {
+    lanes=[lane,(lane+Math.floor(chapter.lanes/2))%chapter.lanes];
+  }
   // begin() has advanced attackIndex already. Each pulse is two attacks apart.
   if(kind==='pulse') lanes=Array.from({length:chapter.lanes},(_,i)=>i).filter(i=>i%2===Math.floor(attackIndex/2)%2);
   if(kind==='lavafield' || kind==='resonance') {

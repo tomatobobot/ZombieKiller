@@ -48,6 +48,15 @@ for(const family of ['generic','harbor','glacier']) {
   }
   clips[family==='harbor'?'rightSweep':'rightCast']={key:rightKey,size:[right.width,right.height],hand:'right',standing:median([rightFrames[0].bounds[3],rightFrames[10].bounds[3],rightFrames[11].bounds[3]]),
     root:round(median([rightFrames[0],rightFrames[11]].map(f=>f.bounds[0]+f.bounds[2]/2))),ground:median(rightFrames.map(f=>f.bounds[1]+f.bounds[3])),frames:rightFrames.map(f=>f.rect)};
+  // Correct the small baseline errors between generated cells. Body height
+  // and root X stay fixed per clip so crouches and extended arms retain scale.
+  for(const clip of Object.values(clips)) {
+    const image=readRgbaPng(new URL(`../assets/${clip.key}.png`,import.meta.url));
+    clip.frameGround=clip.frames.map(([x,y,w,h])=>{
+      const bounds=image.bounds(x,y,w,h,90);
+      return bounds.y+bounds.height-y;
+    });
+  }
   families[family]=clips;
 }
 fs.writeFileSync(new URL('../src/data/boss-motion.js',import.meta.url),

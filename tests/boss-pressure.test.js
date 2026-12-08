@@ -45,7 +45,7 @@ test('weapon lead respects the real arena deceleration instead of overshooting a
     if(phase?.kind==='weapon') {fired=true;assert.ok(phase.shots.every(s=>s.z<=boss.z-11.5));}
     if(fired && !phase) break;
   }
-  assert.equal(app.player.count,count-3);
+  assert.equal(app.player.count,count-4);
 });
 
 test('all eleven themes naturally alternate generated weapon projectiles with both theme skills in the real loop',()=>{
@@ -82,13 +82,13 @@ test('weapon aim stays fixed; standing still takes meaningful damage while movin
     if(defense==='dodge') {assert.equal(app.dodge.trigger(1),true);app.dodge.update(.02);}
     tick(.08);
     assert.equal(app.bosses.phase,null);
-    assert.equal(app.player.count,defense==='stand'?count-3:count,defense);
+    assert.equal(app.player.count,defense==='stand'?count-4:count,defense);
     if(defense==='shield') assert.equal(app.player.shield,0);
     if(defense==='dodge') assert.equal(app.dodge.perfectCount,1);
   }
 });
 
-test('enraged volleys keep an escape lane, never overlap persistent skill fields and never turn glacier charges into long-range teleports',()=>{
+test('enraged volleys keep an escape lane, field damage clears before the next volley and glacier charges stay within range',()=>{
   for(const biome of Object.keys(BOSS_THEMES)) {
     const boss=arena(biome);boss.hp=boss.maxHp*.4;const phase=weapon();assert.equal(phase.shots.length,app.currentChapter.lanes>=3?2:1,biome);
     const w=app.currentChapter.roadWidth,laneW=w/app.currentChapter.lanes,r=Math.min(1.15,laneW*.28)+app.player.getRadius()*.18;
@@ -99,6 +99,14 @@ test('enraged volleys keep an escape lane, never overlap persistent skill fields
   boss=arena('lava_foundry');app.bosses.attackIndex=1;app.bosses.begin(boss);tick(1.425);
   assert.ok(app.bosses.hazards.length>0);app.bosses.cooldown=0;
   tick(.3);assert.equal(app.bosses.phase,null,'do not cover the remaining safe lane with another volley');
+  for(let i=0;i<80 && !app.bosses.phase;i++)tick(.025);
+  const next=app.bosses.phase;
+  assert.equal(next?.kind,'weapon');
+  assert.ok(app.bosses.hazards.length>0,'lingering field and weapon preparation can briefly overlap');
+  assert.ok(app.bosses.hazards.every(field=>field.life<=BOSS_COMBAT.fieldWindupOverlap));
+  tick(BOSS_COMBAT.windup+.025);
+  assert.equal(next.fired,true);
+  assert.equal(app.bosses.hazards.length,0);
 });
 
 test('boss attack frames, charge and projectile buffers freeze in menus, keep essential visuals at low quality and release on death or restart',()=>{

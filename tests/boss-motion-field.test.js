@@ -17,7 +17,7 @@ test('appearance correspondence follows actual translated features instead of di
   const still=estimateMotion(pattern(),pattern());assert.ok(still.every(x=>Math.abs(x)<1e-6),'unchanged features must remain still');
 });
 
-test('every active frame has a bounded displacement slice and the motion mesh retains its orientation',()=>{
+test('every Boss pose keeps its soles anchored and bounds compression and stretching throughout interpolation',()=>{
   for(const [family,spec] of Object.entries(BOSS_MOTION_FIELD)) {
     const bytes=Buffer.from(spec.data,'base64');assert.equal(bytes.length,spec.grid*spec.height*2);
     let offset=0;
@@ -25,9 +25,13 @@ test('every active frame has a bounded displacement slice and the motion mesh re
     assert.equal(spec.height,offset*spec.grid);assert.ok(spec.height<=4096);
     for(let frame=0;frame<offset;frame++)for(let y=0;y<31;y++)for(let x=0;x<31;x++) {
       const i=(frame*32*32+y*32+x)*2,rx=i+2,up=i+64,scale=31/254;
+      if(y===0)assert.deepEqual([bytes[i],bytes[i+1]],[128,128],'the world ground edge must stay planted');
       const dxX=(bytes[rx]-bytes[i])*scale,dxY=(bytes[rx+1]-bytes[i+1])*scale;
       const dyX=(bytes[up]-bytes[i])*scale,dyY=(bytes[up+1]-bytes[i+1])*scale;
-      for(const t of [.25,.5,.75,1])assert.ok((1+t*dxX)*(1+t*dyY)-t*t*dxY*dyX>0,'intermediate surface must not fold inside out');
+      for(const t of [.25,.5,.75,1]) {
+        const area=(1+t*dxX)*(1+t*dyY)-t*t*dxY*dyX;
+        assert.ok(area>=.6 && area<=1.4,`${family} frame ${frame}: area ratio ${area}`);
+      }
     }
   }
 });

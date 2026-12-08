@@ -49,9 +49,9 @@ test('phase two waits for a committed attack, signals before firing and lands th
   app.bosses.update(.1);assert.equal(app.bosses.phase,first);assert.equal(boss.enraged,undefined);
   while(app.bosses.phase) app.bosses.update(1/60);
   app.bosses.update(1/60);assert.equal(boss.art.mode,'roar');assert.equal(app.bosses.phase,null);
-  tick(.5);assert.equal(app.bosses.phase,null);tick(.2);
+  tick(.5);assert.equal(app.bosses.phase,null);
   // A phase-two weapon uses the same public scheduling path, not a second damage loop.
-  app.bosses.weaponNext=true;app.bosses.cooldown=0;app.bosses.phase=null;app.bosses.update(1/60);
+  app.bosses.weaponNext=true;tick(.2);
   const phase=app.bosses.phase;assert.equal(phase.kind,'weapon');assert.equal(phase.shots.length,2);
   while(!phase.shots[0].landed) app.bosses.update(1/60);
   assert.equal(phase.shots[1].landed,undefined);assert.equal(phase.shots[0].projectile.parent,null);

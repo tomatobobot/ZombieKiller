@@ -1,6 +1,6 @@
 import { THREE } from '../engine/three.js';
 import { Audio } from '../platform/audio.js';
-import {BOSS_THEMES,BOSS_COMBAT} from '../data/bosses.js';
+import {BOSS_THEMES,BOSS_COMBAT,BOSS_DAMAGE} from '../data/bosses.js';
 import { disposeBranch } from '../rendering/dispose.js';
 import {themedPhase,impactThemed,updateField} from './themed-boss-patterns.js';
 import {beginBossWeapon,updateBossWeapon,leadTargetZ} from './boss-weapons.js';
@@ -39,9 +39,11 @@ class BossSystem {
     if(Math.hypot(boss.x-p.x,boss.z-p.z)>BOSS_COMBAT.range+boss.radius) return;
     game.bossEngaged=true;
   }
-  damage(minimum,label,fraction=.09) {
-    const game=this.game,mult=game.activeDiff?.id==='nightmare'?1.25:game.activeDiff?.id==='hard'?1.1:1;
-    return game.interactions.damagePlayer(Math.max(minimum,Math.ceil(game.player.count*fraction*mult)),label);
+  damage(minimum,label,fraction=BOSS_DAMAGE.skill) {
+    const game=this.game;
+    const difficulty=game.activeDiff?.id==='nightmare'?1.25:game.activeDiff?.id==='hard'?1.1:1;
+    const rage=game.boss?.enraged?BOSS_DAMAGE.enragedMultiplier:1;
+    return game.interactions.damagePlayer(Math.max(minimum,Math.ceil(game.player.count*fraction*difficulty*rage)),label);
   }
   marker(zone,color) {
     const group=new THREE.Group();
@@ -98,7 +100,8 @@ class BossSystem {
       x:zones[0].x,
       z:leadTargetZ(game,boss,duration+GLACIER_DASH_DURATION)+boss.radius*.8
     }:null;
-    this.phase={kind,elapsed:0,duration,zones,impactZ:p.z,markers:zones.map(z=>this.marker(z,theme.color)),start:{x:boss.x,z:boss.z},target,balls:[]};
+    const impactZ=leadTargetZ(game,boss,duration);
+    this.phase={kind,elapsed:0,duration,zones,impactZ,markers:zones.map(z=>this.marker(z,theme.color)),start:{x:boss.x,z:boss.z},target,balls:[]};
     this.phase.releaseAt=kind==='cannon'?duration*.3:bossReleaseAt(this.phase);
     boss.art.begin('cast',this.phase.releaseAt,kind==='cannon'?'weapon':BOSS_ATTACK_STYLES[kind]);Audio.playBossWindup(BOSS_ATTACK_STYLES[kind]);
     this.phase.hand=boss.art.hand;
@@ -106,7 +109,7 @@ class BossSystem {
       const origin=boss.art.origin('weapon');
       this.phase.shots=zones.map(zone=>{const projectile=createEnemyProjectile(game,'mortar',theme.color,0,game.bossFxArt);
         projectile.visible=false;projectile.userData.trail.visible=false;projectile.userData.figure.scale.set(.72,.95,1);this.root.add(projectile,projectile.userData.trail);
-        return {projectile,x:zone.x,z:p.z,startX:origin.x,startY:origin.y,startZ:origin.z,endY:.1,arcHeight:3,boss:true};});
+        return {projectile,x:zone.x,z:impactZ,startX:origin.x,startY:origin.y,startZ:origin.z,endY:.1,arcHeight:3,boss:true};});
     }
     this.phase.sweep=createBossSweepView(game,boss,this.phase);if(this.phase.sweep) this.root.add(this.phase.sweep);
     boss.phaseLabel=`${theme.attacks[attack]} · ${kind==='chain'?'移向另一侧':'离开亮起的区域'}`;
@@ -124,7 +127,7 @@ class BossSystem {
     if(phase.sweep) this.remove(phase.sweep);
     for(let i=0;i<phase.zones.length;i++) {
       const zone=phase.zones[i];
-      game.vfx.shockwave(zone.x,.14,game.player.z,phase.kind==='fissure'?'#A5EEFF':'#FFBA6B',zone.width,.5);
+      game.vfx.shockwave(zone.x,.14,phase.impactZ,phase.kind==='fissure'?'#A5EEFF':'#FFBA6B',zone.width,.5);
       if(phase.kind==='fissure') {
         phase.markers[i].children[0].material.opacity=.06;
         const view=createBossFieldView(game,boss,'fissure',zone);this.root.add(view);
@@ -140,7 +143,7 @@ class BossSystem {
     this.recover(boss);
   }
   recover(boss) {
-    this.phase=null;this.cooldown=boss.enraged?.85:BOSS_COMBAT.recovery;
+    this.phase=null;this.cooldown=boss.enraged?BOSS_COMBAT.enragedRecovery:BOSS_COMBAT.recovery;
     boss.attackState='ready';boss.attackProgress=0;
     boss.vulnerableTimer=1.25;boss.phaseLabel='破绽显露 · 伤害 +20%';
   }
@@ -171,7 +174,7 @@ class BossSystem {
         if(!this.enrageTimer) {boss.art.begin('idle');this.cooldown=0;}
         return;
       }
-      if(!boss.enraged && boss.hp<boss.maxHp*.5 && !this.hazards.length) {
+      if(!boss.enraged && boss.hp<boss.maxHp*.5 && !this.hazards.length && boss.art.canMove()) {
         boss.enraged=true;this.enrageTimer=.65;boss.strafeSpeed=0;boss.art.begin('roar',.65,'roar');
         game.vfx.shockwave(boss.x,.12,boss.z,boss.attackTint,3,.55);Audio.playBossWindup('roar');return;
       }
@@ -180,7 +183,10 @@ class BossSystem {
       else boss.strafeSpeed=0;
       boss.attackState=channel?'channel':'ready';boss.attackProgress=channel?1-channel.life/2.4:0;
       this.cooldown-=dt;
-      if(this.cooldown<=0 && !this.hazards.length) {
+      // Charge the next weapon near the end of a residual field. The full
+      // weapon windup is longer than this overlap, so impacts stay separate.
+      const fieldClearing=this.weaponNext && !channel && this.hazards.every(h=>h.life<=BOSS_COMBAT.fieldWindupOverlap);
+      if(this.cooldown<=0 && (!this.hazards.length || fieldClearing) && boss.art.canMove()) {
         if(this.weaponNext) beginBossWeapon(this,boss);else this.begin(boss);
       }
       else if(!boss.vulnerableTimer) boss.phaseLabel=this.chill>0?'寒意侵袭 · 离开冰面':'移动躲避，准备下一轮攻击';
@@ -217,7 +223,9 @@ class BossSystem {
     } else {
       phase.markers.forEach(marker=>{marker.children[0].material.opacity=.025+.075*t;marker.children[0].scale.y=Math.max(.01,t);marker.children[0].position.z=(1-t)*phase.zones[phase.markers.indexOf(marker)].length/2;});
       if(phase.elapsed>=Math.max(0,phase.releaseAt ?? phase.duration) && !phase.released) {
-        phase.released=true;boss.art.release('cast',boss.art.style==='slam'?phase.duration-phase.releaseAt:0);
+        phase.released=true;
+        const needsContactPose=boss.art.style==='slam' || boss.art.style==='channel';
+        boss.art.release('cast',needsContactPose?phase.duration-phase.releaseAt:0);
       }
       if(phase.sweep) updateBossSweepView(game,boss,phase,phase.sweep,Math.max(0,Math.min(1,(phase.elapsed-phase.releaseAt)/Math.max(.01,phase.duration-phase.releaseAt))));
       const flight=Math.max(0,(t-.3)/.7);

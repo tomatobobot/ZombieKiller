@@ -1,5 +1,5 @@
 import {THREE} from '../engine/three.js';
-import {BOSS_COMBAT,BOSS_WEAPONS} from '../data/bosses.js';
+import {BOSS_COMBAT,BOSS_DAMAGE,BOSS_WEAPONS} from '../data/bosses.js';
 import {createEnemyProjectile,updateEnemyProjectile} from '../rendering/enemy-projectile.js';
 import {Audio} from '../platform/audio.js';
 
@@ -73,12 +73,14 @@ function updateBossWeapon(system,boss,phase) {
     updateEnemyProjectile(game,shot,local);
     if(local>=1) {
       shot.landed=true;game.vfx.burst(shot.x,.4,shot.z,phase.spec.color,8,4,.55);
-      if(!phase.hit && p.y<1.3 && Math.hypot(p.x-shot.x,p.z-shot.z)<radius+p.getRadius()*.18) {phase.hit=Boolean(system.damage(2,phase.spec.name,.065));}
+      if(!phase.hit && p.y<1.3 && Math.hypot(p.x-shot.x,p.z-shot.z)<radius+p.getRadius()*.18) {
+        phase.hit=Boolean(system.damage(2,phase.spec.name,BOSS_DAMAGE.weapon));
+      }
       system.remove(shot.projectile.userData.trail);system.remove(shot.projectile);
     }
   }
   if(phase.elapsed<phase.duration) return;
-  system.phase=null;system.cooldown=boss.enraged?.5:BOSS_COMBAT.weaponRecovery;
+  system.phase=null;system.cooldown=boss.enraged?BOSS_COMBAT.enragedWeaponRecovery:BOSS_COMBAT.weaponRecovery;
   boss.attackState='ready';boss.attackProgress=0;
 }
 

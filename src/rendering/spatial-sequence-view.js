@@ -20,7 +20,7 @@ vec4 bossSample(sampler2D image, vec4 rect, vec4 cell, vec2 local) {
 `;
 const white=new THREE.Color(0xffffff);
 class SpatialSequenceView {
-  constructor(boss,clips,game,field,{spanScale=1.24,segments=32,name='连续姿态'}={}) {
+  constructor(boss,clips,game,field,{spanScale=1.24,segments=32,name='连续姿态',stableSilhouette=false}={}) {
     this.boss=boss;this.clips=clips;this.span=boss.spriteH*spanScale;
     this.game=game;this.field=field;
     this.textures=new Map(Object.values(clips).map(c=>[c.key,null]));
@@ -50,14 +50,16 @@ class SpatialSequenceView {
            // Preserve a dominant pose at either end, but never hard-switch
            // unmatched face/weapon detail halfway through a moving surface.
            float detailMix=mix(bossFrameMix,smoothstep(0.18,0.82,bossFrameMix),chooseNear);
-           if(bossMotionSpatial>0.5 && bossFrameMix>0.001 && bossFrameMix<0.999) {
+           ${stableSilhouette?'':`if(bossMotionSpatial>0.5 && bossFrameMix>0.001 && bossFrameMix<0.999) {
              if(bossA.a<0.14 && bossB.a>=0.14) detailMix=1.0;
              if(bossB.a<0.14 && bossA.a>=0.14) detailMix=0.0;
-           }
+           }`}
            vec4 bossC=mix(bossA,bossB,detailMix);
            diffuseColor *= vec4(bossC.rgb/max(bossC.a,0.0001),bossC.a);`);
     };
-    this.material.customProgramCacheKey=()=> 'spatial-sequence-v5';
+    // For large actors, an unmatched limb must appear and disappear with
+    // the pose weight. Keeping it opaque produces extra or stretched limbs.
+    this.material.customProgramCacheKey=()=> stableSilhouette?'spatial-sequence-boss-v6':'spatial-sequence-v5';
     this.mesh=new THREE.Mesh(new THREE.PlaneGeometry(this.span,this.span,segments,segments),this.material);
     this.mesh.name=name;this.mesh.position.y=this.span/2;this.mesh.rotation.y=Math.PI;
     this.mesh.visible=false;boss.group.add(this.mesh);this.point=new THREE.Vector3();
@@ -90,7 +92,8 @@ class SpatialSequenceView {
   registration(clip,frame,rect,cell) {
     const [x,y,w,h]=clip.frames[frame],[width,height]=clip.size;
     const span=this.span/this.boss.spriteH*clip.standing;
-    rect.set((x+clip.root-span/2)/width,1-(y+clip.ground)/height,span/width,span/height);
+    const ground=clip.frameGround?.[frame] ?? clip.ground;
+    rect.set((x+clip.root-span/2)/width,1-(y+ground)/height,span/width,span/height);
     cell.set((x+.5)/width,1-(y+h-.5)/height,(x+w-.5)/width,1-(y+.5)/height);
   }
   dispose() {for(const texture of this.textures.values()) {texture.userData.cancelReady?.();texture.dispose();}}

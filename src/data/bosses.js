@@ -11,8 +11,10 @@ const BOSS_THEMES = {
   toxic_swamp:{name:'疫沼寄生王',color:'#B0DE75',attacks:['腐蚀毒池','汲取导管'],patterns:['poison','drain']},
   orbital_deck:{name:'轨道执刑者',color:'#A2BAFF',attacks:['陨星锁定','引力陷阱'],patterns:['meteor','gravity']}
 };
-const BOSS_COMBAT={range:84,opening:.35,windup:.7,recovery:1.25,weaponRecovery:.65,projectileSpeed:34,
+const BOSS_COMBAT={range:84,opening:.35,windup:.7,recovery:1.05,weaponRecovery:.48,projectileSpeed:34,
+  enragedRecovery:.7,enragedWeaponRecovery:.35,fieldWindupOverlap:.33,
   arenaEntry:13.5,standOff:11.5,settleRate:1.4};
+const BOSS_DAMAGE={skill:.11,weapon:.08,field:.055,enragedMultiplier:1.1};
 // Reuse the generated skill atlas, with a different weapon family for each theme.
 const BOSS_WEAPONS={
   harbor:{name:'舰炮榴弹',kind:'mortar',cell:0,color:'#FFD09A'},
@@ -27,4 +29,4 @@ const BOSS_WEAPONS={
   overgrown_city:{name:'孢子投射',kind:'spit',cell:9,color:'#C2D692'},
   crystal_cavern:{name:'晶锥投射',kind:'hail',cell:10,color:'#B8B3EF'}
 };
-export {BOSS_THEMES,BOSS_COMBAT,BOSS_WEAPONS};
+export {BOSS_THEMES,BOSS_COMBAT,BOSS_DAMAGE,BOSS_WEAPONS};

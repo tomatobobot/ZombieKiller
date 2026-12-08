@@ -5,10 +5,13 @@ import {BossMotionFields} from './boss-motion-field.js';
 class BossSequenceView extends SpatialSequenceView {
   constructor(boss,clips,game,family) {
     game.bossMotionFields ||= new BossMotionFields();
-    super(boss,clips,game,game.bossMotionFields.get(family),{name:'首领完整身体连续帧'});
+    super(boss,clips,game,game.bossMotionFields.get(family),{name:'首领完整身体连续帧',stableSilhouette:true});
   }
   origin(clipName,frame,kind,hand='left') {
     const clip=this.clips[clipName],[,,w,h]=clip.frames[0];
+    const nativeFrame=Math.min(clip.frames.length-1,Math.max(0,frame));
+    const base=Math.floor(nativeFrame),next=Math.min(clip.frames.length-1,base+1);
+    const ground=THREE.MathUtils.lerp(clip.frameGround[base],clip.frameGround[next],nativeFrame-base);
     const cannon=kind==='weapon' && this.boss.theme==='harbor';
     const points=cannon?MUZZLE:HAND[clipName] || HAND.weapon;
     if(clipName==='slam') frame=frame<=(clip.release ?? 5)?frame/(clip.release ?? 5)*5:frame<=(clip.contact ?? 6)?5+(frame-(clip.release ?? 5))/((clip.contact ?? 6)-(clip.release ?? 5)):6+(frame-(clip.contact ?? 6))/(clip.frames.length-1-(clip.contact ?? 6))*5;
@@ -16,7 +19,7 @@ class BossSequenceView extends SpatialSequenceView {
     let u=THREE.MathUtils.lerp(a[0],b[0],t);
     if(!cannon && clipName==='channel' && hand==='right') u=1-u;
     const x=u*w,y=THREE.MathUtils.lerp(a[1],b[1],t)*h;
-    this.point.set(-(x-clip.root)/clip.standing*this.boss.spriteH,(clip.ground-y)/clip.standing*this.boss.spriteH,-.12);
+    this.point.set(-(x-clip.root)/clip.standing*this.boss.spriteH,(ground-y)/clip.standing*this.boss.spriteH,-.12);
     this.boss.group.updateWorldMatrix(true,false);this.point.applyMatrix4(this.boss.group.matrixWorld);
     return {x:this.point.x,y:this.point.y,z:this.point.z};
   }

@@ -1,3 +1,4 @@
+import {THREE} from '../engine/three.js';
 import {BOSS_POSE_TIMING} from '../data/boss-art.js';
 import {BOSS_MOTION} from '../data/boss-motion.js';
 import {BossSequenceView} from './boss-sequence-view.js';
@@ -51,17 +52,26 @@ class BossArt {
     }
     this.lastX=b.x;this.lastZ=b.z;
     if(b.attackState==='channel' && this.style==='channel') {
-      this.selectAction('channel');this.holding=true;this.frameFloat=6+Math.sin(this.clock*2.5)*.65;
+      if(!this.holding) {
+        this.selectAction('channel');
+        this.holding=true;this.holdStart=this.frameFloat;this.holdAge=0;
+      }
+      const settle=THREE.MathUtils.smoothstep(this.holdAge,0,.24);
+      this.frameFloat=THREE.MathUtils.lerp(this.holdStart,6+Math.sin(this.holdAge*2.5)*.35,settle);
+      this.holdAge+=dt;
     } else {
-      if(this.holding) {this.holding=false;this.mode='release';this.elapsed=0;this.releaseStart=8;this.contactDelay=0;}
+      if(this.holding) {
+        this.holding=false;this.mode='release';this.elapsed=0;
+        this.releaseStart=this.frameFloat;this.contactDelay=0;
+      }
       const clip=this.spec[this.clip],release=clip.release ?? 5,last=clip.frames.length-1,contact=clip.contact ?? 6;
       if(this.mode==='weapon' || this.mode==='cast') this.frameFloat=Math.min(release,release*this.elapsed/Math.max(.001,this.duration));
       else if(this.mode==='release') {
         const length=this.releaseKind==='weapon'?BOSS_POSE_TIMING.weaponFollow:BOSS_POSE_TIMING.castFollow;
-        if(this.clip==='slam' && this.contactDelay>0 && this.elapsed<this.contactDelay) this.frameFloat=release+(contact-release)*this.elapsed/this.contactDelay;
+        if(this.contactDelay>0 && this.elapsed<this.contactDelay) this.frameFloat=release+(contact-release)*this.elapsed/this.contactDelay;
         else {
-          const start=this.clip==='slam'?contact:this.releaseStart;
-          const age=this.elapsed-(this.clip==='slam'?this.contactDelay:0);
+          const start=this.contactDelay>0?contact:this.releaseStart;
+          const age=this.elapsed-this.contactDelay;
           this.frameFloat=start+(last-start)*Math.min(1,age/length);
           if(age>=length) {this.mode='idle';this.elapsed=0;}
         }
@@ -76,7 +86,9 @@ class BossArt {
     this.frame=Math.min(count-1,Math.floor(this.frameFloat));this.pose=`${this.action}:${this.frame}`;this.boss.lastFrameIdx=this.frame;
     const next=this.clip==='walk'?(this.frame+1)%count:Math.min(count-1,this.frame+1);
     const mix=this.frameFloat-this.frame;
-    if(this.transitionAge<.09 && this.previousClip) this.view.setFrame(this.previousClip,this.previousFrame,this.clip,this.frame,this.transitionAge/.09);
+    if(this.transitionAge<.09 && this.previousClip) this.view.setFrame(
+      this.previousClip,this.previousFrame,this.clip,this.frame,THREE.MathUtils.smoothstep(this.transitionAge,0,.09)
+    );
     else this.view.setFrame(this.clip,this.frame,this.clip,next,mix);
     if(this.boss.spriteMesh.visible) {this.boss.setFrame(this.clip==='walk'?Math.floor(this.frame/3)%this.boss.frames:1);this.boss.spriteMesh.scale.set(1,1,1);}
   }
