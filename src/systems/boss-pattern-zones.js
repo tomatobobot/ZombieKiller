@@ -23,7 +23,7 @@ function bossPatternZones(chapter,kind,attackIndex,playerX,playerZ,bossZ) {
   let zones=lanes.map(i=>bossLaneZone(chapter,i,z,depth));
   if(aimed.has(kind)) {
     const width=laneW*.82;
-    zones[0]={x:THREE.MathUtils.clamp(playerX,-chapter.roadWidth/2+width/2,chapter.roadWidth/2-width/2),z,width,length:depth};
+    zones[0]={x:THREE.MathUtils.clamp(playerX,-chapter.roadWidth/2+width/2,chapter.roadWidth/2-width/2),z:playerZ,width,length:8};
   }
   if(kind==='landslide' || kind==='stormfront') zones=[{x:(playerX>=0?1:-1)*chapter.roadWidth/4,z,width:chapter.roadWidth/2-.35,length:depth}];
   if(kind==='sandblast') zones=[{x:0,z,width:chapter.roadWidth,length:depth}];

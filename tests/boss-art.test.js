@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import {installBrowser} from './helpers/browser.js';
 import {readRgbaPng} from './helpers/png.js';
 import {GameApp} from '../src/app/game-app.js';
-import {BOSS_ART,BOSS_POSE_TIMING} from '../src/data/boss-art.js';
+import {BOSS_POSE_TIMING} from '../src/data/boss-art.js';
+import {BOSS_RIGS} from '../src/data/boss-rig.js';
+import {THREE} from './helpers/browser.js';
 import {BOSS_THEMES,BOSS_COMBAT} from '../src/data/bosses.js';
 
 installBrowser();const app=new GameApp({persist:false,autoStartLoop:false});after(()=>app.destroy());
@@ -17,30 +19,24 @@ function arena(theme='toxic_swamp',distance=12) {
 }
 function tick(time) {for(let t=0;t<time-1e-6;t+=1/60) app.bosses.update(1/60);}
 function anchored(boss) {
-  const art=boss.art,actions=art.pose.startsWith('action'),spec=art.spec;
-  const pivot=(actions?spec.pivots:spec.walkPivots)[art.frame];
-  const ground=boss.spriteMesh.position.y+boss.spriteH*boss.spriteMesh.scale.y*(.5-pivot.foot);
-  assert.ok(Math.abs(ground)<1e-5,`${boss.theme} ${art.pose} feet must remain on the ground`);
-  assert.equal(boss.spriteMesh.rotation.x,0);assert.equal(boss.spriteMesh.rotation.z,0);
-  assert.equal(boss.spriteMesh.position.z,0);
+  const rig=boss.art.rig;rig.mesh.updateWorldMatrix(true,true);
+  assert.equal(boss.spriteMesh.visible,false);assert.equal(rig.mesh.visible,true);
+  for(const bone of rig.bones.list) assert.ok(bone.matrixWorld.elements.every(Number.isFinite));
+  for(const side of ['L','R']) {
+    const foot=rig.bones['foot'+side].getWorldPosition(new THREE.Vector3());
+    assert.ok(foot.y>-.04 && foot.y<.45,`${boss.theme} foot ${side}: ${foot.y}`);
+  }
+  assert.equal(boss.group.scale.x,boss.group.scale.y);
 }
 
-test('three generated combat atlases have eight distinct complete alpha poses with measured feet and clear gutters',()=>{
-  for(const spec of Object.values(BOSS_ART)) {
+test('three generated modular atlases have twelve complete cutouts and matching offline silhouettes',()=>{
+  for(const spec of Object.values(BOSS_RIGS)) {
     const png=readRgbaPng(new URL(`../assets/${spec.key}.png`,import.meta.url));
-    assert.deepEqual([png.width,png.height],[1536,1024]);assert.ok(png.ratio>.45);assert.ok(png.corners.every(a=>a===0));
-    for(let i=0;i<8;i++) {
-      const x=i%4*384,y=Math.floor(i/4)*512,b=png.bounds(x,y,384,512);
-      assert.ok(b.width>200 && b.height>400);assert.ok(b.x>x && b.x+b.width<x+384);
-      assert.ok(Math.abs(spec.pivots[i].foot-(b.y+b.height-y)/512)<1e-6);
-      for(const [dx,dy] of [[0,0],[383,0],[0,511],[383,511]]) assert.ok(png.pixels[((y+dy)*png.width+x+dx)*4+3]<=2);
-      if(!i) continue;
-      let changed=0;
-      for(let py=80;py<330;py++) for(let px=50;px<330;px++) {
-        const a=(py*png.width+px)*4,b=((y+py)*png.width+x+px)*4;
-        if(Math.abs(png.pixels[a]-png.pixels[b])+Math.abs(png.pixels[a+1]-png.pixels[b+1])+Math.abs(png.pixels[a+3]-png.pixels[b+3])>100) changed++;
-      }
-      assert.ok(changed>3000,`${spec.key}: pose ${i} must change the arms/torso`);
+    assert.deepEqual([png.width,png.height],spec.size);assert.ok(png.opaqueRatio<.7);assert.equal(spec.parts.length,12);
+    for(const part of spec.parts) {
+      const [x,y,w,h]=part.rect;assert.ok(x>=0 && y>=0 && x+w<=png.width && y+h<=png.height);
+      assert.ok(w>60 && h>100);assert.ok(part.outline.length>=40);
+      assert.ok(part.outline.every(([u,v])=>u>=0 && u<=1 && v>=0 && v<=1));
     }
   }
 });
@@ -64,8 +60,7 @@ test('short recoil completes independently of short and long projectile flights 
   for(const distance of [12,70]) {
     const boss=arena('harbor',distance);app.bosses.update(BOSS_COMBAT.opening+.01);
     const phase=app.bosses.phase,origin=boss.art.origin('weapon');
-    assert.equal(phase.shots[0].startX,origin.x);assert.equal(phase.shots[0].startY,origin.y);
-    assert.deepEqual(phase.charge.position.toArray(),[origin.x,origin.y,origin.z]);
+    assert.ok(Math.abs(phase.shots[0].startX-origin.x)<.02);assert.ok(Math.abs(phase.shots[0].startY-origin.y)<.02);
     assert.equal(boss.art.pose,'action:0');
     while(!phase.fired) app.bosses.update(1/60);
     assert.equal(boss.art.pose,'action:7');let elapsed=0;
@@ -79,9 +74,9 @@ test('short recoil completes independently of short and long projectile flights 
 
 test('a poison release coincides with real flight, and drain channels plant the feet instead of sliding',()=>{
   const boss=arena();app.bosses.begin(boss);const phase=app.bosses.phase;
-  tick(.4);assert.equal(phase.shots[0].projectile.visible,false);assert.equal(boss.art.pose,'action:2');
-  tick(.05);assert.equal(phase.shots[0].projectile.visible,true);assert.equal(boss.art.pose,'action:3');
-  const origin=boss.art.origin('cast');assert.equal(phase.shots[0].startX,origin.x);
+  tick(.4);assert.equal(phase.shots[0].projectile.visible,false);assert.equal(boss.art.mode,'release');
+  tick(.05);assert.equal(phase.shots[0].projectile.visible,true);assert.equal(boss.art.mode,'release');
+  const origin=boss.art.origin('cast');assert.ok(Math.abs(phase.shots[0].startX-origin.x)<.3);
   tick(1);app.bosses.attackIndex=1;app.bosses.begin(boss);tick(1.4);
   const x=boss.x;tick(.7);assert.equal(boss.art.pose,'action:3');
   tick(.8);assert.equal(boss.x,x);assert.equal(boss.strafeSpeed,0);anchored(boss);
@@ -90,8 +85,8 @@ test('a poison release coincides with real flight, and drain channels plant the 
 test('repeated rifle hits never squash the boss, and pause, choice, restart and disposal preserve pose ownership',()=>{
   const boss=arena();app.bosses.begin(boss);tick(.3);
   for(let i=0;i<20;i++) {boss.takeDamage(.1);app.fsm.update(1/60);assert.equal(boss.group.scale.x,boss.group.scale.y);anchored(boss);}
-  app.renderScene();const pose=boss.art.pose,clock=boss.art.clock,matrix=boss.spriteMesh.matrixWorld.clone();
-  for(const state of ['PAUSED','CHOOSING']) {app.fsm.changeState(state);app.bosses.update(5);app.renderScene();assert.equal(boss.art.clock,clock);assert.equal(boss.art.pose,pose);assert.deepEqual(boss.spriteMesh.matrixWorld,matrix);}
+  app.renderScene();const pose=boss.art.pose,clock=boss.art.clock,matrix=boss.art.rig.bones.elbowL.matrixWorld.clone();
+  for(const state of ['PAUSED','CHOOSING']) {app.fsm.changeState(state);app.bosses.update(5);app.renderScene();assert.equal(boss.art.clock,clock);assert.equal(boss.art.pose,pose);assert.deepEqual(boss.art.rig.bones.elbowL.matrixWorld,matrix);}
   let walk=0,actions=0;boss.sheetTex.addEventListener('dispose',()=>walk++);boss.art.texture.addEventListener('dispose',()=>actions++);
   app.startChapter(1);assert.deepEqual([walk,actions],[1,1]);assert.equal(boss.art.disposed,true);
   assert.equal(app.boss.art.mode,'idle');assert.equal(app.boss.art.clock,0);

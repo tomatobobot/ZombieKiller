@@ -15,16 +15,16 @@ const BOSS_COMBAT={range:84,opening:.35,windup:.7,recovery:1.25,weaponRecovery:.
   arenaEntry:13.5,standOff:11.5,settleRate:1.4};
 // Reuse the generated skill atlas, with a different weapon family for each theme.
 const BOSS_WEAPONS={
-  harbor:{name:'舰炮榴弹',kind:'mortar',cell:4,color:'#FFD09A'},
-  arctic_glacier:{name:'冰矛投射',kind:'frost',cell:0,color:'#A8EEFF'},
-  sunset_canyon:{name:'碎岩投射',kind:'mortar',cell:4,color:'#E5B48A'},
-  desert_ruins:{name:'破城炮',kind:'mortar',cell:4,color:'#EBCF91'},
-  neon_cyber:{name:'脉冲炮',kind:'arc',cell:3,color:'#DE9DFF'},
-  lava_foundry:{name:'熔火弹',kind:'ember',cell:1,color:'#FF9857'},
+  harbor:{name:'舰炮榴弹',kind:'mortar',cell:0,color:'#FFD09A'},
+  arctic_glacier:{name:'冰矛投射',kind:'frost',cell:1,color:'#A8EEFF'},
+  sunset_canyon:{name:'碎岩投射',kind:'mortar',cell:2,color:'#E5B48A'},
+  desert_ruins:{name:'破城炮',kind:'mortar',cell:3,color:'#EBCF91'},
+  neon_cyber:{name:'脉冲炮',kind:'arc',cell:4,color:'#DE9DFF'},
+  lava_foundry:{name:'熔火弹',kind:'ember',cell:5,color:'#FF9857'},
   toxic_swamp:{name:'腐蚀毒弹',kind:'venom',cell:6,color:'#B0DE75'},
-  orbital_deck:{name:'引力炮',kind:'gravityTrap',cell:3,color:'#A2BAFF'},
-  storm_coast:{name:'高压电弧',kind:'arc',cell:2,color:'#A5D8DF'},
-  overgrown_city:{name:'孢子投射',kind:'spit',cell:6,color:'#C2D692'},
-  crystal_cavern:{name:'晶锥投射',kind:'hail',cell:0,color:'#B8B3EF'}
+  orbital_deck:{name:'引力炮',kind:'gravityTrap',cell:7,color:'#A2BAFF'},
+  storm_coast:{name:'高压电弧',kind:'arc',cell:8,color:'#A5D8DF'},
+  overgrown_city:{name:'孢子投射',kind:'spit',cell:9,color:'#C2D692'},
+  crystal_cavern:{name:'晶锥投射',kind:'hail',cell:10,color:'#B8B3EF'}
 };
 export {BOSS_THEMES,BOSS_COMBAT,BOSS_WEAPONS};

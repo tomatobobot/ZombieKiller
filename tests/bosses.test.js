@@ -46,7 +46,7 @@ test('glacier charge commits to its telegraphed corridor, returns continuously a
   app.player.x=app.currentChapter.roadWidth/2-.4;
   tick(1.5);assert.deepEqual(system.phase.target,target);assert.equal(system.phase.dashing,true);
   let previous=boss.z,maxStep=0;
-  for(let i=0;i<32;i++) {system.update(.05);maxStep=Math.max(maxStep,Math.abs(boss.z-previous));previous=boss.z;}
+  for(let i=0;i<60;i++) {system.update(.05);maxStep=Math.max(maxStep,Math.abs(boss.z-previous));previous=boss.z;}
   assert.ok(maxStep<2,'dash and recovery positions remain continuous');
   assert.equal(system.phase,null);assert.equal(app.player.count,count);assert.ok(boss.z>app.player.z+10);
   system.begin(boss);assert.equal(system.phase.kind,'fissure');

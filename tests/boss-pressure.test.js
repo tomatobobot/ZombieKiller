@@ -17,7 +17,7 @@ function arena(biome='harbor',distance=12,count=40) {
   return app.boss;
 }
 function tick(seconds) {for(let t=0;t<seconds-1e-6;t+=.025) app.bosses.update(.025);}
-function weapon() {app.bosses.update(BOSS_COMBAT.opening+.01);assert.equal(app.bosses.phase.kind,'weapon');return app.bosses.phase;}
+function weapon() {app.bosses.update(BOSS_COMBAT.opening+.01);if(app.bosses.enrageTimer>0) tick(.7);assert.equal(app.bosses.phase.kind,'weapon');return app.bosses.phase;}
 
 test('the real battle loop wakes the boss before distant rifle hits and launches a weapon before the old 28m activation point',()=>{
   const boss=arena('harbor',70,20);let firstHit=null,fired=null;
@@ -58,7 +58,7 @@ test('all eleven themes naturally alternate generated weapon projectiles with bo
       if(phase && phase!==previous) {
         if(phase.kind==='weapon') {
           volleys++;assert.equal(phase.spec,BOSS_WEAPONS[biome]);assert.ok(phase.shots.length<=2);
-          for(const shot of phase.shots) assert.equal(shot.projectile.userData.figure.geometry,app.skillFxArt.geometries[BOSS_WEAPONS[biome].cell]);
+          for(const shot of phase.shots) assert.equal(shot.projectile.userData.figure.geometry,app.bossFxArt.geometries[BOSS_WEAPONS[biome].cell]);
         }
         else skills.add(phase.kind);
       }

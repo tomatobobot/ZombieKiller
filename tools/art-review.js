@@ -135,21 +135,22 @@ async function auditBossBattles(all=false) {
     const start=all?60:40,beforeErrors=shaderErrors.length;
     app.player.z=app.boss.z-12;app.player.addUnits(start-app.player.count);app.player.shield=0;
     app.player.fireTimer=100;app.player.invulnTimer=0;
-    const kinds=new Set(),frames=new Set(),poses=new Set();let minX=0,maxX=0;
+    const kinds=new Set(),frames=new Set(),poses=new Set(),joints=new Set();let minX=0,maxX=0;
     app.fsm.changeState('PLAYING');
     for(let i=0;i<60*(all?30:24) && app.fsm.currentStateId==='PLAYING';i++) {
       app.fsm.update(1/60);app.world.updateEnvironment(1/60);
       if(app.bosses.phase) kinds.add(app.bosses.phase.kind);
       frames.add(app.boss.lastFrameIdx);minX=Math.min(minX,app.boss.x);maxX=Math.max(maxX,app.boss.x);
       if(app.boss.art.pose.startsWith('action:')) poses.add(app.boss.art.pose);
+      const elbow=app.boss.art.rig.bones.elbowL.quaternion;joints.add([elbow.x,elbow.y,elbow.z].map(x=>x.toFixed(2)).join(','));
       if(i%30===0) {
         app.skyGroup.position.z=app.camera.position.z;app.scenery.update(0,app.runTime,app.player.z);
         app.world.updateVisibility(app.camera.position.z+10);app.renderScene();
       }
     }
     app.fsm.changeState('PAUSED');app.ui.dom.pauseModal.classList.add('hidden');render();
-    const passed=maxX-minX>1 && frames.size===4 && poses.size>=6 && kinds.size===3 && app.player.count<start && shaderErrors.length===beforeErrors;
-    results.push({passed,label:`第${chapter.id}关 ${chapter.biome}:${passed?'通过':'失败'}（技能${kinds.size} / 行走${frames.size} / 攻击姿势${poses.size} / ${start}→${app.player.count}）`});
+    const passed=maxX-minX>1 && joints.size>20 && app.boss.art.rig.mesh.visible && kinds.size===3 && app.player.count<start && shaderErrors.length===beforeErrors;
+    results.push({passed,label:`第${chapter.id}关 ${chapter.biome}:${passed?'通过':'失败'}（技能${kinds.size} / 关节姿态${joints.size} / ${start}→${app.player.count}）`});
     status.textContent=all?`Boss 实战验收 ${results.length}/${chapters.length} · ${results.map(r=>r.label).join('，')}`
       :`第 7 关 Boss 自动验收 · 横向走位 ${minX.toFixed(1)}～${maxX.toFixed(1)}m · 行走 ${frames.size}/4 · 攻击姿势 ${poses.size}/8 · 攻击 ${[...kinds].join('/')} · 站立小队 ${start} → ${app.player.count} · GPU 错误 ${shaderErrors.length}（实战循环，无手动触发技能）`;
     await new Promise(requestAnimationFrame);
@@ -658,10 +659,11 @@ function previewBossMotion(pose) {
   previewBoss(true);app.expedition.clear();app.expedition.route.restTimer=1000;
   app.boss.hp=app.boss.maxHp=1e6;app.player.invulnTimer=1000;app.player.fireTimer=1000;
   app.ui.interface.canvas.style.visibility='hidden';app.hud.canvas.style.visibility='hidden';
-  if(pose!==null && /^[0-7]$/.test(pose)) {
+  if(pose==='slam') {app.bosses.attackIndex=1;app.bosses.begin(app.boss);}
+  if(pose!==null && (/^[0-7]$/.test(pose) || pose==='slam')) {
     for(let i=0;i<3600;i++) {
       app.fsm.update(1/60);
-      if(app.boss.art.pose===`action:${pose}`) break;
+      if(pose==='slam'?app.boss.art.mode==='release' && app.boss.art.elapsed>=.18:app.boss.art.pose===`action:${pose}`) break;
     }
     app.fsm.changeState('PAUSED');app.ui.dom.pauseModal.classList.add('hidden');
     app.cameraPos.set(app.boss.x,4.6,app.boss.z-10);app.cameraLook.set(app.boss.x,2.1,app.boss.z);

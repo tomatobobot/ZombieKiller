@@ -645,6 +645,7 @@ class GameApp {
     this._clearLevelEntities();
     disposeBranch(this.scene);
     this.skillFxArt.dispose();
+    this.bossFxArt?.dispose();this.bossRigLibrary?.dispose();
     this.world.dispose();
     this.environmentTarget?.dispose();
     this.renderer.dispose();

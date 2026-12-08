@@ -9,19 +9,24 @@ import {repositionBoss} from './boss-movement.js';
 import {updateEnemyProjectile} from '../rendering/enemy-projectile.js';
 import {bossLaneZone} from './boss-pattern-zones.js';
 import {BossArt} from '../rendering/boss-art.js';
+import {SkillFxArt} from '../rendering/skill-fx-art.js';
+import {BOSS_ATTACK_STYLES,bossReleaseAt} from '../data/boss-attacks.js';
+import {createEnemyProjectile} from '../rendering/enemy-projectile.js';
+import {createBossFieldView,updateBossFieldView,createBossSweepView,updateBossSweepView} from '../rendering/boss-attack-view.js';
 
 /** Fixed targets, visible windups and bounded hazards, independent of decorative VFX. */
 class BossSystem {
   constructor(game) {this.game=game;this.clear();}
   clear() {
     if(this.root) {this.game.scene.remove(this.root);disposeBranch(this.root);}
-    this.root=null;this.phase=null;this.hazards=[];this.covers=[];this.cooldown=BOSS_COMBAT.opening;this.attackIndex=0;this.chill=0;this.weaponNext=true;
+    this.root=null;this.phase=null;this.hazards=[];this.covers=[];this.cooldown=BOSS_COMBAT.opening;this.attackIndex=0;this.chill=0;this.weaponNext=true;this.enrageTimer=0;
   }
   configure(boss,chapter) {
     const theme=BOSS_THEMES[chapter.biome];
     if(!theme) return;
     boss.theme=chapter.biome;boss.displayName=theme.name;boss.movementLocked=true;
-    boss.art=new BossArt(boss);
+    boss.art=new BossArt(boss,this.game);
+    this.game.bossFxArt ||= new SkillFxArt({key:'boss_projectiles_v1',columns:4,rows:3});
     boss.patrolSide=1;boss.strafeSpeed=0;
     boss.attackTint.set(theme.color);
     boss.phaseLabel='观察预警，寻找反击时机';
@@ -39,13 +44,13 @@ class BossSystem {
   }
   marker(zone,color) {
     const group=new THREE.Group();
-    const fill=new THREE.Mesh(new THREE.PlaneGeometry(zone.width,zone.length),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.3,side:THREE.DoubleSide,forceSinglePass:true,depthWrite:false,depthTest:true,toneMapped:false}));
+    const fill=new THREE.Mesh(new THREE.PlaneGeometry(zone.width,zone.length),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.025,side:THREE.DoubleSide,forceSinglePass:true,depthWrite:false,depthTest:true,toneMapped:false}));
     fill.renderOrder=10;
     fill.rotation.x=-Math.PI/2;
-    const edge=new THREE.LineSegments(new THREE.EdgesGeometry(fill.geometry),new THREE.LineBasicMaterial({color,transparent:true,opacity:.95,depthTest:true,depthWrite:false,toneMapped:false}));
+    const edge=new THREE.LineSegments(new THREE.EdgesGeometry(fill.geometry),new THREE.LineBasicMaterial({color,transparent:true,opacity:.55,depthTest:true,depthWrite:false,toneMapped:false}));
     edge.renderOrder=11;
     edge.rotation.copy(fill.rotation);group.add(fill,edge);
-    const borderMat=new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95,side:THREE.DoubleSide,forceSinglePass:true,depthWrite:false,toneMapped:false});
+    const borderMat=new THREE.MeshBasicMaterial({color,transparent:true,opacity:.55,side:THREE.DoubleSide,forceSinglePass:true,depthWrite:false,toneMapped:false});
     for(const side of [-1,1]) {
       const rail=new THREE.Mesh(new THREE.PlaneGeometry(.07,zone.length),borderMat);
       rail.rotation.x=-Math.PI/2;rail.position.set(side*zone.width/2,.01,0);rail.renderOrder=11;
@@ -71,7 +76,9 @@ class BossSystem {
     const themed=themedPhase(this,boss,attack);
     if(themed) {
       this.phase=themed;boss.phaseLabel=theme.attacks[attack];
-      boss.art.begin('cast',themed.duration*((themed.shots?.length || themed.balls.length) ? .3 : 1));
+      themed.releaseAt=bossReleaseAt(themed);boss.art.begin('cast',themed.releaseAt,BOSS_ATTACK_STYLES[themed.kind]);
+      Audio.playBossWindup(BOSS_ATTACK_STYLES[themed.kind]);
+      themed.sweep=createBossSweepView(game,boss,themed);if(themed.sweep) this.root.add(themed.sweep);
       game.ui.dom.expeditionHud.classList.add('hidden');return;
     }
     const laneW=ch.roadWidth/ch.lanes;
@@ -83,46 +90,48 @@ class BossSystem {
     if(boss.theme==='harbor' && attack===1) zones=[{x:(p.x>=0?1:-1)*ch.roadWidth/4,z:(minZ+maxZ)/2,width:ch.roadWidth/2-.35,length:maxZ-minZ}];
     const kind=boss.theme==='harbor' ? attack===0?'cannon':'chain' : attack===0?'charge':'fissure';
     const duration=kind==='charge'?1.5:1.35;
-    this.phase={kind,elapsed:0,duration,zones,impactZ:p.z,markers:zones.map(z=>this.marker(z,theme.color)),start:{x:boss.x,z:boss.z},target:{x:zones[0].x,z:p.z-3},balls:[]};
-    boss.art.begin('cast',kind==='cannon'?duration*.3:duration);
+    this.phase={kind,elapsed:0,duration,zones,impactZ:p.z,markers:zones.map(z=>this.marker(z,theme.color)),start:{x:boss.x,z:boss.z},target:{x:zones[0].x,z:p.z+2.5},balls:[]};
+    this.phase.releaseAt=kind==='cannon'?duration*.3:bossReleaseAt(this.phase);
+    boss.art.begin('cast',this.phase.releaseAt,BOSS_ATTACK_STYLES[kind]);Audio.playBossWindup(BOSS_ATTACK_STYLES[kind]);
     if(kind==='cannon') {
-      const boats=game.world.river?.boats || [];
-      const ship=[...boats].sort((a,b)=>Math.abs(a.z-boss.z)-Math.abs(b.z-boss.z))[0];
-      this.phase.launch={x:ship?.x || ch.roadWidth/2+8,y:1.5,z:boss.z+4};
-      for(const zone of zones) {
-        const ball=new THREE.Mesh(new THREE.SphereGeometry(.19,10,8),new THREE.MeshBasicMaterial({color:'#FFE3B0'}));
-        ball.visible=false;this.root.add(ball);this.phase.balls.push(ball);
-      }
+      const origin=boss.art.origin('weapon');
+      this.phase.shots=zones.map(zone=>{const projectile=createEnemyProjectile(game,'mortar',theme.color,0,game.bossFxArt);
+        projectile.visible=false;projectile.userData.trail.visible=false;projectile.userData.figure.scale.set(.72,.95,1);this.root.add(projectile,projectile.userData.trail);
+        return {projectile,x:zone.x,z:p.z,startX:origin.x,startY:origin.y,startZ:origin.z,endY:.1,arcHeight:3,boss:true};});
     }
+    this.phase.sweep=createBossSweepView(game,boss,this.phase);if(this.phase.sweep) this.root.add(this.phase.sweep);
     boss.phaseLabel=`${theme.attacks[attack]} · ${kind==='chain'?'移向另一侧':'离开亮起的区域'}`;
     game.ui.dom.expeditionHud.classList.add('hidden');
   }
   impact(boss,phase) {
     const game=this.game;
-    if(!phase.fired) boss.art.release('cast');
+    if(!phase.fired && !phase.released) boss.art.release('cast');
     if(impactThemed(this,boss,phase)) {game.world.shake(.2,.18);Audio.playExplosion();return;}
     if(phase.kind==='charge') {
       phase.elapsed=0;phase.duration=.55;phase.dashing=true;
       boss.art.begin('dash');
       boss.phaseLabel='冰脊冲锋 · 侧移闪避';return;
     }
+    if(phase.sweep) this.remove(phase.sweep);
     for(let i=0;i<phase.zones.length;i++) {
       const zone=phase.zones[i];
       game.vfx.shockwave(zone.x,.14,game.player.z,phase.kind==='fissure'?'#A5EEFF':'#FFBA6B',zone.width,.5);
       if(phase.kind==='fissure') {
-        phase.markers[i].children[0].material.opacity=.42;
-        this.hazards.push({kind:'fissure',zone,marker:phase.markers[i],life:3,tick:0});
+        phase.markers[i].children[0].material.opacity=.06;
+        const view=createBossFieldView(game,boss,'fissure',zone);this.root.add(view);
+        this.hazards.push({kind:'fissure',zone,marker:phase.markers[i],view,life:3,tick:0});
       } else {
         if(this.contains(zone)) this.damage(2,'舰长攻击');
         this.remove(phase.markers[i]);
       }
     }
     phase.balls.forEach(ball=>this.remove(ball));
+    for(const shot of phase.shots || []) {this.remove(shot.projectile.userData.trail);this.remove(shot.projectile);}
     game.world.shake(.2,.18);Audio.playExplosion();
     this.recover(boss);
   }
   recover(boss) {
-    this.phase=null;this.cooldown=boss.hp/boss.maxHp<.5?1.05:BOSS_COMBAT.recovery;
+    this.phase=null;this.cooldown=boss.enraged?.85:BOSS_COMBAT.recovery;
     boss.attackState='ready';boss.attackProgress=0;
     boss.vulnerableTimer=1.25;boss.phaseLabel='破绽显露 · 伤害 +20%';
   }
@@ -143,12 +152,22 @@ class BossSystem {
     boss.vulnerableTimer=Math.max(0,(boss.vulnerableTimer || 0)-dt);
     for(let i=this.hazards.length-1;i>=0;i--) {
       const hazard=this.hazards[i];hazard.life-=dt;hazard.tick-=dt;
-      if(hazard.life<=0) {this.remove(hazard.marker);this.hazards.splice(i,1);continue;}
+      if(hazard.life<=0) {this.remove(hazard.marker);if(hazard.view) this.remove(hazard.view);this.hazards.splice(i,1);continue;}
+      if(hazard.view) updateBossFieldView(game,boss,hazard.view,dt);
       updateField(this,hazard,dt);
     }
     const phase=this.phase;
     if(!phase) {
-      const channel=this.hazards.find(h=>h.kind==='drain');
+      if(this.enrageTimer>0) {
+        this.enrageTimer=Math.max(0,this.enrageTimer-dt);boss.strafeSpeed=0;
+        if(!this.enrageTimer) {boss.art.begin('idle');this.cooldown=0;}
+        return;
+      }
+      if(!boss.enraged && boss.hp<boss.maxHp*.5 && !this.hazards.length) {
+        boss.enraged=true;this.enrageTimer=.65;boss.strafeSpeed=0;boss.art.begin('roar',.65,'roar');
+        game.vfx.shockwave(boss.x,.12,boss.z,boss.attackTint,3,.55);Audio.playBossWindup('roar');return;
+      }
+      const channel=this.hazards.find(h=>['drain','laser','powerline'].includes(h.kind));
       if(!channel && boss.art.canMove()) repositionBoss(boss,game.currentChapter,dt);
       else boss.strafeSpeed=0;
       boss.attackState=channel?'channel':'ready';boss.attackProgress=channel?1-channel.life/2.4:0;
@@ -164,26 +183,32 @@ class BossSystem {
     const t=Math.min(1,phase.elapsed/phase.duration);
     boss.attackProgress=t;boss.attackState=phase.dashing?'dash':phase.returning?'return':'windup';
     if(phase.returning) {
-      boss.x=THREE.MathUtils.lerp(phase.from.x,phase.start.x,t);
-      boss.z=THREE.MathUtils.lerp(phase.from.z,Math.max(phase.start.z,game.player.z+14),t);
+      const eased=t*t*(3-2*t);
+      boss.x=THREE.MathUtils.lerp(phase.from.x,phase.start.x,eased);
+      boss.z=THREE.MathUtils.lerp(phase.from.z,Math.max(phase.start.z,game.player.z+11.5),eased);
       boss.group.position.set(boss.x,0,boss.z);
       if(t===1) {boss.art.begin('settle');this.recover(boss);}
     } else if(phase.dashing) {
-      boss.x=THREE.MathUtils.lerp(phase.start.x,phase.target.x,t);
-      boss.z=THREE.MathUtils.lerp(phase.start.z,phase.target.z,t);
+      const eased=t*t*(3-2*t);
+      boss.x=THREE.MathUtils.lerp(phase.start.x,phase.target.x,eased);
+      boss.z=THREE.MathUtils.lerp(phase.start.z,phase.target.z,eased);
       boss.group.position.set(boss.x,0,boss.z);
       if(!phase.hit && Math.abs(game.player.x-phase.target.x)<phase.zones[0].width/2+.2 && Math.abs(boss.z-game.player.z)<boss.radius+1 && game.player.y<1.2) {this.damage(3,'冰脊冲锋');phase.hit=true;}
       if(t===1) {
         phase.markers.forEach(m=>this.remove(m));
-        phase.dashing=false;phase.returning=true;phase.elapsed=0;phase.duration=.9;phase.from={x:boss.x,z:boss.z};
+        phase.dashing=false;phase.returning=true;phase.elapsed=0;phase.duration=Math.max(1.4,Math.min(2.4,Math.abs(phase.start.z-boss.z)/6));phase.from={x:boss.x,z:boss.z};
         boss.art.begin('return');
         boss.phaseLabel='冲锋结束 · 准备反击';
       }
     } else {
-      phase.markers.forEach(marker=>{marker.children[0].material.opacity=.18+.18*Math.sin(t*Math.PI*5)**2;});
+      phase.markers.forEach(marker=>{marker.children[0].material.opacity=.025+.075*t;marker.children[0].scale.y=Math.max(.01,t);marker.children[0].position.z=(1-t)*phase.zones[phase.markers.indexOf(marker)].length/2;});
+      if(phase.elapsed>=Math.max(0,(phase.releaseAt ?? phase.duration)-.12) && !phase.released) {phase.released=true;boss.art.release('cast');}
+      if(phase.sweep) updateBossSweepView(game,boss,phase,phase.sweep,Math.max(0,Math.min(1,(phase.elapsed-phase.releaseAt)/Math.max(.01,phase.duration-phase.releaseAt))));
       const flight=Math.max(0,(t-.3)/.7);
       if((phase.balls.length || phase.shots?.length) && flight>0 && !phase.fired) {
-        phase.fired=true;boss.art.release('cast');
+        phase.fired=true;Audio.playBossAttack(phase.kind==='cannon'?'mortar':'venom');
+        const origin=boss.art.origin(phase.kind==='cannon'?'weapon':'cast');
+        for(const shot of phase.shots || []) if(!shot.overhead) {shot.startX=origin.x;shot.startY=origin.y;shot.startZ=origin.z;}
       }
       phase.balls.forEach((ball,i)=>{const a=phase.launch,z=phase.zones[i];ball.visible=flight>0;ball.position.set(THREE.MathUtils.lerp(a.x,z.x,flight),THREE.MathUtils.lerp(a.y,.1,flight)+Math.sin(flight*Math.PI)*5,THREE.MathUtils.lerp(a.z,phase.impactZ,flight));});
       if(phase.shots) {

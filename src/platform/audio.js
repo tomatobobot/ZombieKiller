@@ -105,6 +105,18 @@ class SimpleAudioKit {
     if (!this._canPlay('hit', 45)) return;
     this._tone('triangle', 220, 110, 0.04, 0.035);
   }
+  playBossWindup(style) {
+    if(!this._canPlay('bossWindup',200)) return;
+    this._tone('sawtooth',style==='roar'?65:100,style==='channel'?280:140,style==='roar'?.55:.26,.035);
+    this._tone('sine',55,80,.3,.055);
+  }
+  playBossAttack(kind) {
+    if(!this._canPlay('bossAttack',100)) return;
+    if(kind==='mortar' || kind==='slam') {this._tone('sine',110,38,.28,.12);this._tone('sawtooth',180,55,.18,.05);}
+    else if(kind==='frost' || kind==='hail') {this._tone('triangle',1300,460,.16,.055);this._tone('sine',680,1600,.08,.035);}
+    else if(kind==='venom' || kind==='spit') {this._tone('sawtooth',155,48,.22,.06);this._tone('sine',300,90,.13,.05);}
+    else {this._tone('sine',680,160,.16,.065);this._tone('triangle',320,950,.12,.04);}
+  }
   playEnemyDie() {
     if (!this._canPlay('die', 55)) return;
     this._tone('sawtooth', 280, 85, 0.1, 0.05);

@@ -2,6 +2,8 @@ import {THREE} from '../engine/three.js';
 import {BOSS_THEMES} from '../data/bosses.js';
 import {createEnemyProjectile} from '../rendering/enemy-projectile.js';
 import {bossPatternZones} from './boss-pattern-zones.js';
+import {leadTargetZ} from './boss-weapons.js';
+import {createBossFieldView} from '../rendering/boss-attack-view.js';
 
 function ensureCovers(system) {
   if(system.covers.length) return;
@@ -31,24 +33,23 @@ function themedPhase(system,boss,attack) {
   const g=system.game,p=g.player,ch=g.currentChapter,theme=BOSS_THEMES[boss.theme];
   if(!theme.patterns) return null;
   const kind=theme.patterns[attack];
-  const zones=bossPatternZones(ch,kind,system.attackIndex,p.x,p.z,boss.z);
+  const zones=bossPatternZones(ch,kind,system.attackIndex,p.x,leadTargetZ(g,boss,1.4),boss.z);
   if(kind==='sandblast') ensureCovers(system);
   const phase={kind,zones,elapsed:0,duration:1.4,impactZ:p.z,markers:zones.map(z=>system.marker(z,theme.color)),balls:[]};
   if(kind==='poison') {
     const origin=boss.art.origin('cast');
     phase.shots=zones.map(zone=>{
-      const projectile=createEnemyProjectile(g,'venom',theme.color,6);
+      const projectile=createEnemyProjectile(g,'venom',theme.color,6,g.bossFxArt);
       projectile.name='首领腐蚀毒团';projectile.visible=false;projectile.userData.trail.visible=false;
-      projectile.userData.figure.scale.set(1.2,1.5,1);system.root.add(projectile,projectile.userData.trail);
-      return {projectile,x:zone.x,z:p.z,startX:origin.x,startZ:origin.z,startY:origin.y,endY:.12,arcHeight:2.2};
+      projectile.userData.figure.scale.set(.85,.95,1);system.root.add(projectile,projectile.userData.trail);
+      return {projectile,x:zone.x,z:zone.z,startX:origin.x,startZ:origin.z,startY:origin.y,endY:.12,arcHeight:2.2,boss:true};
     });
   }
   if(kind==='rockfall' || kind==='meteor' || kind==='crystalVolley') {
-    phase.launch={x:boss.x,y:8,z:boss.z};
-    for(const _ of zones) {
-      const ball=new THREE.Mesh(new THREE.IcosahedronGeometry(kind==='meteor'?.4:.32,1),new THREE.MeshBasicMaterial({color:theme.color}));
-      ball.visible=false;system.root.add(ball);phase.balls.push(ball);
-    }
+    const cell=kind==='rockfall'?2:kind==='meteor'?5:10;
+    phase.shots=zones.map(zone=>{const projectile=createEnemyProjectile(g,kind,theme.color,cell,g.bossFxArt);projectile.visible=false;projectile.userData.trail.visible=false;
+      projectile.userData.figure.scale.set(.9,1.1,1);system.root.add(projectile,projectile.userData.trail);
+      return {projectile,x:zone.x,z:zone.z,startX:zone.x,startZ:zone.z+2,startY:9,endY:.15,arcHeight:0,boss:true,overhead:true};});
   }
   return phase;
 }
@@ -59,9 +60,10 @@ function impactThemed(system,boss,phase) {
   for(const [i,zone] of phase.zones.entries()) {
     g.vfx.shockwave(zone.x,.12,g.player.z,theme.color,zone.width,.4);
     if(fieldKinds.has(phase.kind)) {
-      if(system.hazards.length>=4) {system.remove(system.hazards[0].marker);system.hazards.shift();}
-      system.hazards.push({kind:phase.kind,zone,marker:phase.markers[i],life:phase.kind==='poison' || phase.kind==='drain'?2.4:1.8,tick:0});
-      phase.markers[i].children[0].material.opacity=.4;
+      if(system.hazards.length>=4) {const old=system.hazards.shift();system.remove(old.marker);if(old.view)system.remove(old.view);}
+      const view=createBossFieldView(g,boss,phase.kind,zone);system.root.add(view);
+      system.hazards.push({kind:phase.kind,zone,marker:phase.markers[i],view,life:phase.kind==='poison' || phase.kind==='drain'?2.4:1.8,tick:0});
+      phase.markers[i].children[0].material.opacity=.06;
     } else {
       if(!covered && system.contains(zone)) system.damage(phase.kind==='rockfall'?3:2,theme.attacks[(system.attackIndex-1)%2]);
       system.remove(phase.markers[i]);
@@ -69,7 +71,7 @@ function impactThemed(system,boss,phase) {
   }
   if(phase.kind==='sandblast' || phase.kind==='sandquake') breakCovers(system,phase.zones);
   for(const shot of phase.shots || []) {system.remove(shot.projectile.userData.trail);system.remove(shot.projectile);}
-  phase.balls.forEach(ball=>system.remove(ball));system.recover(boss);return true;
+  phase.balls.forEach(ball=>system.remove(ball));if(phase.sweep)system.remove(phase.sweep);system.recover(boss);return true;
 }
 function updateField(system,hazard,dt) {
   const g=system.game,p=g.player;

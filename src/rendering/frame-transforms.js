@@ -7,6 +7,7 @@ function updateVisibleMatrices(node) {
   // Use Three's public API so manually frozen matrices and camera inverses keep
   // their normal semantics. Force also catches parents that moved while hidden.
   node.updateWorldMatrix(false,false,true);
+  if(node.isSkinnedMesh && node.bindMode==='attached') node.bindMatrixInverse.copy(node.matrixWorld).invert();
   for(const child of node.children) updateVisibleMatrices(child);
 }
 

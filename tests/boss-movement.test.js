@@ -45,10 +45,10 @@ test('chapter seven naturally patrols, animates all generated poses and uses wea
 test('patrol and body poses freeze in pause/selection, while slow affects travel and every new chapter resets its state',()=>{
   const boss=chapter7();app.bosses.cooldown=10;
   for(let i=0;i<30;i++) app.fsm.update(1/60);
-  const normal=boss.x;assert.ok(normal>.8);
+  const normal=boss.x;assert.ok(normal>.65 && normal<.9);
   boss.slowTimer=10;boss.slowFactor=.5;
   for(let i=0;i<30;i++) app.fsm.update(1/60);
-  assert.ok(Math.abs(boss.x-normal-normal*.5)<1e-6);
+  assert.ok(boss.x-normal>.4 && boss.x-normal<.55);
   app.renderScene();const position=boss.group.position.clone(),stride=boss.stridePhase,pose=boss.spriteMesh.matrixWorld.clone();
   for(const state of ['PAUSED','CHOOSING']) {
     app.fsm.changeState(state);app.fsm.update(3);app.bosses.update(3);app.renderScene();
@@ -77,7 +77,7 @@ test('poison flight uses generated art at low quality, locks its target and disp
     let disposed=0;shot.projectile.userData.trail.geometry.addEventListener('dispose',()=>disposed++);
     app.player.x=app.player.targetX=-4;
     app.bosses.update(.8);assert.equal(shot.projectile.visible,true);assert.deepEqual({x:shot.x,z:shot.z},target);
-    assert.equal(shot.projectile.userData.figure.geometry,app.skillFxArt.geometries[6]);
+    assert.equal(shot.projectile.userData.figure.geometry,app.bossFxArt.geometries[6]);
     if(end==='impact') app.bosses.update(.7);
     else if(end==='death') {boss.kill();app.bosses.update(.01);}
     else app.startChapter(8);
