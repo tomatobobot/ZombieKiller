@@ -16,6 +16,7 @@ function populateProceduralChapter(builder, ch) {
   const laneW = ch.roadWidth / lanes - 0.16;
   const hpScale = ch.hpScale || 1 + (ch.id - 1) * 0.14;
   const densityLevel = Math.min(ch.id, 140);
+  const endgame = endgameSector(ch.id);
   const weaponsTier = [
     'NengLiangNanNengLiangQiang',
     'BingNanBingQiang',
@@ -31,7 +32,7 @@ function populateProceduralChapter(builder, ch) {
   // 开局增益门与护盾/弹药起步
   const openLane = Math.floor(rand() * lanes);
   // A late-game lane mistake should cost troops rather than wipe a fresh team.
-  const openingLoss = endgameSector(ch.id) ? Math.ceil(ch.startUnits / 2) : 7 + Math.floor(ch.id / 10);
+  const openingLoss = endgame ? Math.ceil(ch.startUnits / 2) : 7 + Math.floor(ch.id / 10);
   builder.game.gates.push(new BuffGate(builder.game.scene, { x: x(openLane), z: 24, width: laneW, op: 'addUnit', value: 4 + Math.floor(ch.id / 15) }));
   builder.game.gates.push(new BuffGate(builder.game.scene, { x: x(openLane + 1), z: 24, width: laneW, op: 'subUnit', value: openingLoss, hasScrew: true, hitsPerStep: 2 }));
   if (lanes >= 3) {
@@ -109,7 +110,7 @@ function populateProceduralChapter(builder, ch) {
       const maxTier = Math.min(weaponsTier.length - 1, 1 + Math.floor((ch.id - 5) / 8) + Math.floor(progress * 3));
       const lateArsenal=ch.id>300?[...unlockedArsenal(ch.id).map(weapon=>weapon.id),'PlasmaRailgun','TeslaArc','RocketLauncher']:null;
       const wId = lateArsenal?lateArsenal[(ch.id+Math.floor(waveIdx/5))%lateArsenal.length]:weaponsTier[maxTier];
-      const crateKind = ch.biome === 'arctic_glacier' ? 'iceWall' : 'weaponCrate';
+      const crateKind = ch.biome === 'arctic_glacier' || ch.biome === 'glacier_bastion' ? 'iceWall' : 'weaponCrate';
       builder.game.props.push(new BreakableProp(builder.game.scene, {
         kind: crateKind,
         x: x(l0),
@@ -142,7 +143,8 @@ function populateProceduralChapter(builder, ch) {
       const moveAmp = ch.id >= 12 && rand() > 0.45 ? 1.4 : 0;
       builder.game.gates.push(new BuffGate(builder.game.scene, { x: x(l0), z: cursor, width: laneW, op: opPos, value: posVal, moveAmp, moveSpeed: 1.5 }));
       const negOp = progress > 0.5 ? 'divUnit' : 'subUnit';
-      const negVal = negOp === 'divUnit' ? 2 : 8 + Math.floor(ch.id / 8);
+      // Keep early screw gates costly without erasing a whole late-game squad.
+      const negVal = negOp === 'divUnit' ? 2 : endgame ? ch.startUnits + 8 : 8 + Math.floor(ch.id / 8);
       builder.game.gates.push(new BuffGate(builder.game.scene, { x: x(l1), z: cursor, width: laneW, op: negOp, value: negVal, hasScrew: negOp === 'subUnit', hitsPerStep: 2 }));
       if (lanes >= 3) {
         const extraOp = rand() > 0.55 ? 'fireRate' : rand() > 0.4 ? 'drone' : 'bulldozer';

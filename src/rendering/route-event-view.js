@@ -4,6 +4,8 @@ import { disposeBranch } from './dispose.js';
 import { ROUTE_EVENTS } from '../data/route-events.js';
 import {FRONTIER_EVENTS} from '../systems/frontier-events.js';
 import {FrontierEventView} from './frontier-event-view.js';
+import {ENDGAME_EVENTS} from '../systems/endgame-events.js';
+import {EndgameEventView} from './endgame-event-view.js';
 
 /** One small scene branch per active event; existing painted atlases supply all figures. */
 class RouteEventView {
@@ -11,6 +13,7 @@ class RouteEventView {
     this.game=game;this.root=new THREE.Group();this.root.name=`途中事件:${event.kind}`;game.scene.add(this.root);
     const spec=ROUTE_EVENTS[event.kind];
     if(FRONTIER_EVENTS.has(event.kind)) {this.frontier=new FrontierEventView(game,event,this.root);return;}
+    if(ENDGAME_EVENTS.has(event.kind)) {this.objective=new EndgameEventView(game,event,this.root,spec);return;}
     if(event.kind==='supply') {
       this.drone=game.skillFxArt.mesh(12);this.drone.scale.set(2.6,2.6,1);this.root.add(this.drone);
       const cargoTexture=createSheetCloneTexture('prop_crate',1);
@@ -36,7 +39,7 @@ class RouteEventView {
     this.sync(event);
   }
   sync(event) {
-    if(this.frontier) {this.frontier.sync(event);return;}
+    if(this.frontier || this.objective) {(this.frontier || this.objective).sync(event);return;}
     const {game}=this,p=game.player,camera=game.camera;
     if(event.kind==='supply') {
       const {x,z}=event.target,bob=Math.sin(event.elapsed*4)*.12;

@@ -16,7 +16,7 @@ function arena() {
 }
 
 test('every ranged monster can actually acquire a target at its extended range, with a strict radial limit',()=>{
-  assert.equal(shooters.length,11);
+  assert.equal(shooters.length,14);
   for(const spec of shooters) for(const inside of [true,false]) {
     arena();const range=ENEMY_ATTACKS[spec.ability].range;
     assert.ok(range>=50 && range<=82);assert.ok(range<ENEMY_ENGAGEMENT.visibleAhead);

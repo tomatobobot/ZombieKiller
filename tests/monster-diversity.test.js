@@ -20,8 +20,8 @@ function arena() {
 function spawn(id,x=0,z=22) {const e=app.levels.spawnEnemy(id,x,z);e.abilityCooldown=100;return e;}
 function cast(e) {assert.equal(app.enemyAbilities.cast(e,attackKind(e)),true,e.typeId);return app.enemyAbilities.pending.at(-1);}
 
-test('29 non-boss archetypes exceed the rescue roster; twelve new distinct four-frame cutouts are complete',()=>{
-  assert.equal(Object.keys(CONFIG.ENEMIES).length,30);assert.equal(expanded.length,12);
+test('non-boss archetypes exceed the rescue roster; twelve distinct four-frame cutouts are complete',()=>{
+  assert.equal(Object.keys(CONFIG.ENEMIES).length,34);assert.equal(expanded.length,12);
   assert.ok(Object.values(CONFIG.ENEMIES).filter(e=>e.id!=='BOSSEnemy').length>Object.keys(roles).length);
   const images=new Map();
   for(const spec of expanded) {
@@ -37,12 +37,15 @@ test('29 non-boss archetypes exceed the rescue roster; twelve new distinct four-
 });
 
 test('endgame patrol rotation covers every unlocked reinforcement while preserving wave and live limits',()=>{
-  const chapter=CONFIG.CHAPTERS[499],seen=new Set();
-  for(const difficulty of Object.values(CONFIG.DIFFICULTIES)) for(let wave=0;wave<54;wave++) {
-    const pack=routePack(chapter,wave,difficulty);assert.ok(pack.members.length<=14);
-    for(const m of pack.members) if(CONFIG.ENEMIES[m.type].reinforcement) seen.add(m.type);
+  for(const id of [500,801,901]) {
+    const chapter=CONFIG.CHAPTERS[id-1],seen=new Set();
+    for(const difficulty of Object.values(CONFIG.DIFFICULTIES)) for(let wave=0;wave<75;wave++) {
+      const pack=routePack(chapter,wave,difficulty);assert.ok(pack.members.length<=14);
+      for(const m of pack.members) if(CONFIG.ENEMIES[m.type].reinforcement) seen.add(m.type);
+    }
+    const available=Object.values(CONFIG.ENEMIES).filter(e=>e.reinforcement && e.unlock<=id && (!e.through || id<=e.through));
+    assert.deepEqual(seen,new Set(available.map(e=>e.id)));
   }
-  assert.deepEqual(seen,new Set(Object.values(CONFIG.ENEMIES).filter(e=>e.reinforcement).map(e=>e.id)));
 });
 
 test('cleaves, heavy slams and narrow dashes have real damage, fixed warning targets and can be sidestepped',()=>{

@@ -7,27 +7,27 @@ const ENDGAME_SECTORS = [
   {
     from: PREVIOUS_CHAPTER_LIMIT + 1, to: 900,
     startingWeapon: 'CryoRepeater',
-    main: {biome:'arctic_glacier', title:'冰原防线', event:'convoy'},
+    main: {biome:'glacier_bastion', title:'冰原防线', event:'iceCrossing'},
     detours: [
       {biome:'storm_coast', title:'风暴救援线', event:'convoy'},
       {biome:'crystal_cavern', title:'冻脉矿道', event:'crystals'},
       {biome:'sunset_canyon', title:'峡谷补给线', event:'convoy'}
     ],
-    flank: ['VoltRunnerEnemy','LancerEnemy','StalkerEnemy'],
-    ranged: ['HailEnemy','FrostEnemy','MortarEnemy'],
+    flank: ['GlacierRamEnemy','VoltRunnerEnemy','LancerEnemy'],
+    ranged: ['IceSniperEnemy','FrostEnemy','MortarEnemy'],
     support: ['AegisEnemy','WarDrummerEnemy']
   },
   {
     from: 901, to: 1000,
     startingWeapon: 'StormCarbine',
-    main: {biome:'orbital_deck', title:'轨道封锁', event:'crystals'},
+    main: {biome:'orbital_blockade', title:'轨道封锁', event:'relayBreach'},
     detours: [
       {biome:'neon_cyber', title:'霓虹断电区', event:'crystals'},
       {biome:'lava_foundry', title:'熔炉转运线', event:'convoy'},
       {biome:'overgrown_city', title:'遗城隔离区', event:'nest'}
     ],
     flank: ['ChargerEnemy','SplitterEnemy','VoltRunnerEnemy'],
-    ranged: ['DisruptorEnemy','GravityTrapperEnemy','ArcSentinelEnemy'],
+    ranged: ['RelayJammerEnemy','SiegeSentinelEnemy','GravityTrapperEnemy'],
     support: ['PurifierEnemy','SummonerEnemy']
   }
 ];

@@ -21,7 +21,7 @@ function arena(id='SpitterEnemy',z=24) {
 function tick(dt) {app.runTime+=dt;app.enemyAbilities.update(dt);for(const e of app.enemies)if(!e.dead)e.update(dt,app.runTime,0,0,6,null);}
 function cast(e) {assert.equal(app.enemyAbilities.cast(e,attackKind(e)),true,e.typeId);return app.enemyAbilities.pending.at(-1);}
 
-test('all 29 ordinary species have twelve distinct original attack poses with fixed per-clip registration',()=>{
+test('all 33 ordinary species have twelve distinct original attack poses with fixed per-clip registration',()=>{
   const images=new Map();let count=0;
   assert.equal(Object.keys(ENEMY_MOTION).length,Object.keys(app.config.ENEMIES).length-1);
   for(const {attack:c} of Object.values(ENEMY_MOTION)) {
@@ -35,7 +35,7 @@ test('all 29 ordinary species have twelve distinct original attack poses with fi
     }
     assert.equal(hashes.size,12);assert.ok(c.standing>0 && c.root>0 && c.ground>0);
   }
-  assert.equal(count,348);assert.equal(images.size,6);
+  assert.equal(count,396);assert.equal(images.size,8);
 });
 
 test('every melee, dash, projectile and support attack plays through its poses with grounded feet and no gait/squash during commitment',()=>{

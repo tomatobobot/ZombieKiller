@@ -1,7 +1,7 @@
 import {THREE} from '../engine/three.js';
 import {getSharedGeos} from './entity-resources.js';
 
-const artCells={spit:4,frost:0,ember:1,mortar:1,leech:8,disrupt:3,hail:0,venom:4,arc:3,sabotage:7,gravityTrap:8};
+const artCells={spit:4,frost:0,ember:1,mortar:1,leech:8,disrupt:3,hail:0,venom:4,arc:3,sabotage:7,gravityTrap:8,icePin:0,relayJam:7,siegeShell:1};
 const tangent=new THREE.Vector3();
 const arcHeight=(t,cast)=>THREE.MathUtils.lerp(cast.startY ?? 1.2,cast.endY ?? 1.2,t)+Math.sin(t*Math.PI)*(cast.arcHeight ?? 3.5);
 function createEnemyProjectile(game,kind,color,cell=artCells[kind] ?? 3,atlas=game.skillFxArt) {

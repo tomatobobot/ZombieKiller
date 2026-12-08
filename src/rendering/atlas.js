@@ -1,11 +1,11 @@
 import { Assets } from '../assets/asset-store.js';
 import { THREE } from '../engine/three.js';
-import {FRONTIER_REGIONS} from '../data/frontier-regions.js';
+import {FRONTIER_MAPS} from '../data/frontier-regions.js';
 
 const cells = new Map();
-const themeOrder = ['harbor', 'sunset_canyon', 'arctic_glacier', 'desert_ruins', 'neon_cyber', 'lava_foundry', 'toxic_swamp', 'orbital_deck',...FRONTIER_REGIONS.map(r=>r.biome)];
+const themeOrder = ['harbor', 'sunset_canyon', 'arctic_glacier', 'desert_ruins', 'neon_cyber', 'lava_foundry', 'toxic_swamp', 'orbital_deck',...FRONTIER_MAPS.map(r=>r.biome)];
 const mountainHorizons = { sunset_canyon: 'canyon_horizon_v2', arctic_glacier: 'glacier_horizon_v2', desert_ruins: 'desert_horizon_v2', lava_foundry: 'volcanic_horizon_v2' };
-const frontierHorizons=Object.fromEntries(FRONTIER_REGIONS.map(r=>[r.biome,r.horizon]));
+const frontierHorizons=Object.fromEntries(FRONTIER_MAPS.map(r=>[r.biome,r.horizon]));
 
 function atlasCell(key, columns, rows, column, row, horizon) {
   const id = `${key}:${column}:${row}`;

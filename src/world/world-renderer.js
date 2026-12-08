@@ -13,7 +13,7 @@ import { batchStaticMeshes } from '../rendering/static-batches.js';
 import { WorldSurfaceLibrary } from '../rendering/world-surface-library.js';
 import { addBuilding } from './architecture.js';
 import { SceneBudget } from '../rendering/scene-budget.js';
-import {FRONTIER_REGIONS} from '../data/frontier-regions.js';
+import {frontierMap} from '../data/frontier-regions.js';
 import {environmentLook} from '../data/environment-look.js';
 import {createRoadMaterial} from '../rendering/road-material.js';
 import {surfaceMode} from '../data/surface-modes.js';
@@ -158,7 +158,7 @@ class WorldRenderer {
       }
     }
 
-    const frontier=FRONTIER_REGIONS.find(r=>r.biome===biome.id);
+    const frontier=frontierMap(biome.id);
     const mountainBackdrop = Object.hasOwn(terrainCells, biome.id) || !!frontier;
     const skyHorizon = new THREE.Mesh(
       frontier ? sharedWorldGeo('horizonFrontier', () => new THREE.CylinderGeometry(190,190,236,64,1,true,-Math.PI*.6,Math.PI*1.2))
@@ -169,7 +169,7 @@ class WorldRenderer {
         transparent: true, forceSinglePass:true, fog: false, depthWrite: false, toneMapped: false
       })
     );
-    skyHorizon.position.set(0, mountainBackdrop ? 5 : 39, frontier?0:mountainBackdrop ? 190 : 0);
+    skyHorizon.position.set(0, frontier?.horizonY ?? (mountainBackdrop ? 5 : 39), frontier?0:mountainBackdrop ? 190 : 0);
     this.game.skyGroup.add(skyHorizon);
 
     const sunDisc = new THREE.Sprite(
@@ -274,6 +274,14 @@ class WorldRenderer {
     const beaconGeo = sharedWorldGeo('beacon', () => new THREE.SphereGeometry(0.28, 10, 8));
     const cableUnitGeo = sharedWorldGeo('cableUnit', () => new THREE.CylinderGeometry(0.038, 0.038, 1, 6));
     const archGeo = biome.id === 'orbital_deck' ? sharedWorldGeo(`arch:${roadW}`, () => new THREE.TorusGeometry(roadW * 0.58 + 0.6, 0.22, 10, 28, Math.PI)) : null;
+    const blockade=biome.id==='orbital_blockade';
+    const bastion=biome.id==='glacier_bastion';
+    const stationArch=blockade?sharedWorldGeo(`blockadeArch:${roadW}`,()=>new THREE.TorusGeometry(roadW*.58+.65,.53,4,16,Math.PI)):null;
+    const stationLight=blockade?sharedWorldGeo(`blockadeLight:${roadW}`,()=>new THREE.TorusGeometry(roadW*.58+.65,.11,4,16,Math.PI)):null;
+    const icePillar=bastion?sharedWorldGeo('bastionPillar',()=>new THREE.BoxGeometry(1.2,8.8,1.6)):null;
+    const iceBrace=bastion?sharedWorldGeo(`bastionBrace:${roadW}`,()=>new THREE.BoxGeometry(roadW+2.9,1.1,1.7)):null;
+    const iceTrim=bastion?sharedWorldGeo(`bastionTrim:${roadW}`,()=>new THREE.BoxGeometry(roadW+2.9,.16,.15)):null;
+    const snowMetal=bastion?this.surfaces.structure(1,'#B4C9D0'):null;
     const beamGeo = biome.id !== 'orbital_deck' ? sharedWorldGeo(`beam:${roadW}`, () => new THREE.CapsuleGeometry(0.24, roadW + 1.88, 4, 10)) : null;
 
     for (let z = -6; z <= totalLen - 14; z += 16) {
@@ -292,7 +300,22 @@ class WorldRenderer {
 
       // 每隔 56m 树立主题化桥梁门架（横梁保持 >= 13.4m 高以防滑翔机位遮挡）
       if (Math.abs((z + 6) % 56) < 1) {
-        if (biome.id === 'orbital_deck') {
+        if(blockade) {
+          const frame=new THREE.Mesh(stationArch,postMat);
+          frame.position.set(0,6.7,z);
+          const trim=new THREE.Mesh(stationLight,lampMat);
+          trim.position.set(0,6.7,z-.56);
+          this.game.worldGroup.add(frame,trim);
+        } else if(bastion) {
+          for(const side of [-1,1]) {
+            const pillar=new THREE.Mesh(icePillar,snowMetal);
+            pillar.position.set(side*(roadW/2+1),4.3,z);this.game.worldGroup.add(pillar);
+          }
+          const brace=new THREE.Mesh(iceBrace,snowMetal);
+          brace.position.set(0,8.7,z);this.game.worldGroup.add(brace);
+          const trim=new THREE.Mesh(iceTrim,lampMat);
+          trim.position.set(0,8.85,z-.89);this.game.worldGroup.add(trim);
+        } else if (biome.id === 'orbital_deck') {
           const arch = new THREE.Mesh(archGeo, guideMat);
           arch.position.set(0, 7.2, z);
           this.game.worldGroup.add(arch);

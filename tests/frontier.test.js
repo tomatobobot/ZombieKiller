@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import {installBrowser} from './helpers/browser.js';
 import {GameApp} from '../src/app/game-app.js';
 import {CONFIG} from '../src/data/config.js';
-import {FRONTIER_REGIONS} from '../src/data/frontier-regions.js';
+import {FRONTIER_REGIONS,FRONTIER_MAPS} from '../src/data/frontier-regions.js';
 import {expeditionChapter,encounterPlan} from '../src/data/expeditions.js';
 import {routeEventPlan,ROUTE_EVENTS} from '../src/data/route-events.js';
 import {readRgbaPng} from './helpers/png.js';
@@ -25,10 +25,10 @@ function shoot(target,options={}) {
   app.bullets.clear();app.bullets.spawn({x:target.x,y:1.4,z:target.z-2,vx:0,vz:100,dmg:99999,life:1,...options});app.combat.updateBullets(.04);
 }
 
-test('three regions have distinct generated full-width maps, actual alpha cutouts and original prompt records',()=>{
-  assert.equal(Object.keys(CONFIG.BIOMES).length,11);
+test('frontier maps have distinct generated full-width backgrounds, alpha cutouts and prompt records',()=>{
+  assert.equal(Object.keys(CONFIG.BIOMES).length,13);
   const metadata=JSON.parse(fs.readFileSync(new URL('../assets/generated-art.json',import.meta.url)));
-  for(const region of FRONTIER_REGIONS) {
+  for(const region of FRONTIER_MAPS) {
     const bytes=fs.readFileSync(new URL(`../assets/${region.horizon}.png`,import.meta.url));
     assert.ok(bytes.readUInt32BE(16)>=2000 && bytes.readUInt32BE(20)>=700);
     assert.ok(metadata.assets.some(a=>a.file===region.horizon+'.png' && a.prompt));

@@ -4,6 +4,7 @@ import { ENEMIES } from '../src/data/enemies.js';
 import { VESSELS } from '../src/data/vessels.js';
 import { BUILD_PAIRS, BUILD_CARDS } from '../src/data/builds.js';
 import { UPGRADES } from '../src/data/expeditions.js';
+import { ROUTE_EVENTS } from '../src/data/route-events.js';
 import {attackKind,ENEMY_ATTACKS,isRangedAttack} from '../src/data/enemy-tactics.js';
 import { grantSupport } from '../src/systems/support-rewards.js';
 
@@ -291,7 +292,7 @@ async function initialize(game) {
   if(Object.hasOwn(roles,params.get('npc'))) document.getElementById('preview-npc').click();
   if(params.has('aim')) previewAim();
   if(params.has('route')) previewRoute(params.get('route')==='still');
-  if(['supply','charge','bounty','convoy','nest','crystals'].includes(params.get('event'))) previewRouteEvent(params.get('event'),params.has('eventSnapshot'));
+  if(Object.hasOwn(ROUTE_EVENTS,params.get('event'))) previewRouteEvent(params.get('event'),params.has('eventSnapshot'));
   if(params.has('evolution')) previewEvolution();
   if(Object.hasOwn(BUILD_CARDS,params.get('skill')) || params.get('skill')==='hybrid') {
     document.getElementById('skill-effect').value=params.get('skill');previewSkill(params.has('skillSnapshot'));
@@ -700,7 +701,7 @@ function previewRoute(still=false) {
 }
 function previewRouteEvent(kind,still=false) {
   if(!app) return;
-  const regionChapter={convoy:501,nest:601,crystals:701}[kind];
+  const regionChapter={convoy:501,nest:601,crystals:701,iceCrossing:801,relayBreach:901}[kind];
   if(regionChapter && app.currentChapter.frontierEvent!==kind) selector.value=String(regionChapter);
   prepare();previewEncounterMode=true;
   document.getElementById('route-event').value=kind;

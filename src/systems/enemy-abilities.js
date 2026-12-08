@@ -2,7 +2,7 @@ import { THREE } from '../engine/three.js';
 import { disposeBranch } from '../rendering/dispose.js';
 import { ENEMY_ATTACKS, ENEMY_PRESSURE, attackKind, isChannel, isRangedAttack as rangedAttack, enemyAwakeDistance, attackWarning } from '../data/enemy-tactics.js';
 import { wardTargets, finishReinforcementAttack, splitDefeatedEnemy } from './enemy-reinforcements.js';
-import {supportTargets,finishExpandedAttack,applyExpandedHit,updateExpandedField} from './enemy-expansion-abilities.js';
+import {supportTargets,finishExpandedAttack,applyExpandedHit,updateExpandedField,leaveAttackField} from './enemy-expansion-abilities.js';
 import {createEnemyProjectile,updateEnemyProjectile} from '../rendering/enemy-projectile.js';
 import {createEnemyField,updateEnemyField} from '../rendering/enemy-field.js';
 import {EnemyAttackArt} from '../rendering/enemy-attack-art.js';
@@ -66,7 +66,7 @@ class EnemyAbilitySystem {
     }
     const launchDelay=rangedAttack(kind)?Math.min(.5,total*.4):0;
     const cast={source:enemy,kind,x,z,startX:enemy.x,startZ:enemy.z,timer:total,total,projectile,dustTimer:0,phase:'windup',lockedBefore:enemy.movementLocked,
-      launchDelay,flightTime:total-launchDelay,launched:false};
+      launchDelay,flightTime:total-launchDelay,arcHeight:spec.arcHeight,launched:false};
     this.pending.push(cast);enemy.casting=true;
     enemy.attackState=rangedAttack(kind)?'aim':isChannel(kind)?'channel':'windup';enemy.attackProgress=0;
     enemy.movementLocked=true;
@@ -177,14 +177,17 @@ class EnemyAbilitySystem {
         cast.dustTimer-=dt;
         if(cast.dustTimer<=0) {game.vfx.dustPuff(source.x,source.z,.85);cast.dustTimer=.1;}
         if(!cast.hit && p.y<1.3 && segmentDistance(p.x,p.z,previousX,previousZ,source.x,source.z)<spec.radius+p.getRadius()*.18) {
-          this.damage(cast,cast.kind==='rush'?3:source.spec.contactDamage || 1);cast.hit=true;
+          const hit=this.damage(cast,cast.kind==='rush'?3:source.spec.contactDamage || 1);
+          if(cast.kind==='iceRam') applyExpandedHit(game,cast.kind,hit);
+          cast.hit=true;
         }
       }
       if(cast.timer>0) continue;
       if(spec.dash && cast.phase==='windup') {
         cast.phase='dash';cast.timer=cast.total=spec.dash;source.attackState='dash';source.chargeState='dash';continue;
       }
-      if(cast.phase!=='dash') this.finish(cast);
+      if(cast.phase==='dash') leaveAttackField(this,cast);
+      else this.finish(cast);
       this.release(cast,false,dt);this.pending.splice(i,1);
     }
     const nearby=this._nearby ||= [];nearby.length=0;

@@ -9,6 +9,8 @@ const WATERWAYS = {
   harbor: { halfWidth: 64, bend: 0.4, irregularity: 1.1, phase: 0.2, deep: '#174752', shallow: '#5C8D82', bank: '#A6AA94', foam: '#D8EAE1', current: 0.8 },
   sunset_canyon: { halfWidth: 20, bend: 2.3, irregularity: 1.8, phase: 1.1, deep: '#254D53', shallow: '#719081', bank: '#BE9670', foam: '#E4E4CD', current: 1.2 },
   arctic_glacier: { halfWidth: 22, bend: 1.7, irregularity: 1.5, phase: 2.3, deep: '#235564', shallow: '#86BCC0', bank: '#BDCCD0', foam: '#E1F4F3', current: 0.65 },
+  glacier_bastion: {halfWidth:22.5,bend:3.1,irregularity:2.7,phase:1.1,deep:'#164C64',shallow:'#7CB8C8',bank:'#C8DBDE',foam:'#E9FAFA',current:1.1,
+    turbidity:.22,reflectivity:.92,foamStrength:1.1},
   desert_ruins: { halfWidth: 21, bend: 2.1, irregularity: 1.6, phase: 3.2, deep: '#2B5B59', shallow: '#87A28A', bank: '#C5AE83', foam: '#E8E8CD', current: 0.75 }
 };
 

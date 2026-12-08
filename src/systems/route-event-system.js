@@ -4,6 +4,7 @@ import { RouteEventView } from '../rendering/route-event-view.js';
 import { grantSupport } from './support-rewards.js';
 import {encounterMembers} from '../data/enemy-encounters.js';
 import {FRONTIER_EVENTS,beginFrontierEvent,updateFrontierEvent,hitFrontierObjective,frontierProgress} from './frontier-events.js';
+import {ENDGAME_EVENTS,CORE_RADIUS,beginEndgameEvent,updateEndgameEvent,relayTarget,hitRelayObjective} from './endgame-events.js';
 import {sweptHit,sweptHitTime} from '../core/swept-hit.js';
 
 class RouteEventSystem {
@@ -18,6 +19,7 @@ class RouteEventSystem {
     if(this.active || !this.events.includes(event) || event.state!=='pending' || g.fsm.currentStateId!=='PLAYING' || p.count<=0 || g.bossEngaged) return false;
     event.state='active';event.elapsed=0;this.active=event;this.result=null;
     if(FRONTIER_EVENTS.has(event.kind)) beginFrontierEvent(g,event);
+    else if(ENDGAME_EVENTS.has(event.kind)) beginEndgameEvent(g,event);
     else if(event.kind==='supply') {
       const hp=200*Math.sqrt(ch.hpScale || 1)*(g.activeDiff.propHpMult || 1);
       event.target={x:g.levels.laneX(ch,event.lane),z:p.z+17,hp,maxHp:hp};
@@ -56,6 +58,8 @@ class RouteEventSystem {
     event.elapsed+=dt;
     if(FRONTIER_EVENTS.has(event.kind)) {
       updateFrontierEvent(this,event,dt);if(this.active!==event)return;
+    } else if(ENDGAME_EVENTS.has(event.kind)) {
+      updateEndgameEvent(this,event);if(this.active!==event)return;
     } else if(event.kind==='supply') {
       event.target.z+=g.currentChapter.moveSpeed*.85*dt;
       const center=g.levels.laneX(g.currentChapter,event.lane),amp=g.currentChapter.roadWidth*.12;
@@ -79,12 +83,14 @@ class RouteEventSystem {
     const e=this.active,g=this.game;
     if(!e || g.fsm.currentStateId!=='PLAYING' || g.player.count<=0) return Infinity;
     const supply=e.kind==='supply',frontier=e.kind==='nest' || e.kind==='crystals';
-    if(!supply && !frontier || e.target.hp<=0 || Math.abs(bullet.y-(supply?1.3:1.4))>(supply?1.6:1.65)) return Infinity;
-    return sweptHitTime(bullet.prevX ?? bullet.x,bullet.prevZ ?? bullet.z,endX,endZ,e.target.x,e.target.z,supply?1:1.2,1);
+    const target=supply || frontier?e.target:relayTarget(e);
+    if(!target || target.hp<=0 || Math.abs(bullet.y-(supply?1.3:1.4))>(supply?1.6:1.65)) return Infinity;
+    return sweptHitTime(bullet.prevX ?? bullet.x,bullet.prevZ ?? bullet.z,endX,endZ,target.x,target.z,supply?1:frontier?1.2:CORE_RADIUS,1);
   }
   hitBullet(bullet,resolvedTarget) {
     const e=this.active;
     if(resolvedTarget && e?.target!==resolvedTarget) return false;
+    if(e?.kind==='relayBreach' && this.game.fsm.currentStateId==='PLAYING' && this.game.player.count>0) return hitRelayObjective(this,bullet,resolvedTarget);
     if(e && FRONTIER_EVENTS.has(e.kind) && this.game.fsm.currentStateId==='PLAYING' && this.game.player.count>0) return hitFrontierObjective(this,bullet,resolvedTarget);
     if(!e || e.kind!=='supply' || this.game.fsm.currentStateId!=='PLAYING' || this.game.player.count<=0) return false;
     const t=e.target;
@@ -115,6 +121,11 @@ class RouteEventSystem {
     if(e?.kind==='supply') {eventProgress=1-e.target.hp/e.target.maxHp;detail='射击补给';}
     if(e?.kind==='charge') {eventProgress=(e.nodes+e.held/1.4)/2;detail=`站入光区 ${e.nodes}/2`;}
     if(e?.kind==='bounty') {const kills=e.targets.filter(t=>t.combatDefeated).length;eventProgress=kills/e.targets.length;detail=`标记目标 ${kills}/${e.targets.length}`;}
+    if(e?.kind==='iceCrossing') {eventProgress=e.passed/e.pads.length;detail=`穿过光带 ${e.passed}/${e.pads.length}`;}
+    if(e?.kind==='relayBreach') {
+      eventProgress=e.passed?1-.5*e.target.hp/e.target.maxHp:0;
+      detail=e.passed?'击破中继':'穿过解锁带';
+    }
     if(e && FRONTIER_EVENTS.has(e.kind)) {
       eventProgress=frontierProgress(e);
       detail=e.kind==='convoy'?`${Math.ceil(e.escorted)}/6`:e.kind==='nest'?'击破核心':`${e.broken}/3`;

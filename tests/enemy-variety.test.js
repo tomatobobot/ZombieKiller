@@ -19,10 +19,10 @@ function arena() {
   app.player.addUnits(20);
 }
 
-test('twenty-six monster variants animate within their own four-frame atlas cells', () => {
+test('all monster variants animate within their own four-frame atlas cells', () => {
   arena();
   const variants = Object.values(ENEMIES).filter(spec => spec.variant);
-  assert.equal(variants.length, 26);
+  assert.equal(variants.length, 30);
   for (const spec of variants) {
     const enemy = app.levels.spawnEnemy(spec.id, 0, 22);
     assert.equal(enemy.sheetTex.image, Assets.textures[spec.atlas.key].image);

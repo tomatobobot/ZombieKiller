@@ -1,4 +1,4 @@
-import { ENEMIES } from './enemies.js';
+import { ENEMIES,availableEnemyVariants } from './enemies.js';
 import {FRONTIER_REGIONS} from './frontier-regions.js';
 import {isRangedAttack} from './enemy-tactics.js';
 import {endgameSector} from './endgame-sectors.js';
@@ -17,7 +17,7 @@ function routePack(chapter,index,difficulty) {
   const sector=endgameSector(chapter.id);
   const roster=sector?[...sector.ranged,...sector.support]:specialists[chapter.biome] || specialists.harbor;
   const available=roster.filter(id=>ENEMIES[id].unlock<=chapter.id);
-  const reinforcements=Object.values(ENEMIES).filter(spec=>spec.reinforcement && spec.unlock<=chapter.id);
+  const reinforcements=availableEnemyVariants(chapter.id).filter(spec=>spec.reinforcement);
   const ranged=available.filter(id=>isRangedAttack(ENEMIES[id].ability));
   const count=Math.min(14,Math.round((8+Math.min(2,Math.floor(chapter.id/70)))*(difficulty.countMult || 1)));
   return {name:PACK_NAMES[pattern],members:Array.from({length:count},(_,i)=>{

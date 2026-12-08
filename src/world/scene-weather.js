@@ -3,9 +3,10 @@ import {createGlowSpriteTexture} from '../rendering/textures.js';
 
 class SceneWeather {
   constructor(biome) {
+    const snow=biome==='arctic_glacier' || biome==='glacier_bastion';
     this.rain=biome==='storm_coast' || biome==='neon_cyber';
-    this.speed=this.rain?-12:biome==='arctic_glacier'?-1.5:biome==='lava_foundry' || biome==='toxic_swamp'?1.1:-.25;
-    this.count=this.rain?40:biome==='arctic_glacier'?100:56;
+    this.speed=this.rain?-12:snow?-1.5:biome==='lava_foundry' || biome==='toxic_swamp'?1.1:-.25;
+    this.count=this.rain?40:snow?100:biome==='orbital_blockade'?0:56;
     const positions=new Float32Array(this.count*(this.rain?6:3));
     this.heights=new Float32Array(this.count);
     for(let i=0;i<this.count;i++) {
@@ -16,8 +17,8 @@ class SceneWeather {
     const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));
     const colors={sunset_canyon:'#DBC2A1',arctic_glacier:'#E0F5F8',desert_ruins:'#D8C39B',lava_foundry:'#FFB161',toxic_swamp:'#B9D798',orbital_deck:'#B8D3F0',crystal_cavern:'#A8DAE3',overgrown_city:'#C4DBA3'};
     if(this.rain) this.mesh=new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({color:'#B2C8CE',transparent:true,opacity:.28,depthWrite:false}));
-    else this.mesh=new THREE.Points(geometry,new THREE.PointsMaterial({color:colors[biome] || '#C6D9DD',size:biome==='arctic_glacier'?.13:.075,
-      map:createGlowSpriteTexture(),transparent:true,opacity:biome==='arctic_glacier'?.5:biome==='lava_foundry'?.5:.18,depthWrite:false,sizeAttenuation:true}));
+    else this.mesh=new THREE.Points(geometry,new THREE.PointsMaterial({color:snow?'#E0F5F8':colors[biome] || '#C6D9DD',size:snow?.13:.075,
+      map:createGlowSpriteTexture(),transparent:true,opacity:snow || biome==='lava_foundry'?.5:.18,depthWrite:false,sizeAttenuation:true}));
     this.mesh.name=this.rain?'倾斜雨丝':'环境微粒';
   }
   update(dt,playerZ) {

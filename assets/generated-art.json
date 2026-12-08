@@ -1078,6 +1078,34 @@
       "tool": "Built-in image_gen",
       "notes": "Original generated RGBA cutouts. Twelve native attack poses per species; fixed foot registration and offline spatial motion fields.",
       "editPrompt": ""
+    },
+    {
+      "file": "glacier_bastion_horizon_v1.png",
+      "grid": {"columns": 1, "rows": 1},
+      "prompt": "Ultra-wide realistic game panorama of a fortified alpine glacial river gorge, pale blue glacier walls, dark eroded rocks, frost-covered service buildings, snow trenches and distant amber lights. Sideways view across the gorge in soft winter overcast light. Keep pale ice at the bottom and open sky at the top.",
+      "tool": "Built-in image_gen",
+      "notes": "Original 2172x724 panorama for chapters 801–900."
+    },
+    {
+      "file": "orbital_blockade_horizon_v1.png",
+      "grid": {"columns": 1, "rows": 1},
+      "prompt": "Ultra-wide realistic game panorama of an orbital industrial trench, graphite and dark violet gantries, modular terminals, ring habitats, amber docking lights, magenta accents and a cool crescent planet against starry black sky.",
+      "tool": "Built-in image_gen",
+      "notes": "Original 2172x724 panorama for chapters 901–1000."
+    },
+    {
+      "file": "npc_endgame_glacier_v1.png",
+      "grid": {"columns": 8, "rows": 4},
+      "prompt": "Transparent realistic 3D game animation sheet, eight columns by four rows. Winter sniper in fur-trimmed parka with a long rifle in rows 1–2, armored low polar bear with dark fur and stone plates in rows 3–4. Four steps then twelve grounded attack and recovery poses per species. Keep spacing from the orbital reference, with clean isolated cutouts and no glow or shadows.",
+      "tool": "Built-in image_gen",
+      "notes": "Original 1774x887 RGBA atlas. Pixel registration in tools/measure-enemy-motion.js."
+    },
+    {
+      "file": "npc_endgame_orbital_v1.png",
+      "grid": {"columns": 8, "rows": 4},
+      "prompt": "Transparent realistic 3D game animation sheet, eight columns by four rows. Purple chrome orbital disruptor with a visor and pulse projector in rows 1–2, charcoal and amber sentinel with an arm mortar in rows 3–4. Four steps and twelve attack poses per species, fixed centered baseline and clip release in column two of each second row.",
+      "tool": "Built-in image_gen",
+      "notes": "Original 1774x887 RGBA atlas. Pixel registration in tools/measure-enemy-motion.js."
     }
   ]
 }

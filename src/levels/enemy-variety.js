@@ -1,7 +1,7 @@
-import { ENEMIES } from '../data/enemies.js';
+import { availableEnemyVariants } from '../data/enemies.js';
 
 function populateEnemyVariety(builder, chapter) {
-  const available = Object.values(ENEMIES).filter(spec => spec.variant && spec.unlock <= chapter.id);
+  const available = availableEnemyVariants(chapter.id);
   const introduction = available.find(spec => spec.unlock === chapter.id);
   const waves = Math.min(4, 1 + Math.floor(chapter.id / 15));
   for (let wave = 0; wave < waves; wave++) {

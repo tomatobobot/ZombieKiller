@@ -30,7 +30,11 @@ const ENEMY_ATTACKS = {
   rally:{range:46,windup:1.35,radius:8,cooldown:7,channel:true},
   purify:{range:46,windup:1.5,radius:8,cooldown:8,channel:true},
   voltRush:{range:23,windup:1.25,radius:.8,cooldown:5.2,dash:.2,squadFraction:.065},
-  gravityTrap:{range:70,windup:1.45,radius:1.7,cooldown:6,squadFraction:.035,projectile:true,damage:1,label:'引力场'}
+  gravityTrap:{range:70,windup:1.45,radius:1.7,cooldown:6,squadFraction:.035,projectile:true,damage:1,label:'引力场'},
+  icePin:{range:82,windup:1.24,radius:1.05,cooldown:4.8,squadFraction:.055,projectile:true,damage:2,arcHeight:.2,label:'冰棱狙击'},
+  iceRam:{range:26,windup:1.2,radius:1.05,cooldown:5.4,dash:.4,squadFraction:.085,label:'裂冰冲撞'},
+  relayJam:{range:72,windup:1.45,radius:1.35,cooldown:6,squadFraction:.045,projectile:true,damage:1,arcHeight:1.3,label:'轨道干扰'},
+  siegeShell:{range:82,windup:1.75,radius:1.8,cooldown:6.2,squadFraction:.075,projectile:true,damage:3,arcHeight:6,label:'轨道炮击'}
 };
 function attackKind(enemy) {
   if(enemy.isBoss) return null;

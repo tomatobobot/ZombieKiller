@@ -50,6 +50,7 @@ test('all 1000 chapters generate in three difficulties with bounded enemies, val
       }
       for (const enemy of app.enemies.filter(enemy => enemy.spec.variant)) {
         assert.ok(enemy.spec.unlock <= chapter.id);
+        assert.ok(!enemy.spec.through || chapter.id<=enemy.spec.through);
         foundMonsters.add(enemy.typeId);
       }
       assert.deepEqual(app.survivors.map(npc => npc.role), chapterRoles(chapter));
@@ -75,7 +76,7 @@ test('all 1000 chapters generate in three difficulties with bounded enemies, val
   assert.deepEqual(foundRoles, new Set(Object.keys(roles)));
   assert.deepEqual(foundItems, new Set(Object.keys(SUPPORT_ITEMS)));
   assert.ok(Object.values(CONFIG.WEAPONS).filter(w=>w.unlock).every(w=>foundWeapons.has(w.id)));
-  assert.equal(foundMonsters.size, 26);
+  assert.equal(foundMonsters.size, 30);
   for (let id=100;id<=500;id+=100) assert.equal(CONFIG.CHAPTERS[id - 1].mode, 'GPOrbital');
   for(const id of [600,700,800,900]) assert.match(CONFIG.CHAPTERS[id-1].name,/战区决战/);
   assert.ok(CONFIG.CHAPTERS.at(-1).name.includes('最终决战'));

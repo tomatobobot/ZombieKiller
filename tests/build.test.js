@@ -150,7 +150,7 @@ test('the actual obfuscated game starts, resolves its image paths and grants res
     assert.equal(app.ui.expeditionView.time,null);
     app.startChapter(1000);
     assert.equal(app.currentChapter.id, 1000);
-    assert.equal(app.currentChapter.biome, 'orbital_deck');
+    assert.equal(app.currentChapter.biome, 'orbital_blockade');
     assert.equal(app.survivors.length, 5);
     for (const npc of app.survivors) {
       assert.ok(npc.texture.image.width > 1);

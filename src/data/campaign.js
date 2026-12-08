@@ -1,10 +1,11 @@
 import { BIOMES } from './biomes.js';
 import { FRONTIER_REGIONS, frontierRegion, frontierTheme } from './frontier-regions.js';
 import { ENDGAME_SECTORS, ENDGAME_BOSS_HP_FACTOR, endgameSector, endgameRoute } from './endgame-sectors.js';
+import { ENDGAME_MAPS } from './endgame-maps.js';
 
 const TOTAL_CHAPTERS = ENDGAME_SECTORS.at(-1).to;
 
-// Legacy rotation for chapters 1–800. Later sectors pick from the same themes.
+// Original rotations also supply detours in the later sectors.
 const CHAPTER_THEMES = [
   { mode: 'GPFourRoad', biome: 'harbor', title: '海港大桥', lanes: 4, roadWidth: 11.2 },
   { mode: 'GP2000', biome: 'sunset_canyon', title: '落日峡谷', lanes: 2, roadWidth: 8.6 },
@@ -27,7 +28,7 @@ const AUTHORED_SPECS = [
   ['星穹轨道', 680, 11.6, 5, 62000]
 ];
 
-const themesByBiome = new Map([...CHAPTER_THEMES,...FRONTIER_REGIONS].map(theme=>[theme.biome,theme]));
+const themesByBiome = new Map([...CHAPTER_THEMES,...FRONTIER_REGIONS,...ENDGAME_MAPS].map(theme=>[theme.biome,theme]));
 
 const CHAPTERS = AUTHORED_SPECS.map(([title, length, moveSpeed, startUnits, bossHp, sky], i) => {
   const t = CHAPTER_THEMES[i], b = BIOMES[t.biome];

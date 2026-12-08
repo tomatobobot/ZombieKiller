@@ -1,6 +1,6 @@
 // Residual damage is shown by the material left behind, without a UI boundary.
 // Three atlas patches per field; shared pixels/geometry, privately owned materials.
-const fieldArt={ember:15,hail:14,spit:6,venom:6,gravityTrap:3};
+const fieldArt={ember:15,hail:14,spit:6,venom:6,gravityTrap:3,iceRam:14,siegeShell:3};
 function createEnemyField(game,kind,x,z,radius,color) {
   const cell=fieldArt[kind] ?? 6;
   const field=game.skillFxArt.mesh(cell,true);

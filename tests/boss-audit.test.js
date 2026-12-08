@@ -38,7 +38,7 @@ function arena(chapter,difficulty='normal') {
   app.player.shield=0;app.player.invulnTimer=0;return app.boss;
 }
 
-test('each of eleven themes moves, uses a weapon and both skills, changes body frames and causes real damage on all three difficulties',()=>{
+test('every theme moves, uses a weapon and both skills, changes body frames and causes real damage on all three difficulties',()=>{
   for(const biome of Object.keys(BOSS_THEMES)) for(const difficulty of ['normal','hard','nightmare']) {
     const boss=arena(CHAPTERS.find(ch=>ch.biome===biome),difficulty);
     const kinds=new Set(),frames=new Set();let minX=0,maxX=0;

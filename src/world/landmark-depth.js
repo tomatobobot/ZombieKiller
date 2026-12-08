@@ -1,5 +1,7 @@
 import {THREE} from '../engine/three.js';
 import {turbineGeometries,crystalGeometry,rubbleGeometry} from '../rendering/landmark-geometry.js';
+import {WATERWAYS,shoreX} from '../data/waterways.js';
+import {bankHeight} from './shoreline.js';
 
 // The same twelve recycled locations now have volume. Geometry and textures are
 // shared per batch; only the rotor batch changes every animated frame.
@@ -9,7 +11,21 @@ class LandmarkDepth {
     this.root=new THREE.Group();this.root.name='实体地标与地面衔接';root.add(this.root);
     this.scratch=new THREE.Object3D();this.batches=[];
     const material=(cell,color,options={})=>new THREE.MeshStandardMaterial({map:surfaces.tile('scene_surfaces_v1',cell),color,roughness:.8,metalness:.05,...options});
-    if(this.biome==='storm_coast') {
+    if(this.biome==='glacier_bastion') {
+      this.emplacements=[
+        {mesh:this.batch(new THREE.BoxGeometry(12,4.4,8),surfaces.structure(0,'#B6C9CC'),items.length,'冰垒混凝土基座'),y:-2.2},
+        {mesh:this.batch(new THREE.BoxGeometry(10,3.4,6),material(3,'#71878C'),items.length,'冰垒装甲墙'),y:1.7},
+        {mesh:this.batch(new THREE.BoxGeometry(11.5,.65,7),material(1,'#DFEEF0'),items.length,'覆雪防御工事'),y:3.72},
+        {mesh:this.batch(new THREE.BoxGeometry(5,.14,.14),new THREE.MeshBasicMaterial({color:'#FFCB87'}),items.length,'冰垒行车灯'),y:2.65,z:-3.08}
+      ];
+    } else if(this.biome==='orbital_blockade') {
+      const color=new THREE.MeshBasicMaterial({color:'#FFB56C',toneMapped:false});
+      this.emplacements=[
+        {mesh:this.batch(new THREE.BoxGeometry(8,15,4.5),surfaces.structure(1,'#75708A'),items.length,'轨道装卸塔'),y:-3},
+        {mesh:this.batch(new THREE.TorusGeometry(5.2,.48,6,22),material(3,'#979AAD',{metalness:.45}),items.length,'对接圆环'),y:6,z:-2.6},
+        {mesh:this.batch(new THREE.BoxGeometry(4,.18,.18),color,items.length,'对接指示灯带'),y:3.25,z:-2.32}
+      ];
+    } else if(this.biome==='storm_coast') {
       const geos=turbineGeometries();
       this.base=this.batch(geos.foundation,surfaces.structure(0,'#87928C'),items.length,'风机混凝土基座');
       const steel=material(3,'#C4CDC8',{roughness:.64,metalness:.3});
@@ -54,6 +70,19 @@ class LandmarkDepth {
   place(mesh,index,x,y,z,sx=1,sy=1,sz=1,ry=0,rz=0) {
     const object=this.scratch;object.position.set(x,y,z);object.scale.set(sx,sy,sz);object.rotation.set(0,ry,rz);object.updateMatrix();mesh.setMatrixAt(index,object.matrix);
   }
+  placeEmplacement(index,x,z,scale) {
+    let y=0;
+    if(this.biome==='glacier_bastion') {
+      const side=Math.sign(x),profile=WATERWAYS.glacier_bastion;
+      x=shoreX(side,z,profile)+side*10;
+      y=-Infinity;
+      for(const dx of [-6,0,6]) for(const dz of [-4,0,4]) {
+        const offset=side*(x+dx-shoreX(side,z+dz,profile));
+        y=Math.max(y,bankHeight(offset,z+dz,side,profile)+.08);
+      }
+    }
+    for(const part of this.emplacements) this.place(part.mesh,index,x,y+part.y,z+(part.z || 0),scale,scale,scale);
+  }
   update(dt) {
     const animated=dt>0;this.clock+=Math.max(0,dt)*.32;
     let changed=this.first;
@@ -63,6 +92,7 @@ class LandmarkDepth {
       if(this.first || cached.z!==z || cached.scale!==scale) {
         cached.z=z;cached.scale=scale;changed=true;
         if(this.base) {this.place(this.base,i,x,-5.4,z,scale,scale,scale);this.place(this.metal,i,x,-6.5,z,scale,scale,scale);}
+        if(this.emplacements) this.placeEmplacement(i,x,z,scale);
         if(this.body) this.place(this.body,i,x,.5,z+2.65,scale,scale,scale);
         if(this.detail) {
           const height=this.biome==='overgrown_city'?18:13;

@@ -1,7 +1,7 @@
 import { THREE } from '../engine/three.js';
 import { propTexture } from '../rendering/atlas.js';
 import { createContainerStack } from './industrial-props.js';
-import {FRONTIER_REGIONS} from '../data/frontier-regions.js';
+import {frontierMap} from '../data/frontier-regions.js';
 import {LandmarkDepth} from './landmark-depth.js';
 import {SceneWeather} from './scene-weather.js';
 import {WATERWAYS,LAVA_CHANNEL,shoreX} from '../data/waterways.js';
@@ -15,7 +15,7 @@ class ScenerySystem {
     world.add(this.root);
     this.items = [];
     const biome = chapter.biome;
-    const frontier=FRONTIER_REGIONS.find(r=>r.biome===biome);
+    const frontier=frontierMap(biome);
     const channel=WATERWAYS[biome] || (biome==='lava_foundry'?LAVA_CHANNEL:null);
     const onBank=!!channel && !frontier;
     const section=biome==='lava_foundry'?LAVA_BANK_SECTION:undefined;
@@ -37,9 +37,9 @@ class ScenerySystem {
         map: propTexture(index), transparent: true, alphaTest: 0.16, side: THREE.DoubleSide,forceSinglePass:true
       }));
       const side = i % 2 ? -1 : 1;
-      const height = frontier?(biome==='storm_coast'?24:biome==='overgrown_city'?18:13):(index === 1 ? 2.2 : index === 2 ? 6.1 : 4.5);
+      const height = frontier?(frontier.landmarkHeight ?? (biome==='storm_coast'?24:biome==='overgrown_city'?18:13)):(index === 1 ? 2.2 : index === 2 ? 6.1 : 4.5);
       const x = onBank?shoreX(side,z,channel)+side*7
-        :side * (chapter.roadWidth * 0.5 + (frontier?height*.5+5:3.3));
+        :side * (chapter.roadWidth * 0.5 + (frontier?(frontier.landmarkOffset ?? height*.5+5):3.3));
       // Level foundations embed in the sloped bank; decorations rest on their top.
       let foundationTop,foundationDepth=plateDepth;
       if(onBank) {
@@ -52,7 +52,7 @@ class ScenerySystem {
         foundationDepth=Math.max(plateDepth,foundationTop-lowest+.4);
       }
       const baseY=onBank?foundationTop+.1:0;
-      const volume=surfaces && frontier;
+      const volume=(surfaces || frontier?.landmarkHeight) && frontier;
       const plane = volume?new THREE.Object3D():frontier?new THREE.Mesh(planeGeo,new THREE.MeshBasicMaterial({map:surfaces?.tile('frontier_landmarks_v1',frontier.sceneryCell),color:'#E0E7D9',transparent:true,alphaTest:.08,side:THREE.DoubleSide,forceSinglePass:true}))
         :index===2 && containers?containers.clone():new THREE.Mesh(planeGeo, mats.get(index));
       // Atlas cells are 384 x 512. Preserve the generated object's proportions.

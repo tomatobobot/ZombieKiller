@@ -39,7 +39,7 @@ test('orbital scenes keep volumetric stars but no sliding star floor; only the v
 
 test('river and lava decorations stand on dry foundations embedded in the actual bank mesh, clear of the bridge',()=>{
   const ray=new THREE.Raycaster(),origin=new THREE.Vector3(),down=new THREE.Vector3(0,-1,0);
-  for(const biome of [...Object.keys(WATERWAYS).filter(id=>id!=='storm_coast'),'lava_foundry']) {
+  for(const biome of [...Object.keys(WATERWAYS).filter(id=>id!=='storm_coast' && id!=='glacier_bastion'),'lava_foundry']) {
     app.startChapter(chapterFor(biome));const channel=app.world.river || app.world.lava;
     const profile=WATERWAYS[biome] || LAVA_CHANNEL;
     channel.root.updateMatrixWorld(true);
@@ -59,6 +59,33 @@ test('river and lava decorations stand on dry foundations embedded in the actual
       assert.ok(top-highest<.3,`${biome}: no floating foundation`);
       const foot=plane.isMesh && plane.geometry.type==='PlaneGeometry'?plane.position.y-plane.scale.y/2:plane.position.y;
       assert.ok(Math.abs(foot-top)<.025,`${biome}: decoration touches its foundation`);
+    }
+  }
+});
+
+test('recycled glacier defenses rest on dry shore geometry at every visible position',()=>{
+  app.startChapter(801);
+  const {scenery,world}=app,profile=world.river.profile;
+  const foundation=scenery.depth.emplacements[0].mesh;
+  const banks=world.river.shoreline.banks;
+  const matrix=new THREE.Matrix4(),position=new THREE.Vector3();
+  const ray=new THREE.Raycaster(),origin=new THREE.Vector3(),down=new THREE.Vector3(0,-1,0);
+  world.river.root.updateMatrixWorld(true);
+  for(const playerZ of [0,400,950]) {
+    scenery.update(.1,playerZ/10,playerZ);
+    for(const [index,item] of scenery.items.entries()) {
+      if(!item.visible) continue;
+      foundation.getMatrixAt(index,matrix);position.setFromMatrixPosition(matrix);
+      let highest=-Infinity;
+      for(const dx of [-6,0,6]) for(const dz of [-4,0,4]) {
+        const x=position.x+dx,z=position.z+dz;
+        assert.ok(shoreDistance(x,z,profile)<-2);
+        origin.set(x,10,z);ray.set(origin,down);
+        const [ground]=ray.intersectObjects(banks,false);
+        assert.ok(ground && ground.point.y>position.y-2.2);
+        highest=Math.max(highest,ground.point.y);
+      }
+      assert.ok(Math.abs(position.y+2.2-highest)<.24);
     }
   }
 });

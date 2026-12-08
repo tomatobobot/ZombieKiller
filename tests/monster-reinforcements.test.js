@@ -20,7 +20,7 @@ function caster(type) {const enemy=app.levels.spawnEnemy(type,0,22);enemy.abilit
 function cast(enemy) {assert.equal(app.enemyAbilities.cast(enemy,attackKind(enemy)),true);return app.enemyAbilities.pending.at(-1);}
 
 test('six new monster types have complete alpha cutouts, gated introductions and recurring patrol appearances',()=>{
-  assert.equal(newTypes.length,6);assert.equal(Object.keys(CONFIG.ENEMIES).length,30);
+  assert.equal(newTypes.length,6);assert.equal(Object.keys(CONFIG.ENEMIES).length,34);
   const png=readRgbaPng(new URL('../assets/zombie_variants_v2.png',import.meta.url));
   assert.ok(png.ratio>.45);assert.ok(png.corners.every(a=>a===0));
   for(const spec of newTypes) for(const [col,rect] of spec.atlas.frameRects.entries()) {

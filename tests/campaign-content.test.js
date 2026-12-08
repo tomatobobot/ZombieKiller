@@ -82,6 +82,7 @@ test('chapters 801–1000 form two sectors with distinct squads and moving objec
       assert.ok(CONFIG.WEAPONS[sector.startingWeapon].unlock<=chapter.id);
       const penalty=app.gates.find(gate=>gate.z===24 && gate.op==='subUnit');
       assert.equal(penalty.value,Math.ceil(chapter.startUnits/2));
+      assert.ok(app.gates.filter(gate=>gate.op==='subUnit').every(gate=>gate.value<=chapter.startUnits+8));
     }
     for (const base of chapters) {
       const ch=expeditionChapter(base);

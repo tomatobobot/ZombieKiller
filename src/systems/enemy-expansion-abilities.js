@@ -3,9 +3,11 @@ import {ENEMY_ATTACKS} from '../data/enemy-tactics.js';
 const fieldSpecs={
   hail:{life:2.8,radius:1.7,color:'#A8EDFF'},
   venom:{life:3.6,radius:1.35,color:'#B0DA68'},
-  gravityTrap:{life:2.6,radius:1.7,color:'#C4A2F2'}
+  gravityTrap:{life:2.6,radius:1.7,color:'#C4A2F2'},
+  iceRam:{life:2.4,radius:1.35,color:'#AED4E8'},
+  siegeShell:{life:2.8,radius:1.7,color:'#FFC080'}
 };
-const expandedProjectiles=new Set(['hail','venom','arc','sabotage','gravityTrap']);
+const expandedProjectiles=new Set(['hail','venom','arc','sabotage','gravityTrap','icePin','relayJam','siegeShell']);
 function supportTargets(game,source,kind,pool=game.enemies) {
   const out=[];
   for(const ally of pool) {
@@ -18,10 +20,11 @@ function supportTargets(game,source,kind,pool=game.enemies) {
 }
 function applyExpandedHit(game,kind,result) {
   if(result!==true) return;
-  if(kind==='hail') game.player.chillTimer=Math.max(game.player.chillTimer,1.8);
-  if(kind==='arc') {
+  if(kind==='hail' || kind==='iceRam' || kind==='icePin') game.player.chillTimer=Math.max(game.player.chillTimer,kind==='icePin'?2.6:1.8);
+  if(kind==='arc' || kind==='relayJam') {
     game.dodge.cooldown=Math.max(game.dodge.cooldown,Math.min(4.5,game.dodge.cooldown+1.2));game.ui.syncDodgeUi();
   }
+  if(kind==='relayJam') {game.skillEnergy=Math.max(0,game.skillEnergy-15);game.ui.syncSkillUi();}
   if(kind==='sabotage') game.player.overdriveTimer=Math.max(0,game.player.overdriveTimer-3);
 }
 function updateExpandedField(game,hazard,dt) {
@@ -51,9 +54,13 @@ function finishExpandedAttack(system,cast) {
     game.vfx.shockwave(x,.1,z,source.spec.accentColor,spec.radius,.4);
   }
   if(system.contains(cast)) applyExpandedHit(game,kind,system.damage(cast,spec.damage));
-  const field=fieldSpecs[kind];
-  if(field && system.hazards.length<4) system.hazards.push({kind,x,z,radius:field.radius,life:field.life,tick:.7,
-    marker:system.field(kind,x,z,field.radius,field.color)});
+  leaveAttackField(system,cast);
   return true;
 }
-export {supportTargets,finishExpandedAttack,applyExpandedHit,updateExpandedField};
+function leaveAttackField(system,{kind,x,z}) {
+  const field=fieldSpecs[kind];
+  if(!field || system.hazards.length>=4) return;
+  system.hazards.push({kind,x,z,radius:field.radius,life:field.life,tick:.7,
+    marker:system.field(kind,x,z,field.radius,field.color)});
+}
+export {supportTargets,finishExpandedAttack,applyExpandedHit,updateExpandedField,leaveAttackField};
