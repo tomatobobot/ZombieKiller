@@ -55,8 +55,9 @@ test('banks, clinkers and viscous surface meet one analytic shoreline without ga
     assert.ok(Math.abs(lavaHeight(0,z,t,20))<=.05301);
   }
   const rocks=lava.root.children.filter(n=>n.name==='岸边冷却熔渣');
-  assert.equal(rocks.length,2);assert.ok(rocks.every(n=>n.isInstancedMesh));
-  assert.equal(rocks[0].geometry,rocks[1].geometry);
+  assert.ok(rocks.length>2 && rocks.every(n=>n.isInstancedMesh && n.count<=8 && n.boundingSphere.radius<68));
+  assert.equal(rocks.reduce((sum,chunk)=>sum+chunk.count,0),2*Math.ceil((app.currentChapter.length+340)/16));
+  assert.ok(rocks.every(n=>n.geometry===rocks[0].geometry));
 });
 
 test('surface flow and bank heat share one frame-rate-independent clock and freeze during pause and upgrades',()=>{

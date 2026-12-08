@@ -14,9 +14,22 @@ function contactDistanceSquared(ax, az, bx, bz) {
 }
 
 const MAGNET_KINDS = new Set(['roadBullet', 'shieldPickup', 'medKit', 'magnetCore', 'rewardBubble']);
+const sceneryVisible=(entity,z)=>Math.abs(entity.z-z)<90;
+const enemyVisible=(enemy,z)=>enemy.z>=z-12 && enemy.z<=z+ENEMY_ENGAGEMENT.visibleAhead;
 
 class InteractionSystem {
   constructor(game) { this.game = game; }
+
+  syncOpeningVisibility() {
+    const game=this.game,z=game.player.z;
+    for(const key of ['props','gates','doors']) {
+      for(const entity of game[key]) entity.group.visible=!entity.dead && !entity.consumed && sceneryVisible(entity,z);
+    }
+    for(const enemy of game.enemies) {
+      if(!enemy.isBoss) enemy.group.visible=!enemy.dead && enemyVisible(enemy,z);
+    }
+    for(const npc of game.survivors) npc.group.visible=npc.z-z<64;
+  }
 
   _playerTarget() {
     const p = this.game.player;
@@ -232,7 +245,7 @@ class InteractionSystem {
 
     for (const gate of g.gates) {
       if (gate.consumed) continue;
-      gate.group.visible = Math.abs(gate.z - pz) < 90;
+      gate.group.visible = sceneryVisible(gate,pz);
       if (!gate.group.visible) continue;
       gate.update(dt, g.runTime, halfW);
       if (Math.abs(py - gate.y) <= 1.8 && Math.abs(pz - gate.z) <= 0.75 && Math.abs(px - gate.x) <= gate.width * 0.5 + pRadius * 0.4) {
@@ -243,7 +256,7 @@ class InteractionSystem {
 
     for (const d of g.doors) {
       if (d.dead) continue;
-      d.group.visible = Math.abs(d.z - pz) < 90;
+      d.group.visible = sceneryVisible(d,pz);
       if (!d.group.visible) continue;
       d.update(dt);
       if (py < 1.8 && Math.abs(pz - d.z) <= 0.65 && Math.abs(px - d.x) <= d.width * 0.5 + pRadius * 0.45) {
@@ -261,7 +274,7 @@ class InteractionSystem {
     for (const p of g.props) {
       if (pl.count <= 0) return;
       if (p.dead) { p.group.visible = false; continue; }
-      p.group.visible = Math.abs(p.z - pz) < 90;
+      p.group.visible = sceneryVisible(p,pz);
       if (!p.group.visible) continue;
       p.update(dt, g.runTime, halfW);
       if (Math.abs(py - p.y) > 1.8) continue;
@@ -326,10 +339,9 @@ class InteractionSystem {
       g.ui.syncTopHud();
     }
 
-    const visMin = pz - 12, visMax = pz + ENEMY_ENGAGEMENT.visibleAhead;
     for (const e of g.enemies) {
       if (e.dead) { e.group.visible = false; continue; }
-      const visible = e.z >= visMin && e.z <= visMax;
+      const visible = enemyVisible(e,pz);
       e.group.visible = visible;
       if (!visible) continue;
       g.performance.observe(e);

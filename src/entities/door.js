@@ -1,5 +1,6 @@
 import { THREE } from '../engine/three.js';
 import { disposeBranch } from '../rendering/dispose.js';
+import { PanelTexture } from '../rendering/panel-texture.js';
 import * as Textures from '../rendering/textures.js';
 
 class DoorEntity {
@@ -18,12 +19,9 @@ class DoorEntity {
     this.dead = false;
     this.shakeTimer = 0;
 
-    this.canvas = document.createElement('canvas');
-    this.canvas.width = 512;
-    this.canvas.height = 512;
-    this.ctx = this.canvas.getContext('2d');
-    this.texture = new THREE.CanvasTexture(this.canvas);
-    if (THREE && THREE.SRGBColorSpace) this.texture.colorSpace = THREE.SRGBColorSpace;
+    this.panelImage=new PanelTexture();
+    this.texture=this.panelImage.texture;
+    this.visualDirty=true;
 
     this.group = new THREE.Group();
     this.group.position.set(this.x, this.y, this.z);
@@ -49,7 +47,6 @@ class DoorEntity {
     this.frontPanel.rotation.y = Math.PI;
 
     this.group.add(this.mesh, this.frontPanel);
-    this.refreshVisual();
     this.scene.add(this.group);
   }
 
@@ -57,15 +54,23 @@ class DoorEntity {
     this.hp = 0;
     this.dead = true;
     this.group.visible = false;
+    this.panelImage.release();
   }
 
   refreshVisual() {
-    Textures.createDoorTexture(this.canvas, this.ctx, this.kind, this.hp, this.maxHp);
+    const {canvas,ctx}=this.panelImage.prepare();
+    Textures.createDoorTexture(canvas,ctx,this.kind,this.hp,this.maxHp);
     this.texture.needsUpdate = true;
     this.visualDirty=false;
   }
 
-  flushVisual() {if(this.visualDirty && !this.dead && this.group.visible) this.refreshVisual();}
+  flushVisual() {
+    if(!this.group.visible) {
+      if(this.panelImage.release()) this.visualDirty=true;
+      return;
+    }
+    if(this.visualDirty && !this.dead) this.refreshVisual();
+  }
 
   takeDamage(dmg) {
     if (this.dead) return false;
@@ -93,7 +98,7 @@ class DoorEntity {
 
   dispose() {
     this.scene.remove(this.group);
-    this.texture.dispose();
+    this.panelImage.release();
     disposeBranch(this.group);
   }
 }

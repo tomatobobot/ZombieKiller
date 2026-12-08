@@ -1,6 +1,6 @@
 import { CONFIG } from '../data/config.js';
 import { THREE } from '../engine/three.js';
-import { horizonTexture } from '../rendering/atlas.js';
+import { acquireHorizon } from '../rendering/atlas.js';
 import { disposeBranch } from '../rendering/dispose.js';
 import * as Textures from '../rendering/textures.js';
 import { ScenerySystem } from './scenery.js';
@@ -162,15 +162,17 @@ class WorldRenderer {
     }
 
     const frontier=frontierMap(biome.id);
+    const horizon=acquireHorizon(biome.id);
     const skyHorizon = new THREE.Mesh(
       hasTerrain ? sharedWorldGeo('horizonTerrain', () => new THREE.CylinderGeometry(207,207,210,48,1,true,-Math.PI*.6,Math.PI*1.2))
         : frontier ? sharedWorldGeo('horizonFrontier', () => new THREE.CylinderGeometry(190,190,236,64,1,true,-Math.PI*.6,Math.PI*1.2))
         : sharedWorldGeo('horizonCyl', () => new THREE.CylinderGeometry(190,190,118,64,1,true)),
       new THREE.MeshBasicMaterial({
-        map: horizonTexture(biome.id), side:THREE.BackSide,
+        map:horizon.texture,side:THREE.BackSide,
         transparent: true, forceSinglePass:true, fog: false, depthWrite: false, toneMapped: false
       })
     );
+    skyHorizon.userData.dispose=horizon.release;
     skyHorizon.position.set(0,frontier?.horizonY ?? (hasTerrain?0:frontier?5:39),0);
     this.game.skyGroup.add(skyHorizon);
 

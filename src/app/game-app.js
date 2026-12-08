@@ -434,6 +434,7 @@ class GameApp {
     this.boss.z = ch.length;
     this.boss.group.position.z = ch.length;
     this.expedition.build(ch);
+    this.interactions.syncOpeningVisibility();
     this.ui.renderSupportRoster();
 
     this.ui.dom.pauseInfo.textContent = `${ch.name} (${this.activeDiff.name})`;

@@ -91,10 +91,11 @@ test('recycled glacier defenses rest on dry shore geometry at every visible posi
   }
 });
 
-test('both lava clinker instance buffers release exactly once across repeated map switches',()=>{
+test('all spatial lava clinker instance buffers release exactly once across repeated map switches',()=>{
   for(let i=0;i<3;i++) {
     app.startChapter(6);const rocks=app.world.lava.root.children.filter(n=>n.name==='岸边冷却熔渣');
-    const counts=[0,0];rocks.forEach((rock,j)=>rock.addEventListener('dispose',()=>counts[j]++));
-    app.startChapter(i%2?8:7);assert.deepEqual(counts,[1,1]);
+    const counts=new Array(rocks.length).fill(0);
+    rocks.forEach((rock,j)=>rock.addEventListener('dispose',()=>counts[j]++));
+    app.startChapter(i%2?8:7);assert.ok(counts.length>2 && counts.every(count=>count===1));
   }
 });

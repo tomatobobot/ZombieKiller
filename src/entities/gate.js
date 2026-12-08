@@ -1,7 +1,8 @@
 import { CONFIG } from '../data/config.js';
 import { THREE } from '../engine/three.js';
 import { disposeBranch } from '../rendering/dispose.js';
-import { getSharedGeos } from '../rendering/entity-resources.js';
+import { gateFrame,gateScrew } from '../rendering/gate-frame.js';
+import { PanelTexture } from '../rendering/panel-texture.js';
 import * as Textures from '../rendering/textures.js';
 
 class BuffGate {
@@ -27,35 +28,12 @@ class BuffGate {
     this.consumed = false;
     this.flashTimer = 0;
 
-    this.canvas = document.createElement('canvas');
-    this.canvas.width = 512;
-    this.canvas.height = 512;
-    this.ctx = this.canvas.getContext('2d');
-    this.texture = new THREE.CanvasTexture(this.canvas);
-    if (THREE && THREE.SRGBColorSpace) this.texture.colorSpace = THREE.SRGBColorSpace;
-    this.texture.anisotropy = 4;
+    this.panelImage=new PanelTexture(4);
+    this.texture=this.panelImage.texture;
+    this.visualDirty=true;
 
     this.group = new THREE.Group();
     this.group.position.set(this.x, this.y, this.z);
-
-    const geos = getSharedGeos();
-    const pillarMat = new THREE.MeshStandardMaterial({ color: '#DCE6F8', metalness: 0.65, roughness: 0.25 });
-    const neonMat = new THREE.MeshBasicMaterial({ color: '#0BF8FE' });
-
-    const pL = new THREE.Mesh(geos.pillarCyl, pillarMat);
-    pL.position.set(-this.width / 2, this.height / 2, 0);
-    pL.scale.y = this.height / 3.0;
-    const pR = pL.clone();
-    pR.position.x = this.width / 2;
-
-    const capL = new THREE.Mesh(geos.pillarCap, neonMat);
-    capL.position.set(-this.width / 2, this.height, 0);
-    const capR = capL.clone();
-    capR.position.x = this.width / 2;
-
-    const topBar = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, Math.max(0.5, this.width - 0.1), 6, 12), pillarMat);
-    topBar.rotation.z = Math.PI / 2;
-    topBar.position.set(0, this.height, 0);
 
     this.panelMat = new THREE.MeshBasicMaterial({
       map: this.texture,
@@ -68,39 +46,22 @@ class BuffGate {
     // 关键修复：面朝 -Z 相机，避免文字水平镜像！
     this.panel.rotation.y = Math.PI;
 
-    this.group.add(pL, pR, capL, capR, topBar, this.panel);
+    this.group.add(...gateFrame(this.width,this.height),this.panel);
 
     if (this.hasScrew) {
-      this.screwRoot = new THREE.Group();
-      this.screwRoot.position.set(0, 0.45, -0.35);
-      const shaftMat = new THREE.MeshStandardMaterial({ color: '#C4D1E6', metalness: 0.78, roughness: 0.22 });
-      this.screwShaft = new THREE.Mesh(geos.screwShaft, shaftMat);
-      this.screwShaft.rotation.x = Math.PI / 2;
-      this.screwRoot.add(this.screwShaft);
-
-      for (let tz = -0.3; tz <= 0.3; tz += 0.15) {
-        const thr = new THREE.Mesh(geos.screwThread, shaftMat);
-        thr.position.z = tz;
-        this.screwRoot.add(thr);
-      }
-
-      this.screwHead = new THREE.Mesh(
-        geos.screwHead,
-        new THREE.MeshStandardMaterial({ color: '#FFD23F', metalness: 0.58, roughness: 0.25 })
-      );
-      this.screwHead.rotation.x = Math.PI / 2;
-      this.screwHead.position.z = -0.48;
-      this.screwRoot.add(this.screwHead);
+      const {root,head}=gateScrew();
+      this.screwRoot=root;
+      this.screwHead=head;
       this.group.add(this.screwRoot);
     }
 
-    this.refreshVisual();
     this.scene.add(this.group);
   }
 
   consume() {
     this.consumed = true;
     this.group.visible = false;
+    this.panelImage.release();
   }
 
   isPositive() {
@@ -131,7 +92,8 @@ class BuffGate {
 
   refreshVisual() {
     const info = this._describe();
-    Textures.drawGateTexture(this.canvas, this.ctx, {
+    const {canvas,ctx}=this.panelImage.prepare();
+    Textures.drawGateTexture(canvas,ctx,{
       ...info,
       hasScrew: this.hasScrew,
       screwRatio: this.hasScrew ? this.hitAccum / this.hitsPerStep : 0
@@ -140,7 +102,13 @@ class BuffGate {
     this.visualDirty=false;
   }
 
-  flushVisual() {if(this.visualDirty && !this.consumed && this.group.visible) this.refreshVisual();}
+  flushVisual() {
+    if(!this.group.visible) {
+      if(this.panelImage.release()) this.visualDirty=true;
+      return;
+    }
+    if(this.visualDirty && !this.consumed) this.refreshVisual();
+  }
 
   onBulletHit(dmg) {
     if (!this.hasScrew || this.consumed) return { hit: false, flipped: false };
@@ -199,7 +167,7 @@ class BuffGate {
 
   dispose() {
     this.scene.remove(this.group);
-    this.texture.dispose();
+    this.panelImage.release();
     disposeBranch(this.group);
   }
 }

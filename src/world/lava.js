@@ -4,6 +4,7 @@ import { LAVA_CHANNEL,WATER_LEVEL,shoreX } from '../data/waterways.js';
 import { bankGeometry,channelGeometry } from './shoreline.js';
 import { createLavaMaterial,addLavaBankShading } from '../rendering/lava-shader.js';
 import {LAVA_BANK_SECTION} from '../data/bank-profiles.js';
+import {addStaticInstanceChunks} from '../rendering/static-instances.js';
 
 class LavaSystem {
   constructor(world,chapter) {
@@ -28,17 +29,13 @@ class LavaSystem {
       p.setXYZ(i,p.getX(i)*noise,p.getY(i)*noise,p.getZ(i)*noise);
     }
     geometry.computeVertexNormals();
-    const count=Math.ceil((chapter.length+340)/16),transform=new THREE.Object3D();
+    const count=Math.ceil((chapter.length+340)/16);
     for(const side of [-1,1]) {
-      const rocks=new THREE.InstancedMesh(geometry,bankMaterial,count);rocks.name='岸边冷却熔渣';
-      rocks.userData.dispose=()=>rocks.dispose();
-      for(let i=0;i<count;i++) {
+      addStaticInstanceChunks(this.root,'岸边冷却熔渣',geometry,bankMaterial,count,(transform,i)=>{
         const z=-140+i*16+Math.sin(i*4.7)*4,size=.45+(Math.sin(i*6.3+side)+1)*.42;
         transform.position.set(shoreX(side,z,this.profile)+side*(.5+(Math.cos(i*2.9)+1)*1.1),WATER_LEVEL+size*.12,z);
-        transform.scale.set(size*1.65,size*.65,size);transform.rotation.set(i*.6,i*1.7,i*.2);transform.updateMatrix();
-        rocks.setMatrixAt(i,transform.matrix);
-      }
-      this.root.add(rocks);
+        transform.scale.set(size*1.65,size*.65,size);transform.rotation.set(i*.6,i*1.7,i*.2);
+      });
     }
     for(const [key,uniform,ready] of [['lava_flow_v1','flowMap','flowReady'],['basalt_bank_v1','crustMap','crustReady']]) {
       this.cancelLoads.push(Assets.onTextureReady(key,texture=>{

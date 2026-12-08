@@ -3,6 +3,7 @@ import { Assets } from '../assets/asset-store.js';
 import { WATER_LEVEL, channelCenter, shoreX } from '../data/waterways.js';
 import { shorelineGLSL } from '../rendering/shoreline-shader.js';
 import {BANK_SECTION} from '../data/bank-profiles.js';
+import {addStaticInstanceChunks} from '../rendering/static-instances.js';
 
 function bankHeightAt(distance,height,z,side,roughness) {
   const foothill=THREE.MathUtils.smoothstep(distance,7,42)*(1.2+Math.sin(z*.027+side*.8)*.8+Math.cos(z*.063)*.25);
@@ -178,21 +179,15 @@ class Shoreline {
     }
     rockGeometry.computeVertexNormals();
     const count = Math.ceil((chapter.length + 340) / 14);
-    const transform = new THREE.Object3D();
     for (const side of [-1,1]) {
-      const stones = new THREE.InstancedMesh(rockGeometry,material,count);
-      stones.userData.dispose=()=>stones.dispose();
-      stones.name = '水线湿石';
-      for (let i = 0; i < count; i++) {
+      addStaticInstanceChunks(root,'水线湿石',rockGeometry,material,count,(transform,i)=>{
         const z = -140 + i * 14 + Math.sin(i * 8.7) * 3;
         const size = 0.28 + (Math.sin(i * 5.3 + side) * 0.5 + 0.5) * 0.48;
         const offset = 0.1 + Math.cos(i * 3.7) * 0.7;
         transform.position.set(shoreX(side,z,profile) + side * offset,WATER_LEVEL - size * 0.28,z);
         transform.rotation.set(i * 0.7, i * 2.3, i * 0.3);
         transform.scale.set(size * 1.35,size * 0.65,size);
-        transform.updateMatrix();stones.setMatrixAt(i,transform.matrix);
-      }
-      root.add(stones);
+      });
     }
     // Each river owns its subscriptions, while the source image textures remain cached.
     const cleanup = new THREE.Group();
