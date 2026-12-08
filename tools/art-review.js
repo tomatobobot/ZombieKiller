@@ -260,6 +260,7 @@ async function initialize(game) {
   if(params.has('shaderAudit')) {await auditSceneShaders();return;}
   if(params.has('renderAudit')) {await auditRenderWork();return;}
   if(params.has('bossAudit')) {await auditBossBattles(params.get('bossAudit')==='all');return;}
+  if(params.has('bossShoulder')) {previewBossShoulder();return;}
   if(params.has('monsterAudit')) {await app.assets.whenReady();await auditMonsterAttacks();return;}
   if(params.has('monsterMotion')) {await app.assets.whenReady();previewMonsterAttack(params.get('monsterMotion'),params.get('monsterFrame'));return;}
   if(params.has('bossMotion')) {previewBossMotion(params.get('pose'));return;}
@@ -729,6 +730,27 @@ document.getElementById('weapon').onchange=()=>{
   if(previewAimMode) previewAim();
   else if(previewSquadMode) {app.player.setWeapon(document.getElementById('weapon').value);app.ui.syncTopHud();}
 };
+function previewBossShoulder(play=false) {
+  selector.value='11';
+  previewBoss(true);
+  app.expedition.clear();
+  app.expedition.route.restTimer=1000;
+  app.player.z=app.boss.z-12;
+  app.player.shield=0;
+  app.bosses.weaponNext=false;
+  app.bosses.cooldown=1;
+  app.world.updateCamera(1);
+  app.ui.syncTopHud();
+  if(!play) {
+    app.fsm.changeState('PAUSED');
+    app.ui.dom.pauseModal.classList.add('hidden');
+  }
+  render();
+  status.textContent=play
+    ?'第 11 关肩甲演示 · 先离开冲锋预警，再移到亮起的肩甲一侧开火'
+    :'第 11 关肩甲演示 · 点击「开始试玩」迎战';
+}
+
 function previewBossMotion(pose) {
   previewBoss(true);app.expedition.clear();app.expedition.route.restTimer=1000;
   app.boss.hp=app.boss.maxHp=1e6;app.player.invulnTimer=1000;app.player.fireTimer=1000;
@@ -821,6 +843,10 @@ setInterval(()=>{
 },1000);
 document.getElementById('play').onclick = () => {
   if (!app) return;
+  if(selector.value==='11' && new URLSearchParams(location.search).has('bossShoulder')) {
+    previewBossShoulder(true);
+    return;
+  }
   stopDemo();
   app.startChapter(Number(selector.value));
   status.textContent = '试玩中，A / D 或拖动移动；P 暂停；不保存进度';

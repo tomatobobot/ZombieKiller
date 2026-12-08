@@ -212,6 +212,7 @@ class CombatSystem {
           consumed=true;break;
         }
         b.hitSet.add(e);
+        e.shoulder?.hit(b);
         this.game.builds.hit(e,b);
 
         if (b.splashRadius > 0) {

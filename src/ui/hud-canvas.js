@@ -144,6 +144,14 @@ class HudCanvas {
       g.addColorStop(0, '#FF2A55'); g.addColorStop(1, '#FF8A2B');
       roundRect(ctx, x + 2, y + 2, Math.max(8, (barW - 4) * hpRatio), barH - 4, 7); ctx.fillStyle = g; ctx.fill();
     }
+    if (boss.shoulder?.exposed) {
+      const width = Math.min(92, barW / 3);
+      const left = (this.width - width) / 2;
+      ctx.fillStyle = '#142B3D';
+      ctx.fillRect(left, y + barH + 5, width, 4);
+      ctx.fillStyle = '#B8F7FF';
+      ctx.fillRect(left, y + barH + 5, width * boss.shoulder.integrity / boss.shoulder.maxIntegrity, 4);
+    }
     const bossImg = Assets && Assets.bossImg;
     if (bossImg && bossImg.complete && bossImg.naturalWidth > 0) {
       const ax = x - 18, ay = y + barH / 2, ar = 21;

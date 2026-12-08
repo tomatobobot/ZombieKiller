@@ -12,6 +12,7 @@ import {SkillFxArt} from '../rendering/skill-fx-art.js';
 import {BOSS_ATTACK_STYLES,bossReleaseAt} from '../data/boss-attacks.js';
 import {createEnemyProjectile} from '../rendering/enemy-projectile.js';
 import {createBossFieldView,updateBossFieldView,createBossSweepView,updateBossSweepView} from '../rendering/boss-attack-view.js';
+import {BossShoulder,GLACIER_SHOULDER_CHAPTER} from './boss-shoulder.js';
 
 const GLACIER_DASH_DURATION=.55;
 
@@ -32,6 +33,7 @@ class BossSystem {
     boss.attackTint.set(theme.color);
     boss.phaseLabel='观察预警，寻找反击时机';
     this.root=new THREE.Group();this.root.name='首领攻击预警';this.game.scene.add(this.root);
+    if(chapter.id===GLACIER_SHOULDER_CHAPTER) boss.shoulder=new BossShoulder(this.game,boss,this.root);
   }
   engage(boss) {
     const game=this.game,p=game.player;
@@ -95,6 +97,7 @@ class BossSystem {
     let zones=lanes.map(i=>bossLaneZone(ch,i,(minZ+maxZ)/2,maxZ-minZ));
     if(boss.theme==='harbor' && attack===1) zones=[{x:(p.x>=0?1:-1)*ch.roadWidth/4,z:(minZ+maxZ)/2,width:ch.roadWidth/2-.35,length:maxZ-minZ}];
     const kind=boss.theme==='harbor' ? attack===0?'cannon':'chain' : attack===0?'charge':'fissure';
+    if(kind==='charge' && boss.shoulder) zones[0]=boss.shoulder.narrowCharge(zones[0],p.x);
     const duration=kind==='charge'?1.5:1.35;
     const target=kind==='charge'?{
       x:zones[0].x,
@@ -160,6 +163,7 @@ class BossSystem {
     this.engage(boss);
     if(!game.bossEngaged || !boss.theme) return;
     this.chill=Math.max(0,this.chill-dt);
+    boss.shoulder?.update(dt);
     boss.vulnerableTimer=Math.max(0,(boss.vulnerableTimer || 0)-dt);
     for(let i=this.hazards.length-1;i>=0;i--) {
       const hazard=this.hazards[i];hazard.life-=dt;hazard.tick-=dt;
@@ -169,6 +173,11 @@ class BossSystem {
     }
     const phase=this.phase;
     if(!phase) {
+      if(boss.shoulder?.exposed) {
+        boss.strafeSpeed=0;
+        this.cooldown-=dt;
+        return;
+      }
       if(this.enrageTimer>0) {
         this.enrageTimer=Math.max(0,this.enrageTimer-dt);boss.strafeSpeed=0;
         if(!this.enrageTimer) {boss.art.begin('idle');this.cooldown=0;}
@@ -189,7 +198,7 @@ class BossSystem {
       if(this.cooldown<=0 && (!this.hazards.length || fieldClearing) && boss.art.canMove()) {
         if(this.weaponNext) beginBossWeapon(this,boss);else this.begin(boss);
       }
-      else if(!boss.vulnerableTimer) boss.phaseLabel=this.chill>0?'寒意侵袭 · 离开冰面':'移动躲避，准备下一轮攻击';
+      else if(!boss.vulnerableTimer && !boss.shoulder?.breakNotice) boss.phaseLabel=this.chill>0?'寒意侵袭 · 离开冰面':'移动躲避，准备下一轮攻击';
       return;
     }
     phase.elapsed+=dt;
@@ -201,7 +210,14 @@ class BossSystem {
       boss.x=THREE.MathUtils.lerp(phase.from.x,phase.start.x,eased);
       boss.z=THREE.MathUtils.lerp(phase.from.z,Math.max(phase.start.z,game.player.z+11.5),eased);
       boss.group.position.set(boss.x,0,boss.z);
-      if(t===1) {boss.art.begin('settle');this.recover(boss);}
+      if(t===1) {
+        boss.art.begin('settle');
+        this.recover(boss);
+        if(boss.shoulder && (!phase.chargeContact || phase.chargeContact==='dodge')) {
+          boss.shoulder.expose();
+          this.cooldown=Math.max(this.cooldown,boss.shoulder.remaining);
+        }
+      }
     } else if(phase.dashing) {
       const eased=t*t*(3-2*t);
       const previousBossZ=boss.z,p=game.player,zone=phase.zones[0];
@@ -213,7 +229,11 @@ class BossSystem {
       const crossed=Math.min(startGap,endGap)<reach && Math.max(startGap,endGap)>-reach;
       // An existing invulnerability window may expire while the charge is
       // still in contact. Only damage, a shield block or a dodge uses the hit.
-      if(!phase.hit && crossed && this.contains(zone)) phase.hit=Boolean(this.damage(3,'冰脊冲锋'));
+      if(!phase.hit && crossed && this.contains(zone)) {
+        const hit=this.damage(3,'冰脊冲锋');
+        phase.hit=Boolean(hit);
+        phase.chargeContact=hit || 'protected';
+      }
       if(t===1) {
         phase.markers.forEach(m=>this.remove(m));
         phase.dashing=false;phase.returning=true;phase.elapsed=0;phase.duration=Math.max(1.4,Math.min(2.4,Math.abs(phase.start.z-boss.z)/6));phase.from={x:boss.x,z:boss.z};
