@@ -56,6 +56,45 @@ test('glacier charge commits to its telegraphed corridor, returns continuously a
   app.player.x=100;tick(3);assert.equal(system.hazards.length,0);
 });
 
+test('chapter 11 charge resolves once inside the warning lane and fissure consumes a shield before costing troops',()=>{
+  app.startChapter(11);
+  const {boss,player,bosses:system}=app;
+  for(const enemy of app.enemies) if(enemy!==boss) enemy.dispose();
+  app.enemies=[boss];
+  for(const key of ['props','doors','gates','survivors']) {
+    app[key].forEach(entity=>entity.dispose());
+    app[key]=[];
+  }
+  app.expedition.clear();app.expedition.route.restTimer=1000;
+  player.z=boss.z-11.5;
+  player.addUnits(15);
+  player.fireTimer=1000;
+  app.bossEngaged=true;
+  system.begin(boss);
+  const charge=system.phase;
+  assert.equal(charge.kind,'charge');
+  const count=player.count;
+  while(!charge.dashing) app.fsm.update(1/60);
+  // A preceding hit grants brief invulnerability. Contact that is still
+  // ongoing once that protection expires must remain capable of hitting.
+  player.invulnTimer=.54;
+  while(charge.dashing) app.fsm.update(1/60);
+  assert.equal(player.count,count-3);
+  while(system.phase) app.fsm.update(1/60);
+  assert.equal(player.count,count-3,'the retreat cannot hit again');
+
+  player.addShield(1);
+  system.begin(boss);
+  assert.equal(system.phase.kind,'fissure');
+  while(system.phase) app.fsm.update(1/60);
+  app.fsm.update(1/60);
+  assert.equal(player.shield,0);
+  assert.equal(player.count,count-3);
+  assert.ok(app.hud.floaters.some(floater=>floater.text==='护盾 −1'));
+  for(let i=0;i<60;i++) app.fsm.update(1/60);
+  assert.equal(player.count,count-4);
+});
+
 test('enraged attacks retain at least one safe lane and all threats pause, interrupt and dispose',()=>{
   for(const biome of ['harbor','arctic_glacier']) {
     const boss=arena(biome),system=app.bosses;

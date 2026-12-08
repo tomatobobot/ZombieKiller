@@ -101,6 +101,6 @@ test('floating feedback merges rapid hits, bounds damage labels and keeps concis
   for(let i=0;i<30;i++) h.spawnFloater(i*2,2,i*3,'护盾 +2层!');
   assert.ok(h.floaters.length<=14);assert.ok(h.floaters.every(f=>f.text.length<=12));
   assert.equal(floaterLabel('医疗兵归队!'),null);assert.equal(floaterLabel('霜电连锁'),null);
-  assert.equal(floaterLabel('护盾格挡!'),'◇');assert.equal(floaterLabel('精准闪避 +12充能'),'↔+12ϟ');
+  assert.equal(floaterLabel('护盾格挡!'),'护盾 −1');assert.equal(floaterLabel('精准闪避 +12充能'),'↔+12ϟ');
   assert.equal(floaterLabel('腐蚀喷吐 -2人'),'👥 -2');
 });

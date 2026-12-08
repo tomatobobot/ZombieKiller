@@ -4,7 +4,7 @@ import { Audio } from '../platform/audio.js';
 import {BOSS_THEMES,BOSS_COMBAT} from '../data/bosses.js';
 import { disposeBranch } from '../rendering/dispose.js';
 import {themedPhase,impactThemed,updateField} from './themed-boss-patterns.js';
-import {beginBossWeapon,updateBossWeapon} from './boss-weapons.js';
+import {beginBossWeapon,updateBossWeapon,leadTargetZ} from './boss-weapons.js';
 import {repositionBoss} from './boss-movement.js';
 import {updateEnemyProjectile} from '../rendering/enemy-projectile.js';
 import {bossLaneZone} from './boss-pattern-zones.js';
@@ -13,6 +13,8 @@ import {SkillFxArt} from '../rendering/skill-fx-art.js';
 import {BOSS_ATTACK_STYLES,bossReleaseAt} from '../data/boss-attacks.js';
 import {createEnemyProjectile} from '../rendering/enemy-projectile.js';
 import {createBossFieldView,updateBossFieldView,createBossSweepView,updateBossSweepView} from '../rendering/boss-attack-view.js';
+
+const GLACIER_DASH_DURATION=.55;
 
 /** Fixed targets, visible windups and bounded hazards, independent of decorative VFX. */
 class BossSystem {
@@ -93,7 +95,11 @@ class BossSystem {
     if(boss.theme==='harbor' && attack===1) zones=[{x:(p.x>=0?1:-1)*ch.roadWidth/4,z:(minZ+maxZ)/2,width:ch.roadWidth/2-.35,length:maxZ-minZ}];
     const kind=boss.theme==='harbor' ? attack===0?'cannon':'chain' : attack===0?'charge':'fissure';
     const duration=kind==='charge'?1.5:1.35;
-    this.phase={kind,elapsed:0,duration,zones,impactZ:p.z,markers:zones.map(z=>this.marker(z,theme.color)),start:{x:boss.x,z:boss.z},target:{x:zones[0].x,z:p.z+2.5},balls:[]};
+    const target=kind==='charge'?{
+      x:zones[0].x,
+      z:leadTargetZ(game,boss,duration+GLACIER_DASH_DURATION)+boss.radius*.8
+    }:null;
+    this.phase={kind,elapsed:0,duration,zones,impactZ:p.z,markers:zones.map(z=>this.marker(z,theme.color)),start:{x:boss.x,z:boss.z},target,balls:[]};
     this.phase.releaseAt=kind==='cannon'?duration*.3:bossReleaseAt(this.phase);
     boss.art.begin('cast',this.phase.releaseAt,kind==='cannon'?'weapon':BOSS_ATTACK_STYLES[kind]);Audio.playBossWindup(BOSS_ATTACK_STYLES[kind]);
     this.phase.hand=boss.art.hand;
@@ -112,7 +118,7 @@ class BossSystem {
     if(!phase.fired && !phase.released) boss.art.release('cast');
     if(impactThemed(this,boss,phase)) {game.world.shake(.2,.18);Audio.playExplosion();return;}
     if(phase.kind==='charge') {
-      phase.elapsed=0;phase.duration=.55;phase.dashing=true;
+      phase.elapsed=0;phase.duration=GLACIER_DASH_DURATION;phase.dashing=true;
       boss.art.begin('dash');
       boss.phaseLabel='冰脊冲锋 · 侧移闪避';return;
     }
@@ -139,13 +145,13 @@ class BossSystem {
     boss.attackState='ready';boss.attackProgress=0;
     boss.vulnerableTimer=1.25;boss.phaseLabel='破绽显露 · 伤害 +20%';
   }
-  update(dt) {
+  update(dt, previousPlayerZ=this.game.player?.z) {
     if(this.game.fsm.currentStateId!=='PLAYING') return;
-    this.updateCombat(dt);
+    this.updateCombat(dt,previousPlayerZ);
     const boss=this.game.boss;
     if(boss?.art && !boss.dead && this.game.bossEngaged) boss.art.update(dt,this.phase);
   }
-  updateCombat(dt) {
+  updateCombat(dt,previousPlayerZ) {
     const game=this.game,boss=game.boss;
     if(game.fsm.currentStateId!=='PLAYING') return;
     if(!boss || boss.dead) {if(this.root) this.clear();return;}
@@ -194,10 +200,16 @@ class BossSystem {
       if(t===1) {boss.art.begin('settle');this.recover(boss);}
     } else if(phase.dashing) {
       const eased=t*t*(3-2*t);
+      const previousBossZ=boss.z,p=game.player,zone=phase.zones[0];
       boss.x=THREE.MathUtils.lerp(phase.start.x,phase.target.x,eased);
       boss.z=THREE.MathUtils.lerp(phase.start.z,phase.target.z,eased);
       boss.group.position.set(boss.x,0,boss.z);
-      if(!phase.hit && Math.abs(game.player.x-phase.target.x)<phase.zones[0].width/2+.2 && Math.abs(boss.z-game.player.z)<boss.radius+1 && game.player.y<1.2) {this.damage(3,'冰脊冲锋');phase.hit=true;}
+      const startGap=previousBossZ-previousPlayerZ,endGap=boss.z-p.z;
+      const reach=boss.radius+1;
+      const crossed=Math.min(startGap,endGap)<reach && Math.max(startGap,endGap)>-reach;
+      // An existing invulnerability window may expire while the charge is
+      // still in contact. Only damage, a shield block or a dodge uses the hit.
+      if(!phase.hit && crossed && this.contains(zone)) phase.hit=Boolean(this.damage(3,'冰脊冲锋'));
       if(t===1) {
         phase.markers.forEach(m=>this.remove(m));
         phase.dashing=false;phase.returning=true;phase.elapsed=0;phase.duration=Math.max(1.4,Math.min(2.4,Math.abs(phase.start.z-boss.z)/6));phase.from={x:boss.x,z:boss.z};

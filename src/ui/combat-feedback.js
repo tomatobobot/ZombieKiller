@@ -4,7 +4,7 @@ function floaterLabel(value) {
   if(/^[\d]+$/.test(text)) return text;
   if(/归队|霜电连锁|燃烧连爆|获得 |换装 /.test(text)) return null;
   if(/精准闪避/.test(text)) return `↔${text.match(/\+\d+/)?.[0] || ''}ϟ`;
-  if(/护盾格挡/.test(text)) return '◇';
+  if(/护盾格挡/.test(text)) return '护盾 −1';
   if(/护甲击破/.test(text)) return '◇ ↓';
   if(/霜蚀/.test(text)) return '❄ ↓';
   if(/疫病治疗/.test(text)) return '✚';

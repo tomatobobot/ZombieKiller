@@ -505,7 +505,7 @@ class GameApp {
     // 5. 更新门、障碍、奖励球、敌人
     this.interactions.update(dt, halfW, previousX, previousZ);
     if(this._endIfDefeated()) return;
-    this.bosses.update(dt);
+    this.bosses.update(dt, previousZ);
     if(this._endIfDefeated()) return;
     this.rescues.update(dt);
     this.builds.update(dt);
