@@ -4,6 +4,7 @@ import { ENEMIES } from '../src/data/enemies.js';
 import { VESSELS } from '../src/data/vessels.js';
 import { BUILD_PAIRS, BUILD_CARDS } from '../src/data/builds.js';
 import { UPGRADES } from '../src/data/expeditions.js';
+import {attackKind,ENEMY_ATTACKS,isRangedAttack} from '../src/data/enemy-tactics.js';
 import { grantSupport } from '../src/systems/support-rewards.js';
 
 const frame = document.getElementById('game');
@@ -19,6 +20,7 @@ let previewShore = false;
 let previewSquadMode = false;
 let previewAimMode = false;
 let previewMaterial = null;
+let previewMonster=null;
 let demoFrame = null;
 const shaderErrors=[];
 
@@ -51,6 +53,7 @@ function prepare() {
   previewSquadMode = false;
   previewAimMode = false;
   previewMaterial=null;
+  previewMonster=null;
   app.ui.interface.canvas.style.visibility='';
   if(app.hud.canvas) app.hud.canvas.style.visibility='';
   app.startChapter(Number(selector.value));
@@ -60,7 +63,10 @@ function prepare() {
 
 function render() {
   if(app.fsm.currentStateId==='PAUSED' && !previewAimMode) app.player.update(.3,app.runTime,app.currentChapter.roadWidth/2,0);
-  if(previewMaterial) {
+  if(previewMonster) {
+    const e=previewMonster;
+    app.camera.position.set(e.x,3.4,e.z-6.3);app.camera.lookAt(e.x,e.spriteH*.52,e.z);
+  } else if(previewMaterial) {
     const {kind,object}=previewMaterial;
     if(kind==='water') {app.camera.position.set(-12,-1.4,-9);app.camera.lookAt(-5,-6.3,14);}
     else if(kind==='landmark') {
@@ -254,6 +260,8 @@ async function initialize(game) {
   if(params.has('shaderAudit')) {await auditSceneShaders();return;}
   if(params.has('renderAudit')) {await auditRenderWork();return;}
   if(params.has('bossAudit')) {await auditBossBattles(params.get('bossAudit')==='all');return;}
+  if(params.has('monsterAudit')) {await app.assets.whenReady();await auditMonsterAttacks();return;}
+  if(params.has('monsterMotion')) {await app.assets.whenReady();previewMonsterAttack(params.get('monsterMotion'),params.get('monsterFrame'));return;}
   if(params.has('bossMotion')) {previewBossMotion(params.get('pose'));return;}
   if(params.has('panelAudit')) {auditPanelRedraws();return;}
   for (const key of ['canyon_horizon_v2','glacier_horizon_v2','desert_horizon_v2','volcanic_horizon_v2','terrain_cliffs_v1','riverbank_gravel_v1','shore_foam_mask_v1','lava_flow_v1','basalt_bank_v1','player_loadouts_a_v2','player_loadouts_b_v2','player_supports_v1']) app.assets.onTextureReady(key, render);
@@ -417,6 +425,72 @@ function previewEnemy() {
   return enemy;
 }
 document.getElementById('bomber').onclick = previewEnemy;
+document.getElementById('monster-motion').onclick=async()=>{await app.assets.whenReady();previewMonsterAttack(document.getElementById('enemy').value);};
+document.getElementById('monster-audit').onclick=async()=>{await app.assets.whenReady();await auditMonsterAttacks();};
+function monsterArena(id) {
+  prepare();previewEncounterMode=true;
+  for(const key of ['enemies','props','gates','doors','survivors']) {for(const entity of app[key])entity.dispose();app[key]=[];}
+  app.boss=null;app.bosses.clear();app.expedition.clear();app.expedition.route.restTimer=1000;
+  app.currentChapter={...app.currentChapter,moveSpeed:0};
+  Object.assign(app.player,{x:0,targetX:0,z:0,forwardSpeed:0,fireTimer:1000,invulnTimer:1000});
+  const enemy=app.levels.spawnEnemy(id,0,ENEMY_ATTACKS[ENEMIES[id]?.ability]?.dash?12:8);
+  enemy.abilityCooldown=100;enemy.hp=enemy.maxHp=1e6;
+  const ally=app.levels.spawnEnemy('LittleEnemy',3,enemy.z+1);ally.hp*=.3;ally.movementLocked=true;ally.abilityCooldown=100;
+  previewMonster=enemy;app.ui.interface.canvas.style.visibility='hidden';app.hud.canvas.style.visibility='hidden';
+  return enemy;
+}
+function previewMonsterAttack(id,frame=null) {
+  if(!ENEMIES[id] || id==='BOSSEnemy')id='SpitterEnemy';
+  document.getElementById('enemy').value=id;
+  const enemy=monsterArena(id);enemy.movementLocked=true;
+  app.fsm.changeState('PLAYING');app.enemyAbilities.cast(enemy,attackKind(enemy));
+  if(frame!==null && Number.isFinite(Number(frame))) {
+    const art=enemy.attackArt;art.age=1;art.frameFloat=Math.max(0,Math.min(11,Number(frame)));art.draw();
+    app.fsm.changeState('PAUSED');app.ui.dom.pauseModal.classList.add('hidden');render();
+    status.textContent=`怪物攻击定格 · ${enemy.spec.name} · 姿态 ${art.frameFloat.toFixed(2)} · GPU 错误 ${shaderErrors.length}`;
+    return;
+  }
+  animateDemo(()=>{
+    if(app.fsm.currentStateId!=='PLAYING')return false;
+    const art=enemy.attackArt;
+    if(enemy.dead) {
+      status.textContent=`${enemy.spec.name} · 自爆完成 · GPU 错误 ${shaderErrors.length}`;return false;
+    }
+    if(!enemy.casting && !art?.active && enemy.abilityCooldown>1) {
+      enemy.x=0;enemy.z=8;enemy.abilityCooldown=.9;enemy.recoveryTimer=0;
+    }
+    // Close-up uses the actual battle timers; only actor translation and the
+    // inspection camera are held still between attacks.
+    app.cameraPos.set(enemy.x,3.4,enemy.z-6.3);app.cameraLook.set(enemy.x,enemy.spriteH*.52,enemy.z);
+    app.camera.position.copy(app.cameraPos);app.camera.lookAt(app.cameraLook);
+    app.requestRender();
+    status.textContent=`怪物连续攻击 · ${enemy.spec.name} · ${art?.mode || '准备'} / ${(art?.frameFloat || 0).toFixed(2)} · 出手 ${app.enemyAbilities.pending.some(c=>c.source===enemy && c.launched)?'已发射':'准备中'} · GPU 错误 ${shaderErrors.length}`;
+  });
+  render();
+}
+async function auditMonsterAttacks() {
+  const results=[];
+  for(const id of Object.keys(ENEMIES).filter(id=>id!=='BOSSEnemy')) {
+    const enemy=monsterArena(id),before=shaderErrors.length;
+    app.player.invulnTimer=1000;app.fsm.changeState('PLAYING');
+    const began=app.enemyAbilities.cast(enemy,attackKind(enemy)),cast=app.enemyAbilities.pending.find(c=>c.source===enemy);
+    const poses=new Set([0]);let visible=false,launched=false,anchored=true;
+    for(let i=0;i<200 && began && (enemy.casting || enemy.attackArt.active);i++) {
+      app.runTime+=1/60;app.enemyAbilities.update(1/60);
+      enemy.update(1/60,app.runTime,0,0,app.currentChapter.roadWidth/2,null);
+      const art=enemy.attackArt;poses.add(Math.floor(art.frameFloat));launched ||= !!cast.launched;
+      visible ||= art.view.mesh.visible;
+      anchored &&= Math.abs(art.view.mesh.position.y-art.view.span/2)<1e-6 && enemy.group.scale.x===enemy.baseScale && enemy.group.scale.y===enemy.baseScale;
+      if(i%5===0)render();
+    }
+    app.fsm.changeState('PAUSED');app.ui.dom.pauseModal.classList.add('hidden');render();
+    const passed=began && visible && anchored && poses.size>=(id==='BomberEnemy'?6:12) && (!isRangedAttack(cast.kind) || launched) && shaderErrors.length===before;
+    results.push({id,passed,poses:poses.size});
+    status.textContent=`怪物动作验收 ${results.length}/29 · ${enemy.spec.name} ${passed?'通过':'失败'} · ${poses.size} 个姿态 · GPU 错误 ${shaderErrors.length}`;
+    await new Promise(requestAnimationFrame);
+  }
+  status.textContent=`怪物动作验收完成 ${results.filter(r=>r.passed).length}/29 · GPU 错误 ${shaderErrors.length} · ${results.filter(r=>!r.passed).map(r=>`${r.id}:${r.poses}帧`).join('，') || '近战、冲锋、远程和辅助动作全部通过'}`;
+}
 document.getElementById('enemy-demo').onclick = () => {
   const enemy = previewEnemy();
   if (!enemy) return;

@@ -4,6 +4,7 @@ import { THREE } from '../engine/three.js';
 import { disposeBranch } from '../rendering/dispose.js';
 import { createSheetCloneTexture, createContactShadow } from '../rendering/entity-resources.js';
 import { isRangedAttack, isChannel, enemyAwakeDistance, ENEMY_ATTACKS } from '../data/enemy-tactics.js';
+import {ENEMY_MOTION} from '../data/enemy-motion.js';
 
 class EnemyEntity {
   constructor(scene, typeId, x, z, hpScale = 1, customHp = null, isMiniBoss = false, speedScale = 1, artOverride = null) {
@@ -122,6 +123,12 @@ class EnemyEntity {
     this.group.visible = false;
   }
 
+  preloadAttackArt() {
+    if(this.isBoss || this.attackArtRequested)return;
+    this.attackArtRequested=true;
+    Assets.load((ENEMY_MOTION[this.typeId] || ENEMY_MOTION.LittleEnemy).attack.key,true);
+  }
+
   setFrame(frame) {
     const rect=this.atlasRects?.[frame];
     if(rect) {
@@ -183,7 +190,8 @@ class EnemyEntity {
       this.hurtFlashTimer -= dt;
       this.spriteMat.color.set('#FF9A9A');
       const sq = 1 + (this.hurtFlashTimer / 0.09) * 0.09;
-      this.group.scale.set(this.baseScale * sq, this.baseScale * (2 - sq), this.baseScale * sq);
+      if(this.attackArt?.active)this.group.scale.setScalar(this.baseScale);
+      else this.group.scale.set(this.baseScale * sq, this.baseScale * (2 - sq), this.baseScale * sq);
     } else if (this.slowTimer > 0) {
       this.spriteMat.color.set('#74D7FF');
       this.group.scale.setScalar(this.baseScale);
@@ -203,6 +211,7 @@ class EnemyEntity {
       this.group.position.set(this.x,0,this.z);this.group.rotation.y=0;
       return;
     }
+    this.preloadAttackArt();
 
     const distZ = this.z - playerZ;
     const activeMove = distZ < enemyAwakeDistance(this) && distZ > -4;
@@ -262,18 +271,10 @@ class EnemyEntity {
       this.spriteMesh.position.y = (this.spriteH * breath) / 2;
     }
 
-    if(this.attackState==='windup') {
-      const brace=.06+.07*this.attackProgress;
-      this.spriteMesh.scale.set(1+brace*.4,1-brace,1);
-      this.spriteMesh.position.y=this.spriteH*(1-brace)/2;
-      this.spriteMat.color.set('#FFD6A0');
-    }
-    if(this.attackState==='aim') {
-      this.spriteMat.color.lerp(this.attackTint,.35);this.spriteMesh.scale.y=.97;
-    }
-    if(this.attackState==='channel') this.spriteMat.color.lerp(this.attackTint,.2+this.attackProgress*.25);
-    if(this.attackState==='dash') {
-      this.spriteMesh.scale.set(1.08,.9,1);this.spriteMesh.position.y=this.spriteH*.45;
+    if(this.attackArt?.active) {
+      this.spriteMesh.scale.set(1,1,1);this.spriteMesh.position.y=this.spriteH/2;
+      this.attackArt.view.material.color.copy(this.spriteMat.color);
+      this.attackArt.view.material.opacity=this.spriteMat.opacity;
     }
     this.group.position.set(this.x, 0, this.z);
     this.group.rotation.y = this.yaw;
@@ -281,6 +282,7 @@ class EnemyEntity {
   }
 
   dispose() {
+    this.attackArt?.dispose();
     this.scene.remove(this.group);
     disposeBranch(this.group);
   }

@@ -164,6 +164,7 @@ test('summons have per-caster and scene limits; pause and restart freeze/clear a
   for (let pulse = 0; pulse < 5; pulse++) {
     app.enemyAbilities.cast(summoner, 'summon');
     app.enemyAbilities.update(1.3);
+    app.enemyAbilities.update(.5);
   }
   assert.equal(summoner.summons, 6);
   assert.equal(app.enemies.length, 7);

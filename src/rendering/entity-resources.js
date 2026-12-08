@@ -88,6 +88,8 @@ function createSheetCloneTexture(sheetKey, frames, grid = { columns: frames, row
   tex.wrapT = THREE.ClampToEdgeWrapping;
   tex.minFilter = THREE.LinearFilter;
   tex.magFilter = THREE.LinearFilter;
+  // Atlas views use linear sampling and never read mip levels.
+  tex.generateMipmaps = false;
   tex.repeat.set(1 / grid.columns, 1 / grid.rows);
   tex.offset.set(grid.column / grid.columns, (grid.rows - 1 - grid.row) / grid.rows);
   if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;

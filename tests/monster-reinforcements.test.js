@@ -72,7 +72,7 @@ test('new casts launch automatically, share difficulty attack slots and do not c
 });
 
 test('ember pools persist after the thrower dies, tick within the warning, freeze on menus and release on restart',()=>{
-  arena();const enemy=caster('EmberEnemy'),pending=cast(enemy);enemy.kill();
+  arena();const enemy=caster('EmberEnemy'),pending=cast(enemy);app.enemyAbilities.update(pending.launchDelay+.001);enemy.kill();
   app.player.x=4;app.enemyAbilities.update(pending.total+.01);
   assert.equal(app.enemyAbilities.hazards.length,1);const hazard=app.enemyAbilities.hazards[0];
   assert.equal(hazard.kind,'ember');app.player.x=hazard.x;app.player.z=hazard.z;
@@ -91,6 +91,7 @@ test('ward armor is capped, excludes dead/far/boss targets, absorbs actual bulle
     assert.equal(ally.armor>0,!interrupted);assert.equal(far.armor,0);assert.equal(dead.armor,0);assert.equal(boss.armor,0);
     if(!interrupted) {
       ally.update(0,0,0,0,6);assert.equal(ally.spriteMat.color.getHexString(),'b4dcff');
+      app.enemyAbilities.update(.5);
       const next=cast(source);app.enemyAbilities.update(next.total+.01);assert.equal(ally.armor,ally.maxHp*.2);
       // The ally's lane is clear of caster/boss footprints; trace tests cover
       // interception separately, while this shot checks actual armor damage.

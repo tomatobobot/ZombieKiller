@@ -21,8 +21,9 @@ function patch(a,b,x,y,dx,dy) {
   return cost;
 }
 function estimateMotion(a,b,grid=32) {
+  if(grid!==16 && grid!==32)throw Error('Unsupported motion grid');
   let previous=null,previousGrid=0;
-  for(const size of [32,64,128]) {
+  for(const size of grid===16?[32,64]:[32,64,128]) {
     const A=resize(a,size),B=resize(b,size),g=size/4,field=new Float32Array(g*g*2),mask=new Uint8Array(g*g);
     for(let y=0;y<g;y++)for(let x=0;x<g;x++) {
       const px=Math.round((x+.5)*4-.5),py=Math.round((y+.5)*4-.5),i=y*g+x;
@@ -61,7 +62,7 @@ function estimateMotion(a,b,grid=32) {
     const i=(y*grid+x)*2;
     for(const k of [x?i-2:i,y?i-grid*2:i])for(let c=0;c<2;c++)previous[i+c]=clamp(previous[i+c],previous[k+c]-1.35,previous[k+c]+1.35);
   }
-  for(let i=0;i<previous.length;i+=2) {previous[i]/=128;previous[i+1]/=-128;}
+  for(let i=0;i<previous.length;i+=2) {previous[i]/=grid*4;previous[i+1]/=-grid*4;}
   return previous;
 }
 export {estimateMotion};

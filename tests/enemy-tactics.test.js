@@ -52,6 +52,7 @@ test('ranged enemies engage before the first long-range volley arrives; killing 
   const enemy=app.levels.spawnEnemy('SpitterEnemy',0,46);
   tick(.14);const cast=app.enemyAbilities.pending.find(c=>c.source===enemy);
   assert.ok(cast?.projectile);assert.ok(cast.z>app.player.z);assert.ok(cast.timer>=1);
+  assert.equal(cast.projectile.visible,false);tick(cast.launchDelay+.001);assert.equal(cast.launched,true);
   enemy.kill();app.player.z=cast.z;const count=app.player.count;
   tick(cast.timer+.01);assert.ok(app.player.count<count);assert.equal(app.enemyAbilities.hazards.length,1);
 });
@@ -64,7 +65,8 @@ test('body contact damages without deleting the monster, while its warned skill 
   enemy.abilityCooldown=0;tick(.01);const cast=app.enemyAbilities.pending[0];
   assert.equal(cast.kind,'swipe');assert.equal(enemy.attackState,'windup');assert.equal(app.player.count,afterContact);
   app.player.update(cast.total+.01,app.runTime,6,0);
-  tick(cast.total+.01);assert.ok(app.player.count<afterContact);assert.equal(enemy.dead,false);assert.equal(enemy.attackState,'ready');assert.ok(enemy.recoveryTimer>0);
+  tick(cast.total+.01);assert.ok(app.player.count<afterContact);assert.equal(enemy.dead,false);assert.equal(enemy.attackState,'recover');assert.ok(enemy.recoveryTimer>0);
+  tick(.5);assert.equal(enemy.attackState,'ready');
   app.interactions.update(.2,6);assert.ok(enemy.z>app.player.z,'contact recoil and melee recovery keep the monster in front where return fire can reach it');
 });
 
@@ -124,7 +126,9 @@ test('area attacks remain consequential for large squads, while shields, pause, 
   app.enemyAbilities.cast(enemy,'slam');const cast=app.enemyAbilities.pending[0];
   for(const state of ['PAUSED','CHOOSING']) {app.fsm.changeState(state);app.enemyAbilities.update(5);assert.equal(cast.timer,cast.total);}
   app.fsm.changeState('PLAYING');tick(cast.total+.01);assert.equal(app.player.count,89);assert.equal(app.enemyAbilities.stats.squadLost,11);
+  tick(.5);
   app.player.invulnTimer=0;app.player.addShield(1);app.enemyAbilities.cast(enemy,'slam');tick(1.1);assert.equal(app.player.count,89);assert.equal(app.player.shield,0);
+  tick(.5);
   app.enemyAbilities.cast(enemy,'slam');const waiting=app.enemyAbilities.pending[0];app.player.count=0;tick(2);assert.equal(waiting.timer,waiting.total);
   app.startChapter(17);assert.equal(app.enemyAbilities.pending.length,0);assert.equal(app.enemyAbilities.root.children.length,0);assert.equal(app.enemyAbilities.stats.started,0);
 });

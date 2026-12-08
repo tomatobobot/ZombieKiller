@@ -425,6 +425,7 @@ class GameApp {
     // 1~8 关精编，其余关卡确定性递进；救援和补给随后按解锁配置生成。
     this.levels.populate(base);
     for(const enemy of this.enemies) this.performance.observe(enemy);
+    for(const enemy of this.enemies)if(enemy.z-this.player.z<=110)enemy.preloadAttackArt();
     this.rescues.populate(base);
     // Warm the art of actual pickups before the squad can reach them. A late
     // weapon switch still keeps the previous generated figure until ready.
@@ -645,7 +646,7 @@ class GameApp {
     this._clearLevelEntities();
     disposeBranch(this.scene);
     this.skillFxArt.dispose();
-    this.bossFxArt?.dispose();this.bossMotionFields?.dispose();
+    this.bossFxArt?.dispose();this.bossMotionFields?.dispose();this.enemyMotionFields?.dispose();
     this.world.dispose();
     this.environmentTarget?.dispose();
     this.renderer.dispose();

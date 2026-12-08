@@ -5,6 +5,7 @@ import { wardTargets, finishReinforcementAttack, splitDefeatedEnemy } from './en
 import {supportTargets,finishExpandedAttack,applyExpandedHit,updateExpandedField} from './enemy-expansion-abilities.js';
 import {createEnemyProjectile,updateEnemyProjectile} from '../rendering/enemy-projectile.js';
 import {createEnemyField,updateEnemyField} from '../rendering/enemy-field.js';
+import {EnemyAttackArt} from '../rendering/enemy-attack-art.js';
 
 function segmentDistance(px,pz,ax,az,bx,bz) {
   const dx=bx-ax,dz=bz-az,length=dx*dx+dz*dz;
@@ -45,7 +46,7 @@ class EnemyAbilitySystem {
   }
   cast(enemy,kind) {
     const spec=ENEMY_ATTACKS[kind],game=this.game,p=game.player;
-    if(!spec || !p || enemy.casting || enemy.dead || this.pending.length>=24) return false;
+    if(!spec || !p || enemy.casting || enemy.attackArt?.active || enemy.dead || this.pending.length>=24) return false;
     if(kind==='ward' && (!wardTargets(game,enemy).length || this.pending.filter(c=>c.kind==='ward').length>=2)) return false;
     if((kind==='rally' || kind==='purify') && !supportTargets(game,enemy,kind).length) return false;
     if(['ward','rally','purify'].includes(kind) && this.pending.filter(c=>['ward','rally','purify'].includes(c.kind)).length>=2) return false;
@@ -61,12 +62,15 @@ class EnemyAbilitySystem {
     if(rangedAttack(kind)) {
       projectile=createEnemyProjectile(game,kind,color);this.root.add(projectile,projectile.userData.trail);
       projectile.position.set(enemy.x,1.2,enemy.z);
+      projectile.visible=projectile.userData.trail.visible=false;
     }
-    const cast={source:enemy,kind,x,z,startX:enemy.x,startZ:enemy.z,timer:total,total,projectile,dustTimer:0,phase:'windup',lockedBefore:enemy.movementLocked};
+    const launchDelay=rangedAttack(kind)?Math.min(.5,total*.4):0;
+    const cast={source:enemy,kind,x,z,startX:enemy.x,startZ:enemy.z,timer:total,total,projectile,dustTimer:0,phase:'windup',lockedBefore:enemy.movementLocked,
+      launchDelay,flightTime:total-launchDelay,launched:false};
     this.pending.push(cast);enemy.casting=true;
-    if(rangedAttack(kind)) {enemy.attackState='aim';enemy.attackProgress=0;}
-    if(isChannel(kind)) {enemy.attackState='channel';enemy.attackProgress=0;}
-    if(!isChannel(kind) && !rangedAttack(kind)) {enemy.movementLocked=true;enemy.attackState='windup';}
+    enemy.attackState=rangedAttack(kind)?'aim':isChannel(kind)?'channel':'windup';enemy.attackProgress=0;
+    enemy.movementLocked=true;
+    enemy.attackArt ||= new EnemyAttackArt(enemy,game);enemy.attackArt.begin(cast);
     if(kind==='rush') enemy.chargeState='windup';
     if(!isChannel(kind)) {this.stats.started++;this.stats.byKind[kind]=(this.stats.byKind[kind] || 0)+1;this.nextAttackAt=game.runTime+this.pressure.stagger;}
     return true;
@@ -117,10 +121,13 @@ class EnemyAbilitySystem {
       if(kind==='detonate') {source.kill();game.vfx.explode(x,.3,z,{type:'fire',radius:2.8,scale:.8});}
     }
   }
-  release(cast,interrupted=false) {
-    const source=cast.source;source.casting=false;source.movementLocked=cast.lockedBefore;
-    source.attackProgress=0;
-    source.attackState='ready';source.chargeState='ready';
+  release(cast,interrupted=false,advancedDt=0) {
+    const source=cast.source;source.casting=false;source.chargeState='ready';
+    if(interrupted)source.attackArt?.cancel();
+    else source.attackArt?.release(isChannel(cast.kind) || rangedAttack(cast.kind)?5:ENEMY_ATTACKS[cast.kind].dash?7:6,Math.max(0,-cast.timer),advancedDt);
+    if(!source.attackArt?.active) {
+      source.movementLocked=cast.lockedBefore;source.attackProgress=0;source.attackState='ready';
+    }
     if(!isChannel(cast.kind) && !rangedAttack(cast.kind)) source.recoveryTimer=.55;
     if(interrupted) this.stats.interrupted++;
     for(const mesh of [cast.projectile?.userData.trail,cast.projectile]) this.remove(mesh);
@@ -146,11 +153,23 @@ class EnemyAbilitySystem {
     }
     for(let i=this.pending.length-1;i>=0;i--) {
       const cast=this.pending[i],source=cast.source,spec=ENEMY_ATTACKS[cast.kind];
-      if(source.dead && !rangedAttack(cast.kind)) {this.release(cast,true);this.pending.splice(i,1);continue;}
+      if(source.dead && !cast.launched) {this.release(cast,true);this.pending.splice(i,1);continue;}
       cast.timer-=dt*(cast.phase==='dash'?Math.max(.3,source.slowFactor):1);
       const progress=THREE.MathUtils.clamp(1-cast.timer/cast.total,0,1);
       source.attackProgress=progress;
-      if(cast.projectile) updateEnemyProjectile(game,cast,progress);
+      if(cast.projectile) {
+        const elapsed=cast.total-cast.timer;
+        if(!cast.launched && elapsed>=cast.launchDelay) {
+          // Release from the authored hand/muzzle pose, never the idle body
+          // centre. A projectile that has left the hand survives caster death.
+          source.attackArt.release(5,elapsed-cast.launchDelay,dt);
+          const origin=source.attackArt.origin();
+          cast.startX=origin.x;cast.startY=origin.y;cast.startZ=origin.z;cast.endY=.3;
+          cast.launched=true;cast.phase='flight';
+          cast.projectile.visible=cast.projectile.userData.trail.visible=true;
+        }
+        if(cast.launched)updateEnemyProjectile(game,cast,THREE.MathUtils.clamp((elapsed-cast.launchDelay)/cast.flightTime,0,1));
+      }
       if(cast.phase==='dash') {
         const previousX=source.x,previousZ=source.z;
         source.x=THREE.MathUtils.lerp(cast.startX,cast.x,progress);source.z=THREE.MathUtils.lerp(cast.startZ,cast.z,progress);
@@ -166,14 +185,15 @@ class EnemyAbilitySystem {
         cast.phase='dash';cast.timer=cast.total=spec.dash;source.attackState='dash';source.chargeState='dash';continue;
       }
       if(cast.phase!=='dash') this.finish(cast);
-      this.release(cast);this.pending.splice(i,1);
+      this.release(cast,false,dt);this.pending.splice(i,1);
     }
     const candidates=[];
     for(const enemy of game.enemies) {
+      enemy.attackArt?.update(dt);
       if(enemy.dead || enemy.isBoss || enemy.z<p.z-4 || enemy.z>p.z+enemyAwakeDistance(enemy) || enemy.entryTimer>0
         || enemy.group.visible===false || enemy.spawnFade!==undefined && enemy.spawnFade<.9) continue;
       enemy.abilityCooldown=Math.max(0,enemy.abilityCooldown-dt);
-      if(enemy.casting || enemy.recoveryTimer>0 || enemy.abilityCooldown>0) continue;
+      if(enemy.casting || enemy.attackArt?.active || enemy.recoveryTimer>0 || enemy.abilityCooldown>0) continue;
       const kind=attackKind(enemy),spec=ENEMY_ATTACKS[kind];
       const distance=Math.hypot(enemy.x-p.x,enemy.z-p.z);
       if(!spec || distance>spec.range) continue;
@@ -193,7 +213,8 @@ class EnemyAbilitySystem {
     }
   }
   clear() {
-    for(const cast of this.pending) this.release(cast);
+    for(const cast of this.pending) {cast.source.attackArt?.cancel();this.release(cast);}
+    for(const enemy of this.game.enemies)enemy.attackArt?.cancel();
     for(const entry of this.entries) entry.enemy.entryTimer=0;
     this.pending.length=0;this.hazards.length=0;this.entries.length=0;this.nextAttackAt=0;this.announcedTypes.clear();
     this.handledDeaths=new WeakSet();

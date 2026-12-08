@@ -74,7 +74,8 @@ test('ranged casts show atlas shots and trajectories, freeze with pause and rele
   assert.equal(app.enemyAbilities.cast(source,'spit'),true);const cast=app.enemyAbilities.pending[0],shot=cast.projectile;
   const {figure,core,trail}=shot.userData;assert.equal(source.attackState,'aim');assert.equal(figure.visible,true);
   assert.equal(figure.material.map,app.skillFxArt.texture);assert.equal(core.visible,false);
-  app.enemyAbilities.update(.25);assert.ok(source.attackProgress>0);
+  assert.equal(shot.visible,false);assert.equal(trail.visible,false);
+  app.enemyAbilities.update(cast.launchDelay+.25);assert.ok(source.attackProgress>0);assert.equal(cast.launched,true);
   const end=trail.geometry.attributes.position;assert.equal(end.count,2);
   assert.ok(Math.abs(end.getZ(1)-shot.position.z)<.0001);
   const point=shot.position.clone(),timer=cast.timer;app.fsm.changeState('PAUSED');app.enemyAbilities.update(5);

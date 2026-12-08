@@ -17,10 +17,8 @@ function updateEnemyProjectile(game,cast,progress) {
   projectile.position.set(startX+(x-startX)*progress,arcHeight(progress,cast),startZ+(z-startZ)*progress);
   figure.visible=projectile.userData.atlas.ready;core.visible=!figure.visible;
   figure.quaternion.copy(game.camera.quaternion);
-  if(cast.boss) {
-    tangent.set(x-startX,(cast.endY-cast.startY)+Math.cos(progress*Math.PI)*Math.PI*(cast.arcHeight || 0),z-startZ).transformDirection(game.camera.matrixWorldInverse);
-    figure.rotateZ(Math.atan2(-tangent.x,tangent.y));
-  } else figure.rotateZ(Math.atan2(x-startX,z-startZ));
+  tangent.set(x-startX,((cast.endY ?? 1.2)-(cast.startY ?? 1.2))+Math.cos(progress*Math.PI)*Math.PI*(cast.arcHeight ?? (cast.boss?0:3.5)),z-startZ).transformDirection(game.camera.matrixWorldInverse);
+  figure.rotateZ(Math.atan2(-tangent.x,tangent.y));
   const tail=Math.max(0,progress-(cast.boss?(cast.trailLength || 1.4)/Math.max(1,Math.hypot(x-startX,z-startZ)):.14)),positions=trail.geometry.attributes.position;
   positions.setXYZ(0,startX+(x-startX)*tail,arcHeight(tail,cast),startZ+(z-startZ)*tail);
   positions.setXYZ(1,projectile.position.x,projectile.position.y,projectile.position.z);positions.needsUpdate=true;

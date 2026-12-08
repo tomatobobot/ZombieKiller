@@ -5,6 +5,12 @@ const asset = (file, metadata = {}) => ({
 });
 
 const ASSET_MANIFEST = {
+  npc_attacks_core_v1:asset('npc_attacks_core_v1.png',{grid:{columns:12,rows:3},fractionalCells:true,minCellSize:100}),
+  npc_attacks_raiders_v1:asset('npc_attacks_raiders_v1.png',{grid:{columns:12,rows:4},fractionalCells:true,minCellSize:100}),
+  npc_attacks_casters_v1:asset('npc_attacks_casters_v1.png',{grid:{columns:12,rows:4},fractionalCells:true,minCellSize:100}),
+  npc_attacks_reinforcements_v1:asset('npc_attacks_reinforcements_v1.png',{grid:{columns:12,rows:6},fractionalCells:true,minCellSize:100}),
+  npc_attacks_expansion_a_v1:asset('npc_attacks_expansion_a_v1.png',{grid:{columns:12,rows:6},fractionalCells:true,minCellSize:100}),
+  npc_attacks_expansion_b_v1:asset('npc_attacks_expansion_b_v1.png',{grid:{columns:12,rows:6},fractionalCells:true,minCellSize:100}),
   scene_surfaces_v1:asset('scene_surfaces_v1.png',{grid:{columns:2,rows:2},fractionalCells:true,minCellSize:512}),
   storm_coast_horizon_v1:asset('storm_coast_horizon_v1.png',{grid:{columns:1,rows:1}}),
   overgrown_city_horizon_v1:asset('overgrown_city_horizon_v1.png',{grid:{columns:1,rows:1}}),
