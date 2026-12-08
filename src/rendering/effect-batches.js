@@ -5,6 +5,7 @@ import {updateVisibleMatrices} from './frame-transforms.js';
 function uploadRange(attribute,count) {
   attribute.clearUpdateRanges();attribute.addUpdateRange(0,count);attribute.needsUpdate=true;
 }
+const compareItems=(a,b)=>a.depth-b.depth || a.node.id-b.node.id;
 
 // Keep pooled simulation objects off the render tree. Compatible effects share
 // one instanced draw, with their original geometry, colour and alpha per item.
@@ -134,7 +135,7 @@ class EffectBatches {
       const mesh=bucket.mesh;mesh.count=items.length;mesh.visible=!!items.length;
       if(!items.length) continue;
       // Preserve back-to-front order within each translucent effect batch.
-      if(bucket.material.transparent) items.sort((a,b)=>a.depth-b.depth || a.node.id-b.node.id);
+      if(bucket.material.transparent) items.sort(compareItems);
       // Give Three's global transparent sort a representative world position.
       let x=0,y=0,z=0;
       for(const item of items) {const m=item.node.matrixWorld.elements;x+=m[12];y+=m[13];z+=m[14];}

@@ -26,7 +26,7 @@ class QualityController {
   }
   apply() {
     const deviceLevel=initialQuality();
-    if(this.mode==='auto' && deviceLevel!==this.deviceLevel) {this.level=deviceLevel;this.frames=[];this.slowWindows=0;}
+    if(this.mode==='auto' && deviceLevel!==this.deviceLevel) {this.level=deviceLevel;this.renderFPS=60;this.resolutionScale=1;this.frames=[];this.slowWindows=0;}
     this.deviceLevel=deviceLevel;
     this.mobile=mobileDevice();this._profile=null;
     const game=this.game, p=this.profile;
@@ -55,6 +55,7 @@ class QualityController {
   }
   sample(dt,work=0) {
     if(globalThis.document?.hidden || !Number.isFinite(dt) || dt<=0 || dt>0.25) {this.frames=[];return;}
+    if(this.game.fsm && this.game.fsm.currentStateId!=='PLAYING') {this.frames=[];return;}
     this.cooldown=Math.max(0,this.cooldown-dt);
     this.frames.push(dt);
     if(this.frames.length<this.profile.fps*2) return;

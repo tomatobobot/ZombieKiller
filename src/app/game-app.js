@@ -1,5 +1,5 @@
 import { Assets, preloadGameAssets } from '../assets/asset-store.js';
-import { EventBus, FSM } from '../core/runtime.js';
+import { FSM } from '../core/runtime.js';
 import { CONFIG } from '../data/config.js';
 import { THREE } from '../engine/three.js';
 import { BulletPool } from '../entities/bullet-pool.js';
@@ -11,7 +11,6 @@ import { SaveStore } from '../platform/save-store.js';
 import { QualityController } from '../platform/quality-controller.js';
 import { FrameClock } from '../platform/frame-clock.js';
 import { disposeBranch } from '../rendering/dispose.js';
-import * as Textures from '../rendering/textures.js';
 import { VFXSystem } from '../rendering/vfx.js';
 import { EffectBatches } from '../rendering/effect-batches.js';
 import {updateVisibleMatrices} from '../rendering/frame-transforms.js';
@@ -46,7 +45,6 @@ class GameApp {
       return;
     }
 
-    this.events = new EventBus();
     this.fsm = new FSM();
     this.subFsm = new FSM();
     this.hud = new HudCanvas(this.hudCanvasEl);
@@ -510,7 +508,7 @@ class GameApp {
     this.rescues.update(dt);
     this.builds.update(dt);
     this.expedition.update(dt);
-    if(this._endIfDefeated()) return;
+    if(this._endIfDefeated() || this.fsm.currentStateId!=='PLAYING') return;
 
     // 5.5 处理空袭轰炸队列与 BOSS 陨石打击队列
     if (this.pendingAirstrikes && this.pendingAirstrikes.length > 0) {

@@ -23,7 +23,7 @@ async function decryptResource(payload,key,id,subtle=globalThis.crypto?.subtle) 
   if(subtle) plain=await subtle.decrypt({name:'AES-GCM',iv,additionalData:aad,tagLength:128},key,ciphertext);
   else {
     if(!(key instanceof Uint8Array) || key.length!==32) throw new Error('Invalid resource credentials');
-    softwareGCM ||= import('@noble/ciphers/aes.js').then(module=>module.gcm);
+    softwareGCM ||= import('@noble/ciphers/aes.js').then(module=>module.gcm).catch(err=>{softwareGCM=null;throw err;});
     const gcm=await softwareGCM;
     // Yield between images on HTTP; software decryption runs only at preload.
     await new Promise(resolve=>setTimeout(resolve,0));

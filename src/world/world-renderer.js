@@ -19,6 +19,14 @@ import {createRoadMaterial} from '../rendering/road-material.js';
 import {surfaceMode} from '../data/surface-modes.js';
 import {bindMaterialEnvironment} from '../rendering/material-environment.js';
 
+const _sharedWorldGeos = new Map();
+function sharedWorldGeo(key, create) {
+  let geo = _sharedWorldGeos.get(key);
+  if (!geo) { geo = create(); geo.userData.shared = true; _sharedWorldGeos.set(key, geo); }
+  return geo;
+}
+const _cableStart = new THREE.Vector3(), _cableEnd = new THREE.Vector3(), _cableDir = new THREE.Vector3(), _upY = new THREE.Vector3(0, 1, 0);
+
 class WorldRenderer {
   constructor(game) {
     this.game = game;
@@ -119,9 +127,8 @@ class WorldRenderer {
     this.game.worldGroup.add(this.game.skyGroup);
 
     const skyTex = Textures.createSkyTexture(chapter.skyTop || biome.skyTop, chapter.fogColor || biome.fogColor, chapter.skyBottom || biome.skyBottom);
-    skyTex.userData.levelOwned = true;
     const skyDome = new THREE.Mesh(
-      new THREE.SphereGeometry(225, 28, 18),
+      sharedWorldGeo('skyDome', () => new THREE.SphereGeometry(225, 28, 18)),
       new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false })
     );
     skyDome.position.set(0, 10, 0);
@@ -154,8 +161,9 @@ class WorldRenderer {
     const frontier=FRONTIER_REGIONS.find(r=>r.biome===biome.id);
     const mountainBackdrop = Object.hasOwn(terrainCells, biome.id) || !!frontier;
     const skyHorizon = new THREE.Mesh(
-      frontier ? new THREE.CylinderGeometry(190,190,236,64,1,true,-Math.PI*.6,Math.PI*1.2)
-        : mountainBackdrop ? new THREE.PlaneGeometry(570, 190) : new THREE.CylinderGeometry(190, 190, 118, 64, 1, true),
+      frontier ? sharedWorldGeo('horizonFrontier', () => new THREE.CylinderGeometry(190,190,236,64,1,true,-Math.PI*.6,Math.PI*1.2))
+        : mountainBackdrop ? sharedWorldGeo('horizonPlane', () => new THREE.PlaneGeometry(570, 190))
+        : sharedWorldGeo('horizonCyl', () => new THREE.CylinderGeometry(190, 190, 118, 64, 1, true)),
       new THREE.MeshBasicMaterial({
         map: horizonTexture(biome.id), side: frontier?THREE.BackSide:mountainBackdrop ? THREE.DoubleSide : THREE.BackSide,
         transparent: true, forceSinglePass:true, fog: false, depthWrite: false, toneMapped: false
@@ -258,52 +266,63 @@ class WorldRenderer {
       metalness: 0.45
     });
 
+    const postGeo = sharedWorldGeo('post', () => new THREE.CylinderGeometry(0.08, 0.12, 2.8, 10));
+    const lampGeo = sharedWorldGeo('lamp', () => new THREE.SphereGeometry(0.22, 12, 10));
+    const pierGeo = sharedWorldGeo('pier', () => new THREE.CylinderGeometry(0.62, 0.78, 7.2, 12));
+    const towerH = 14.8;
+    const towerColGeo = sharedWorldGeo('towerCol', () => new THREE.CylinderGeometry(0.32, 0.45, towerH, 12));
+    const beaconGeo = sharedWorldGeo('beacon', () => new THREE.SphereGeometry(0.28, 10, 8));
+    const cableUnitGeo = sharedWorldGeo('cableUnit', () => new THREE.CylinderGeometry(0.038, 0.038, 1, 6));
+    const archGeo = biome.id === 'orbital_deck' ? sharedWorldGeo(`arch:${roadW}`, () => new THREE.TorusGeometry(roadW * 0.58 + 0.6, 0.22, 10, 28, Math.PI)) : null;
+    const beamGeo = biome.id !== 'orbital_deck' ? sharedWorldGeo(`beam:${roadW}`, () => new THREE.CapsuleGeometry(0.24, roadW + 1.88, 4, 10)) : null;
+
     for (let z = -6; z <= totalLen - 14; z += 16) {
       for (const side of [-1, 1]) {
         const px = side * (roadW / 2 + 0.32);
-        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 2.8, 10), postMat);
+        const post = new THREE.Mesh(postGeo, postMat);
         post.position.set(px, 1.4, z);
-        const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), lampMat);
+        const lamp = new THREE.Mesh(lampGeo, lampMat);
         lamp.position.set(px - side * 0.18, 2.85, z);
         this.game.worldGroup.add(post, lamp);
 
-        const pier = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.78, 7.2, 12), pierMat);
+        const pier = new THREE.Mesh(pierGeo, pierMat);
         pier.position.set(side * (roadW / 2 - 0.55), -3.8, z);
         this.game.worldGroup.add(pier);
       }
 
       // 每隔 56m 树立主题化桥梁门架（横梁保持 >= 13.4m 高以防滑翔机位遮挡）
       if (Math.abs((z + 6) % 56) < 1) {
-        const towerH = 14.8;
         if (biome.id === 'orbital_deck') {
-          const arch = new THREE.Mesh(new THREE.TorusGeometry(roadW * 0.58 + 0.6, 0.22, 10, 28, Math.PI), guideMat);
+          const arch = new THREE.Mesh(archGeo, guideMat);
           arch.position.set(0, 7.2, z);
           this.game.worldGroup.add(arch);
         } else {
           for (const side of [-1, 1]) {
             const tx = side * (roadW / 2 + 0.75);
-            const col = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.45, towerH, 12), postMat);
+            const col = new THREE.Mesh(towerColGeo, postMat);
             col.position.set(tx, towerH / 2 - 0.5, z);
-            const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), lampMat);
+            const beacon = new THREE.Mesh(beaconGeo, lampMat);
             beacon.position.set(tx, towerH - 0.2, z);
             this.game.worldGroup.add(col, beacon);
 
             if (biome.id === 'harbor' || biome.id === 'arctic_glacier') {
               for (const dir of [-1, 1]) {
                 for (const k of [1, 2]) {
-                  const start = new THREE.Vector3(tx, towerH - 1.4 - k * 1.5, z);
-                  const end = new THREE.Vector3(side * (roadW / 2 + 0.25), 0.75, z + dir * (7 * k));
-                  const len = start.distanceTo(end);
-                  const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, len, 6), cableMat);
-                  cable.position.copy(start).add(end).multiplyScalar(0.5);
-                  cable.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), end.clone().sub(start).normalize());
+                  _cableStart.set(tx, towerH - 1.4 - k * 1.5, z);
+                  _cableEnd.set(side * (roadW / 2 + 0.25), 0.75, z + dir * (7 * k));
+                  const len = _cableStart.distanceTo(_cableEnd);
+                  const cable = new THREE.Mesh(cableUnitGeo, cableMat);
+                  cable.position.copy(_cableStart).add(_cableEnd).multiplyScalar(0.5);
+                  cable.scale.set(1, len, 1);
+                  _cableDir.subVectors(_cableEnd, _cableStart).normalize();
+                  cable.quaternion.setFromUnitVectors(_upY, _cableDir);
                   this.game.worldGroup.add(cable);
                 }
               }
             }
           }
           const beam = new THREE.Mesh(
-            new THREE.CapsuleGeometry(0.24, roadW + 1.88, 4, 10),
+            beamGeo,
             biome.id === 'neon_cyber' || biome.id === 'lava_foundry' ? guideMat : postMat
           );
           beam.rotation.z = Math.PI / 2;
@@ -348,9 +367,8 @@ class WorldRenderer {
     // 终点 BOSS 决战台（黄黑警戒纹理）& 旋转双环传送门 (PortalEntity)
     const bossZ = chapter.length;
     const arenaTex = Textures.createBossArenaTexture();
-    arenaTex.userData.levelOwned = true;
     const arena = new THREE.Mesh(
-      new THREE.CylinderGeometry(roadW * 0.78, roadW * 0.85, 0.82, 32),
+      sharedWorldGeo(`arena:${roadW}`, () => new THREE.CylinderGeometry(roadW * 0.78, roadW * 0.85, 0.82, 32)),
       new THREE.MeshStandardMaterial({ map: arenaTex, roughness: 0.45, metalness: 0.22 })
     );
     arena.scale.set(1, 1, 1.35);
@@ -359,17 +377,17 @@ class WorldRenderer {
     this.game.worldGroup.add(arena);
 
     const outerPortal = new THREE.Mesh(
-      new THREE.TorusGeometry(2.8, 0.2, 12, 36),
+      sharedWorldGeo('portalOuter', () => new THREE.TorusGeometry(2.8, 0.2, 12, 36)),
       new THREE.MeshBasicMaterial({ color: biome.guideColor || '#0BF8FE' })
     );
     outerPortal.position.set(0, 2.9, bossZ + 11.5);
     const innerPortal = new THREE.Mesh(
-      new THREE.TorusGeometry(2.15, 0.12, 10, 32),
+      sharedWorldGeo('portalInner', () => new THREE.TorusGeometry(2.15, 0.12, 10, 32)),
       new THREE.MeshBasicMaterial({ color: biome.lampColor || '#6CFD0F' })
     );
     innerPortal.position.set(0, 2.9, bossZ + 11.5);
     const vortex = new THREE.Mesh(
-      new THREE.CircleGeometry(2.05, 32),
+      sharedWorldGeo('portalVortex', () => new THREE.CircleGeometry(2.05, 32)),
       new THREE.MeshBasicMaterial({ color: '#2D91FF', transparent: true, opacity: 0.38, side: THREE.DoubleSide,forceSinglePass:true })
     );
     vortex.position.set(0, 2.9, bossZ + 11.5);

@@ -25,7 +25,7 @@ class BuildSystem {
   acquire(id) {
     if(!this.canAcquire(id)) return false;
     this.modules.add(id);
-    if(id==='droneCore') this.game.player.droneDamageMult+=0.25;
+    if(id==='droneCore') this.game.player.droneDamageMult=Math.min(3,this.game.player.droneDamageMult+0.25);
     this.game.skillFx.syncDrones();
     return true;
   }
@@ -65,9 +65,10 @@ class BuildSystem {
       this.game.combat.index.enemies.relocate(enemy);
     }
     if(!secondary && bullet.electric && cold && this.has('stormLink') && (enemy.comboReadyAt || 0)<=this.game.runTime) {
-      enemy.comboReadyAt=this.game.runTime+(this.has('thunderhead')?1.1:.7);
-      this.enqueue('shock',enemy,bullet.dmg*0.6);
-      this.procs.shock++;this.announce('shock','霜电连锁','#9DF4FF');
+      if(this.enqueue('shock',enemy,bullet.dmg*0.6)) {
+        enemy.comboReadyAt=this.game.runTime+(this.has('thunderhead')?1.1:.7);
+        this.procs.shock++;this.announce('shock','霜电连锁','#9DF4FF');
+      }
     }
     if(enemy.dead && bullet.isDroneBolt && this.has('droneRelay')) {
       this.game.skillEnergy=Math.min(100,this.game.skillEnergy+this.droneEnergy());
@@ -81,13 +82,16 @@ class BuildSystem {
     const status=this.effects.get(enemy);
     this.effects.delete(enemy);
     if((status?.burn>0 || status?.burnTick) && this.has('fuelCatalyst')) {
-      this.enqueue('burn',enemy,status.dps*1.8);
-      this.procs.burn++;this.announce('burn','燃烧连爆','#FFB06A');
+      if(this.enqueue('burn',enemy,status.dps*1.8)) {
+        this.procs.burn++;this.announce('burn','燃烧连爆','#FFB06A');
+      }
     }
   }
 
   enqueue(kind,enemy,damage) {
-    if(this.queue.length<32) this.queue.push({kind,x:enemy.x,z:enemy.z,damage,expires:this.game.runTime+0.7});
+    if(this.queue.length>=32) return false;
+    this.queue.push({kind,x:enemy.x,z:enemy.z,damage,expires:this.game.runTime+0.7});
+    return true;
   }
 
   announce(id,name,color) {
@@ -100,7 +104,7 @@ class BuildSystem {
   update(dt) {
     if(this.game.fsm.currentStateId!=='PLAYING') return;
     for(const [enemy,status] of this.effects) {
-      if(enemy.dead || enemy.z<this.game.player.z-8 || enemy.z>this.game.player.z+55) {this.effects.delete(enemy);continue;}
+      if(enemy.dead || enemy.z<this.game.player.z-8 || enemy.z>this.game.player.z+120) {this.effects.delete(enemy);continue;}
       status.cold=Math.max(0,status.cold-dt);
       if(status.burn>0) {
         const elapsed=Math.min(dt,status.burn);
@@ -116,16 +120,22 @@ class BuildSystem {
       if(status.cold===0 && status.burn===0) this.effects.delete(enemy);
     }
     // Chain reactions are queued and bounded instead of recursing through a whole swarm.
-    for(let i=0;i<6 && this.queue.length;i++) {
+    let processed=0;
+    while(processed<6 && this.queue.length) {
       const event=this.queue.shift();
       if(event.expires<this.game.runTime) continue;
+      processed++;
       const radius=event.kind==='shock' ? (this.has('absoluteZero')?4.5:3.1) : this.has('wildfire')?3.9:this.has('deepEmbers')?2:2.7;
       const damage=event.damage*(event.kind==='shock' ? this.has('thunderhead')?1.65:this.has('absoluteZero')?.8:1 : this.has('wildfire')?.8:1);
       this.game.vfx.shockwave(event.x,0.12,event.z,event.kind==='shock'?'#9DF4FF':'#FF9E58',radius,0.35);
       this.game.skillFx.burst(event.kind,event.x,event.z,radius);
       let hits=0;
       for(const enemy of this.game.enemies) {
-        if(enemy.dead || Math.hypot(enemy.x-event.x,enemy.z-event.z)>radius+enemy.radius) continue;
+        if(enemy.dead) continue;
+        const lim=radius+enemy.radius,dz=enemy.z-event.z;
+        if(dz>lim || dz<-lim) continue;
+        const dx=enemy.x-event.x;
+        if(dx*dx+dz*dz>lim*lim) continue;
         this.game.combat.damageEnemy(enemy,damage,event.kind==='shock'?(this.has('absoluteZero')?.25:.45):1,event.kind==='shock'?(this.has('absoluteZero')?2:1.2):0);
         if(++hits>=6) break;
       }

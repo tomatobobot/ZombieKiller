@@ -15,30 +15,51 @@ function readRgbaPng(file) {
     p += size + 12;
   }
   const raw = zlib.inflateSync(Buffer.concat(chunks));
-  const pixels = Buffer.alloc(width * height * 4);
-  let previous = Buffer.alloc(width * 4), offset = 0, transparent = 0, opaque = 0;
+  const stride = width * 4;
+  const pixels = Buffer.allocUnsafe(stride * height);
+  let offset = 0, transparent = 0, opaque = 0;
   for (let y = 0; y < height; y++) {
     const filter = raw[offset++];
-    const row = pixels.subarray(y * width * 4, (y + 1) * width * 4);
-    raw.copy(row, 0, offset, offset + row.length);
-    offset += row.length;
-    for (let x = 0; x < row.length; x++) {
-      const a = x >= 4 ? row[x - 4] : 0, b = previous[x], c = x >= 4 ? previous[x - 4] : 0;
-      let predictor = 0;
-      if (filter === 1) predictor = a;
-      if (filter === 2) predictor = b;
-      if (filter === 3) predictor = Math.floor((a + b) / 2);
-      if (filter === 4) {
-        const q = a + b - c, pa = Math.abs(q - a), pb = Math.abs(q - b), pc = Math.abs(q - c);
-        predictor = pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+    const rowOff = y * stride;
+    const prevOff = rowOff - stride;
+    if (filter === 0) {
+      raw.copy(pixels, rowOff, offset, offset + stride);
+    } else if (filter === 1) {
+      for (let x = 0; x < 4; x++) pixels[rowOff + x] = raw[offset + x];
+      for (let x = 4; x < stride; x++) pixels[rowOff + x] = (raw[offset + x] + pixels[rowOff + x - 4]) & 255;
+    } else if (filter === 2) {
+      if (y === 0) raw.copy(pixels, rowOff, offset, offset + stride);
+      else for (let x = 0; x < stride; x++) pixels[rowOff + x] = (raw[offset + x] + pixels[prevOff + x]) & 255;
+    } else if (filter === 3) {
+      if (y === 0) {
+        for (let x = 0; x < 4; x++) pixels[rowOff + x] = raw[offset + x];
+        for (let x = 4; x < stride; x++) pixels[rowOff + x] = (raw[offset + x] + (pixels[rowOff + x - 4] >> 1)) & 255;
+      } else {
+        for (let x = 0; x < 4; x++) pixels[rowOff + x] = (raw[offset + x] + (pixels[prevOff + x] >> 1)) & 255;
+        for (let x = 4; x < stride; x++) pixels[rowOff + x] = (raw[offset + x] + ((pixels[rowOff + x - 4] + pixels[prevOff + x]) >> 1)) & 255;
       }
-      row[x] = (row[x] + predictor) & 255;
+    } else if (filter === 4) {
+      if (y === 0) {
+        for (let x = 0; x < 4; x++) pixels[rowOff + x] = raw[offset + x];
+        for (let x = 4; x < stride; x++) pixels[rowOff + x] = (raw[offset + x] + pixels[rowOff + x - 4]) & 255;
+      } else {
+        for (let x = 0; x < 4; x++) pixels[rowOff + x] = (raw[offset + x] + pixels[prevOff + x]) & 255;
+        for (let x = 4; x < stride; x++) {
+          const a = pixels[rowOff + x - 4], b = pixels[prevOff + x], c = pixels[prevOff + x - 4];
+          const p = a + b - c;
+          const pa = p >= a ? p - a : a - p, pb = p >= b ? p - b : b - p, pc = p >= c ? p - c : c - p;
+          pixels[rowOff + x] = (raw[offset + x] + (pa <= pb && pa <= pc ? a : pb <= pc ? b : c)) & 255;
+        }
+      }
+    } else {
+      raw.copy(pixels, rowOff, offset, offset + stride);
     }
-    for (let x = 3; x < row.length; x += 4) {
-      if (row[x] === 0) transparent++;
-      if (row[x] >= 128) opaque++;
+    offset += stride;
+    for (let x = rowOff + 3, end = rowOff + stride; x < end; x += 4) {
+      const a = pixels[x];
+      if (a === 0) transparent++;
+      else if (a >= 128) opaque++;
     }
-    previous = row;
   }
   function bounds(x = 0, y = 0, w = width, h = height, threshold = 127) {
     let minX = width, minY = height, maxX = -1, maxY = -1;

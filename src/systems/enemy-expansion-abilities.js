@@ -6,9 +6,15 @@ const fieldSpecs={
   gravityTrap:{life:2.6,radius:1.7,color:'#C4A2F2'}
 };
 const expandedProjectiles=new Set(['hail','venom','arc','sabotage','gravityTrap']);
-function supportTargets(game,source,kind) {
-  return game.enemies.filter(ally=>!ally.dead && !ally.isBoss && Math.hypot(ally.x-source.x,ally.z-source.z)<=8
-    && (kind==='rally'?ally.hasteTimer<1:ally.hp<ally.maxHp || ally.slowTimer>0 || game.builds.effects.has(ally))).slice(0,6);
+function supportTargets(game,source,kind,pool=game.enemies) {
+  const out=[];
+  for(const ally of pool) {
+    if(ally.dead || ally.isBoss) continue;
+    if(kind==='rally'?ally.hasteTimer>=1:(ally.hp>=ally.maxHp && ally.slowTimer<=0 && !game.builds.effects.has(ally))) continue;
+    const dx=ally.x-source.x,dz=ally.z-source.z;
+    if(dx*dx+dz*dz<=64) {out.push(ally);if(out.length>=6) break;}
+  }
+  return out;
 }
 function applyExpandedHit(game,kind,result) {
   if(result!==true) return;

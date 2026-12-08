@@ -1,8 +1,18 @@
+import { BUILD_CARDS } from '../data/builds.js';
+
 // Shared, data-driven support effects for rescuable specialists and pickups.
 function grantSupport(game, effects) {
   const player = game.player;
   if (!player || player.count <= 0) return false;
-  if (effects.modules?.some(id => !game.builds.canAcquire(id))) return false;
+  if (effects.modules?.length) {
+    const seen = new Set(), groups = new Set();
+    for (const id of effects.modules) {
+      if (seen.has(id) || !game.builds.canAcquire(id)) return false;
+      seen.add(id);
+      const group = BUILD_CARDS[id]?.group;
+      if (group) { if (groups.has(group)) return false; groups.add(group); }
+    }
+  }
   if (effects.units) player.addUnits(effects.units);
   if (effects.shield) player.addShield(effects.shield);
   if (effects.damage) player.damageMult += effects.damage;

@@ -1,5 +1,4 @@
 import { THREE } from '../engine/three.js';
-import { EnemyEntity } from '../entities/enemy.js';
 import { Audio } from '../platform/audio.js';
 import {BOSS_THEMES,BOSS_COMBAT} from '../data/bosses.js';
 import { disposeBranch } from '../rendering/dispose.js';
@@ -156,8 +155,7 @@ class BossSystem {
     if(game.fsm.currentStateId!=='PLAYING') return;
     if(!boss || boss.dead) {if(this.root) this.clear();return;}
     this.engage(boss);
-    if(!game.bossEngaged) return;
-    if(!boss.theme) {this.updateClassic(boss,dt);return;}
+    if(!game.bossEngaged || !boss.theme) return;
     this.chill=Math.max(0,this.chill-dt);
     boss.vulnerableTimer=Math.max(0,(boss.vulnerableTimer || 0)-dt);
     for(let i=this.hazards.length-1;i>=0;i--) {
@@ -236,32 +234,6 @@ class BossSystem {
         }
       }
       if(t===1) this.impact(boss,phase);
-    }
-  }
-
-  updateClassic(e,dt) {
-    const game=this.game,p=game.player, halfW=game.currentChapter.roadWidth/2,diff=game.activeDiff;
-    e.stompCooldown-=dt;
-    if(e.stompCooldown<=0) {
-      e.stompCooldown=2.4;game.vfx.shockwave(e.x,.12,e.z,'#FF2A55',5.8,.48);
-      game.world.shake(.32,.3);Audio.playExplosion();
-      if(Math.hypot(p.x-e.x,p.z-e.z)<6.4 && p.y<1.2) game.interactions.damagePlayer(3,'震地冲击');
-    }
-    e.summonCooldown-=dt;
-    if(e.summonCooldown<=0) {
-      e.summonCooldown=diff.summonInterval || 3.8;e.summonWaveCount++;
-      for(const ox of [-3,-1.6,0,1.6,3]) game.enemies.push(new EnemyEntity(game.scene,'LittleEnemy',THREE.MathUtils.clamp(e.x+ox,-halfW+.6,halfW-.6),e.z-2.2,1.35*diff.hpMult,null,false,diff.speedMult));
-      if(e.summonWaveCount%2===0) game.enemies.push(new EnemyEntity(game.scene,'PanHuEnemy',THREE.MathUtils.clamp(e.x,-halfW+.8,halfW-.8),e.z-2.6,1.25*diff.hpMult,null,false,diff.speedMult));
-      game.vfx.shockwave(e.x,.14,e.z-1.5,'#0BF8FE',4.8,.45);
-      game.hud.spawnFloater(e.x,3.1,e.z,'BOSS 召唤尸潮!','#FF9E1B',20,1);
-    }
-    if(game.currentChapter.id>=4) {
-      e.meteorCooldown-=dt;
-      if(e.meteorCooldown<=0) {
-        e.meteorCooldown=5.2;
-        const x=THREE.MathUtils.clamp(p.x,-halfW+1.2,halfW-1.2),z=Math.min(e.z-2.5,p.z+1.8);
-        game.pendingMeteors.push({x,z,timer:1.15});game.vfx.spawnAirstrikeTelegraph(x,z,1.15);
-      }
     }
   }
 }

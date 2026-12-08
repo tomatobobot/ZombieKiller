@@ -1,20 +1,11 @@
 import { EnemyEntity } from '../entities/enemy.js';
-import { populateChapter1 } from './chapters/chapter-01.js';
-import { populateChapter2 } from './chapters/chapter-02.js';
-import { populateChapter3 } from './chapters/chapter-03.js';
-import { populateChapter4 } from './chapters/chapter-04.js';
-import { populateChapter5 } from './chapters/chapter-05.js';
-import { populateChapter6 } from './chapters/chapter-06.js';
-import { populateChapter7 } from './chapters/chapter-07.js';
-import { populateChapter8 } from './chapters/chapter-08.js';
+import { populateAuthoredChapter } from './authored-chapters.js';
 import { populateProceduralChapter } from './procedural.js';
 import { populateSupportPickups } from './support-pickups.js';
 import { BreakableProp } from '../entities/prop.js';
 import { populateEnemyVariety } from './enemy-variety.js';
 import { BOSS_THEMES } from '../data/bosses.js';
 import { populateWeaponCache } from './weapon-caches.js';
-
-const authoredChapters = [null, populateChapter1, populateChapter2, populateChapter3, populateChapter4, populateChapter5, populateChapter6, populateChapter7, populateChapter8];
 
 class LevelBuilder {
   constructor(game) {
@@ -67,8 +58,7 @@ class LevelBuilder {
     return this.game.boss;
   }
   populate(chapter) {
-    const build = authoredChapters[chapter.id] || populateProceduralChapter;
-    build(this, chapter);
+    if (!populateAuthoredChapter(this, chapter)) populateProceduralChapter(this, chapter);
     populateEnemyVariety(this, chapter);
     populateWeaponCache(this, chapter);
     populateSupportPickups(this, chapter);

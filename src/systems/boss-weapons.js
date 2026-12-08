@@ -6,10 +6,11 @@ import {Audio} from '../platform/audio.js';
 function leadTargetZ(game,boss,duration) {
   const p=game.player,{arenaEntry,standOff,settleRate}=BOSS_COMBAT;
   const distance=boss.z-p.z,speed=Math.max(0,p.forwardSpeed || 0);
-  if(distance<=standOff || speed===0) return p.z;
+  if(distance<=standOff || (!game.inBossArena && speed===0)) return p.z;
   const approach=game.inBossArena?0:Math.max(0,(distance-arenaEntry)/speed);
   if(duration<=approach) return p.z+speed*duration;
-  return boss.z-standOff-(Math.min(distance,arenaEntry)-standOff)*Math.exp(-settleRate*(duration-approach));
+  const startDist=game.inBossArena?distance:Math.min(distance,arenaEntry);
+  return boss.z-standOff-(startDist-standOff)*Math.exp(-settleRate*(duration-approach));
 }
 
 function beginBossWeapon(system,boss) {
@@ -72,7 +73,7 @@ function updateBossWeapon(system,boss,phase) {
     updateEnemyProjectile(game,shot,local);
     if(local>=1) {
       shot.landed=true;game.vfx.burst(shot.x,.4,shot.z,phase.spec.color,8,4,.55);
-      if(!phase.hit && p.y<1.3 && Math.hypot(p.x-shot.x,p.z-shot.z)<radius+p.getRadius()*.18) {system.damage(2,phase.spec.name,.065);phase.hit=true;}
+      if(!phase.hit && p.y<1.3 && Math.hypot(p.x-shot.x,p.z-shot.z)<radius+p.getRadius()*.18) {phase.hit=Boolean(system.damage(2,phase.spec.name,.065));}
       system.remove(shot.projectile.userData.trail);system.remove(shot.projectile);
     }
   }

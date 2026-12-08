@@ -1,42 +1,4 @@
 /**
- * 轻量事件总线 (PostalService / EasyEventDefine)
- */
-class EventBus {
-  constructor() {
-    this._listeners = new Map();
-  }
-
-  on(eventName, fn) {
-    if (!this._listeners.has(eventName)) {
-      this._listeners.set(eventName, new Set());
-    }
-    this._listeners.get(eventName).add(fn);
-    return () => this.off(eventName, fn);
-  }
-
-  off(eventName, fn) {
-    const set = this._listeners.get(eventName);
-    if (set) set.delete(fn);
-  }
-
-  emit(eventName, payload) {
-    const set = this._listeners.get(eventName);
-    if (!set) return;
-    for (const fn of set) {
-      try {
-        fn(payload);
-      } catch (err) {
-        console.error('[EventBus]', eventName, err);
-      }
-    }
-  }
-
-  clear() {
-    this._listeners.clear();
-  }
-}
-
-/**
  * 有限状态机 (FSMKit: IState.Enter / Update / Exit)
  */
 class FSM {
@@ -54,13 +16,15 @@ class FSM {
 
   changeState(id, payload) {
     if (this.currentStateId === id) return;
-    const prev = this._states.get(this.currentStateId);
-    if (prev && typeof prev.onExit === 'function') {
-      prev.onExit(payload);
-    }
-    this.previousStateId = this.currentStateId;
+    const prevId = this.currentStateId;
+    const prev = this._states.get(prevId);
+    this.previousStateId = prevId;
     this.currentStateId = id;
     this.secondsInState = 0;
+    if (prev && typeof prev.onExit === 'function') {
+      prev.onExit(payload);
+      if (this.currentStateId !== id) return;
+    }
     const next = this._states.get(id);
     if (next && typeof next.onEnter === 'function') {
       next.onEnter(payload);
@@ -94,6 +58,7 @@ class ObjectPool {
   }
 
   releaseAt(index) {
+    if (!Number.isInteger(index) || index < 0 || index >= this.active.length) return;
     const item = this.active[index];
     const last = this.active.length - 1;
     if (index !== last) {
@@ -111,4 +76,4 @@ class ObjectPool {
   }
 }
 
-export { EventBus, FSM, ObjectPool };
+export { FSM, ObjectPool };

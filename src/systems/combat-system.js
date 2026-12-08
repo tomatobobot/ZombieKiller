@@ -1,5 +1,4 @@
 import { CONFIG } from '../data/config.js';
-import { DoorEntity } from '../entities/door.js';
 import { Audio } from '../platform/audio.js';
 import {FORMATIONS,COUNTER} from '../data/formations.js';
 import {ZTargetIndex} from '../core/z-target-index.js';
@@ -21,7 +20,7 @@ class CombatSystem {
 
     if (this.game.player.fireTimer <= 0) {
       const elements = this.game.builds.projectile(wcfg);
-      this.game.player.fireTimer += interval;
+      this.game.player.fireTimer = Math.max(0, this.game.player.fireTimer + interval);
       this.game.player.getMuzzlePositions(this.game.muzzleScratch);
       const counter=this.game.muzzleScratch.length>0 && this.game.dodge.consumeCounter();
       const formation=FORMATIONS[this.game.player.formationMode];
@@ -62,12 +61,13 @@ class CombatSystem {
       if (this.game.player.droneFireTimer <= 0) {
         this.game.player.droneFireTimer = this.game.builds.droneInterval();
         let targetEnemy = null;
-        let bestDist = 36;
+        let bestDistSq = 36 * 36;
+        const px = this.game.player.x, pz = this.game.player.z, minDz = pz - 2, maxDz = pz + 36;
         for (const e of this.game.enemies) {
-          if (e.dead || e.z < this.game.player.z - 2) continue;
-          const dist = Math.hypot(e.x - this.game.player.x, e.z - this.game.player.z);
-          if (dist < bestDist) {
-            bestDist = dist;
+          if (e.dead || e.z < minDz || e.z > maxDz) continue;
+          const dx = e.x - px, dz = e.z - pz, d2 = dx * dx + dz * dz;
+          if (d2 < bestDistSq) {
+            bestDistSq = d2;
             targetEnemy = e;
           }
         }
@@ -167,9 +167,11 @@ class CombatSystem {
       const end=b.z+b.vz*Math.max(0,Math.min(dt,b.life));
       minZ=Math.min(minZ,b.z,end);maxZ=Math.max(maxZ,b.z,end);
     }
-    for(const key of ['gates','doors','props','enemies']) {
+    for(const key of ['gates','doors','props']) {
       this.index[key].rebuild(this.game[key],minZ,maxZ);this.targets[key]=this.index[key].all;
     }
+    // Pad enemy Z window so splash/chain/bomber secondary queries can reuse the index safely.
+    this.index.enemies.rebuild(this.game.enemies,minZ-10,maxZ+10);this.targets.enemies=this.index.enemies.all;
     for(let i=active.length-1;i>=0;i--) {
       const b=active[i];
       if(b.life<=0) {this.game.bullets.pool.releaseAt(i);continue;}
@@ -218,29 +220,34 @@ class CombatSystem {
             radius: b.splashRadius,
             scale: b.isTankShell ? 0.95 : 0.72
           });
-          for (const other of this.game.enemies) {
-            if (other === e || other.dead) continue;
-            if (Math.hypot(other.x - b.x, other.z - b.z) <= b.splashRadius + other.radius) {
-              this.game.builds.hit(other,b,0.65,true);
-            }
-          }
+          const sr = b.splashRadius, bx = b.x, bz = b.z;
+          this.index.enemies.forEachInRange(bz - sr, bz + sr, other => {
+            if (other === e || other.dead) return;
+            const dx = other.x - bx, dz = other.z - bz, lim = sr + other.radius;
+            if (dx * dx + dz * dz <= lim * lim) this.game.builds.hit(other, b, 0.65, true);
+          });
         }
 
         if (b.chainCount > 0) {
           let jumps = b.chainCount;
           let prevX = e.x;
           let prevZ = e.z;
-          for (const other of this.game.enemies) {
-            if (jumps <= 0) break;
-            if (other === e || other.dead || b.hitSet.has(other)) continue;
-            if (Math.hypot(other.x - prevX, other.z - prevZ) <= b.chainRadius + other.radius) {
-              b.hitSet.add(other);
-              this.game.vfx.spawnLightning(prevX, 1.0, prevZ, other.x, 1.0, other.z, b.shotStyle==='storm'?'#C6A1FF':b.isDroneBolt?b.sheathMat.color:'#4DE8FF', 0.16);
-              this.game.builds.hit(other,b,0.75,true);
-              prevX = other.x;
-              prevZ = other.z;
-              jumps--;
-            }
+          const cr = b.chainRadius;
+          const color = b.shotStyle==='storm'?'#C6A1FF':b.isDroneBolt?b.sheathMat.color:'#4DE8FF';
+          while (jumps > 0) {
+            let nextTarget = null;
+            this.index.enemies.forEachInRange(prevZ - cr, prevZ + cr, other => {
+              if (other === e || other.dead || b.hitSet.has(other)) return;
+              const dx = other.x - prevX, dz = other.z - prevZ, lim = cr + other.radius;
+              if (dx * dx + dz * dz <= lim * lim) { nextTarget = other; return false; }
+            });
+            if (!nextTarget) break;
+            b.hitSet.add(nextTarget);
+            this.game.vfx.spawnLightning(prevX, 1.0, prevZ, nextTarget.x, 1.0, nextTarget.z, color, 0.16);
+            this.game.builds.hit(nextTarget, b, 0.75, true);
+            prevX = nextTarget.x;
+            prevZ = nextTarget.z;
+            jumps--;
           }
         }
 
@@ -302,10 +309,9 @@ class CombatSystem {
         this.game.world.shake(0.22, 0.24);
         const splashDmg = 95 * (this.game.currentChapter.hpScale || 1);
         for (const other of this.game.enemies) {
-          if (other === enemy || other.dead) continue;
-          if (Math.hypot(other.x - enemy.x, other.z - enemy.z) <= 4.2 + other.radius) {
-            this.damageEnemy(other, splashDmg);
-          }
+          if (other === enemy || other.dead || Math.abs(other.z - enemy.z) > 4.2 + other.radius) continue;
+          const dx = other.x - enemy.x, dz = other.z - enemy.z, lim = 4.2 + other.radius;
+          if (dx * dx + dz * dz <= lim * lim) this.damageEnemy(other, splashDmg);
         }
       }
 
@@ -367,10 +373,9 @@ class CombatSystem {
     this.game.vfx.explode(x, 0.3, z, { type: 'airstrike', radius: 5.6, scale: 1.45 });
     const dmg = 260 * (this.game.player ? this.game.player.damageMult : 1);
     for (const e of this.game.enemies) {
-      if (e.dead) continue;
-      if (Math.hypot(e.x - x, e.z - z) <= 5.5 + e.radius) {
-        this.damageEnemy(e, dmg);
-      }
+      if (e.dead || Math.abs(e.z - z) > 5.5 + e.radius) continue;
+      const dx = e.x - x, dz = e.z - z, lim = 5.5 + e.radius;
+      if (dx * dx + dz * dz <= lim * lim) this.damageEnemy(e, dmg);
     }
   }
 

@@ -10,7 +10,7 @@ class RescueSystem {
 
   populate(ch, roster = chapterRoles(ch)) {
     const targets = roster.length === 3 ? [10, ch.length * 0.37, ch.length * 0.68]
-      : roster.map((_, index) => index === 0 ? 10 : ch.length * (0.25 + (index - 1) * 0.54 / (roster.length - 2)));
+      : roster.map((_, index) => index === 0 ? 10 : ch.length * (0.25 + (index - 1) * 0.54 / Math.max(1, roster.length - 2)));
     const blockers = [...this.game.gates, ...this.game.doors, ...this.game.props];
     roster.forEach((role, index) => {
       let spot = null;

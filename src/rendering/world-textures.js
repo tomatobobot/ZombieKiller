@@ -5,6 +5,7 @@ import { roundRect, configureColorTex } from './canvas-utils.js';
 const cache = {};
 
 function createBossArenaTexture() {
+  if (cache.bossArena) return cache.bossArena;
   const size = 512;
   const canvas = document.createElement('canvas');
   canvas.width = size;
@@ -56,7 +57,7 @@ function createBossArenaTexture() {
   ctx.stroke();
 
   const tex = new THREE.CanvasTexture(canvas);
-  return configureColorTex(tex, false);
+  return cache.bossArena = configureColorTex(tex, false);
 }
 
 function createRoadTexture(lanes, biomeId) {
@@ -182,6 +183,9 @@ function createRoadTexture(lanes, biomeId) {
 }
 
 function createSkyTexture(topHex, midHex, bottomHex) {
+  const key = `${topHex || '#102A54'}_${midHex || '#3B6FA8'}_${bottomHex || '#8EC8F2'}`;
+  cache._skyTexCache = cache._skyTexCache || {};
+  if (cache._skyTexCache[key]) return cache._skyTexCache[key];
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 512;
@@ -214,7 +218,7 @@ function createSkyTexture(topHex, midHex, bottomHex) {
   }
 
   const tex = new THREE.CanvasTexture(canvas);
-  return configureColorTex(tex, false);
+  return cache._skyTexCache[key] = configureColorTex(tex, false);
 }
 
 // The virtual city intentionally uses a moving grid. Liquids have dedicated renderers.

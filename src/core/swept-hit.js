@@ -1,23 +1,12 @@
 // Segment versus an axis-aligned target footprint, including zero-length axes.
 function sweptHit(ax,az,bx,bz,x,z,halfX,halfZ) {
-  const dx=bx-ax,dz=bz-az;
-  if(dx===0) return Math.abs(ax-x)<=halfX && Math.max(az,bz)>=z-halfZ && Math.min(az,bz)<=z+halfZ;
-  if(Math.max(ax,bx)<x-halfX || Math.min(ax,bx)>x+halfX || Math.max(az,bz)<z-halfZ || Math.min(az,bz)>z+halfZ) return false;
-  let enter=0,exit=1;
-  if(Math.abs(dx)<1e-10) {if(Math.abs(ax-x)>halfX) return false;}
-  else {
-    const a=(x-halfX-ax)/dx,b=(x+halfX-ax)/dx;
-    enter=Math.max(enter,Math.min(a,b));exit=Math.min(exit,Math.max(a,b));
-    if(enter>exit) return false;
-  }
-  if(Math.abs(dz)<1e-10) return Math.abs(az-z)<=halfZ;
-  const a=(z-halfZ-az)/dz,b=(z+halfZ-az)/dz;
-  return Math.max(enter,Math.min(a,b))<=Math.min(exit,Math.max(a,b));
+  return Number.isFinite(sweptHitTime(ax,az,bx,bz,x,z,halfX,halfZ));
 }
 
 // Earliest contact along the segment, or Infinity when it misses. Keeping the
 // normalized time lets combat compare different target classes before effects.
 function sweptHitTime(ax,az,bx,bz,x,z,halfX,halfZ) {
+  if(halfX<0 || halfZ<0) return Infinity;
   const dx=bx-ax,dz=bz-az;
   if(dx===0) {
     if(Math.abs(ax-x)>halfX) return Infinity;
@@ -27,14 +16,12 @@ function sweptHitTime(ax,az,bx,bz,x,z,halfX,halfZ) {
     return enter<=1 && exit>=0?Math.max(0,enter):Infinity;
   }
   if(Math.max(ax,bx)<x-halfX || Math.min(ax,bx)>x+halfX || Math.max(az,bz)<z-halfZ || Math.min(az,bz)>z+halfZ) return Infinity;
-  let enter=0,exit=1;
-  if(dx!==0) {
-    const a=(x-halfX-ax)/dx,b=(x+halfX-ax)/dx;
-    enter=Math.max(enter,Math.min(a,b));exit=Math.min(exit,Math.max(a,b));
-  } else if(Math.abs(ax-x)>halfX) return Infinity;
+  const ax0=(x-halfX-ax)/dx,ax1=(x+halfX-ax)/dx;
+  let enter=Math.max(0,Math.min(ax0,ax1)),exit=Math.min(1,Math.max(ax0,ax1));
+  if(enter>exit) return Infinity;
   if(dz!==0) {
-    const a=(z-halfZ-az)/dz,b=(z+halfZ-az)/dz;
-    enter=Math.max(enter,Math.min(a,b));exit=Math.min(exit,Math.max(a,b));
+    const az0=(z-halfZ-az)/dz,az1=(z+halfZ-az)/dz;
+    enter=Math.max(enter,Math.min(az0,az1));exit=Math.min(exit,Math.max(az0,az1));
   } else if(Math.abs(az-z)>halfZ) return Infinity;
   return enter<=exit?enter:Infinity;
 }

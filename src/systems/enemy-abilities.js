@@ -187,21 +187,27 @@ class EnemyAbilitySystem {
       if(cast.phase!=='dash') this.finish(cast);
       this.release(cast,false,dt);this.pending.splice(i,1);
     }
-    const candidates=[];
+    const nearby=this._nearby ||= [];nearby.length=0;
+    const minNearby=p.z-14,maxNearby=p.z+96;
     for(const enemy of game.enemies) {
       enemy.attackArt?.update(dt);
-      if(enemy.dead || enemy.isBoss || enemy.z<p.z-4 || enemy.z>p.z+enemyAwakeDistance(enemy) || enemy.entryTimer>0
+      if(!enemy.dead && !enemy.isBoss && enemy.z>=minNearby && enemy.z<=maxNearby) nearby.push(enemy);
+    }
+    const candidates=[];
+    for(const enemy of nearby) {
+      if(enemy.z<p.z-4 || enemy.z>p.z+enemyAwakeDistance(enemy) || enemy.entryTimer>0
         || enemy.group.visible===false || enemy.spawnFade!==undefined && enemy.spawnFade<.9) continue;
       enemy.abilityCooldown=Math.max(0,enemy.abilityCooldown-dt);
       if(enemy.casting || enemy.attackArt?.active || enemy.recoveryTimer>0 || enemy.abilityCooldown>0) continue;
       const kind=attackKind(enemy),spec=ENEMY_ATTACKS[kind];
-      const distance=Math.hypot(enemy.x-p.x,enemy.z-p.z);
-      if(!spec || distance>spec.range) continue;
+      if(!spec) continue;
+      const dx=enemy.x-p.x,dz=enemy.z-p.z,d2=dx*dx+dz*dz;
+      if(d2>spec.range*spec.range) continue;
       if(kind==='summon' && (enemy.summons>=6 || game.enemies.length>880)) continue;
-      if(kind==='heal' && !game.enemies.some(ally=>!ally.dead && !ally.isBoss && ally.hp<ally.maxHp && Math.hypot(ally.x-enemy.x,ally.z-enemy.z)<10)) continue;
-      if(kind==='ward' && !wardTargets(game,enemy).length) {enemy.abilityCooldown=.5;continue;}
-      if((kind==='rally' || kind==='purify') && !supportTargets(game,enemy,kind).length) {enemy.abilityCooldown=.5;continue;}
-      candidates.push({enemy,kind,priority:distance<8?0:spec.dash?1:rangedAttack(kind)?2:3});
+      if(kind==='heal' && !nearby.some(ally=>ally.hp<ally.maxHp && (ally.x-enemy.x)**2+(ally.z-enemy.z)**2<100)) continue;
+      if(kind==='ward' && !wardTargets(game,enemy,nearby).length) {enemy.abilityCooldown=.5;continue;}
+      if((kind==='rally' || kind==='purify') && !supportTargets(game,enemy,kind,nearby).length) {enemy.abilityCooldown=.5;continue;}
+      candidates.push({enemy,kind,priority:d2<64?0:spec.dash?1:rangedAttack(kind)?2:3});
     }
     candidates.sort((a,b)=>a.priority-b.priority || (a.enemy.lastAttackAt || 0)-(b.enemy.lastAttackAt || 0));
     for(const {enemy,kind} of candidates) {

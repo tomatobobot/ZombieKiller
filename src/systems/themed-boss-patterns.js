@@ -5,14 +5,20 @@ import {bossPatternZones} from './boss-pattern-zones.js';
 import {leadTargetZ} from './boss-weapons.js';
 import {createBossFieldView} from '../rendering/boss-attack-view.js';
 
-function ensureCovers(system) {
-  if(system.covers.length) return;
+function ensureCovers(system,targetZ=system.game.player.z) {
   const g=system.game,p=g.player,width=g.currentChapter.roadWidth;
+  for(let i=system.covers.length-1;i>=0;i--) {
+    if(system.covers[i].z<=p.z) {
+      const stale=system.covers.splice(i,1)[0];
+      system.remove(stale.mesh);system.remove(stale.marker);
+    }
+  }
+  if(system.covers.length) return;
   for(const side of [-1,1]) {
-    const x=side*width/4,z=p.z+3;
+    const x=side*width/4,z=targetZ+3;
     const mesh=new THREE.Mesh(new THREE.BoxGeometry(width*.16,.85,.7),g.world.surfaces.structure(0,'#c0ab86'));
     mesh.name='可破坏沙海掩体';mesh.position.set(x,.425,z);mesh.receiveShadow=true;system.root.add(mesh);
-    const marker=system.marker({x,z:p.z-1,width:width*.18,length:5},'#85DCDE');
+    const marker=system.marker({x,z:targetZ-1,width:width*.18,length:5},'#85DCDE');
     system.covers.push({x,z,hp:2,mesh,marker,width:width*.18});
   }
 }
@@ -33,8 +39,9 @@ function themedPhase(system,boss,attack) {
   const g=system.game,p=g.player,ch=g.currentChapter,theme=BOSS_THEMES[boss.theme];
   if(!theme.patterns) return null;
   const kind=theme.patterns[attack];
-  const zones=bossPatternZones(ch,kind,system.attackIndex,p.x,leadTargetZ(g,boss,1.4),boss.z);
-  if(kind==='sandblast') ensureCovers(system);
+  const targetZ=leadTargetZ(g,boss,1.4);
+  const zones=bossPatternZones(ch,kind,system.attackIndex,p.x,targetZ,boss.z);
+  if(kind==='sandblast') ensureCovers(system,targetZ);
   const phase={kind,zones,elapsed:0,duration:1.4,impactZ:p.z,markers:zones.map(z=>system.marker(z,theme.color)),balls:[]};
   if(kind==='poison') {
     const origin=boss.art.origin('cast');

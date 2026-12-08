@@ -56,7 +56,7 @@ function setSoldierWeapon(unit,weaponId) {
   return true;
 }
 function createSoldierMesh(weaponId) {
-  const root=new THREE.Group(),bodyGroup=new THREE.Group(),shadow=createContactShadow(.37);
+  const root=new THREE.Group(),bodyGroup=new THREE.Group(),shadow=createContactShadow(.37,false);
   const muzzleSprite=new THREE.Sprite(new THREE.SpriteMaterial({map:createGlowSpriteTexture(),color:'#FFD23F',transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false}));
   root.name='小队士兵';root.add(shadow,bodyGroup);
   root.userData={bodyGroup,shadow,muzzleSprite,isShooting:false,baseScale:1,phase:Math.random()*4,arrival:0,
@@ -70,7 +70,8 @@ function updateSoldierArt(unit,dt,frame,flashRed=false) {
   data.arrival=Math.min(1,data.arrival+Math.max(0,dt)/.24);
   setSoldierFrame(art.figure,frame);
   art.material.opacity=art.blend*data.arrival;
-  art.material.color.set(flashRed?'#FFAAAA':'#FFFFFF');
+  const tint=flashRed?'#FFAAAA':'#FFFFFF';
+  if(art.tint!==tint) {art.tint=tint;art.material.color.set(tint);}
   if(art.previous) {
     art.previous.material.opacity=1-art.blend;
     setSoldierFrame(art.previous,frame);

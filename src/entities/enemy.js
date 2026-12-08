@@ -6,6 +6,35 @@ import { createSheetCloneTexture, createContactShadow } from '../rendering/entit
 import { isRangedAttack, isChannel, enemyAwakeDistance, ENEMY_ATTACKS } from '../data/enemy-tactics.js';
 import {ENEMY_MOTION} from '../data/enemy-motion.js';
 
+const enemyPlaneCache = new Map();
+let enemySharedGeos = null, enemySharedMats = null;
+function cachedPlaneGeo(w, h) {
+  const key = `${Math.round(w * 1000)}:${Math.round(h * 1000)}`;
+  let geo = enemyPlaneCache.get(key);
+  if (!geo) { geo = new THREE.PlaneGeometry(w, h); geo.userData.shared = true; enemyPlaneCache.set(key, geo); }
+  return geo;
+}
+function sharedEnemyGeos() {
+  if (!enemySharedGeos) {
+    const bomberOrb = new THREE.SphereGeometry(0.12, 10, 8);
+    bomberOrb.userData.shared = true;
+    enemySharedGeos = { bomberOrb };
+  }
+  return enemySharedGeos;
+}
+function sharedEnemyMats() {
+  if (!enemySharedMats) {
+    const mk = opts => { const m = new THREE.MeshBasicMaterial(opts); m.userData.shared = true; return m; };
+    enemySharedMats = {
+      bomberOrb: mk({ color: '#A6FF00', transparent: true, opacity: 0.85 }),
+      hpBg: mk({ color: '#111827', side: THREE.DoubleSide, forceSinglePass: true }),
+      hpElite: mk({ color: '#FF9E1B', side: THREE.DoubleSide, forceSinglePass: true }),
+      hpNormal: mk({ color: '#FF4E4E', side: THREE.DoubleSide, forceSinglePass: true })
+    };
+  }
+  return enemySharedMats;
+}
+
 class EnemyEntity {
   constructor(scene, typeId, x, z, hpScale = 1, customHp = null, isMiniBoss = false, speedScale = 1, artOverride = null) {
     const spec = CONFIG.ENEMIES[typeId] || CONFIG.ENEMIES.LittleEnemy;
@@ -76,7 +105,7 @@ class EnemyEntity {
       side: THREE.DoubleSide,forceSinglePass:true
     });
 
-    this.spriteMesh = new THREE.Mesh(new THREE.PlaneGeometry(spriteW, this.spriteH), this.spriteMat);
+    this.spriteMesh = new THREE.Mesh(cachedPlaneGeo(spriteW, this.spriteH), this.spriteMat);
     this.spriteMesh.position.set(0, this.spriteH / 2, 0);
     // 正面朝向 -Z 相机
     this.spriteMesh.rotation.y = Math.PI;
@@ -86,8 +115,8 @@ class EnemyEntity {
 
     if (this.isBomber) {
       this.volatileOrb = new THREE.Mesh(
-        new THREE.SphereGeometry(0.12, 10, 8),
-        new THREE.MeshBasicMaterial({ color: '#A6FF00', transparent: true, opacity: 0.85 })
+        sharedEnemyGeos().bomberOrb,
+        sharedEnemyMats().bomberOrb
       );
       this.volatileOrb.position.set(0, this.spriteH + 0.15, 0);
       this.group.add(this.volatileOrb);
@@ -97,16 +126,11 @@ class EnemyEntity {
       const barY = this.spriteH + 0.22;
       const barW = typeId === 'PanHuEnemy' ? 1.35 : 0.96;
       this.barHalfW = (barW - 0.06) / 2;
-      this.hpBarBg = new THREE.Mesh(
-        new THREE.PlaneGeometry(barW, 0.14),
-        new THREE.MeshBasicMaterial({ color: '#111827', side: THREE.DoubleSide,forceSinglePass:true })
-      );
+      const mats = sharedEnemyMats();
+      this.hpBarBg = new THREE.Mesh(cachedPlaneGeo(barW, 0.14), mats.hpBg);
       this.hpBarBg.position.set(0, barY, 0);
       this.hpBarBg.rotation.y = Math.PI;
-      this.hpBarFill = new THREE.Mesh(
-        new THREE.PlaneGeometry(barW - 0.06, 0.09),
-        new THREE.MeshBasicMaterial({ color: this.isMiniBoss ? '#FF9E1B' : '#FF4E4E', side: THREE.DoubleSide,forceSinglePass:true })
-      );
+      this.hpBarFill = new THREE.Mesh(cachedPlaneGeo(barW - 0.06, 0.09), this.isMiniBoss ? mats.hpElite : mats.hpNormal);
       this.hpBarFill.position.set(0, barY, -0.01);
       this.hpBarFill.rotation.y = Math.PI;
       this.hpBarBg.visible = this.isMiniBoss;
@@ -139,6 +163,7 @@ class EnemyEntity {
 
   takeDamage(dmg, slowFactor = 1, slowDuration = 0,armorPierce=0) {
     if (this.dead) return false;
+    dmg = Number.isFinite(dmg) && dmg > 0 ? dmg : 0;
     if (this.armor > 0 && dmg > 0) {
       const absorbed = Math.min(this.armor, dmg * 0.65*(1-Math.max(0,Math.min(.7,armorPierce))));
       this.armor -= absorbed;
@@ -169,7 +194,7 @@ class EnemyEntity {
     const before = this.hp;
     this.hp = Math.min(this.maxHp, this.hp + Math.max(0, amount));
     if (this.hpBarFill) {
-      const ratio = Math.max(0.01, this.hp / this.maxHp);
+      const ratio = Math.max(0.01, this.hp / Math.max(1, this.maxHp));
       this.hpBarFill.scale.x = ratio;
       this.hpBarFill.position.x = (1 - ratio) * (this.barHalfW || 0.45);
     }
@@ -186,18 +211,23 @@ class EnemyEntity {
       this.slowTimer -= dt;
       if (this.slowTimer <= 0) this.slowFactor = 1;
     }
+    let tintHex = '#FFFFFF';
     if (this.hurtFlashTimer > 0) {
       this.hurtFlashTimer -= dt;
-      this.spriteMat.color.set('#FF9A9A');
+      tintHex = '#FF9A9A';
       const sq = 1 + (this.hurtFlashTimer / 0.09) * 0.09;
       if(this.attackArt?.active)this.group.scale.setScalar(this.baseScale);
       else this.group.scale.set(this.baseScale * sq, this.baseScale * (2 - sq), this.baseScale * sq);
     } else if (this.slowTimer > 0) {
-      this.spriteMat.color.set('#74D7FF');
+      tintHex = '#74D7FF';
       this.group.scale.setScalar(this.baseScale);
     } else {
-      this.spriteMat.color.set(this.warded && this.armor>0?'#B4DCFF':this.hasteTimer>0?'#FFE0A6':'#FFFFFF');
+      tintHex = this.warded && this.armor>0?'#B4DCFF':this.hasteTimer>0?'#FFE0A6':'#FFFFFF';
       this.group.scale.setScalar(this.baseScale);
+    }
+    if (this._tintHex !== tintHex) {
+      this._tintHex = tintHex;
+      this.spriteMat.color.set(tintHex);
     }
     if (this.volatileOrb) {
       const vp = 0.88 + Math.sin(time * 12 + this.phase) * 0.22;

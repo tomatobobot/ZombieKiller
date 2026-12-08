@@ -34,10 +34,15 @@ function encounterPlan(chapter, seed = chapter.id - 1) {
 }
 
 function upgradeChoices(chapterId, index, seed = 0, owned = []) {
-  if(index===0) return BUILD_CORES.slice(seed%3).concat(BUILD_CORES.slice(0,seed%3));
-  // Each hand has attack, survival and support choices; rotate within each category.
+  const mod=(n,m)=>((n%m)+m)%m;
   const pools = [['marksman','rapid','assault'],['armor','recovery','formation'],['wingman','battery','salvage']];
-  const hand=pools.map((pool,i) => pool[(chapterId + index + i + seed) % pool.length]);
+  const hand=pools.map((pool,i) => pool[mod(chapterId + index + i + seed, pool.length)]);
+  if(index===0) {
+    const start=mod(seed,BUILD_CORES.length);
+    const ordered=BUILD_CORES.slice(start).concat(BUILD_CORES.slice(0,start)).filter(id=>!owned.includes(id));
+    for(const fallback of hand) if(ordered.length<3 && !ordered.includes(fallback)) ordered.push(fallback);
+    return ordered.slice(0,3);
+  }
   const evolutions=owned.flatMap(id=>BUILD_EVOLUTIONS[id] || []).filter(id=>!owned.some(other=>BUILD_CARDS[other]?.group===BUILD_CARDS[id].group));
   if(evolutions.length>=2) return [evolutions[0],evolutions[1],hand[1]];
   const pair=owned.map(id=>BUILD_PAIRS[id]).find(id=>id && !owned.includes(id));

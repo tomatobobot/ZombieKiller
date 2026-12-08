@@ -118,9 +118,9 @@ class PlayerGroupController {
   }
 
   getPowerScale() {
-    const vis = Math.max(1, this.visualUnits.length);
+    const shooters = Math.max(1, Math.min(this.visualUnits.length, 16));
     const eff = this.count <= 10 ? this.count : 10 + Math.pow(this.count - 10, 0.78);
-    return (eff / vis) * this.damageMult;
+    return (eff / shooters) * this.damageMult;
   }
 
   triggerLevelUpRing(color) {
@@ -265,7 +265,7 @@ class PlayerGroupController {
       this.droneCount = this.drones.length;
       this.group.add(mesh);
     } else {
-      this.droneDamageMult += 0.35;
+      this.droneDamageMult = Math.min(3, this.droneDamageMult + 0.35);
     }
     this.triggerLevelUpRing('#0BF8FE');
   }

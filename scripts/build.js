@@ -2,7 +2,10 @@ import { readFile, writeFile, mkdir, mkdtemp, rename, rm, readdir } from 'node:f
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash,randomBytes } from 'node:crypto';
-import { gzipSync, brotliCompressSync, constants } from 'node:zlib';
+import { gzip, brotliCompress, constants } from 'node:zlib';
+import { promisify } from 'node:util';
+const gzipAsync = promisify(gzip);
+const brotliAsync = promisify(brotliCompress);
 import { build, transform } from 'esbuild';
 import JavaScriptObfuscator from 'javascript-obfuscator';
 import { minify as minifyHTML } from 'html-minifier-terser';
@@ -40,34 +43,37 @@ async function buildProject({ outputDir = path.join(root, 'dist'),includeReview=
   async function emit(name, content, compress = false) {
     const destination = path.join(stage, name);
     await mkdir(path.dirname(destination), { recursive: true });
-    await writeFile(destination, content);
     files.push(name);
-    if (compress) {
-      const gz = gzipSync(content, { level: 9 });
-      const br = brotliCompressSync(content, { params: {
+    if (!compress) {
+      await writeFile(destination, content);
+      return;
+    }
+    const [gz, br] = await Promise.all([
+      gzipAsync(content, { level: 9 }),
+      brotliAsync(content, { params: {
         [constants.BROTLI_PARAM_QUALITY]: 11,
         [constants.BROTLI_PARAM_MODE]: constants.BROTLI_MODE_TEXT
-      } });
-      await Promise.all([writeFile(destination + '.gz', gz), writeFile(destination + '.br', br)]);
-      files.push(name + '.gz', name + '.br');
-      totals.text += Buffer.byteLength(content);
-      totals.gzip += gz.length;
-      totals.brotli += br.length;
-    }
+      } }),
+      writeFile(destination, content)
+    ]);
+    await Promise.all([writeFile(destination + '.gz', gz), writeFile(destination + '.br', br)]);
+    files.push(name + '.gz', name + '.br');
+    totals.text += Buffer.byteLength(content);
+    totals.gzip += gz.length;
+    totals.brotli += br.length;
   }
 
   try {
     // Ship authenticated ciphertext only. Original pixels/alpha are recovered
     // once at load time, never re-encoded or processed in the render loop.
-    for (const [key, { url, ...metadata }] of Object.entries(ASSET_MANIFEST)) {
-      const source = fileURLToPath(url);
-      const png = await readFile(source);
-      const sealed=sealResource(png,resourceKey);
+    await Promise.all(Object.entries(ASSET_MANIFEST).map(async ([key, { url, ...metadata }]) => {
+      const png = await readFile(fileURLToPath(url));
+      const sealed = sealResource(png, resourceKey);
       const name = `assets/${generatedName('resource', 'bin', sealed.bytes)}`;
       await emit(name, sealed.bytes);
       totals.images += png.length;
-      assets[key] = { url: `./${name}`,sealed:{id:sealed.id}, ...metadata };
-    }
+      assets[key] = { url: `./${name}`, sealed: { id: sealed.id }, ...metadata };
+    }));
 
     // Bundle the npm ESM engine once; game and tools share its exported boundary.
     const vendorBuild = await build({

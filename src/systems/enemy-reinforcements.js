@@ -2,9 +2,14 @@ import { ENEMY_ATTACKS } from '../data/enemy-tactics.js';
 import { ROUTE_BUDGET } from '../data/route-packs.js';
 
 function armorCap(enemy) {return enemy.maxHp*(enemy.spec.armorFraction || (enemy.spec.ability==='shield'?.45:.2));}
-function wardTargets(game,source) {
-  return game.enemies.filter(ally=>!ally.dead && !ally.isBoss && ally.armor<armorCap(ally)
-    && Math.hypot(ally.x-source.x,ally.z-source.z)<=8).slice(0,6);
+function wardTargets(game,source,pool=game.enemies) {
+  const out=[];
+  for(const ally of pool) {
+    if(ally.dead || ally.isBoss || ally.armor>=armorCap(ally)) continue;
+    const dx=ally.x-source.x,dz=ally.z-source.z;
+    if(dx*dx+dz*dz<=64) {out.push(ally);if(out.length>=6) break;}
+  }
+  return out;
 }
 
 /** Extended attacks share locking, dodge, shield and pressure rules with existing casts. */
@@ -57,6 +62,7 @@ function splitDefeatedEnemy(game,enemy) {
     child.expedition=!!enemy.expedition;child.routeEnemy=!!enemy.routeEnemy;child.splitOffspring=true;
     child.baseScale=.72;child.radius*=.75;child.group.scale.setScalar(.72);child.gold=0;
     game.enemyAbilities.armEntry(child);
+    game.combat.index.enemies.insert(child);
   }
 }
 

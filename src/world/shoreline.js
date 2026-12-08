@@ -4,68 +4,119 @@ import { WATER_LEVEL, channelCenter, shoreX } from '../data/waterways.js';
 import { shorelineGLSL } from '../rendering/shoreline-shader.js';
 import {BANK_SECTION} from '../data/bank-profiles.js';
 
+function bankHeightAt(distance,height,z,side,roughness) {
+  const foothill=THREE.MathUtils.smoothstep(distance,7,42)*(1.2+Math.sin(z*.027+side*.8)*.8+Math.cos(z*.063)*.25);
+  const rough=roughness*THREE.MathUtils.smoothstep(distance,0,3)*(Math.sin(z*.27+distance*.37)+Math.cos(z*.48-distance*.67));
+  return WATER_LEVEL+height+foothill+rough;
+}
+
 function bankHeight(offset,z,side,profile,section=BANK_SECTION) {
-  const heightAt=([distance,height])=>{
-    const foothill=THREE.MathUtils.smoothstep(distance,7,42)*(1.2+Math.sin(z*.027+side*.8)*.8+Math.cos(z*.063)*.25);
-    const rough=(profile.roughnessHeight || 0)*THREE.MathUtils.smoothstep(distance,0,3)*(Math.sin(z*.27+distance*.37)+Math.cos(z*.48-distance*.67));
-    return WATER_LEVEL+height+foothill+rough;
-  };
+  const r=profile.roughnessHeight || 0;
   for(let i=1;i<section.length;i++) if(offset<=section[i][0]) {
     const a=section[i-1],b=section[i];
-    return THREE.MathUtils.lerp(heightAt(a),heightAt(b),THREE.MathUtils.clamp((offset-a[0])/(b[0]-a[0]),0,1));
+    return THREE.MathUtils.lerp(bankHeightAt(a[0],a[1],z,side,r),bankHeightAt(b[0],b[1],z,side,r),THREE.MathUtils.clamp((offset-a[0])/(b[0]-a[0]),0,1));
   }
-  return heightAt(section[section.length-1]);
+  const last=section[section.length-1];
+  return bankHeightAt(last[0],last[1],z,side,r);
+}
+
+const bankTemplateCache = new Map();
+const channelTemplateCache = new Map();
+const profileIds = new WeakMap();
+let nextProfileId = 1;
+function profileKey(obj) {
+  let id = profileIds.get(obj);
+  if (!id) { id = nextProfileId++; profileIds.set(obj, id); }
+  return id;
 }
 
 function bankGeometry(side, startZ, endZ, profile, section=BANK_SECTION) {
-  const steps = Math.ceil((endZ - startZ) / 5);
-  const positions = [], uvs = [], indices = [];
-  for (let row = 0; row <= steps; row++) {
-    const z = THREE.MathUtils.lerp(startZ, endZ, row / steps);
-    const edge = shoreX(side, z, profile);
-    for (let col = 0; col < section.length; col++) {
-      const [offset] = section[col];
-      const x = col === section.length - 1 ? side * 180 : edge + side * offset;
-      positions.push(x,bankHeight(offset,z,side,profile,section),z);
-      uvs.push(x / 5, z / 5);
-      if (row < steps && col < section.length - 1) {
-        const a = row * section.length + col, b = a + section.length;
-        if (side > 0) indices.push(a,b,a+1,a+1,b,b+1);
-        else indices.push(a,a+1,b,a+1,b+1,b);
+  const key = `${side}:${startZ}:${endZ}:${profileKey(profile)}:${profileKey(section)}`;
+  let tpl = bankTemplateCache.get(key);
+  if (!tpl) {
+    const steps = Math.ceil((endZ - startZ) / 5);
+    const cols = section.length;
+    const verts = (steps + 1) * cols;
+    const positions = new Float32Array(verts * 3);
+    const uvs = new Float32Array(verts * 2);
+    const indices = verts > 65535 ? new Uint32Array(steps * (cols - 1) * 6) : new Uint16Array(steps * (cols - 1) * 6);
+    const rough = profile.roughnessHeight || 0;
+    let pi = 0, ui = 0, ii = 0;
+    for (let row = 0; row <= steps; row++) {
+      const z = startZ + (endZ - startZ) * (row / steps);
+      const edge = shoreX(side, z, profile);
+      for (let col = 0; col < cols; col++) {
+        const [offset, h] = section[col];
+        const x = col === cols - 1 ? side * 180 : edge + side * offset;
+        positions[pi++] = x;
+        positions[pi++] = bankHeightAt(offset, h, z, side, rough);
+        positions[pi++] = z;
+        uvs[ui++] = x / 5;
+        uvs[ui++] = z / 5;
+        if (row < steps && col < cols - 1) {
+          const a = row * cols + col, b = a + cols;
+          if (side > 0) { indices[ii++]=a; indices[ii++]=b; indices[ii++]=a+1; indices[ii++]=a+1; indices[ii++]=b; indices[ii++]=b+1; }
+          else { indices[ii++]=a; indices[ii++]=a+1; indices[ii++]=b; indices[ii++]=a+1; indices[ii++]=b+1; indices[ii++]=b; }
+        }
       }
     }
+    const tmp = new THREE.BufferGeometry();
+    tmp.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    tmp.setIndex(new THREE.BufferAttribute(indices, 1));
+    tmp.computeVertexNormals();
+    tpl = { positions, uvs, normals: tmp.attributes.normal.array, indices };
+    if (bankTemplateCache.size < 128) bankTemplateCache.set(key, tpl);
   }
   const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions,3));
-  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs,2));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
+  geometry.setAttribute('position', new THREE.BufferAttribute(tpl.positions.slice(), 3));
+  geometry.setAttribute('uv', new THREE.BufferAttribute(tpl.uvs.slice(), 2));
+  geometry.setAttribute('normal', new THREE.BufferAttribute(tpl.normals.slice(), 3));
+  geometry.setIndex(new THREE.BufferAttribute(tpl.indices.slice(), 1));
   return geometry;
 }
 
 // Concentrate vertices around both shores so run-up has geometry without a huge uniform grid.
+const CHANNEL_OFFSETS = [-16,-8,-4,-2,-1,0,1,2,3,4,6,10];
 function channelGeometry(chapter, profile) {
-  const startZ = -140, endZ = chapter.length + 200;
-  const steps = Math.ceil((endZ - startZ) / 4);
-  const centerZ = chapter.length / 2 + 30;
-  const positions = [], indices = [];
-  const offsets = [-16,-8,-4,-2,-1,0,1,2,3,4,6,10];
-  const columns = offsets.length * 2 + 5;
-  for (let row = 0; row <= steps; row++) {
-    const z = THREE.MathUtils.lerp(startZ,endZ,row / steps);
-    const left = shoreX(-1,z,profile), right = shoreX(1,z,profile), center = channelCenter(z,profile);
-    const xs = [-180,...offsets.map(offset => left + offset),center-5,center,center+5,...offsets.slice().reverse().map(offset => right-offset),180];
-    for (let col = 0; col < columns; col++) {
-      positions.push(xs[col],centerZ-z,0);
-      if (row < steps && col < columns - 1) {
-        const a = row * columns + col, b = a + columns;
-        indices.push(a,b,a+1,a+1,b,b+1);
+  const key = `${chapter.length}:${profileKey(profile)}`;
+  let tpl = channelTemplateCache.get(key);
+  if (!tpl) {
+    const startZ = -140, endZ = chapter.length + 200;
+    const steps = Math.ceil((endZ - startZ) / 4);
+    const centerZ = chapter.length / 2 + 30;
+    const nOff = CHANNEL_OFFSETS.length;
+    const columns = nOff * 2 + 5;
+    const verts = (steps + 1) * columns;
+    const positions = new Float32Array(verts * 3);
+    const normals = new Float32Array(verts * 3);
+    const indices = verts > 65535 ? new Uint32Array(steps * (columns - 1) * 6) : new Uint16Array(steps * (columns - 1) * 6);
+    let pi = 0, ii = 0;
+    for (let row = 0; row <= steps; row++) {
+      const z = startZ + (endZ - startZ) * (row / steps);
+      const y = centerZ - z;
+      const left = shoreX(-1, z, profile), right = shoreX(1, z, profile), center = channelCenter(z, profile);
+      const base = row * columns;
+      positions[pi] = -180; positions[pi+1] = y; positions[pi+2] = 0; normals[pi+2] = 1; pi += 3;
+      for (let k = 0; k < nOff; k++) { positions[pi] = left + CHANNEL_OFFSETS[k]; positions[pi+1] = y; positions[pi+2] = 0; normals[pi+2] = 1; pi += 3; }
+      positions[pi] = center - 5; positions[pi+1] = y; positions[pi+2] = 0; normals[pi+2] = 1; pi += 3;
+      positions[pi] = center; positions[pi+1] = y; positions[pi+2] = 0; normals[pi+2] = 1; pi += 3;
+      positions[pi] = center + 5; positions[pi+1] = y; positions[pi+2] = 0; normals[pi+2] = 1; pi += 3;
+      for (let k = nOff - 1; k >= 0; k--) { positions[pi] = right - CHANNEL_OFFSETS[k]; positions[pi+1] = y; positions[pi+2] = 0; normals[pi+2] = 1; pi += 3; }
+      positions[pi] = 180; positions[pi+1] = y; positions[pi+2] = 0; normals[pi+2] = 1; pi += 3;
+      if (row < steps) {
+        for (let col = 0; col < columns - 1; col++) {
+          const a = base + col, b = a + columns;
+          indices[ii++]=a; indices[ii++]=b; indices[ii++]=a+1; indices[ii++]=a+1; indices[ii++]=b; indices[ii++]=b+1;
+        }
       }
     }
+    tpl = { positions, normals, indices };
+    if (channelTemplateCache.size < 128) channelTemplateCache.set(key, tpl);
   }
   const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
-  geometry.setIndex(indices); geometry.computeVertexNormals();
+  geometry.setAttribute('position', new THREE.BufferAttribute(tpl.positions.slice(), 3));
+  geometry.setAttribute('normal', new THREE.BufferAttribute(tpl.normals.slice(), 3));
+  geometry.setIndex(new THREE.BufferAttribute(tpl.indices.slice(), 1));
   return geometry;
 }
 
