@@ -76,7 +76,11 @@ function render() {
       app.camera.position.set(p.x+(biome==='crystal_cavern'?13:18),y,p.z-24);
       app.camera.lookAt(p.x,biome==='storm_coast'?8:biome==='overgrown_city'?1:-.5,p.z+1);
     }
-    else if(kind==='containers') {const p=object.position;app.camera.position.set(p.x+7,5.3,p.z-9);app.camera.lookAt(p.x,2,p.z);}
+    else if(kind==='containers' || kind==='bankProps') {
+      const p=object.position;
+      app.camera.position.set(p.x+6,p.y+4.2,p.z-7);
+      app.camera.lookAt(p.x,p.y+1.4,p.z);
+    }
     else {const p=object.position,h=object.geometry.parameters.height,d=Math.max(24,h*1.55);app.camera.position.set(p.x+d*.42,p.y+h*.08,p.z-d);app.camera.lookAt(p.x,p.y,p.z);}
   } else if (previewAimMode) {
     app.camera.position.set(0,3.7,-6.5);app.camera.lookAt(0,.8,.6);
@@ -254,7 +258,7 @@ async function initialize(game) {
     status.textContent=`按需加载 · ${keys.length}/${Object.keys(app.assets.manifest).length} 张 · 原图 RGBA 估算 ${(bytes/1048576).toFixed(1)} MiB（非实际显存） · 待加载 ${app.assets.pending.size} · 资源错误 ${Object.keys(app.assets.errors).length} · GPU 错误 ${shaderErrors.length} · 已加载：${keys.join(', ')}`;
     return;
   }
-  for (const key of ['biome_horizons_v1', 'harbor_horizon_v2', 'roadside_props_v1', 'survivors_sheet_v1', 'specialists_sheet_v1', 'zombie_variants_v1', 'marine_painted_metal_v1', 'marine_teak_deck_v1', 'marine_cabin_windows_v1', 'vessel_wake_v1']) {
+  for (const key of ['biome_horizons_v1', 'harbor_horizon_v2', 'survivors_sheet_v1', 'specialists_sheet_v1', 'zombie_variants_v1', 'marine_painted_metal_v1', 'marine_teak_deck_v1', 'marine_cabin_windows_v1', 'vessel_wake_v1']) {
     app.assets.onTextureReady(key, render);
   }
   app.assets.preload().then(render);
@@ -269,7 +273,7 @@ async function initialize(game) {
   for (const key of ['canyon_horizon_v2','glacier_horizon_v2','desert_horizon_v2','volcanic_horizon_v2','terrain_rock_surfaces_v1','riverbank_gravel_v1','shore_foam_mask_v1','lava_flow_v1','basalt_bank_v1','player_loadouts_a_v2','player_loadouts_b_v2','player_supports_v1']) app.assets.onTextureReady(key, render);
   if (new URLSearchParams(location.search).has('shore')) previewShoreline();
   if (new URLSearchParams(location.search).has('motion') && (app.world.river || app.world.lava)) playRiverDemo();
-  if(['water','buildings','containers'].includes(params.get('materials'))) previewMaterials(params.get('materials'));
+  if(['water','buildings','containers','bankProps'].includes(params.get('materials'))) previewMaterials(params.get('materials'));
   const requestedEncounter = new URLSearchParams(location.search).get('encounter');
   if (['holdout','hunt','airraid'].includes(requestedEncounter)) {
     document.getElementById('encounter').value = requestedEncounter;
@@ -527,10 +531,14 @@ function playRiverDemo() {
   }
   animateDemo(dt => {
     // Normal gameplay/lobby already advances the water once in the iframe loop.
-    if (app.fsm.currentStateId === 'PAUSED') (app.world.river || app.world.lava)?.update(dt);
+    if(app.fsm.currentStateId==='PAUSED') {
+      (app.world.river || app.world.lava)?.update(dt);
+      app.scenery.weatherSystem.update(dt,app.player.z);
+    }
   });
   document.getElementById('river-demo').textContent = '暂停河流动态';
-  status.textContent = app.world.lava?'熔岩动态：中间缓流、岸边冷却结壳、玄武岩坡和接触热光':`水岸动态：波浪推进、拍岸泡沫、浅水砾石与湿润岸坡${app.world.river.boats.length ? '；12 艘船沿双向航道行驶' : '；山脚与岸滩衔接'}`;
+  status.textContent = app.world.lava?'熔岩动态：中间缓流、岸边冷却结壳、玄武岩坡和接触热光'
+    :`水岸动态：波浪推进、拍岸泡沫和湿润岸坡${app.scenery.weatherSystem.rain?'；雨丝与水面雨纹':''}${app.world.river.boats.length?`；${app.world.river.boats.length} 艘船沿双向航道行驶`:''}`;
 }
 document.getElementById('river-demo').onclick = playRiverDemo;
 function previewShoreline() {
@@ -543,12 +551,15 @@ function previewShoreline() {
 document.getElementById('preview-shore').onclick = previewShoreline;
 function previewMaterials(kind) {
   if(!app) return;
-  if(app.currentChapter.biome!=='harbor') selector.value='1';
+  if(kind==='bankProps'?!app.scenery.items.some(item=>item.plate):app.currentChapter.biome!=='harbor') selector.value='1';
   prepare();
-  const object=kind==='buildings'?app.worldGroup.children.find(n=>n.name==='滨水建筑'):kind==='containers'?app.scenery.items.find(item=>item.plane.name==='实体集装箱')?.plane:null;
+  let object=null;
+  if(kind==='buildings') object=app.worldGroup.children.find(node=>node.name==='滨水建筑');
+  else if(kind==='containers') object=app.scenery.items.find(item=>item.plane.name==='实体集装箱')?.plane;
+  else if(kind==='bankProps') object=app.scenery.items.find(item=>item.plate && item.plane.name!=='实体集装箱')?.plane;
   if(kind!=='water' && !object) {render();return;}
   previewMaterial={kind,object};document.getElementById('material-view').value=kind;
-  app.world.river.update(.01);render();
+  app.world.river?.update(.01);render();
   const material=Array.isArray(object?.material)?object.material.find(m=>m.map):object?.material;
   const texture=material?.map;
   status.textContent=`环境材质近景：生成纹理、真实体积与水面反光；水波动态可点“播放河流动态”${texture?` · 贴图 ${texture.userData.ready?'就绪':'等待'} ${texture.image.width}×${texture.image.height}`:''}`;

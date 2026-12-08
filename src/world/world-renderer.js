@@ -16,7 +16,8 @@ import { WorldSurfaceLibrary } from '../rendering/world-surface-library.js';
 import { addBuilding } from './architecture.js';
 import { SceneBudget } from '../rendering/scene-budget.js';
 import {frontierMap} from '../data/frontier-regions.js';
-import {environmentLook} from '../data/environment-look.js';
+import {environmentLook,rainyEnvironment} from '../data/environment-look.js';
+import {sceneWeather} from '../data/scene-weather.js';
 import {createRoadMaterial} from '../rendering/road-material.js';
 import {surfaceMode} from '../data/surface-modes.js';
 import {bindMaterialEnvironment} from '../rendering/material-environment.js';
@@ -108,13 +109,18 @@ class WorldRenderer {
       scrollSpeed: 0.14
     };
 
-    this.game.scene.background = new THREE.Color(chapter.skyTop || biome.skyTop);
-    const look=environmentLook(biome.id);this.look=look;
+    const weather=sceneWeather(chapter),rain=weather==='rain',baseLook=environmentLook(biome.id);
+    const look=rain?rainyEnvironment(baseLook):baseLook;this.look=look;
+    const atmosphere=(color,mist)=>rain?'#'+new THREE.Color(color).lerp(new THREE.Color(mist),.46).getHexString():color;
+    const skyTop=atmosphere(chapter.skyTop || biome.skyTop,'#506776');
+    const skyBottom=atmosphere(chapter.skyBottom || biome.skyBottom,'#9BAEB6');
+    const fogColor=atmosphere(chapter.fogColor || biome.fogColor,'#728A96');
+    this.game.scene.background=new THREE.Color(skyTop);
     if(this.hemi) {this.hemi.color.set(look.sky);this.hemi.groundColor.set(look.ground);this.hemi.intensity=look.ambient*Math.PI;}
     if(this.rim) {this.rim.color.set(biome.lampColor);this.rim.intensity=look.rim*Math.PI;}
     this.game.renderer.toneMappingExposure=look.exposure;
     const hasTerrain=Object.hasOwn(TERRAIN_PROFILES,biome.id);
-    this.game.scene.fog = new THREE.Fog(chapter.fogColor || biome.fogColor,hasTerrain?58:46,hasTerrain?175:155);
+    this.game.scene.fog = new THREE.Fog(fogColor,hasTerrain?58:46,hasTerrain?175:155);
     if (this.game.sunLight) {
       this.game.sunLight.color.set(biome.sunColor || '#FFF5E0');
       this.game.sunLight.intensity=look.sun*Math.PI;
@@ -129,7 +135,7 @@ class WorldRenderer {
     this.game.skyGroup = new THREE.Group();
     this.game.worldGroup.add(this.game.skyGroup);
 
-    const skyTex = Textures.createSkyTexture(chapter.skyTop || biome.skyTop, chapter.fogColor || biome.fogColor, chapter.skyBottom || biome.skyBottom);
+    const skyTex = Textures.createSkyTexture(skyTop,fogColor,skyBottom);
     const skyDome = new THREE.Mesh(
       sharedWorldGeo('skyDome', () => new THREE.SphereGeometry(225, 28, 18)),
       new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, depthWrite: false })
@@ -168,7 +174,7 @@ class WorldRenderer {
         : frontier ? sharedWorldGeo('horizonFrontier', () => new THREE.CylinderGeometry(190,190,236,64,1,true,-Math.PI*.6,Math.PI*1.2))
         : sharedWorldGeo('horizonCyl', () => new THREE.CylinderGeometry(190,190,118,64,1,true)),
       new THREE.MeshBasicMaterial({
-        map:horizon.texture,side:THREE.BackSide,
+        map:horizon.texture,color:rain?'#CFDCE3':'#FFFFFF',side:THREE.BackSide,
         transparent: true, forceSinglePass:true, fog: false, depthWrite: false, toneMapped: false
       })
     );
@@ -196,7 +202,7 @@ class WorldRenderer {
     if (mode === 'lava') {
       this.lava = new LavaSystem(this.game.worldGroup, chapter);
     } else if (mode === 'river') {
-      this.river = new RiverSystem(this.game.worldGroup, chapter, { camera: this.game.camera, library: this.vessels, surfaces:this.surfaces, quality: this.game.quality.profile });
+      this.river = new RiverSystem(this.game.worldGroup, chapter, { camera: this.game.camera, library: this.vessels, surfaces:this.surfaces, quality: this.game.quality.profile,rain });
     } else if (mode === 'ground' || mode === 'grid') {
       const grid=mode==='grid';
       const ground=frontier?.ground;
@@ -232,7 +238,7 @@ class WorldRenderer {
       roadUv.setXY(i,roadUv.getX(i)*u/4,roadUv.getY(i)*v/4);
     }
     const roadEdge=this.surfaces.structure(0,'#aeb5ae');
-    const asphalt=createRoadMaterial(this.surfaces,roadTex,biome.id,roadW);
+    const asphalt=createRoadMaterial(this.surfaces,roadTex,biome.id,roadW,look.wet);
     const road = new THREE.Mesh(
       roadGeometry,[roadEdge,roadEdge,asphalt,roadEdge,roadEdge,roadEdge]
     );
@@ -424,7 +430,7 @@ class WorldRenderer {
     vortex.position.set(0, 2.9, bossZ + 11.5);
     this.game.worldGroup.add(outerPortal, innerPortal, vortex);
     this.game.portalRings.push(outerPortal, innerPortal);
-    this.game.scenery = new ScenerySystem(this.game.worldGroup, chapter,this.surfaces);
+    this.game.scenery = new ScenerySystem(this.game.worldGroup, chapter,this.surfaces,weather);
     this.terrain = new TerrainScenery(this.game.worldGroup,chapter,this.surfaces);
     bindMaterialEnvironment(this.game.worldGroup,this.game.scene.environment);
     batchStaticMeshes(this.game.worldGroup,this.game.portalRings);

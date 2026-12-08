@@ -70,7 +70,6 @@ const ASSET_MANIFEST = {
   marine_teak_deck_v1: asset('marine_teak_deck_v1.png', { grid: { columns: 1, rows: 1 } }),
   marine_cabin_windows_v1: asset('marine_cabin_windows_v1.png', { grid: { columns: 1, rows: 1 } }),
   vessel_wake_v1: asset('vessel_wake_v1.png', { grid: { columns: 1, rows: 1 } }),
-  roadside_props_v1: asset('roadside_props_v1.png', { grid: { columns: 4, rows: 2 } }),
   survivors_sheet_v1: asset('survivors_sheet_v1.png', { grid: { columns: 4, rows: 3 } }),
   // Preserve generated pixels; normalized UV cells support fractional pixel boundaries.
   specialists_sheet_v1: asset('specialists_sheet_v1.png', { grid: { columns: 5, rows: 3 }, fractionalCells: true }),

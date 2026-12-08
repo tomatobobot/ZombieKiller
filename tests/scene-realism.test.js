@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {installBrowser,THREE} from './helpers/browser.js';
 import {GameApp} from '../src/app/game-app.js';
-import {ENVIRONMENT_LOOKS,environmentLook} from '../src/data/environment-look.js';
+import {ENVIRONMENT_LOOKS,environmentLook,rainyEnvironment} from '../src/data/environment-look.js';
 import {AssetStore} from '../src/assets/asset-store.js';
 import {WorldSurfaceLibrary} from '../src/rendering/world-surface-library.js';
 import {createRoadMaterial} from '../src/rendering/road-material.js';
@@ -15,7 +15,9 @@ installBrowser();const app=new GameApp({persist:false,autoStartLoop:false});afte
 test('all themes reset their own lighting and exposure, while the cave and storm avoid a daylight sun glow',()=>{
   assert.equal(Object.keys(ENVIRONMENT_LOOKS).length,17);
   for(const id of [501,701,601,801,901,1]) {
-    app.startChapter(id);const look=environmentLook(app.currentChapter.biome);
+    app.startChapter(id);
+    const base=environmentLook(app.currentChapter.biome);
+    const look=app.scenery.weatherSystem.rain?rainyEnvironment(base):base;
     assert.equal(app.sunLight.intensity,look.sun*Math.PI);assert.equal(app.world.hemi.intensity,look.ambient*Math.PI);
     assert.equal(app.world.rim.intensity,look.rim*Math.PI);assert.equal(app.renderer.toneMappingExposure,look.exposure);
     const disc=app.skyGroup.children.find(node=>node.isSprite);
@@ -69,10 +71,12 @@ test('storm landmarks have batched towers, nacelles and three solid blades, whic
 test('ruins have deep side walls and roofs; crystal clusters have solid facets and blended foundations',()=>{
   app.startChapter(601);let depth=app.scenery.depth;depth.body.geometry.computeBoundingBox();
   const size=depth.body.geometry.boundingBox.getSize(new THREE.Vector3());assert.ok(size.z>=5 && size.y>=14);
+  depth.facade.geometry.computeBoundingBox();
+  assert.ok(depth.facade.geometry.boundingBox.getSize(new THREE.Vector3()).z>1);
+  assert.equal(depth.facade.material.transparent,false);
   assert.ok(depth.ground.material.transparent && !depth.ground.material.depthWrite);
   app.startChapter(701);depth=app.scenery.depth;assert.equal(depth.crystals.count,60);assert.equal(depth.rocks.count,12);
-  assert.equal(depth.detail.count,12);assert.equal(depth.detail.material.map.userData.asset,'frontier_landmarks_v1');
-  assert.equal(depth.detail.material.map.userData.cell,2);assert.ok(depth.batches.length<=4);
+  assert.ok(depth.batches.length<=3);
   assert.ok(depth.crystals.geometry.attributes.normal.count>50);assert.ok(depth.crystals.material.isMeshStandardMaterial);
   assert.ok(depth.crystals.material.emissiveIntensity>0);
   for(let z=0;z<8000;z+=137) {app.scenery.update(.1,z/10,z);assert.equal(depth.crystals.count,60);assert.ok(Array.from(depth.crystals.instanceMatrix.array).every(Number.isFinite));}

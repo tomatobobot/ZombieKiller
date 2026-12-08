@@ -18,7 +18,7 @@ const riverShader = {
     foamMap: { value: null }, foamReady: { value: 0 },
     rippleMap:{value:null},rippleReady:{value:0},detailLayers:{value:2},bridgePierX:{value:4.25},
     tDiffuse: { value: null }, textureMatrix: { value: new THREE.Matrix4() },
-    time: { value: 0 }, currentSpeed: { value: 0.8 },
+    time: { value: 0 }, currentSpeed: { value: 0.8 },rainStrength:{value:0},
     waterStyle:{value:new THREE.Vector4(0,1,0,1)},
     sunDirection: { value: new THREE.Vector3(-0.3,0.8,0.5).normalize() }
   },
@@ -56,6 +56,7 @@ const riverShader = {
     uniform vec3 sunDirection;
     uniform float time;
     uniform float currentSpeed;
+    uniform float rainStrength;
     uniform vec4 waterStyle; // turbidity, reflectivity, drifting surface film, foam strength
     varying vec4 vMirror;
     varying vec3 vWorld;
@@ -79,6 +80,17 @@ const riverShader = {
       float shoreSlope = breakers.y * 0.18;
       vec3 normal = normalize(vec3(-cos(a) * 0.036 + cos(b) * 0.011 + side * shoreSlope + micro * 0.009,
                                    1.0, -cos(a) * 0.013 - cos(b) * 0.018 + micro * 0.007));
+      float waterDistance=distance(cameraPosition,vWorld);
+      if(rainStrength>0.0 && waterDistance<70.0) {
+        vec2 cell=vWorld.xz*1.8;
+        float seed=fract(dot(floor(cell),vec2(.518,.713)));
+        float age=fract(time*1.7+seed);
+        vec2 delta=fract(cell)-.5;
+        float radius=length(delta);
+        float ring=(1.0-smoothstep(0.0,.085,abs(radius-age*.42)))*
+          sin((radius-age*.42)*46.0)*(1.0-age)*(1.0-smoothstep(35.0,70.0,waterDistance));
+        normal=normalize(normal+vec3(delta.x,0.0,delta.y)*ring*.28);
+      }
       float flowHeight=.5;
       if(rippleReady>0.5) {
         vec2 flow=vec2(time*0.009,time*currentSpeed*-0.027);
@@ -88,7 +100,7 @@ const riverShader = {
           ripple+=mat2(0.8,0.6,-0.6,0.8)*secondary.xy*0.6;
           flowHeight=mix(flowHeight,secondary.z,.35);
         }
-        float fade=1.0-smoothstep(65.0,150.0,distance(cameraPosition,vWorld));
+        float fade=1.0-smoothstep(65.0,150.0,waterDistance);
         normal=normalize(normal+vec3(ripple.x,0.0,ripple.y)*fade);
       }
       // Bridge piers sit at z=-6+n*16. Flow curls around the same physical footprints.

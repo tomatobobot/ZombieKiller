@@ -1,5 +1,5 @@
 import {THREE} from '../engine/three.js';
-import {turbineGeometries,crystalGeometry,rubbleGeometry} from '../rendering/landmark-geometry.js';
+import {turbineGeometries,crystalGeometry,rubbleGeometry,ruinFacadeGeometry} from '../rendering/landmark-geometry.js';
 import {WATERWAYS,WATER_LEVEL,shoreX} from '../data/waterways.js';
 import {tourMapsByBiome} from '../data/tour-maps.js';
 import {bankHeight} from './shoreline.js';
@@ -43,19 +43,12 @@ class LandmarkDepth {
       if(this.biome==='overgrown_city') {
         const body=new THREE.BoxGeometry(12.5,14,5),uv=body.attributes.uv,n=body.attributes.normal;
         for(let i=0;i<uv.count;i++) uv.setXY(i,uv.getX(i)*(Math.abs(n.getX(i))>.5?1.25:3.125),uv.getY(i)*(Math.abs(n.getY(i))>.5?1.25:3.5));
-        this.body=this.batch(body,material(1,'#A7B69E',{roughness:.96}),items.length,'废楼实体侧墙与屋顶');
+        this.body=this.batch(body,surfaces.facade(3),items.length,'废楼实体侧墙与屋顶');
+        this.facade=this.batch(ruinFacadeGeometry(),material(1,'#ACBDA3',{roughness:.96}),items.length,'废楼实体立柱与断裂楼板');
       } else {
         this.crystals=this.batch(crystalGeometry(),material(2,'#293D62',{roughness:.58,metalness:.1,emissive:'#1D4C63',emissiveIntensity:.08,envMapIntensity:.45}),items.length*5,'晶簇侧向体积');
         this.rocks=this.batch(rubbleGeometry(),new THREE.MeshStandardMaterial({map:surfaces.tile('basalt_bank_v1'),color:'#70828A',roughness:.96}),items.length,'晶簇碎石基座');
       }
-      const detail=new THREE.MeshBasicMaterial({map:surfaces.tile('frontier_landmarks_v1',this.biome==='overgrown_city'?1:2),
-        color:this.biome==='overgrown_city'?'#DEE7D5':'#D5E1E8',transparent:true,alphaTest:.08,side:THREE.DoubleSide,forceSinglePass:true});
-      detail.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-        diffuseColor.a*=smoothstep(.025,.16,vMapUv.y);
-        diffuseColor.rgb*=mix(.62,1.0,smoothstep(.02,.25,vMapUv.y));
-      `);};
-      detail.customProgramCacheKey=()=> 'landmark-detailed-front-v1';
-      this.detail=this.batch(new THREE.PlaneGeometry(1,1),detail,items.length,'保留原图细节的地标表面');
       const map=surfaces.tile(this.biome==='overgrown_city'?'scene_surfaces_v1':'basalt_bank_v1',this.biome==='overgrown_city'?1:0);
       const ground=new THREE.MeshStandardMaterial({map,color:this.biome==='overgrown_city'?'#7A8D68':'#4C6671',roughness:.98,
         transparent:true,opacity:.5,depthWrite:false,alphaTest:.01,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
@@ -103,10 +96,7 @@ class LandmarkDepth {
         if(this.base) {this.place(this.base,i,x,-5.4,z,scale,scale,scale);this.place(this.metal,i,x,-6.5,z,scale,scale,scale);}
         if(this.emplacements) this.placeEmplacement(i,x,z,scale);
         if(this.body) this.place(this.body,i,x,.5,z+2.65,scale,scale,scale);
-        if(this.detail) {
-          const height=this.biome==='overgrown_city'?18:13;
-          this.place(this.detail,i,x,height/2-6.5,z-.12,scale*height,scale*height,scale,Math.PI);
-        }
+        if(this.facade) this.place(this.facade,i,x,.5,z-.32,scale,scale,scale);
         if(this.crystals) {
           for(let j=0;j<5;j++) {
             const angle=j*2.4+i*.7,r=j===0?0:2.6,height=j===0?12:5+(j*7+i)%5;

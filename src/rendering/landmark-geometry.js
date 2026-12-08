@@ -39,4 +39,27 @@ function rubbleGeometry() {
   }
   geometry.computeVertexNormals();return geometry;
 }
-export {turbineGeometries,crystalGeometry,rubbleGeometry};
+
+function ruinFacadeGeometry() {
+  const parts=[
+    [new THREE.BoxGeometry(12.3,.45,.8),0,-4.25,-.1],
+    [new THREE.BoxGeometry(10.4,.52,.95),-.65,.15,-.18],
+    [new THREE.BoxGeometry(8.6,.56,1.15),1.2,6.68,-.1],
+    [new THREE.BoxGeometry(2.8,4.3,2.2),-4.1,-4.43,.04]
+  ];
+  for(const x of [-5.6,-2.9,.1,3.1,5.6]) {
+    const height=11.2+Math.cos(x*1.31)*1.3;
+    parts.push([new THREE.BoxGeometry(.57,height,.7),x,-6.9+height/2,-.04]);
+  }
+  for(const [geometry] of parts) {
+    const {uv,normal}=geometry.attributes,{width,height,depth}=geometry.parameters;
+    for(let i=0;i<uv.count;i++) {
+      const u=Math.abs(normal.getX(i))>.5?depth:width;
+      const v=Math.abs(normal.getY(i))>.5?depth:height;
+      uv.setXY(i,uv.getX(i)*u/3,uv.getY(i)*v/3);
+    }
+  }
+  return merged(parts);
+}
+
+export {turbineGeometries,crystalGeometry,rubbleGeometry,ruinFacadeGeometry};

@@ -12,7 +12,7 @@ const HARBOR_FLEET=['cargo','rescue','sail','fishing','tug','ferry','tanker','ya
 const SHIPYARD_FLEET=['tug','cargo','rescue','tanker','fishing','tug'];
 
 class RiverSystem {
-  constructor(world, chapter, { camera, library, surfaces,quality } = {}) {
+  constructor(world, chapter, { camera, library, surfaces,quality,rain=false } = {}) {
     this.time = 0;
     this.disposed = false;
     this.camera = camera;
@@ -37,6 +37,7 @@ class RiverSystem {
     uniforms.foamColor.value.set(this.profile.foam);
     uniforms.shoreProfile.value.set(this.profile.halfWidth,this.profile.bend,this.profile.irregularity,this.profile.phase);
     uniforms.currentSpeed.value = this.profile.current;
+    uniforms.rainStrength.value=rain?1:0;
     uniforms.waterStyle.value.set(this.profile.turbidity ?? 0,this.profile.reflectivity ?? 1,this.profile.filmStrength ?? 0,this.profile.foamStrength ?? 1);
     uniforms.rippleMap.value=this.surfaces.tile('water_ripple_height_v1',0,true);
     uniforms.bridgePierX.value=chapter.roadWidth/2-.55;

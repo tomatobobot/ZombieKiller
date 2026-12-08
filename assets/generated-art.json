@@ -108,6 +108,7 @@
     },
     {
       "file": "roadside_props_v1.png",
+      "archived": true,
       "grid": {
         "columns": 4,
         "rows": 2

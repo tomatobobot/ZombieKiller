@@ -18,4 +18,8 @@ const ENVIRONMENT_LOOKS={
   crystal_cavern:{sky:'#8BB6CA',ground:'#152B37',sun:.48,ambient:.56,rim:.36,exposure:1.06,wet:.38,overcast:true}
 };
 const environmentLook=biome=>ENVIRONMENT_LOOKS[biome] || ENVIRONMENT_LOOKS.harbor;
-export {ENVIRONMENT_LOOKS,environmentLook};
+function rainyEnvironment(look) {
+  return {...look,overcast:true,wet:Math.max(look.wet,.86),sun:Math.min(look.sun,.54),
+    ambient:Math.max(look.ambient,.87),sky:'#B5C6CD'};
+}
+export {ENVIRONMENT_LOOKS,environmentLook,rainyEnvironment};

@@ -1,8 +1,8 @@
 import {THREE} from '../engine/three.js';
 import {environmentLook} from '../data/environment-look.js';
 
-function createRoadMaterial(surfaces,paint,biome,width) {
-  const detail=surfaces.tile('scene_surfaces_v1',0),wet=environmentLook(biome).wet;
+function createRoadMaterial(surfaces,paint,biome,width,wet=environmentLook(biome).wet) {
+  const detail=surfaces.tile('scene_surfaces_v1',0);
   const material=new THREE.MeshStandardMaterial({map:paint,bumpMap:detail,bumpScale:.025,
     roughness:biome==='arctic_glacier'?.38:.88,metalness:biome==='orbital_deck'?.28:.04,envMapIntensity:.45});
   material.name='细骨料与湿润沥青';
