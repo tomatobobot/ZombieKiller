@@ -1,4 +1,5 @@
 import {ENDGAME_MAPS} from './endgame-maps.js';
+import {TOUR_MAPS} from './tour-maps.js';
 
 // New regions start beyond the original campaign; each keeps a recognizable
 // landscape while interleaving two established environments for shorter tours.
@@ -22,6 +23,6 @@ const FRONTIER_BIOMES={
   overgrown_city:{id:'overgrown_city',name:'蔓生遗城',surface:'forest',roadBase:'#27342C',roadMid:'#435348',roadEdgeA:'#819B64',roadEdgeB:'#CECCB4',roadStripe:'#C2CF9B',laneColor:'rgba(227,239,205,.7)',chevronColor:'rgba(150,197,151,.18)',railColor:'#788973',guideColor:'#A8D7A0',lampColor:'#E1EAC1',postColor:'#596B53',sunColor:'#E9E8C1',skyTop:'#2E5047',skyBottom:'#ACCCB5',fogColor:'#688D78',scrollSpeed:.035},
   crystal_cavern:{id:'crystal_cavern',name:'晶脉深窟',surface:'cavern',roadBase:'#182731',roadMid:'#304653',roadEdgeA:'#74CDDA',roadEdgeB:'#574C7B',roadStripe:'#A3DFE2',laneColor:'rgba(174,228,231,.72)',chevronColor:'rgba(158,149,224,.2)',railColor:'#657A8E',guideColor:'#85DEE6',lampColor:'#C2B6EE',postColor:'#45566F',sunColor:'#91CAD6',skyTop:'#081923',skyBottom:'#355B67',fogColor:'#173B48',scrollSpeed:.025}
 };
-const FRONTIER_MAPS=[...FRONTIER_REGIONS,...ENDGAME_MAPS];
+const FRONTIER_MAPS=[...FRONTIER_REGIONS,...ENDGAME_MAPS,...TOUR_MAPS];
 const frontierMap=biome=>FRONTIER_MAPS.find(map=>map.biome===biome);
 export {FRONTIER_REGIONS,FRONTIER_BIOMES,FRONTIER_MAPS,frontierRegion,frontierTheme,frontierMap};

@@ -1,5 +1,6 @@
 import { FRONTIER_BIOMES } from './frontier-regions.js';
 import { ENDGAME_BIOMES } from './endgame-maps.js';
+import { TOUR_BIOMES } from './tour-maps.js';
 
 const FIELDS = ['id','name','surface','roadBase','roadMid','roadEdgeA','roadEdgeB','roadStripe','laneColor','chevronColor','railColor','guideColor','lampColor','postColor','sunColor','skyTop','skyBottom','fogColor','scrollSpeed'];
 const ROWS = [
@@ -16,6 +17,7 @@ const ROWS = [
 const BIOMES = {
   ...FRONTIER_BIOMES,
   ...ENDGAME_BIOMES,
+  ...TOUR_BIOMES,
   ...Object.fromEntries(ROWS.map(row => [row[0], Object.fromEntries(FIELDS.map((k, i) => [k, row[i]]))]))
 };
 

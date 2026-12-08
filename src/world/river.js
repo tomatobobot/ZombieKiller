@@ -8,6 +8,9 @@ import { Shoreline, channelGeometry } from './shoreline.js';
 import { WorldSurfaceLibrary } from '../rendering/world-surface-library.js';
 import { ReflectionBudget } from '../rendering/reflection-budget.js';
 
+const HARBOR_FLEET=['cargo','rescue','sail','fishing','tug','ferry','tanker','yacht','fishing','rescue','ferry','tug'];
+const SHIPYARD_FLEET=['tug','cargo','rescue','tanker','fishing','tug'];
+
 class RiverSystem {
   constructor(world, chapter, { camera, library, surfaces,quality } = {}) {
     this.time = 0;
@@ -46,17 +49,19 @@ class RiverSystem {
     this.shoreline = new Shoreline(this.root,chapter,this.profile,uniforms);
 
     this.boats = [];
-    if (chapter.biome !== 'harbor') { this.update(0); return; }
+    const shipyard=chapter.biome==='blacksand_shipyard';
+    const fleet=shipyard?SHIPYARD_FLEET:chapter.biome==='harbor'?HARBOR_FLEET:null;
+    if (!fleet) { this.update(0); return; }
     const wakeTexture = createWakeTexture();
-    const nearZ = [62, 34, 96];
-    const fleet = ['cargo','rescue','sail','fishing','tug','ferry','tanker','yacht','fishing','rescue','ferry','tug'];
+    const nearZ = shipyard?[36,67,110]:[62,34,96];
+    const laneScale = (globalThis.innerWidth || 800) < 700 ? 0.65 : 1;
     for (let index = 0; index < fleet.length; index++) {
       const model = createBoat(fleet[index], wakeTexture, this.library);
       const direction = index % 2 ? -1 : 1;
-      const laneScale = (globalThis.innerWidth || 800) < 700 ? 0.65 : 1;
-      const x = (index % 2 ? 1 : -1) * (model.spec.lane + index % 2 * 2) * laneScale;
-      const z = index < 3 ? nearZ[index] : 130 + (index - 3) * (chapter.length + 10) / 9;
-      const speed = 2.4 + index % 4 * 0.55;
+      const lane=shipyard?14+(index%3)*2.7:(model.spec.lane + index % 2 * 2)*laneScale;
+      const x = (index % 2 ? 1 : -1)*lane;
+      const z = index < 3 ? nearZ[index] : 130 + (index - 3) * (chapter.length + 10) / (fleet.length-3);
+      const speed = (shipyard?1.5:2.4) + index % 4 * 0.55;
       const boat = { ...model,x,z,direction,speed,velocity:{x:0,z:direction * speed},heading:direction === 1 ? 0 : Math.PI };
       this.root.add(boat.group);
       // Foam stays on the water surface rather than pitching with the hull.

@@ -3,6 +3,10 @@ const WATER_LEVEL = -6.5;
 const LAVA_CHANNEL = {halfWidth:22,bend:2.8,irregularity:2.2,phase:1.7,roughnessHeight:.18};
 
 const WATERWAYS = {
+  mirror_reservoir:{halfWidth:31,bend:2.7,irregularity:2.4,phase:4.1,deep:'#21464F',shallow:'#7A9A88',bank:'#899686',foam:'#D5E0CD',current:.47,
+    turbidity:.24,reflectivity:1.05,foamStrength:.62},
+  blacksand_shipyard:{halfWidth:32,bend:1.2,irregularity:1.65,phase:3.1,deep:'#243D4A',shallow:'#596F70',bank:'#747A77',foam:'#C4D0D0',current:.92,
+    turbidity:.58,reflectivity:.78,foamStrength:.87},
   toxic_swamp:{halfWidth:23,bend:2.4,irregularity:2.1,phase:2.7,deep:'#17372E',shallow:'#617850',bank:'#70805C',foam:'#CBD0A3',current:.55,
     turbidity:.82,reflectivity:.68,filmStrength:.28,foamStrength:.7},
   storm_coast:{halfWidth:44,bend:1.2,irregularity:2,phase:.8,deep:'#193B46',shallow:'#62888B',bank:'#87938A',foam:'#E5EDE7',current:1.35},

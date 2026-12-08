@@ -1,10 +1,11 @@
 import {THREE} from '../engine/three.js';
 import {createGlowSpriteTexture} from '../rendering/textures.js';
+import {tourMapsByBiome} from '../data/tour-maps.js';
 
 class SceneWeather {
   constructor(biome) {
     const snow=biome==='arctic_glacier' || biome==='glacier_bastion';
-    this.rain=biome==='storm_coast' || biome==='neon_cyber';
+    this.rain=biome==='storm_coast' || biome==='neon_cyber' || tourMapsByBiome.get(biome)?.rain===true;
     this.speed=this.rain?-12:snow?-1.5:biome==='lava_foundry' || biome==='toxic_swamp'?1.1:-.25;
     this.count=this.rain?40:snow?100:biome==='orbital_blockade'?0:56;
     const positions=new Float32Array(this.count*(this.rain?6:3));

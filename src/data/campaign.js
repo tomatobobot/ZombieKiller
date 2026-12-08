@@ -2,6 +2,7 @@ import { BIOMES } from './biomes.js';
 import { FRONTIER_REGIONS, frontierRegion, frontierTheme } from './frontier-regions.js';
 import { ENDGAME_SECTORS, ENDGAME_BOSS_HP_FACTOR, endgameSector, endgameRoute } from './endgame-sectors.js';
 import { ENDGAME_MAPS } from './endgame-maps.js';
+import { tourMapForChapter } from './tour-maps.js';
 
 const TOTAL_CHAPTERS = ENDGAME_SECTORS.at(-1).to;
 
@@ -43,14 +44,15 @@ for (let id = 9; id <= TOTAL_CHAPTERS; id++) {
   const isFinal = id === TOTAL_CHAPTERS, isSectorFinal = id % 100 === 0, isMilestone = id % 10 === 0;
   const region = frontierRegion(id);
   const endgame = endgameSector(id), route = endgame && endgameRoute(endgame,id);
-  const t = route ? themesByBiome.get(route.biome)
-    : frontierTheme(id, CHAPTER_THEMES) || (isSectorFinal ? CHAPTER_THEMES.at(-1) : CHAPTER_THEMES[(id - 1) % CHAPTER_THEMES.length]);
+  const tour=tourMapForChapter(id);
+  const t = tour || (route ? themesByBiome.get(route.biome)
+    : frontierTheme(id, CHAPTER_THEMES) || (isSectorFinal ? CHAPTER_THEMES.at(-1) : CHAPTER_THEMES[(id - 1) % CHAPTER_THEMES.length]));
   const b = BIOMES[t.biome];
   const threatLevel = id <= 100 ? id : 100 + (id - 100) * 0.35;
   const bossHp = (9500 + (threatLevel - 1) * 3800 + Math.pow(threatLevel - 1, 1.82) * 85)
     * (isSectorFinal ? 1.45 : isMilestone ? 1.25 : 1.0);
   const suffix = isFinal ? '【最终决战】' : isSectorFinal ? '【战区决战】' : isMilestone ? '【首领要塞】' : '';
-  const title = route?.title ?? (isSectorFinal && !region ? '终焉星穹' : t.title);
+  const title = tour?.title ?? route?.title ?? (isSectorFinal && !region ? '终焉星穹' : t.title);
   CHAPTERS.push({
     id, mode: t.mode, biome: t.biome, name: `第 ${id} 关 · ${title}${suffix}`,
     lanes: t.lanes, roadWidth: t.roadWidth,
@@ -62,6 +64,7 @@ for (let id = 9; id <= TOTAL_CHAPTERS; id++) {
     sector: Math.ceil(id / 100),
     ...(region ? { frontierEvent: region.event, region: region.biome } : {}),
     ...(route ? { frontierEvent: route.event, region: endgame.main.biome, startingWeapon: endgame.startingWeapon } : {}),
+    ...(tour ? { frontierEvent:tour.event } : {}),
     startingDamage: Number((1 + Math.max(0, id - 100) * 0.003).toFixed(3)),
     skyTop: b.skyTop, skyBottom: b.skyBottom, fogColor: b.fogColor
   });

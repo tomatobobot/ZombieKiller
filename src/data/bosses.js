@@ -2,6 +2,10 @@ const BOSS_THEMES = {
   storm_coast:{name:'风暴驭潮者',color:'#A5D8DF',attacks:['风墙横扫','高压放电'],patterns:['stormfront','powerline']},
   overgrown_city:{name:'蔓城母巢',color:'#C2D692',attacks:['缠根穿刺','孢潮喷涌'],patterns:['roots','sporeburst']},
   crystal_cavern:{name:'晶脉共鸣体',color:'#B8B3EF',attacks:['晶锥落雨','共振断层'],patterns:['crystalVolley','resonance']},
+  mirror_reservoir:{name:'水闸守卫',color:'#A9DCD6',attacks:['闸门浪涌','回流陷阱'],patterns:['stormfront','gravity']},
+  redrock_quarry:{name:'矿场破碎者',color:'#EEAF7D',attacks:['矿坑落石','采场震波'],patterns:['rockfall','sandquake']},
+  blacksand_shipyard:{name:'船坞监工',color:'#BCD5E6',attacks:['高压吊缆','船坞重炮'],patterns:['powerline','meteor']},
+  rainforest_citadel:{name:'石城守墓者',color:'#C6DFA1',attacks:['石阶根刺','孢毒池'],patterns:['roots','poison']},
   harbor: { name:'锈潮舰长', art:'boss_harbor_sheet_v1', color:'#FF8D4D', attacks:['舰炮齐射','锚链横扫'] },
   arctic_glacier: { name:'霜脊巨擘', art:'boss_glacier_sheet_v1', color:'#92E7FF', attacks:['冰脊冲锋','冻土裂隙'] },
   glacier_bastion:{name:'冰垒镇守者',color:'#BAEEFF',attacks:['冰棱齐落','峡谷共振'],patterns:['crystalVolley','resonance']},
@@ -19,6 +23,10 @@ const BOSS_COMBAT={range:84,opening:.35,windup:.7,recovery:1.05,weaponRecovery:.
 const BOSS_DAMAGE={skill:.11,weapon:.08,field:.055,enragedMultiplier:1.1};
 // Reuse the generated skill atlas, with a different weapon family for each theme.
 const BOSS_WEAPONS={
+  mirror_reservoir:{name:'水压弹',kind:'gravityTrap',cell:7,color:'#A9DCD6'},
+  redrock_quarry:{name:'碎矿炮',kind:'mortar',cell:2,color:'#EEAF7D'},
+  blacksand_shipyard:{name:'船坞电弧',kind:'arc',cell:8,color:'#BCD5E6'},
+  rainforest_citadel:{name:'孢藤弹',kind:'spit',cell:9,color:'#C6DFA1'},
   harbor:{name:'舰炮榴弹',kind:'mortar',cell:0,color:'#FFD09A'},
   arctic_glacier:{name:'冰矛投射',kind:'frost',cell:1,color:'#A8EEFF'},
   glacier_bastion:{name:'冻锋炮',kind:'hail',cell:1,color:'#BAEEFF'},

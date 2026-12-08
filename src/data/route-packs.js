@@ -2,6 +2,7 @@ import { ENEMIES,availableEnemyVariants } from './enemies.js';
 import {FRONTIER_REGIONS} from './frontier-regions.js';
 import {isRangedAttack} from './enemy-tactics.js';
 import {endgameSector} from './endgame-sectors.js';
+import {tourMapsByBiome} from './tour-maps.js';
 
 const ROUTE_BUDGET = { maxAlive:36, targetAhead:16, lookAhead:64, arrivalDistance:44, minimumInterval:1.4, spacing:26 };
 const PACK_NAMES = ['交错尸群','两翼夹击','重装护卫','远近协同','疾行突袭'];
@@ -15,7 +16,8 @@ const specialists = {
 function routePack(chapter,index,difficulty) {
   const pattern=index%PACK_NAMES.length;
   const sector=endgameSector(chapter.id);
-  const roster=sector?[...sector.ranged,...sector.support]:specialists[chapter.biome] || specialists.harbor;
+  const tour=tourMapsByBiome.get(chapter.biome);
+  const roster=sector?[...(tour?.patrol || []),...sector.ranged,...sector.support]:tour?.patrol || specialists[chapter.biome] || specialists.harbor;
   const available=roster.filter(id=>ENEMIES[id].unlock<=chapter.id);
   const reinforcements=availableEnemyVariants(chapter.id).filter(spec=>spec.reinforcement);
   const ranged=available.filter(id=>isRangedAttack(ENEMIES[id].ability));

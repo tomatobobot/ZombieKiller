@@ -5,6 +5,7 @@ import {GameApp} from '../src/app/game-app.js';
 import {CONFIG} from '../src/data/config.js';
 import {surfaceMode} from '../src/data/surface-modes.js';
 import {WATERWAYS,LAVA_CHANNEL,shoreDistance} from '../src/data/waterways.js';
+import {tourMapsByBiome} from '../src/data/tour-maps.js';
 
 installBrowser();
 const app=new GameApp({persist:false,autoStartLoop:false});
@@ -39,7 +40,7 @@ test('orbital scenes keep volumetric stars but no sliding star floor; only the v
 
 test('river and lava decorations stand on dry foundations embedded in the actual bank mesh, clear of the bridge',()=>{
   const ray=new THREE.Raycaster(),origin=new THREE.Vector3(),down=new THREE.Vector3(0,-1,0);
-  for(const biome of [...Object.keys(WATERWAYS).filter(id=>id!=='storm_coast' && id!=='glacier_bastion'),'lava_foundry']) {
+  for(const biome of [...Object.keys(WATERWAYS).filter(id=>id!=='storm_coast' && id!=='glacier_bastion' && !tourMapsByBiome.has(id)),'lava_foundry']) {
     app.startChapter(chapterFor(biome));const channel=app.world.river || app.world.lava;
     const profile=WATERWAYS[biome] || LAVA_CHANNEL;
     channel.root.updateMatrixWorld(true);

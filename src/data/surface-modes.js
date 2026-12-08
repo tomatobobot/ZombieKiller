@@ -1,7 +1,7 @@
 import {WATERWAYS} from './waterways.js';
 
 const SURFACE_MODES={water:'river',canyon:'river',ice:'river',desert:'river',acid:'river',
-  lava:'lava',cyber:'grid',space:'space',forest:'ground',cavern:'ground'};
+  lava:'lava',cyber:'grid',space:'space',forest:'ground',cavern:'ground',ground:'ground'};
 
 // A new liquid theme must declare a channel, never silently become a scrolling floor.
 function surfaceMode(biome) {

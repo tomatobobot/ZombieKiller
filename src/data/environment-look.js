@@ -1,5 +1,8 @@
+import {TOUR_MAPS} from './tour-maps.js';
+
 // Lighting and surface response are visual only; no combat or quality settings.
 const ENVIRONMENT_LOOKS={
+  ...Object.fromEntries(TOUR_MAPS.map(map=>[map.biome,map.light])),
   harbor:{sky:'#D1E4E9',ground:'#344347',sun:1.05,ambient:.8,rim:.25,exposure:1.04,wet:.25},
   sunset_canyon:{sky:'#F2C6A0',ground:'#50382A',sun:1.12,ambient:.65,rim:.18,exposure:1.04,wet:.04},
   arctic_glacier:{sky:'#C2E5F1',ground:'#4D6570',sun:.88,ambient:.8,rim:.22,exposure:.98,wet:.18},

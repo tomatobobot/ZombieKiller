@@ -36,7 +36,11 @@ function createStripGeometry(side) {
 function rockRelief(offset,z,side,profile) {
   const phase=profile.phase+side*2.1;
   const axis=offset+.13*Math.sin(z*.059+phase)+.07*Math.sin(z*.123+phase);
-  const face=smooth(axis,.04,1.05);
+  let face=smooth(axis,.04,1.05);
+  if(profile.terraces) {
+    const scaled=face*profile.terraces,level=Math.floor(scaled);
+    face=(level+smooth(scaled-level,.46,.94))/profile.terraces;
+  }
   const crest=.58+.25*Math.sin(z*.035+phase)+.14*Math.sin(z*.087+phase)+.07*Math.cos(z*.169-phase);
   const gullies=Math.abs(Math.sin(z*.118+offset*2.6+phase))**2.6;
   const ledges=Math.sin(offset*18-z*.045+phase)*.7+Math.sin(offset*31+z*.079)*.35;

@@ -8,6 +8,7 @@ import { RiverSystem } from './river.js';
 import { LavaSystem } from './lava.js';
 import { VesselLibrary } from '../rendering/vessel-library.js';
 import { TerrainScenery } from './terrain-scenery.js';
+import { tourGateway } from './tour-landmarks.js';
 import { TERRAIN_PROFILES } from '../data/terrain-profiles.js';
 import { WATERWAYS,shoreX } from '../data/waterways.js';
 import { batchStaticMeshes } from '../rendering/static-batches.js';
@@ -196,11 +197,12 @@ class WorldRenderer {
       this.river = new RiverSystem(this.game.worldGroup, chapter, { camera: this.game.camera, library: this.vessels, surfaces:this.surfaces, quality: this.game.quality.profile });
     } else if (mode === 'ground' || mode === 'grid') {
       const grid=mode==='grid';
-      const floor=grid?Textures.createCyberGridTexture():this.surfaces.tile(biome.id==='overgrown_city'?'riverbank_gravel_v1':'basalt_bank_v1',0,false,'ground');
+      const ground=frontier?.ground;
+      const floor=grid?Textures.createCyberGridTexture():this.surfaces.tile(ground?.tile ?? (biome.id==='overgrown_city'?'riverbank_gravel_v1':'basalt_bank_v1'),0,false,'ground');
       this.gridTexture=grid?floor:null;
       floor.wrapS=floor.wrapT=THREE.RepeatWrapping;floor.repeat.set(20, (totalLen + 260) / 14);
       const surfaceMatOpts = {
-        map:floor,color:grid?'#FFFFFF':biome.id==='overgrown_city'?'#628263':'#5E8491',
+        map:floor,color:ground?.color ?? (grid?'#FFFFFF':biome.id==='overgrown_city'?'#628263':'#5E8491'),
         roughness:grid?.22:.72,metalness:grid?.42:.18
       };
       if (grid) {
@@ -208,14 +210,14 @@ class WorldRenderer {
         surfaceMatOpts.emissiveMap = floor;
         surfaceMatOpts.emissiveIntensity = 0.45;
       }
-      const ground = new THREE.Mesh(
+      const groundMesh = new THREE.Mesh(
         new THREE.PlaneGeometry(360, totalLen + 260),
         new THREE.MeshStandardMaterial(surfaceMatOpts)
       );
-      ground.name=grid?'赛博虚拟网格':'固定陆地表面';
-      ground.rotation.x = -Math.PI / 2;
-      ground.position.set(0, -6.5, totalLen / 2);
-      this.game.worldGroup.add(ground);
+      groundMesh.name=grid?'赛博虚拟网格':'固定陆地表面';
+      groundMesh.rotation.x = -Math.PI / 2;
+      groundMesh.position.set(0, -6.5, totalLen / 2);
+      this.game.worldGroup.add(groundMesh);
     }
 
     // 主题化桥面道路
@@ -283,6 +285,7 @@ class WorldRenderer {
     const iceBrace=bastion?sharedWorldGeo(`bastionBrace:${roadW}`,()=>new THREE.BoxGeometry(roadW+2.9,1.1,1.7)):null;
     const iceTrim=bastion?sharedWorldGeo(`bastionTrim:${roadW}`,()=>new THREE.BoxGeometry(roadW+2.9,.16,.15)):null;
     const snowMetal=bastion?this.surfaces.structure(1,'#B4C9D0'):null;
+    const placeGateway=frontier?.gateway && tourGateway(this.game.worldGroup,this.surfaces,roadW,frontier.gateway,lampMat);
     const beamGeo = biome.id !== 'orbital_deck' ? sharedWorldGeo(`beam:${roadW}`, () => new THREE.CapsuleGeometry(0.24, roadW + 1.88, 4, 10)) : null;
 
     for (let z = -6; z <= totalLen - 14; z += 16) {
@@ -301,7 +304,9 @@ class WorldRenderer {
 
       // 每隔 56m 树立主题化桥梁门架（横梁保持 >= 13.4m 高以防滑翔机位遮挡）
       if (Math.abs((z + 6) % 56) < 1) {
-        if(blockade) {
+        if(placeGateway) {
+          placeGateway(z);
+        } else if(blockade) {
           const frame=new THREE.Mesh(stationArch,postMat);
           frame.position.set(0,6.7,z);
           const trim=new THREE.Mesh(stationLight,lampMat);

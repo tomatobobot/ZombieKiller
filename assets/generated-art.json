@@ -1114,6 +1114,34 @@
       "prompt": "Transparent realistic 3D game animation sheet, eight columns by four rows. Purple chrome orbital disruptor with a visor and pulse projector in rows 1–2, charcoal and amber sentinel with an arm mortar in rows 3–4. Four steps and twelve attack poses per species, fixed centered baseline and clip release in column two of each second row.",
       "tool": "Built-in image_gen",
       "notes": "Original 1774x887 RGBA atlas. Pixel registration in tools/measure-enemy-motion.js."
+    },
+    {
+      "file": "mirror_reservoir_horizon_v1.png",
+      "grid": {"columns": 1, "rows": 1},
+      "tool": "Built-in image_gen",
+      "prompt": "Photographic ultrawide alpine hydroelectric reservoir, distant concrete arch dam, dark teal water, granite ridges and forested shores, soft gray-blue late afternoon light. Wide open lake valley and tiny amber industrial lights.",
+      "notes": "Original 2172x724 reservoir panorama. The intake towers and the water are modeled separately."
+    },
+    {
+      "file": "redrock_quarry_horizon_v1.png",
+      "grid": {"columns": 1, "rows": 1},
+      "tool": "Built-in image_gen",
+      "prompt": "Photographic ultrawide abandoned copper and sandstone quarry, wide excavation benches, layered ochre and plum strata, weathered conveyors, low lavender evening sky and powdery exposed rock.",
+      "notes": "Original 2172x724 excavation panorama."
+    },
+    {
+      "file": "blacksand_shipyard_horizon_v1.png",
+      "grid": {"columns": 1, "rows": 1},
+      "tool": "Built-in image_gen",
+      "prompt": "Photographic ultrawide black sand industrial inlet, weathered dark blue steel gantry cranes, dry docks, dark blue water and low silver sea fog, restrained amber lamps, open navigation channel in the center.",
+      "notes": "Original 2172x724 repair-yard panorama with separately animated vessels."
+    },
+    {
+      "file": "rainforest_citadel_horizon_v1.png",
+      "grid": {"columns": 1, "rows": 1},
+      "tool": "Built-in image_gen",
+      "prompt": "Photographic ultrawide ancient stone city in tropical forest after rain, worn gray retaining terraces, moss, weathered gates, spreading jungle canopies and humid jade daylight.",
+      "notes": "Original 2172x724 forest ruin panorama."
     }
   ]
 }

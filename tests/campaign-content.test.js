@@ -8,6 +8,8 @@ import {normalizeSave} from '../src/platform/save-store.js';
 import {readRgbaPng} from './helpers/png.js';
 import {synergyLinks,previewSpec} from '../src/ui/skill-preview.js';
 import {ENDGAME_SECTORS} from '../src/data/endgame-sectors.js';
+import {TOUR_MAPS} from '../src/data/tour-maps.js';
+import {FRONTIER_REGIONS} from '../src/data/frontier-regions.js';
 import {encounterPlan,expeditionChapter} from '../src/data/expeditions.js';
 import {routeEventPlan,ROUTE_EVENTS} from '../src/data/route-events.js';
 import {encounterMembers} from '../src/data/enemy-encounters.js';
@@ -54,7 +56,8 @@ test('chapters 501–800 form three complete sectors with bounded travel and con
   const extension=CONFIG.CHAPTERS.slice(500,800);
   assert.equal(extension.length,300);
   assert.deepEqual([...new Set(extension.map(ch=>ch.sector))],[6,7,8]);
-  assert.equal(new Set(extension.map(ch=>ch.biome)).size,9);
+  const regions=FRONTIER_REGIONS.flatMap(region=>[region.biome,...region.visits]);
+  assert.deepEqual(new Set(extension.map(ch=>ch.biome)),new Set([...regions,...TOUR_MAPS.map(map=>map.biome)]));
   for(const ch of extension) {
     assert.ok(ch.length<=910 && ch.moveSpeed<=14.2);
     assert.ok(ch.hpScale>=CONFIG.CHAPTERS[499].hpScale && Number.isFinite(ch.bossHp));
@@ -73,7 +76,7 @@ test('chapters 801–1000 form two sectors with distinct squads and moving objec
     const chapters=CONFIG.CHAPTERS.slice(sector.from-1,sector.to);
     assert.equal(chapters.length,100);
     assert.equal(chapters.filter(ch=>ch.biome===sector.main.biome).length,70);
-    assert.deepEqual(new Set(chapters.map(ch=>ch.biome)),new Set([sector.main,...sector.detours].map(route=>route.biome)));
+    assert.deepEqual(new Set(chapters.map(ch=>ch.biome)),new Set([sector.main,...sector.detours,...TOUR_MAPS].map(route=>route.biome)));
     assert.equal(chapters.at(-1).biome,sector.main.biome);
     assert.match(chapters.at(-1).name,/决战/);
     for(const chapter of [chapters[0],chapters.at(-1)]) {

@@ -1,7 +1,9 @@
 import {THREE} from '../engine/three.js';
 import {turbineGeometries,crystalGeometry,rubbleGeometry} from '../rendering/landmark-geometry.js';
-import {WATERWAYS,shoreX} from '../data/waterways.js';
+import {WATERWAYS,WATER_LEVEL,shoreX} from '../data/waterways.js';
+import {tourMapsByBiome} from '../data/tour-maps.js';
 import {bankHeight} from './shoreline.js';
+import {tourLandmarkParts} from './tour-landmarks.js';
 
 // The same twelve recycled locations now have volume. Geometry and textures are
 // shared per batch; only the rotor batch changes every animated frame.
@@ -11,7 +13,13 @@ class LandmarkDepth {
     this.root=new THREE.Group();this.root.name='实体地标与地面衔接';root.add(this.root);
     this.scratch=new THREE.Object3D();this.batches=[];
     const material=(cell,color,options={})=>new THREE.MeshStandardMaterial({map:surfaces.tile('scene_surfaces_v1',cell),color,roughness:.8,metalness:.05,...options});
-    if(this.biome==='glacier_bastion') {
+    const tour=tourMapsByBiome.get(this.biome);
+    if(tour) {
+      this.foundation=tour.foundation;
+      this.emplacementY=WATER_LEVEL;
+      this.emplacements=tourLandmarkParts(this.biome,surfaces,this.batch.bind(this),items.length);
+    } else if(this.biome==='glacier_bastion') {
+      this.foundation={bankOffset:10,halfWidth:6,halfDepth:4};
       this.emplacements=[
         {mesh:this.batch(new THREE.BoxGeometry(12,4.4,8),surfaces.structure(0,'#B6C9CC'),items.length,'冰垒混凝土基座'),y:-2.2},
         {mesh:this.batch(new THREE.BoxGeometry(10,3.4,6),material(3,'#71878C'),items.length,'冰垒装甲墙'),y:1.7},
@@ -71,17 +79,18 @@ class LandmarkDepth {
     const object=this.scratch;object.position.set(x,y,z);object.scale.set(sx,sy,sz);object.rotation.set(0,ry,rz);object.updateMatrix();mesh.setMatrixAt(index,object.matrix);
   }
   placeEmplacement(index,x,z,scale) {
-    let y=0;
-    if(this.biome==='glacier_bastion') {
-      const side=Math.sign(x),profile=WATERWAYS.glacier_bastion;
-      x=shoreX(side,z,profile)+side*10;
+    let y=this.emplacementY ?? 0;
+    if(this.foundation) {
+      const {bankOffset,halfWidth,halfDepth}=this.foundation;
+      const side=Math.sign(x),profile=WATERWAYS[this.biome];
+      x=shoreX(side,z,profile)+side*bankOffset;
       y=-Infinity;
-      for(const dx of [-6,0,6]) for(const dz of [-4,0,4]) {
+      for(const dx of [-halfWidth,0,halfWidth]) for(const dz of [-halfDepth,0,halfDepth]) {
         const offset=side*(x+dx-shoreX(side,z+dz,profile));
         y=Math.max(y,bankHeight(offset,z+dz,side,profile)+.08);
       }
     }
-    for(const part of this.emplacements) this.place(part.mesh,index,x,y+part.y,z+(part.z || 0),scale,scale,scale);
+    for(const part of this.emplacements) this.place(part.mesh,index,x+(part.x || 0),y+part.y,z+(part.z || 0),scale,scale,scale);
   }
   update(dt) {
     const animated=dt>0;this.clock+=Math.max(0,dt)*.32;

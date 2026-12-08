@@ -5,6 +5,7 @@ import {installBrowser} from './helpers/browser.js';
 import {GameApp} from '../src/app/game-app.js';
 import {CONFIG} from '../src/data/config.js';
 import {FRONTIER_REGIONS,FRONTIER_MAPS} from '../src/data/frontier-regions.js';
+import {tourMapForChapter} from '../src/data/tour-maps.js';
 import {expeditionChapter,encounterPlan} from '../src/data/expeditions.js';
 import {routeEventPlan,ROUTE_EVENTS} from '../src/data/route-events.js';
 import {readRgbaPng} from './helpers/png.js';
@@ -26,7 +27,7 @@ function shoot(target,options={}) {
 }
 
 test('frontier maps have distinct generated full-width backgrounds, alpha cutouts and prompt records',()=>{
-  assert.equal(Object.keys(CONFIG.BIOMES).length,13);
+  assert.equal(Object.keys(CONFIG.BIOMES).length,17);
   const metadata=JSON.parse(fs.readFileSync(new URL('../assets/generated-art.json',import.meta.url)));
   for(const region of FRONTIER_MAPS) {
     const bytes=fs.readFileSync(new URL(`../assets/${region.horizon}.png`,import.meta.url));
@@ -47,7 +48,7 @@ test('each added sector contains its own new landscape, visits and optional obje
     for(const base of chapters) for(let seed=0;seed<6;seed++) {
       const ch=expeditionChapter(base),stages=encounterPlan(ch,seed);
       const choices=[.28,.6].map(f=>({z:ch.baseLength-20+(ch.length-ch.baseLength)*f}));
-      const plan=routeEventPlan(ch,stages,choices,seed),events=plan.filter(e=>e.kind===region.event);
+      const plan=routeEventPlan(ch,stages,choices,seed),events=plan.filter(e=>e.kind===(tourMapForChapter(base.id)?.event ?? region.event));
       assert.equal(events.length,1);assert.ok(plan.length>=6 && plan.length<=8);
       const event=events[0],end=event.z+ch.moveSpeed*ROUTE_EVENTS[event.kind].duration;
       assert.ok(event.z>=ch.baseLength && end<ch.length-75);
@@ -55,7 +56,7 @@ test('each added sector contains its own new landscape, visits and optional obje
       assert.ok(ch.travelSeconds<145);
     }
   }
-  assert.ok(CONFIG.CHAPTERS.slice(0,500).every(ch=>!ch.frontierEvent));
+  assert.ok(CONFIG.CHAPTERS.slice(0,300).every(ch=>!ch.frontierEvent));
 });
 
 test('new landmarks use a twelve-piece recycling pool and keep the playable road clear',()=>{

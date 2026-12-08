@@ -13,7 +13,7 @@ import {disposeBranch} from '../src/rendering/dispose.js';
 installBrowser();const app=new GameApp({persist:false,autoStartLoop:false});after(()=>app.destroy());
 
 test('all themes reset their own lighting and exposure, while the cave and storm avoid a daylight sun glow',()=>{
-  assert.equal(Object.keys(ENVIRONMENT_LOOKS).length,13);
+  assert.equal(Object.keys(ENVIRONMENT_LOOKS).length,17);
   for(const id of [501,701,601,801,901,1]) {
     app.startChapter(id);const look=environmentLook(app.currentChapter.biome);
     assert.equal(app.sunLight.intensity,look.sun*Math.PI);assert.equal(app.world.hemi.intensity,look.ambient*Math.PI);

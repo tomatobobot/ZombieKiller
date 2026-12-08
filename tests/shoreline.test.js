@@ -21,7 +21,7 @@ test('all waterway themes have continuous banks, shallow-water assets and bounde
     assert.equal(river.water.isReflector,true);
     assert.equal(river.shoreline.banks.length,2);
     assert.equal(river.water.position.y,WATER_LEVEL);
-    assert.equal(river.boats.length,biome==='harbor'?12:0);
+    assert.equal(river.boats.length,biome==='harbor'?12:biome==='blacksand_shipyard'?6:0);
     assert.equal(river.water.material.uniforms.foamMap.value,Assets.textures.shore_foam_mask_v1);
     assert.equal(river.water.material.uniforms.bedMap.value,Assets.textures.riverbank_gravel_v1);
     assert.ok(river.water.geometry.attributes.position.count<20000,'concentrate geometry along shorelines');
