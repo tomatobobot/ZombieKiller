@@ -135,7 +135,6 @@ class ExpeditionSystem {
     this.game.skillEnergy=Math.min(100,this.game.skillEnergy+20);
     this.rewardContext='mission';
     this.pendingChoices=upgradeChoices(this.game.currentChapter.id,stage.index,this.seed,[...this.game.builds.modules]);
-    this.game.keys.left=this.game.keys.right=false;this.game.pointerActive=false;
     this.game.fsm.changeState('CHOOSING');
     this.game.ui.showUpgrades(this.pendingChoices,stage.name);
     this.game.ui.syncTopHud();
@@ -145,7 +144,6 @@ class ExpeditionSystem {
     if(this.game.fsm.currentStateId!=='PLAYING' || this.game.player.count<=0) return false;
     this.rewardContext='branch';
     this.pendingChoices=upgradeChoices(this.game.currentChapter.id,2,this.seed,[...this.game.builds.modules]);
-    this.game.keys.left=this.game.keys.right=false;this.game.pointerActive=false;
     this.game.fsm.changeState('CHOOSING');this.game.ui.showUpgrades(this.pendingChoices,name);return true;
   }
 
@@ -168,12 +166,12 @@ class ExpeditionSystem {
       if (this.active.kind === 'airraid') detail = `${Math.max(0,Math.ceil(this.active.duration-this.elapsed))}s`;
       else if (this.active.kind === 'hunt') detail = `${remaining} 敌`;
       else detail = `${this.wave}/${this.active.waves} 波 · ${remaining} 敌`;
-    } else detail=stage?`${Math.max(0,Math.ceil(stage.z-this.game.player.z))}m`:'终点';
+    } else detail=`${Math.max(0,Math.ceil((stage?.z ?? this.game.currentChapter.length)-this.game.player.z))}m`;
     const event=!this.active && !this.branches.active && this.events.hint();
     if(event) {this.game.ui.syncExpedition({...event,progress,completed:this.completed});return;}
     const branch=!this.active && this.branches.hint();
     if(branch) {this.game.ui.syncExpedition({...branch,progress,completed:this.completed});return;}
-    this.game.ui.syncExpedition({title:stage?stage.name:'首领决战',kind:stage?.kind || 'elite',instruction:stage?.instruction,detail,progress,completed:this.completed});
+    this.game.ui.syncExpedition({title:stage?stage.name:'首领决战',kind:stage?.kind || 'elite',instruction:stage?.instruction,detail,progress,completed:this.completed,upcoming:!this.active});
   }
 }
 

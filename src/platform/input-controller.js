@@ -1,16 +1,43 @@
 import { Audio } from './audio.js';
 import { EventScope } from './event-scope.js';
 
+const MOVE_KEYS = new Map([
+  ['ArrowLeft', 'left'], ['KeyA', 'left'],
+  ['ArrowRight', 'right'], ['KeyD', 'right']
+]);
+
 class InputController {
   constructor(game) {
     this.game = game;
     this.events = new EventScope();
+    this.heldKeys = new Set();
+  }
+
+  endPointer() {
+    const pointerId = this.game.movePointerId;
+    this.game.pointerActive = false;
+    this.game.movePointerId = undefined;
+    if (Number.isFinite(pointerId) && this.shell?.hasPointerCapture?.(pointerId)) this.shell.releasePointerCapture(pointerId);
+  }
+
+  stopSteering() {
+    const { player, dodge } = this.game;
+    if (player) player.targetX = player.x;
+    dodge.resetDirection();
+  }
+
+  resetMovement() {
+    this.heldKeys.clear();
+    this.game.keys.left = this.game.keys.right = false;
+    this.endPointer();
+    this.stopSteering();
   }
 
   bind() {
-    const shell = document.getElementById('game-shell');
+    const shell = this.shell = document.getElementById('game-shell');
 
     this.events.listen(shell, 'pointerdown', (e) => {
+      if (e.button > 0) return;
       if (e.target.closest('button') || e.target.closest('select') || e.target.closest('.start-bottom') || e.target.closest('.modal-box')) return;
       Audio.unlock();
       if (this.game.fsm.currentStateId === 'LOBBY') {
@@ -18,32 +45,41 @@ class InputController {
         return;
       }
       if (this.game.fsm.currentStateId !== 'PLAYING') return;
-      if(this.game.pointerActive) return;
+      if (this.game.pointerActive) return;
       this.game.pointerActive = true;
-      this.game.movePointerId=e.pointerId;
+      this.game.movePointerId = e.pointerId;
       this.game.pointerLastX = e.clientX;
+      if (Number.isFinite(e.pointerId) && e.isTrusted !== false) shell.setPointerCapture?.(e.pointerId);
     });
 
     this.events.listen(globalThis, 'pointermove', (e) => {
-      if (!this.game.pointerActive || this.game.fsm.currentStateId !== 'PLAYING' || !this.game.player) return;
-      if(this.game.movePointerId!==undefined && e.pointerId!==this.game.movePointerId) return;
+      const { player, currentChapter, dodge } = this.game;
+      if (!this.game.pointerActive || e.pointerId !== this.game.movePointerId || this.game.fsm.currentStateId !== 'PLAYING' || !player) return;
       const dx = e.clientX - this.game.pointerLastX;
       this.game.pointerLastX = e.clientX;
-      const sensitivity = (this.game.currentChapter.roadWidth / Math.max(320, globalThis.innerWidth * 0.56));
+      const width = shell.clientWidth || globalThis.innerWidth;
+      const sensitivity = currentChapter.roadWidth / Math.max(320, width * 0.56);
       // 相机从 -Z 看向 +Z，屏幕向右对应世界 -X
-      this.game.player.targetX -= dx * sensitivity;
-      this.game.dodge.setDirection(-Math.sign(dx));
+      player.setSteeringTarget(player.targetX - dx * sensitivity, currentChapter.roadWidth / 2);
+      if (Math.abs(dx) >= 1) {
+        dodge.setDirection(-Math.sign(dx));
+        this.game.hud.dragHintShown = true;
+      }
     });
 
-    const endPointer = e => {
-      if(e && this.game.movePointerId!==undefined && e.pointerId!==this.game.movePointerId) return;
-      this.game.pointerActive = false;
-      this.game.movePointerId=undefined;
+    const finishDrag = (e, cancelled) => {
+      if (!this.game.pointerActive || e.pointerId !== this.game.movePointerId) return;
+      this.endPointer();
+      if (cancelled) this.stopSteering();
     };
-    this.events.listen(globalThis, 'pointerup', endPointer);
-    this.events.listen(globalThis, 'pointercancel', endPointer);
+    this.events.listen(globalThis, 'pointerup', e => finishDrag(e, false));
+    this.events.listen(globalThis, 'pointercancel', e => finishDrag(e, true));
+    this.events.listen(shell, 'lostpointercapture', e => {
+      if (e.target === shell) finishDrag(e, true);
+    });
 
     this.events.listen(globalThis, 'keydown', (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (this.game.fsm.currentStateId === 'CHOOSING') {
         this.game.ui.upgradePicker.handleKey(e);
         return;
@@ -55,8 +91,16 @@ class InputController {
         this.game.startChapter(this.game.selectedChapterId);
         return;
       }
-      if (e.code === 'ArrowLeft' || e.code === 'KeyA') this.game.keys.left = true;
-      if (e.code === 'ArrowRight' || e.code === 'KeyD') this.game.keys.right = true;
+      const side = MOVE_KEYS.get(e.code);
+      if (side && this.game.fsm.currentStateId === 'PLAYING') {
+        e.preventDefault();
+        if (!e.repeat) {
+          this.heldKeys.add(e.code);
+          this.game.keys[side] = true;
+          this.game.hud.dragHintShown = true;
+        }
+        return;
+      }
       if((e.code==='ShiftLeft' || e.code==='ShiftRight') && !e.repeat && this.game.fsm.currentStateId==='PLAYING') {
         e.preventDefault();this.game.dodge.trigger();
       }
@@ -65,7 +109,7 @@ class InputController {
         e.preventDefault();
         this.game.combat.activateSkill();
       }
-      if (e.code === 'KeyF' && this.game.fsm.currentStateId === 'PLAYING' && this.game.player) {
+      if (e.code === 'KeyF' && !e.repeat && this.game.fsm.currentStateId === 'PLAYING' && this.game.player) {
         const mode = this.game.player.toggleFormation();
         this.game.ui.dom.btnFormation.textContent = mode === 'circle' ? '阵形: 圆形' : '阵形: 三角';
       }
@@ -84,14 +128,12 @@ class InputController {
     });
 
     this.events.listen(globalThis, 'keyup', (e) => {
-      if (e.code === 'ArrowLeft' || e.code === 'KeyA') this.game.keys.left = false;
-      if (e.code === 'ArrowRight' || e.code === 'KeyD') this.game.keys.right = false;
+      if (!this.heldKeys.delete(e.code)) return;
+      const side = MOVE_KEYS.get(e.code);
+      this.game.keys[side] = [...this.heldKeys].some(code => MOVE_KEYS.get(code) === side);
     });
 
     this.events.listen(globalThis, 'blur', () => {
-      this.game.keys.left = false;
-      this.game.keys.right = false;
-      endPointer();
       this.game._handleVisibility(true);
     });
     this.events.listen(globalThis,'focus',()=>{if(!document.hidden) this.game._handleVisibility(false);});

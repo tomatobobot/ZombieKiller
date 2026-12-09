@@ -34,14 +34,21 @@ test('entry HTML contains canvases and a startup fallback rather than game HUD/m
 });
 
 test('desktop, portrait and short landscape keep settings and menu hit areas visible and separate',()=>{
-  for(const [w,h] of [[320,568],[390,844],[800,600],[1440,900],[568,320],[844,390]]) {
-    const l=interfaceLayout(w,h,{top:8,bottom:12,left:4,right:4});
+  for(const [w,h,safe] of [[320,568,{}],[390,844,{top:59,bottom:34}],[800,600,{}],[1440,900,{}],[568,320,{}],[844,390,{left:52,right:16,bottom:21}]]) {
+    const l=interfaceLayout(w,h,safe);
     const screens=[l.actions,l.dock,[l.lobby.start,l.lobby.mute,...l.lobby.difficulty,...l.lobby.quality],
       [...l.pause.buttons,...l.pause.quality],l.result.buttons];
     for(const group of screens) for(const [i,r] of group.entries()) {
-      assert.ok(r.x>=0 && r.y>=0 && r.x+r.w<=w && r.y+r.h<=h,`${w}x${h} ${JSON.stringify(r)}`);
+      assert.ok(r.x>=(safe.left || 0) && r.y>=(safe.top || 0) && r.x+r.w<=w-(safe.right || 0) && r.y+r.h<=h-(safe.bottom || 0),`${w}x${h} ${JSON.stringify(r)}`);
       assert.ok(r.w>=44 && r.h>=44);
       for(const other of group.slice(i+1)) assert.equal(overlaps(r,other),false);
+    }
+    if(l.stats) {
+      assert.ok(l.stats.h<=66 && l.objective.y-l.top<=74);
+      for(const action of l.actions) {
+        assert.equal(overlaps(l.stats,action),false);
+        assert.equal(overlaps(l.objective,action),false);
+      }
     }
     for(const metric of l.result.metrics) for(const button of l.result.buttons) assert.equal(overlaps(metric,button),false);
   }
@@ -74,6 +81,47 @@ test('a second finger can dodge while the movement finger retains control, witho
   browser.target.dispatch('pointermove',{pointerId:8,clientX:900});assert.equal(app.player.targetX,x);
   browser.target.dispatch('pointermove',{pointerId:7,clientX:160});assert.notEqual(app.player.targetX,x);
   browser.target.dispatch('pointerup',{pointerId:7});assert.equal(app.pointerActive,false);
+});
+
+test('drag reverses at the rail immediately, and pause releases capture and queued steering',()=>{
+  app.startChapter(1);size();
+  const shell=app.ui.dom.shell,blank={x:90,y:350,w:1,h:1},player=app.player;
+  let captured;
+  shell.setPointerCapture=id=>{captured=id;};
+  shell.hasPointerCapture=id=>captured===id;
+  shell.releasePointerCapture=()=>{captured=undefined;};
+  const move=x=>browser.target.dispatch('pointermove',{pointerId:7,clientX:x});
+  try {
+    pointer('pointerdown',blank,7,{button:2,pointerType:'mouse'});assert.equal(app.pointerActive,false);
+    pointer('pointerdown',blank,7);assert.equal(captured,7);
+    move(1000);const edge=-player.steeringLimit(app.currentChapter.roadWidth/2);
+    assert.equal(player.targetX,edge);
+    move(992);assert.ok(player.targetX>edge,'a small reversal works before the next simulation step');
+    app.fsm.update(1/60);
+    tap('btnPause');assert.equal(captured,undefined);assert.equal(player.targetX,player.x);
+    tap('btnResume');move(550);assert.equal(player.targetX,player.x);
+    pointer('pointerdown',blank,7);move(0);
+    shell.dispatch('lostpointercapture',{target:canvas,pointerId:7});assert.equal(app.pointerActive,true);
+    captured=undefined;shell.dispatch('lostpointercapture',{target:shell,pointerId:7});
+    assert.equal(app.pointerActive,false);assert.equal(player.targetX,player.x);
+  } finally {
+    delete shell.setPointerCapture;delete shell.hasPointerCapture;delete shell.releasePointerCapture;
+  }
+});
+
+test('keyboard aliases stay independent and a held direction does not carry through an upgrade',()=>{
+  app.startChapter(1);size();
+  key('ArrowLeft');key('KeyA');
+  browser.target.dispatch('keyup',{code:'ArrowLeft'});assert.equal(app.keys.left,true);
+  key('KeyD',{metaKey:true});assert.equal(app.keys.right,false);
+  app.fsm.update(1/60);
+  assert.ok(app.player.targetX>app.player.x);
+  assert.equal(app.expedition.offerBonus('路线测试'),true);
+  assert.equal(app.keys.left,false);assert.equal(app.player.targetX,app.player.x);
+  assert.equal(app.expedition.choose(app.expedition.pendingChoices[0]),true);
+  key('KeyA',{repeat:true});assert.equal(app.keys.left,false);
+  key('KeyA');assert.equal(app.keys.left,true);
+  browser.target.dispatch('keyup',{code:'KeyA'});assert.equal(app.keys.left,false);
 });
 
 test('dragging, resize, cancellation and stale screen gestures do not activate a painted menu button',()=>{

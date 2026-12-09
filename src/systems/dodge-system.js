@@ -7,8 +7,10 @@ class DodgeSystem {
     if(this.game.player) this.game.player.dodgeX=null;
     if(this.game.player) this.game.player.counterReady=false;
     this.counterTimer=0;this.counterVolleys=0;
-    this.active=false;this.elapsed=0;this.cooldown=0;this.rewarded=false;this.perfectCount=0;this.lastDirection=0;this.lastIntentAt=-Infinity;
+    this.active=false;this.elapsed=0;this.cooldown=0;this.rewarded=false;this.perfectCount=0;
+    this.resetDirection();
   }
+  resetDirection() {this.lastDirection=0;this.lastIntentAt=-Infinity;}
   setDirection(direction) {if(direction) {this.lastDirection=Math.sign(direction);this.lastIntentAt=this.game.runTime;}}
   trigger(direction) {
     const game=this.game,p=game.player;
@@ -17,7 +19,7 @@ class DodgeSystem {
     const drag=Math.abs(p.targetX-p.x)>.15 ? Math.sign(p.targetX-p.x) : 0;
     const recent=game.runTime-this.lastIntentAt<.5 ? this.lastDirection : 0;
     const side=Math.sign(direction || input || drag || recent || (p.x>=0?-1:1));
-    const limit=Math.max(1.2,game.currentChapter.roadWidth/2-Math.min(1.6,p.getRadius()*.65));
+    const limit=p.steeringLimit(game.currentChapter.roadWidth/2);
     this.from=p.x;this.to=Math.max(-limit,Math.min(limit,p.x+side*DODGE.distance));
     if(Math.abs(this.to-this.from)<.25) return false;
     this.active=true;this.elapsed=0;this.cooldown=DODGE.cooldown;this.rewarded=false;

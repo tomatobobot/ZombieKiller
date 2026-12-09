@@ -84,7 +84,7 @@ class HudCanvas {
     }
 
     if (!state.expeditionActive) this._drawBridgeProgress(ctx, state);
-    if (state.boss && !state.boss.dead && state.bossVisible) this._drawBossBar(ctx, dt, state.boss, Math.max(108, (state.hudTopInset || 62) + 46));
+    if (state.boss && !state.boss.dead && state.bossVisible) this._drawBossBar(ctx, dt, state.boss, Math.max(94, (state.hudTopInset || 62) + 22));
     if (this.comboCount >= 3) this._drawCombo(ctx, this.comboCount, this.comboTimer / 2.0);
     if (state.elapsed < 2 && !this.dragHintShown) this._drawDragHint(ctx, state.elapsed, state.radioActive);
     else this.dragHintShown = true;

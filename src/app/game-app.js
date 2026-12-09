@@ -221,6 +221,7 @@ class GameApp {
         onEnter: () => {
           this.ui.showScreen('playing');
         },
+        onExit: () => this.input.resetMovement(),
         onUpdate: (dt) => {
           this._updatePlaying(dt);
         }
@@ -342,8 +343,8 @@ class GameApp {
   _handleVisibility(hidden=document.hidden) {
     if(hidden) {
       if(this._frameId!==null) cancelAnimationFrame(this._frameId);this._frameId=null;
-      this.keys.left=this.keys.right=false;this.pointerActive=false;this.movePointerId=undefined;
       if(this.fsm.currentStateId==='PLAYING') this.fsm.changeState('PAUSED');
+      else this.input.resetMovement();
       this._simulationTime=0;this.quality.frames=[];
     } else if(!this._disposed) {
       this.frameClock.reset(performance.now());this._simulationTime=0;this.requestRender();
@@ -389,6 +390,7 @@ class GameApp {
   }
 
   startChapter(chapterId) {
+    this.input.resetMovement();
     const base = CONFIG.CHAPTERS.find((c) => c.id === chapterId) || CONFIG.CHAPTERS[0];
     const ch = expeditionChapter(base);
     this.selectedChapterId = ch.id;
@@ -409,10 +411,6 @@ class GameApp {
     this.camera.fov = 50;
     this.camera.updateProjectionMatrix();
     this.activeDiff = this._getDiff();
-    this.keys.left = false;
-    this.keys.right = false;
-    this.pointerActive = false;
-
     this.player = new PlayerGroupController(this.scene, ch.startUnits, (cnt) => {
       this.ui.dom.squadCount.textContent = cnt.toString();
     }, this.world.surfaces);
@@ -641,6 +639,7 @@ class GameApp {
     this._disposed = true;
     this._cancelAssetErrors?.();
     if (this._frameId !== null) cancelAnimationFrame(this._frameId);
+    this.input.resetMovement();
     this.input.events.dispose();
     this.ui.dispose();
     this._clearLevelEntities();

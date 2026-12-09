@@ -89,7 +89,6 @@ class GameUI {
   showScreen(screen) {
     this.screen = screen; this.interface.resetInput();
     this.interface.canvas.inert = screen === 'choosing';
-    if (screen !== 'playing') { this.game.keys.left = this.game.keys.right = false; this.game.pointerActive = false; this.game.movePointerId = null; }
     this.dom.shell.classList.toggle('choosing', screen === 'choosing');
     for (const node of [this.dom.topHud, this.dom.expeditionHud, this.dom.supportRoster]) node.inert = screen === 'choosing';
     if (screen !== 'choosing') this.upgradePicker.hide();

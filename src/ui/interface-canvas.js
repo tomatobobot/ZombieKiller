@@ -1,6 +1,6 @@
 import {Audio} from '../platform/audio.js';
 import {EventScope} from '../platform/event-scope.js';
-import {interfaceLayout,interfaceHit} from './interface-layout.js';
+import {interfaceLayout,interfaceHit,readSafeInsets} from './interface-layout.js';
 import {panel,text,skillImage} from './canvas-paint.js';
 import {drawBattleInterface} from './interface-battle.js';
 import {drawInterfaceScreen} from './interface-screens.js';
@@ -12,11 +12,9 @@ class InterfaceCanvas {
     this.resize();this.bind();
   }
   resize() {
-    const css=globalThis.getComputedStyle?.(this.canvas);
-    const safe=Object.fromEntries(['top','bottom','left','right'].map(side=>[side,parseFloat(css?.getPropertyValue(`--safe-${side}`)) || 0]));
     this.width=this.canvas.clientWidth || globalThis.innerWidth;this.height=this.canvas.clientHeight || globalThis.innerHeight;
     this.dpr=Math.min(this.game.quality?.profile.uiPixelRatio || 2,globalThis.devicePixelRatio || 1);this.canvas.width=Math.round(this.width*this.dpr);this.canvas.height=Math.round(this.height*this.dpr);
-    this.layout=interfaceLayout(this.width,this.height,safe);this.hudInset=this.layout.hudBottom;
+    this.layout=interfaceLayout(this.width,this.height,readSafeInsets(this.canvas));this.hudInset=this.layout.hudBottom;
     this.resetInput();
   }
   resetInput() {this.pressed=null;this.focused=this.hovered=null;this.generation++;this.dirty=true;}
@@ -89,7 +87,7 @@ class InterfaceCanvas {
     const g=this.game,p=g.player,d=this.ui.dom,m=this.ui.expeditionView;
     return JSON.stringify([this.ui.screen,g.selectedChapterId,g.selectedDifficulty,g.currentChapter.id,g.activeDiff?.id,Audio.muted,
       p?.count,p?.shield,p?.droneCount,p?.weaponId,p?.formationMode,Math.ceil((p?.formationCooldown || 0)*10),g.dodge.counterTimer>0,g.runGold,Math.floor(g.skillEnergy),Math.ceil(g.dodge.cooldown*10),g.subFsm.currentStateId,
-      m && [m.title,m.detail,Math.floor(m.progress),m.completed,m.kind,m.artCell,m.selected,m.routeEvent,m.time,Math.floor(m.eventProgress*30)],g.bossEngaged,g.rescuedRoles,g.survivors.map(n=>n.role),this.ui.radioView,this.ui.toastView,
+      m && [m.title,m.detail,Math.floor(m.progress),m.completed,m.kind,m.artCell,m.selected,m.upcoming,m.routeEvent,m.time,Math.floor(m.eventProgress*30)],g.bossEngaged,g.rescuedRoles,g.survivors.map(n=>n.role),this.ui.radioView,this.ui.toastView,
       !d.radio.classList.contains('hidden'),!d.weaponToast.classList.contains('hidden'),!d.supportRoster.classList.contains('hidden'),!d.expeditionHud.classList.contains('hidden'),!d.pauseModal.classList.contains('hidden'),
       g.quality.mode,g.quality.level,d.resultTitle.textContent,d.resKills.textContent,d.resMaxSquad.textContent,d.resGold.textContent,d.resTime.textContent,d.resRescues.textContent]);
   }

@@ -118,6 +118,15 @@ class PlayerGroupController {
     return Math.min(2.45, 0.62 + Math.sqrt(vis) * 0.36);
   }
 
+  steeringLimit(halfWidth) {
+    return Math.max(1.2, halfWidth - Math.min(1.6, this.getRadius() * 0.65));
+  }
+
+  setSteeringTarget(x, halfWidth) {
+    const limit = this.steeringLimit(halfWidth);
+    this.targetX = Math.max(-limit, Math.min(limit, x));
+  }
+
   getPowerScale() {
     const shooters = Math.max(1, Math.min(this.visualUnits.length, 16));
     const eff = this.count <= 10 ? this.count : 10 + Math.pow(this.count - 10, 0.78);
@@ -394,8 +403,7 @@ class PlayerGroupController {
       }
     }
 
-    const limit = Math.max(1.2, clampHalfWidth - Math.min(1.6, this.getRadius() * 0.65));
-    this.targetX = Math.max(-limit, Math.min(limit, this.targetX));
+    this.setSteeringTarget(this.targetX, clampHalfWidth);
 
     const prevX = this.x;
     if(Number.isFinite(this.dodgeX)) this.x=this.dodgeX;

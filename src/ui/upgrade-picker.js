@@ -1,6 +1,7 @@
 import { UPGRADES } from '../data/expeditions.js';
 import { SKILL_VISUALS } from '../data/skill-visuals.js';
 import { upgradeLayout,upgradeHit,wrapCanvasText } from './upgrade-layout.js';
+import { readSafeInsets } from './interface-layout.js';
 import {drawSkillPreview,synergyLinks} from './skill-preview.js';
 
 const font=(size,weight=500)=>`${weight} ${size}px -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif`;
@@ -22,16 +23,20 @@ class UpgradeCanvas {
     this.height=this.canvas.clientHeight || globalThis.innerHeight;
     this.dpr=Math.min(this.game.quality?.profile.uiPixelRatio || 2,globalThis.devicePixelRatio || 1);
     this.canvas.width=Math.round(this.width*this.dpr);this.canvas.height=Math.round(this.height*this.dpr);
-    this.bottomInset=parseFloat(globalThis.getComputedStyle?.(this.canvas).getPropertyValue('--safe-bottom')) || 0;
+    this.safe=readSafeInsets(this.canvas);
     this.pressed=null;this.hovered=-1;this.dirty=true;this.updateLayout();
   }
   updateLayout() {
-    const spec=UPGRADES[this.ids[this.detailIndex]],width=Math.min(680,Math.max(1,this.width-24))-28;
+    const spec=UPGRADES[this.ids[this.detailIndex]];
+    this.layout=upgradeLayout(this.width,this.height,this.ids.length,0,this.safe);
+    const width=this.layout.header.w-28;
     this.ctx.font=font(12);
     this.descriptionLines=wrapCanvasText(this.ctx,spec?.description,width);
     this.comboLines=wrapCanvasText(this.ctx,spec?this.game.builds.cardHint(this.ids[this.detailIndex]):'',width);
-    const detailHeight=spec?44+(this.descriptionLines.length+this.comboLines.length)*18:0;
-    this.layout=upgradeLayout(this.width,this.height,this.ids.length,detailHeight,this.bottomInset);
+    if(spec) {
+      const detailHeight=44+(this.descriptionLines.length+this.comboLines.length)*18;
+      this.layout=upgradeLayout(this.width,this.height,this.ids.length,detailHeight,this.safe);
+    }
   }
   show(ids,encounterName) {
     this.events.dispose();this.ids=ids.slice();this.active=true;this.age=0;this.offsetY=0;
@@ -120,7 +125,7 @@ class UpgradeCanvas {
   hide() {
     this.events.dispose();this.active=false;this.pressed=null;this.ids=[];this.controls=[];
     this.detailIndex=this.focused=this.hovered=-1;this.canvas.style.cursor='default';
-    this.game.pointerActive=false;this.ctx.clearRect(0,0,this.canvas.width,this.canvas.height);
+    this.ctx.clearRect(0,0,this.canvas.width,this.canvas.height);
     this.dom.upgradeChoices.innerHTML='';document.getElementById('upgrade-detail').textContent='';
   }
   drawArt(id,rect) {

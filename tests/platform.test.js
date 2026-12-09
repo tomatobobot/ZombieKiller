@@ -54,11 +54,13 @@ test('destroy removes input and UI listeners, cancels the frame and releases the
   const browser = installBrowser();
   const app = new GameApp({ persist: false });
   assert.equal(browser.frames.size, 1);
-  browser.target.dispatch('keydown', { code: 'KeyA' });
+  app.startChapter(1);
+  browser.target.dispatch('keydown', { code: 'KeyA', preventDefault() {} });
   assert.equal(app.keys.left, true);
   browser.target.dispatch('blur');
   assert.equal(app.keys.left, false);
-  app.startChapter(1);
+  browser.target.dispatch('focus');
+  assert.equal(browser.frames.size, 1);
   app.destroy();
   app.destroy();
   assert.equal(browser.frames.size, 0);

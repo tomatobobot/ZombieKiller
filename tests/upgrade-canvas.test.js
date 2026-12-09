@@ -31,15 +31,16 @@ test('all visible reinforcement UI lives in a canvas, with accessible fallback a
 
 test('portrait, landscape and desktop geometry contains three cards and shared detail, with distinct info targets',()=>{
   for(const [w,h] of [[320,568],[390,844],[768,1024],[1440,900],[844,390],[568,320]]) for(const detail of [0,100]) {
-    const l=upgradeLayout(w,h,3,detail,12);assert.ok(l.header.y>=0);
+    const safe=w===844?{left:52,right:16,bottom:21}:h===844?{top:59,bottom:34}:{bottom:12};
+    const l=upgradeLayout(w,h,3,detail,safe);assert.ok(l.header.y>=(safe.top || 0));
     for(let i=0;i<3;i++) {
-      const c=l.cards[i];assert.ok(c.x>=0 && c.y>=0 && c.x+c.w<=w && c.y+c.h<=h);
+      const c=l.cards[i];assert.ok(c.x>=(safe.left || 0) && c.y>=(safe.top || 0) && c.x+c.w<=w-(safe.right || 0) && c.y+c.h<=h-safe.bottom);
       assert.equal(upgradeHit(l,c.x+c.w/2,c.y+c.h-20),i*2);
       assert.equal(upgradeHit(l,c.info.x+22,c.info.y+22),i*2+1);
       assert.ok(c.info.w>=44 && c.info.h>=44);
       if(i) assert.ok(l.cards[i-1].x+l.cards[i-1].w<c.x);
     }
-    if(detail) assert.ok(l.detail.y+l.detail.h<=h-12);
+    if(detail) assert.ok(l.detail.y+l.detail.h<=h-safe.bottom);
     assert.equal(upgradeHit(l,0,0),-1);
   }
 });
