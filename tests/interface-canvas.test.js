@@ -109,6 +109,40 @@ test('drag reverses at the rail immediately, and pause releases capture and queu
   }
 });
 
+test('continuous steering and HUD hover reuse the viewport dimensions',()=>{
+  app.startChapter(1);size(1024,768);
+  const shell=app.ui.dom.shell,readBounds=canvas.getBoundingClientRect;
+  const width=Object.getOwnPropertyDescriptor(shell,'clientWidth');
+  let reads=0;
+  canvas.getBoundingClientRect=()=>{reads++;return readBounds();};
+  Object.defineProperty(shell,'clientWidth',{configurable:true,get(){reads++;return width.value;}});
+  try {
+    const blank={x:90,y:350,w:1,h:1};
+    const down=pointer('pointerdown',blank,7);
+    reads=0;
+    const start=app.player.targetX;
+    for(let i=1;i<=30;i++) {
+      const move={...down,clientX:down.clientX+i};
+      canvas.dispatch('pointermove',move);browser.target.dispatch('pointermove',move);
+    }
+    const expected=start-30*app.currentChapter.roadWidth/(view.width*.56);
+    assert.ok(Math.abs(app.player.targetX-expected)<1e-9);
+    assert.equal(reads,0);
+    browser.target.dispatch('pointerup',down);
+
+    size(390,844);
+    const hover=eventAt(hit('btnPause'),7,{pointerType:'mouse'});
+    reads=0;
+    for(let i=0;i<30;i++) canvas.dispatch('pointermove',hover);
+    assert.equal(view.hovered,'btnPause');
+    assert.equal(reads,1,'the resized canvas refreshes its bounds on the first hover');
+  } finally {
+    browser.target.dispatch('pointerup',{pointerId:7});
+    canvas.getBoundingClientRect=readBounds;
+    Object.defineProperty(shell,'clientWidth',width);
+  }
+});
+
 test('keyboard aliases stay independent and a held direction does not carry through an upgrade',()=>{
   app.startChapter(1);size();
   key('ArrowLeft');key('KeyA');

@@ -57,7 +57,7 @@ class InputController {
       if (!this.game.pointerActive || e.pointerId !== this.game.movePointerId || this.game.fsm.currentStateId !== 'PLAYING' || !player) return;
       const dx = e.clientX - this.game.pointerLastX;
       this.game.pointerLastX = e.clientX;
-      const width = shell.clientWidth || globalThis.innerWidth;
+      const { width } = this.game.ui.interface;
       const sensitivity = currentChapter.roadWidth / Math.max(320, width * 0.56);
       // 相机从 -Z 看向 +Z，屏幕向右对应世界 -X
       player.setSteeringTarget(player.targetX - dx * sensitivity, currentChapter.roadWidth / 2);

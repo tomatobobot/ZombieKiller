@@ -21,6 +21,7 @@ class UpgradeCanvas {
   resize() {
     this.width=this.canvas.clientWidth || globalThis.innerWidth;
     this.height=this.canvas.clientHeight || globalThis.innerHeight;
+    this.bounds=null;
     this.dpr=Math.min(this.game.quality?.profile.uiPixelRatio || 2,globalThis.devicePixelRatio || 1);
     this.canvas.width=Math.round(this.width*this.dpr);this.canvas.height=Math.round(this.height*this.dpr);
     this.safe=readSafeInsets(this.canvas);
@@ -63,16 +64,22 @@ class UpgradeCanvas {
       if(this.pressed || event.isPrimary===false || event.button>0) return;
       this.canvas.focus?.({preventScroll:true});
       event.preventDefault();
+      this.bounds=null;
       const p=this.point(event),target=upgradeHit(this.layout,p.x,p.y-this.offsetY);
       this.pressed={target,pointerId:event.pointerId,x:p.x,y:p.y,cancelled:false};this.dirty=true;
       if(Number.isFinite(event.pointerId)) this.canvas.setPointerCapture?.(event.pointerId);
     });
     this.events.listen(this.canvas,'pointermove',event=>{
       if(this.pressed && this.pressed.pointerId!==event.pointerId) return;
-      const p=this.point(event);
-      if(this.pressed && Math.hypot(p.x-this.pressed.x,p.y-this.pressed.y)>12) this.pressed.cancelled=true;
-      this.hovered=event.pointerType==='touch'?-1:upgradeHit(this.layout,p.x,p.y-this.offsetY);
-      this.canvas.style.cursor=this.hovered>=0?'pointer':'default';this.dirty=true;
+      const touch=event.pointerType==='touch';
+      const p=this.pressed || !touch?this.point(event):null;
+      if(this.pressed && !this.pressed.cancelled && Math.hypot(p.x-this.pressed.x,p.y-this.pressed.y)>12) {
+        this.pressed.cancelled=true;this.dirty=true;
+      }
+      const hovered=touch?-1:upgradeHit(this.layout,p.x,p.y-this.offsetY);
+      if(hovered!==this.hovered) {
+        this.hovered=hovered;this.canvas.style.cursor=hovered>=0?'pointer':'default';this.dirty=true;
+      }
     });
     this.events.listen(this.canvas,'pointerup',event=>{
       const press=this.pressed;if(!press || press.pointerId!==event.pointerId) return;
@@ -88,7 +95,7 @@ class UpgradeCanvas {
     this.resize();this.canvas.focus?.({preventScroll:true});this.render(0);
   }
   point(event) {
-    const rect=this.canvas.getBoundingClientRect();
+    const rect=this.bounds ??= this.canvas.getBoundingClientRect();
     return {x:(event.clientX-rect.left)*this.width/Math.max(1,rect.width),y:(event.clientY-rect.top)*this.height/Math.max(1,rect.height)};
   }
   activate(target) {

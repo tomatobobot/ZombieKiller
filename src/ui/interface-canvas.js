@@ -13,6 +13,7 @@ class InterfaceCanvas {
   }
   resize() {
     this.width=this.canvas.clientWidth || globalThis.innerWidth;this.height=this.canvas.clientHeight || globalThis.innerHeight;
+    this.bounds=null;
     this.dpr=Math.min(this.game.quality?.profile.uiPixelRatio || 2,globalThis.devicePixelRatio || 1);this.canvas.width=Math.round(this.width*this.dpr);this.canvas.height=Math.round(this.height*this.dpr);
     this.layout=interfaceLayout(this.width,this.height,readSafeInsets(this.canvas));this.hudInset=this.layout.hudBottom;
     this.resetInput();
@@ -22,11 +23,12 @@ class InterfaceCanvas {
     this.pressed=null;this.focused=this.hovered=null;this.generation++;this.dirty=true;
   }
   point(e) {
-    const r=this.canvas.getBoundingClientRect();
+    const r=this.bounds ??= this.canvas.getBoundingClientRect();
     return {x:(e.clientX-r.left)*this.width/Math.max(1,r.width),y:(e.clientY-r.top)*this.height/Math.max(1,r.height)};
   }
   bind() {
     this.events.listen(this.canvas,'pointerdown',e=>{
+      this.bounds=null;
       this.render();const p=this.point(e),hit=interfaceHit(this.hits,p.x,p.y);
       if(!hit) {if(this.ui.screen!=='playing' && this.ui.screen!=='lobby') e.stopPropagation();return;}
       e.preventDefault();e.stopPropagation();
@@ -36,14 +38,17 @@ class InterfaceCanvas {
       if(Number.isFinite(e.pointerId)) this.canvas.setPointerCapture?.(e.pointerId);this.dirty=true;
     });
     this.events.listen(this.canvas,'pointermove',e=>{
-      const p=this.point(e);
-      if(this.pressed?.pointerId===e.pointerId && Math.hypot(p.x-this.pressed.x,p.y-this.pressed.y)>12) this.pressed.cancelled=true;
-      const id=e.pointerType==='touch'?null:interfaceHit(this.hits,p.x,p.y)?.id;
-      const hovered=id || null;
+      if(this.game.pointerActive && this.game.movePointerId===e.pointerId) return;
+      const press=this.pressed?.pointerId===e.pointerId?this.pressed:null;
+      const touch=e.pointerType==='touch';
+      const p=press || !touch?this.point(e):null;
+      if(press && !press.cancelled && Math.hypot(p.x-press.x,p.y-press.y)>12) {
+        press.cancelled=true;this.dirty=true;
+      }
+      const hovered=touch?null:interfaceHit(this.hits,p.x,p.y)?.id ?? null;
       if(hovered!==this.hovered) {
         this.hovered=hovered;this.canvas.style.cursor=hovered?'pointer':'default';this.dirty=true;
       }
-      if(this.pressed) this.dirty=true;
     });
     this.events.listen(this.canvas,'pointerup',e=>{
       const press=this.pressed;if(!press || press.pointerId!==e.pointerId) return;
