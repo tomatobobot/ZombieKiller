@@ -1,6 +1,6 @@
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { installBrowser } from './helpers/browser.js';
+import { installBrowser,THREE } from './helpers/browser.js';
 import { GameApp } from '../src/app/game-app.js';
 import { Assets } from '../src/assets/asset-store.js';
 import { CONFIG } from '../src/data/config.js';
@@ -79,4 +79,31 @@ test('all four support vehicles have lit volume, shared surface tiles and a boun
   const hull=p.tankMesh.userData.art.figure.geometry;
   app.startChapter(1);app.player.enableTank();
   assert.equal(app.player.tankMesh.userData.art.figure.geometry,hull);
+});
+
+test('drones bank into a turn with counter-rotating blades and ground their shadows on the deck',()=>{
+  app.startChapter(1);const p=app.player;
+  p.enableDrone();p.update(.3,.3,5.5,0);
+  const {art,bodyGroup,shadow,muzzleSprite}=p.drones[0].userData;
+  const {rotorPairs,muzzle}=art.figure.userData.flight;
+  assert.deepEqual(muzzleSprite.position.toArray(),muzzle);
+  assert.deepEqual(rotorPairs.map(pair=>pair.mesh.count),[2,2]);
+  assert.deepEqual(rotorPairs.map(pair=>pair.direction),[1,-1]);
+  const before=rotorPairs.map(({mesh})=>mesh.instanceMatrix.array.slice());
+  p.targetX=.85;p.y=1.4;p.update(.03,.33,5.5,9,'FLYING');
+  assert.ok(bodyGroup.rotation.z<0 && bodyGroup.rotation.x>0);
+  assert.ok(Math.abs(shadow.getWorldPosition(new THREE.Vector3()).y-.027)<1e-8);
+  for(let i=0;i<rotorPairs.length;i++) {
+    const {mesh,mounts}=rotorPairs[i];
+    assert.notDeepEqual(mesh.instanceMatrix.array,before[i]);
+    assert.ok(new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().fromArray(mesh.instanceMatrix.array))
+      .distanceTo(new THREE.Vector3(mounts[0].x,mounts[0].y,mounts[0].z))<1e-6);
+  }
+  const versions=rotorPairs.map(({mesh})=>mesh.instanceMatrix.version);
+  p.update(0,.33,5.5,9,'FLYING');
+  assert.deepEqual(rotorPairs.map(({mesh})=>mesh.instanceMatrix.version),versions);
+  let disposed=0;
+  for(const {mesh} of rotorPairs) mesh.addEventListener('dispose',()=>disposed++);
+  app.startChapter(2);
+  assert.equal(disposed,2);
 });

@@ -1,7 +1,7 @@
 import { CONFIG } from '../data/config.js';
 import { THREE } from '../engine/three.js';
 import { disposeBranch } from '../rendering/dispose.js';
-import { createTankMesh, createDroneMesh, createBulldozerMesh, createSkateboardMesh, updateSupportArt } from '../rendering/player-models.js';
+import { createTankMesh, createDroneMesh, createBulldozerMesh, createSkateboardMesh, updateSupportArt, updateDroneFlight } from '../rendering/player-models.js';
 import { createSoldierMesh, setSoldierWeapon, updateSoldierArt, getSoldierMuzzle } from '../rendering/soldier-art.js';
 import { updateTankOcclusion } from '../rendering/tank-occlusion.js';
 import {FORMATION_COOLDOWN} from '../data/formations.js';
@@ -270,7 +270,8 @@ class PlayerGroupController {
 
   enableDrone() {
     if (this.droneCount < 2) {
-      const mesh = createDroneMesh(this.surfaces);
+      const side = this.droneCount === 0 ? -1 : 1;
+      const mesh = createDroneMesh(this.surfaces,side*Math.max(1.25,this.getRadius()+.85));
       this.drones.push(mesh);
       this.droneCount = this.drones.length;
       this.group.add(mesh);
@@ -442,7 +443,6 @@ class PlayerGroupController {
     }
 
     updateSupportArt(this.tankMesh,dt);updateSupportArt(this.bulldozerMesh,dt);updateSupportArt(this.skateMesh,dt);
-    for(const drone of this.drones) updateSupportArt(drone,dt);
 
     if (this.bulldozerMesh) {
       this.bulldozerMesh.position.y = Math.sin(time * 18) * 0.015;
@@ -493,16 +493,8 @@ class PlayerGroupController {
     if (this.drones.length > 0) {
       const wingSpan = Math.max(1.25, this.getRadius() + 0.85);
       for (let i = 0; i < this.drones.length; i++) {
-        const d = this.drones[i];
         const side = i === 0 ? -1 : 1;
-        d.position.set(side * wingSpan, 1.95 + Math.sin(time * 4.5 + i * Math.PI) * 0.18, 0.25);
-        d.rotation.z = THREE.MathUtils.clamp(-this.vx * 0.02, -0.25, 0.25);
-        if (d.userData.muzzleTimer > 0) {
-          d.userData.muzzleTimer -= dt;
-          d.userData.muzzleSprite.material.opacity = Math.max(0, (d.userData.muzzleTimer / 0.08) * 0.9);
-        } else {
-          d.userData.muzzleSprite.material.opacity = 0;
-        }
+        updateDroneFlight(this.drones[i],dt,time,this,clampHalfWidth,side*wingSpan,i);
       }
     }
   }

@@ -32,39 +32,6 @@ function createSupplyCrate(surfaces,kind) {
   },{roughness:.83,metalness:.16});
 }
 
-const DRONES={
-  scout:{title:'侦察无人机',steel:'#78969A',trim:'#7BE3E8',span:.65},
-  supply:{title:'补给无人机',steel:'#739783',trim:'#A3E9BC',span:.78},
-  assault:{title:'突击无人机',steel:'#8C7962',trim:'#FFC282',span:.76}
-};
-
-function createDroneBody(surfaces,kind) {
-  const {title,steel,trim,span}=DRONES[kind];
-  return equipmentMesh(surfaces,title,()=>{
-    const parts=[
-      beveledBlock(.64,.85,.25,.052,[0,.03,0],steel),
-      beveledBlock(.39,.52,.13,.034,[0,.203,-.04],steel),
-      box([.4,.064,.038],[0,.045,-.44],trim),
-      cylinder(.10,.11,.18,[0,.016,.476],'#36454B','z')
-    ];
-    for(const x of [-span,span]) for(const z of [-.5,.5]) {
-      parts.push(box([Math.abs(x)*1.4,.075,.14],[x*.55,.023,z*.83],steel));
-      parts.push(cylinder(.122,.133,.15,[x,.062,z],'#475259'));
-      const guard=new THREE.TorusGeometry(.22,.023,5,16).rotateX(Math.PI/2);
-      parts.push({geometry:guard,position:[x,.164,z],color:steel});
-      const blade=new THREE.BoxGeometry(.37,.024,.058).rotateY(Math.PI/4*Math.sign(x*z));
-      parts.push({geometry:blade,position:[x,.154,z],color:'#9CAAA7'});
-    }
-    if(kind==='supply') {
-      for(const x of [-.24,.24]) parts.push(box([.12,.19,.66],[x,-.158,.05],'#6D8A6F'));
-    }
-    if(kind==='assault') {
-      for(const x of [-.26,.26]) parts.push(cylinder(.078,.095,.35,[x,-.045,.53],'#ADA091','z'));
-    }
-    return parts;
-  },{roughness:.55,metalness:.32});
-}
-
 function createChargeBeacon(surfaces) {
   return equipmentMesh(surfaces,'实体充能信标',()=>[
     cylinder(.32,.44,.19,[0,.095,0],'#505B63'),
@@ -79,10 +46,11 @@ function createChargeBeacon(surfaces) {
   ],{roughness:.52,metalness:.31});
 }
 
+const CARGO_HINGE_Y=2.03;
 function createCargoSling(surfaces) {
   return equipmentMesh(surfaces,'无人机吊索',()=>[-1,1].flatMap(side=>[-1,1].map(end=>{
-    const bottom=new THREE.Vector3(side*.5,1.57,end*.32);
-    const top=new THREE.Vector3(side*.25,2.03,end*.26);
+    const bottom=new THREE.Vector3(side*.50,1.57-CARGO_HINGE_Y,end*.33);
+    const top=new THREE.Vector3(0,0,0);
     const axis=top.clone().sub(bottom);
     const rope=cylinder(.017,.017,axis.length(),bottom.lerp(top,.5).toArray(),'#A3ACA1','y',6);
     rope.geometry.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),axis.normalize()));
@@ -90,4 +58,4 @@ function createCargoSling(surfaces) {
   })),{roughness:.87,metalness:.08});
 }
 
-export {createSupplyCrate,createDroneBody,createChargeBeacon,createCargoSling};
+export {createSupplyCrate,createChargeBeacon,createCargoSling,CARGO_HINGE_Y};

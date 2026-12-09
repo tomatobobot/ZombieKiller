@@ -22,6 +22,7 @@ let previewSquadMode = false;
 let previewAimMode = false;
 let previewMaterial = null;
 let previewMonster=null;
+let previewDrone=null;
 let demoFrame = null;
 const shaderErrors=[];
 
@@ -55,6 +56,7 @@ function prepare() {
   previewAimMode = false;
   previewMaterial=null;
   previewMonster=null;
+  previewDrone=null;
   app.ui.interface.canvas.style.visibility='';
   if(app.hud.canvas) app.hud.canvas.style.visibility='';
   app.startChapter(Number(selector.value));
@@ -64,7 +66,12 @@ function prepare() {
 
 function render() {
   if(app.fsm.currentStateId==='PAUSED' && !previewAimMode) app.player.update(.3,app.runTime,app.currentChapter.roadWidth/2,0);
-  if(previewMonster) {
+  if(previewDrone) {
+    const {figure,front,cargo}=previewDrone;
+    const p=figure.getWorldPosition(figure.position.clone());
+    app.camera.position.set(p.x+(front?-2.25:-2.85),p.y+(cargo?1:1.34),p.z+(front?3.75:-4.05));
+    app.camera.lookAt(p.x,p.y-(cargo?.48:.07),p.z);
+  } else if(previewMonster) {
     const e=previewMonster;
     app.camera.position.set(e.x,3.4,e.z-6.3);app.camera.lookAt(e.x,e.spriteH*.52,e.z);
   } else if(previewMaterial) {
@@ -348,6 +355,9 @@ async function initialize(game) {
   if(params.has('contact')) previewContact(params.get('contact'));
   if(params.has('tactics')) previewTactics(params.get('tactics'));
   if(params.has('effects')) previewEffectBatch(params.get('batch')!=='0');
+  if(['scout','supply','assault','cargo'].includes(params.get('drone'))) {
+    previewDroneModel(params.get('drone'),params.get('view')==='front');
+  }
   if(params.has('sceneClose') && app.scenery.depth) {
     prepare();previewMaterial={kind:'landmark',object:app.scenery.items[0].plane};
     for(const key of ['enemies','props','gates','doors','survivors']) for(const entity of app[key]) entity.group.visible=false;
@@ -724,6 +734,38 @@ function previewSquad(supports=false) {
     app.runTime+=dt;app.player.update(dt,app.runTime,app.currentChapter.roadWidth/2,10.2,supports?'SLIDING':'GROUND');
   });
   app.ui.syncTopHud();status.textContent=`玩家动作预览：四帧跑步、${Object.keys(app.config.WEAPONS).length} 种武器独立持枪姿势；切换武器可检查换装过渡`;
+}
+function previewDroneModel(kind,front) {
+  const cargo=kind==='cargo';
+  if(cargo) previewRouteEvent('supply',true);
+  else prepare();
+  const player=app.player;
+  const view=app.expedition.events.view,event=app.expedition.events.active;
+  if(cargo && !view?.drone) return;
+  if(!cargo) {
+    player.enableDrone();
+    if(kind!=='scout') {
+      for(const id of ['droneCore','droneRelay',kind==='supply'?'supplyWing':'assaultWing']) app.builds.acquire(id);
+    }
+    player.unitsRoot.visible=false;
+    player.auraRing.visible=false;
+    player.levelUpRing.visible=false;
+  }
+  const figure=cargo?view.drone:player.drones[0].userData.art.figure;
+  previewDrone={figure,front,cargo};
+  app.ui.interface.canvas.style.visibility='hidden';
+  if(app.hud.canvas) app.hud.canvas.style.visibility='hidden';
+  render();
+  let time=event?.elapsed ?? 0;
+  animateDemo(dt=>{
+    time+=dt;
+    if(cargo) view.sync({kind:'supply',target:event.target,elapsed:time});
+    else {
+      player.targetX=Math.sin(time*1.8)*.70;
+      player.update(dt,time,app.currentChapter.roadWidth/2,8);
+    }
+  });
+  status.textContent=`${figure.name} · 相邻旋翼反向转动 · ${front?'机首视角':'机尾视角'}`;
 }
 function previewAim() {
   if(!app) return;

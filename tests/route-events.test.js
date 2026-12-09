@@ -93,7 +93,16 @@ test('solid route objectives freeze during pause, release private materials and 
   let disposed=0;cargo.material.addEventListener('dispose',()=>disposed++);
   const targetZ=event.target.z,playerZ=app.player.z,gold=app.runGold;
   for(const state of ['PAUSED','CHOOSING']) {app.fsm.changeState(state);system.update(20);assert.equal(event.elapsed,0);assert.equal(event.target.z,targetZ);}
-  app.fsm.changeState('PLAYING');system.update(8.01);
+  app.fsm.changeState('PLAYING');
+  const rotor=drone.userData.flight.rotorPairs[0].mesh,version=rotor.instanceMatrix.version;
+  system.update(.37);
+  assert.ok(rotor.instanceMatrix.version>version);
+  assert.equal(cargo.parent,system.view.payload);
+  assert.notEqual(drone.rotation.z,system.view.payload.rotation.z);
+  const paused=rotor.instanceMatrix.version;
+  system.view.sync(event);
+  assert.equal(rotor.instanceMatrix.version,paused);
+  system.update(8.01);
   assert.equal(system.missed,1);assert.equal(app.runGold,gold);assert.equal(app.player.z,playerZ);
   assert.equal(root.parent,null);assert.equal(disposed,1);
   ({system,event}=arena('charge'));

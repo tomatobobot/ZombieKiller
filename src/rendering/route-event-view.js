@@ -6,7 +6,8 @@ import {FRONTIER_EVENTS} from '../systems/frontier-events.js';
 import {FrontierEventView} from './frontier-event-view.js';
 import {ENDGAME_EVENTS} from '../systems/endgame-events.js';
 import {EndgameEventView} from './endgame-event-view.js';
-import {createSupplyCrate,createDroneBody,createChargeBeacon,createCargoSling} from './supply-models.js';
+import {createSupplyCrate,createChargeBeacon,createCargoSling,CARGO_HINGE_Y} from './supply-models.js';
+import {createDroneBody,updateDroneRotors} from './drone-models.js';
 
 /** One small scene branch per active event. */
 class RouteEventView {
@@ -18,12 +19,17 @@ class RouteEventView {
     const surfaces=game.world.surfaces;
     if(event.kind==='supply') {
       this.rig=new THREE.Group();
-      this.drone=createDroneBody(surfaces,'supply');
-      this.drone.position.y=2.15;
+      this.drone=createDroneBody(surfaces,'supply',{armed:false});
+      this.drone.position.y=CARGO_HINGE_Y+.23;
       this.cargo=createSupplyCrate(surfaces,'cargo');
-      this.cargo.position.y=.6;
-      this.rig.add(this.drone,this.cargo,createCargoSling(surfaces));
-      this.shadow=createContactShadow(.84);
+      this.payload=new THREE.Group();
+      this.payload.position.y=CARGO_HINGE_Y;
+      this.cargo.position.y=.6-CARGO_HINGE_Y;
+      this.payload.add(this.cargo,createCargoSling(surfaces));
+      this.rig.add(this.drone,this.payload);
+      this.shadow=createContactShadow(.92,false);
+      this.shadow.material.opacity=.37;
+      this.lastElapsed=0;
       this.root.add(this.shadow,this.rig);
     } else if(event.kind==='charge') {
       this.beacon=createChargeBeacon(surfaces);this.root.add(this.beacon);
@@ -48,9 +54,14 @@ class RouteEventView {
     if(this.frontier || this.objective) {(this.frontier || this.objective).sync(event);return;}
     const {game}=this,p=game.player,camera=game.camera;
     if(event.kind==='supply') {
-      const {x,z}=event.target,bob=Math.sin(event.elapsed*4)*.12;
-      this.rig.position.set(x,bob,z);
-      this.rig.rotation.z=-Math.cos(event.elapsed*.9)*.09;
+      const {x,z}=event.target,t=event.elapsed;
+      const motion=this.drone.userData.flight.reduced?.45:1;
+      const drift=Math.sin(t*.9);
+      this.rig.position.set(x,.068*Math.sin(t*1.7)*motion,z);
+      this.drone.rotation.set(.105*motion,Math.cos(t*.9)*.08*motion,drift*.13*motion,'YXZ');
+      this.payload.rotation.set(Math.sin(t*1.9)*.04*motion,0,(.105*Math.sin(t*.9-.52)+.027*Math.sin(t*2.3))*motion);
+      updateDroneRotors(this.drone,t-this.lastElapsed,Math.abs(drift));
+      this.lastElapsed=t;
       this.shadow.position.set(x,.025,z);
     } else if(event.kind==='charge') {
       const x=game.levels.laneX(game.currentChapter,event.lanes[Math.min(1,event.nodes)]),w=game.currentChapter.roadWidth/game.currentChapter.lanes*.46;

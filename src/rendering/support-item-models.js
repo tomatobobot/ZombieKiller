@@ -36,12 +36,13 @@ function buildSupportItem(group, spec) {
     }
     mesh(new THREE.BoxGeometry(0.87, 0.15, 0.3), dark, 0, -0.25);
   } else if (spec.shape === 'drone') {
-    mesh(new THREE.BoxGeometry(0.42, 0.18, 0.38));
-    for (const x of [-0.4, 0.4]) for (const z of [-0.35, 0.35]) {
-      const ring = mesh(new THREE.TorusGeometry(0.18, 0.045, 6, 14), dark, x, 0, z);
-      ring.rotation.x = Math.PI / 2;
-      mesh(new THREE.BoxGeometry(0.8, 0.04, 0.045), material, 0, 0, z);
-    }
+    mesh(new THREE.BoxGeometry(.77,.37,.57),dark);
+    mesh(new THREE.BoxGeometry(.72,.055,.54),material,0,.19,0);
+    mesh(new THREE.BoxGeometry(.29,.115,.038),material,0,.025,-.295);
+    for(const x of [-.29,.29]) mesh(new THREE.BoxGeometry(.084,.395,.59),dark,x,0,0);
+    mesh(new THREE.CylinderGeometry(.07,.082,.064,10),dark,.25,.249,.12);
+    mesh(new THREE.CylinderGeometry(.018,.027,.39,8),dark,.285,.452,.12).rotation.z=-.17;
+    mesh(new THREE.CylinderGeometry(.031,.031,.029,8),material,.318,.646,.12);
   } else if (spec.shape === 'cryo') {
     mesh(new THREE.IcosahedronGeometry(0.46, 0)).scale.y = 1.35;
     for (const y of [-0.48, 0.48]) mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.16, 10), dark, 0, y);
