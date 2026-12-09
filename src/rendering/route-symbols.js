@@ -18,6 +18,9 @@ function drawRouteSymbol(ctx,kind,x,y,size,color) {
     case 'target':
       for(const i of [-1,1]) for(const j of [-1,1]) line(i*5,j*10,i*10,j*10,i*10,j*5);
       line(-5,0,-2,0);line(2,0,5,0);line(0,-5,0,-2);line(0,2,0,5);break;
+    case 'drop':
+      ctx.moveTo(-10,-2);ctx.quadraticCurveTo(-8,-10,0,-10);ctx.quadraticCurveTo(8,-10,10,-2);
+      line(-10,-2,10,-2,4,5);line(-10,-2,-4,5);line(-4,5,4,5,4,10,-4,10,-4,5);break;
     case 'escort':
       line(0,-9,8,-6,7,3,4,7,0,10,-4,7,-7,3,-8,-6,0,-9);
       line(-3,1,-1,3,4,-2);break;

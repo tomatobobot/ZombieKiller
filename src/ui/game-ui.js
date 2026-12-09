@@ -219,6 +219,7 @@ class GameUI {
     if(m && this.expeditionVisible) {
       const distance=Number.isFinite(m.distance)?`约 ${Math.ceil(m.distance/10)*10} 米`:m.detail;
       const summary=m.kind==='branch'?`${m.title}，${distance}。${m.instruction}`
+        : m.routeVisual==='stolen'?`${m.title}，${m.detail}`
         : m.routeEvent?`${m.title}，${m.time===null?'完成':`${m.detail}，剩余 ${m.time} 秒`}`
           : `${m.title}，${distance}，任务 ${m.completed}/3${m.instruction?`。${m.instruction}`:''}`;
       publish(dom.expeditionHud,'ariaLabel',summary);

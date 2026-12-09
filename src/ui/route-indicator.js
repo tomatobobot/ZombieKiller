@@ -29,6 +29,21 @@ function drawRouteIndicator(ctx,assets,area,mission) {
     mission.rewards.forEach(([id],i)=>skillImage(ctx,assets,id,{x:r.x+35+i*step,y:mid-11,w:22,h:22}));
     return;
   }
+  if(kind==='stolen') {
+    drawRouteSymbol(ctx,'elite',r.x+21,mid,23,elite);
+    drawRouteSymbol(ctx,'crate',r.x+52,mid,23,elite);
+    skillImage(ctx,assets,'recovery',{x:r.x+73,y:mid-10,w:20,h:20});
+    skillImage(ctx,assets,'rapid',{x:r.x+99,y:mid-10,w:20,h:20});
+    return;
+  }
+  if(kind==='airdrop') {
+    drawRouteSymbol(ctx,mission.landed?'crate':'drop',r.x+18,mid-2,22,supply);
+    if(mission.arrow) drawRouteSymbol(ctx,mission.arrow>0?'left':'right',r.x+41,mid-2,15,supply);
+    mission.rewards.forEach(([id],i)=>skillImage(ctx,assets,id,{x:r.x+54+i*22,y:mid-12,w:20,h:20}));
+    drawRouteSymbol(ctx,'elite',r.x+r.w-19,mid-2,19,elite);
+    meter(ctx,r.x+9,r.y+31,r.w-18,mission.eventProgress,elite);
+    return;
+  }
   const color=kind==='escort' && !mission.escorting?escort:supply;
   drawRouteSymbol(ctx,kind==='escort'?'escort':'target',r.x+20,mid,25,color);
   meter(ctx,r.x+39,mid-1,r.w-74,mission.eventProgress,color);

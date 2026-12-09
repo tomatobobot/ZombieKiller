@@ -1,4 +1,4 @@
-import { ROUTE_EVENTS, routeEventPlan, routeEventReward } from '../data/route-events.js';
+import { AIRDROP, ROUTE_EVENTS, routeEventPlan, routeEventReward } from '../data/route-events.js';
 import { ROUTE_BUDGET } from '../data/route-packs.js';
 import { RouteEventView } from '../rendering/route-event-view.js';
 import { grantSupport } from './support-rewards.js';
@@ -6,10 +6,12 @@ import {encounterMembers} from '../data/enemy-encounters.js';
 import {FRONTIER_EVENTS,beginFrontierEvent,updateFrontierEvent,hitFrontierObjective,frontierProgress} from './frontier-events.js';
 import {ENDGAME_EVENTS,CORE_RADIUS,beginEndgameEvent,updateEndgameEvent,relayTarget,hitRelayObjective} from './endgame-events.js';
 import {sweptHit,sweptHitTime} from '../core/swept-hit.js';
+import {beginAirdrop,updateAirdrop,releaseAirdrop} from './airdrop-event.js';
 
 class RouteEventSystem {
   constructor(game) {this.game=game;this.clear();}
   clear() {
+    if(this.active?.kind==='airdrop') releaseAirdrop(this.active);
     this.view?.dispose();this.view=null;this.events=[];this.active=null;
     this.completed=0;this.missed=0;this.result=null;this.resultTime=0;
   }
@@ -18,7 +20,8 @@ class RouteEventSystem {
     const g=this.game,p=g.player,ch=g.currentChapter;
     if(this.active || !this.events.includes(event) || event.state!=='pending' || g.fsm.currentStateId!=='PLAYING' || p.count<=0 || g.bossEngaged) return false;
     event.state='active';event.elapsed=0;this.active=event;this.result=null;
-    if(FRONTIER_EVENTS.has(event.kind)) beginFrontierEvent(g,event);
+    if(event.kind==='airdrop') beginAirdrop(g,event);
+    else if(FRONTIER_EVENTS.has(event.kind)) beginFrontierEvent(g,event);
     else if(ENDGAME_EVENTS.has(event.kind)) beginEndgameEvent(g,event);
     else if(event.kind==='supply') {
       const hp=200*Math.sqrt(ch.hpScale || 1)*(g.activeDiff.propHpMult || 1);
@@ -56,7 +59,9 @@ class RouteEventSystem {
     }
     const event=this.active;if(!event) return;
     event.elapsed+=dt;
-    if(FRONTIER_EVENTS.has(event.kind)) {
+    if(event.kind==='airdrop') {
+      updateAirdrop(this,event,dt);if(this.active!==event)return;
+    } else if(FRONTIER_EVENTS.has(event.kind)) {
       updateFrontierEvent(this,event,dt);if(this.active!==event)return;
     } else if(ENDGAME_EVENTS.has(event.kind)) {
       updateEndgameEvent(this,event);if(this.active!==event)return;
@@ -100,22 +105,37 @@ class RouteEventSystem {
     if(t.hp===0) this.finish(true);
     return true;
   }
-  finish(success) {
+  finish(success,stolen=false) {
     const event=this.active;if(!event || event.state!=='active') return false;
     success=success && this.game.player.count>0;
-    const spec=ROUTE_EVENTS[event.kind];event.state=success?'completed':'missed';
+    const spec=ROUTE_EVENTS[event.kind];event.state=success?'completed':stolen?'stolen':'missed';
+    if(event.kind==='airdrop') releaseAirdrop(event);
     this.active=null;this.view?.dispose();this.view=null;
     if(success) {
-      this.completed++;grantSupport(this.game,spec.reward);
-      this.result={kind:event.kind};this.resultTime=1.4;
+      this.completed++;grantSupport(this.game,event.payload?.reward ?? spec.reward);
+      this.result=event;this.resultTime=1.4;
       this.game.vfx.shockwave(this.game.player.x,.1,this.game.player.z,spec.color,4,.4);
-    } else this.missed++;
+    } else {
+      this.missed++;
+      if(stolen) {this.result=event;this.resultTime=1.4;}
+    }
     return true;
   }
   hint() {
     const e=this.active,result=!e && this.resultTime>0 && this.result;
     if(!e && !result) return null;
     const kind=(e || result).kind,spec=ROUTE_EVENTS[kind];
+    if(kind==='airdrop') {
+      const payload=(e || result).payload, stolen=result?.state==='stolen';
+      const landed=e && e.elapsed>=AIRDROP.landingTime;
+      const dx=e?e.target.x-this.game.player.x:0;
+      const detail=e?(landed?'靠近空投箱拾取，清除开箱的怪物':'无人机正在送达，注意争夺的怪物')
+        :stolen?'怪物已抢走空投，附近怪物获得治疗和加速':'空投已回收';
+      return {kind:spec.icon,title:spec.name,detail,routeEvent:true,
+        routeVisual:e?'airdrop':stolen?'stolen':'reward',eventProgress:e?e.secured/e.claimTime:1,
+        landed, arrow:e && Math.abs(dx)>e.pickupWidth?Math.sign(dx):0,
+        time:e?Math.ceil(spec.duration-e.elapsed):null,rewards:routeEventReward(kind,payload)};
+    }
     let detail='✓',eventProgress=1;
     if(e?.kind==='supply') {eventProgress=1-e.target.hp/e.target.maxHp;detail='对准准星中的货箱射击';}
     if(e?.kind==='charge') {eventProgress=(e.nodes+e.held/1.4)/2;detail=`站入光区 ${e.nodes}/2`;}

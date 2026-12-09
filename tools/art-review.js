@@ -77,6 +77,11 @@ function render() {
   } else if(previewMaterial) {
     const {kind,object}=previewMaterial;
     if(kind==='water') {app.camera.position.set(-12,-1.4,-9);app.camera.lookAt(-5,-6.3,14);}
+    else if(kind==='airdrop') {
+      const p=object.cargo.getWorldPosition(object.cargo.position.clone());
+      app.camera.position.set(p.x+4.6,p.y+2.5,p.z-6.6);
+      app.camera.lookAt(p.x,p.y+.85,p.z);
+    }
     else if(kind==='landmark') {
       const p=object.position,biome=app.currentChapter.biome;
       const y=biome==='storm_coast'?7:biome==='overgrown_city'?3:-.5;
@@ -798,6 +803,7 @@ function previewRouteEvent(kind,still=false) {
   if(!app) return;
   const regionChapter={convoy:501,nest:601,crystals:701,iceCrossing:801,relayBreach:901}[kind];
   if(regionChapter && app.currentChapter.frontierEvent!==kind) selector.value=String(regionChapter);
+  if(kind==='airdrop' && Number(selector.value)<2) selector.value='2';
   prepare();previewEncounterMode=true;
   document.getElementById('route-event').value=kind;
   app.player.addUnits(6);app.player.addShield(5);
@@ -811,8 +817,10 @@ function previewRouteEvent(kind,still=false) {
   app.fsm.changeState('PLAYING');events.begin(event);app.expedition.route.update(.01,null);
   app.expedition.syncHud();
   if(still) {
-    const age=Math.max(0,Math.min(6,Number(new URLSearchParams(location.search).get('eventAge')) || 0));
+    const params=new URLSearchParams(location.search);
+    const age=Math.max(0,Math.min(6,Number(params.get('eventAge')) || 0));
     for(let i=0;i<age*60 && app.fsm.currentStateId==='PLAYING';i++) app.fsm.update(1/60);
+    if(kind==='airdrop' && params.has('airdropClose') && events.view) previewMaterial={kind,object:events.view.objective};
     app.fsm.changeState('PAUSED');app.ui.setPreviewHidden('pause');render();
   }
   status.textContent=`途中事件 · 自动开火，拖动换道；P 暂停／继续。奖励直接生效，不弹出选卡。`;

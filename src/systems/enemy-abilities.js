@@ -201,7 +201,7 @@ class EnemyAbilitySystem {
       if(enemy.z<p.z-4 || enemy.z>p.z+enemyAwakeDistance(enemy) || enemy.entryTimer>0
         || enemy.group.visible===false || enemy.spawnFade!==undefined && enemy.spawnFade<.9) continue;
       enemy.abilityCooldown=Math.max(0,enemy.abilityCooldown-dt);
-      if(enemy.casting || enemy.attackArt?.active || enemy.recoveryTimer>0 || enemy.abilityCooldown>0) continue;
+      if(enemy.airdropTarget || enemy.casting || enemy.attackArt?.active || enemy.recoveryTimer>0 || enemy.abilityCooldown>0) continue;
       const kind=attackKind(enemy),spec=ENEMY_ATTACKS[kind];
       if(!spec) continue;
       const dx=enemy.x-p.x,dz=enemy.z-p.z,d2=dx*dx+dz*dz;

@@ -99,7 +99,7 @@ class InterfaceCanvas {
   key() {
     const {game:g,ui}=this,p=g.player,m=ui.expeditionVisible?ui.expeditionView:null;
     const mission=m?.routeVisual
-      ? [m.title,m.routeVisual,m.selected,Math.floor((m.remaining ?? 0)*24),Math.floor((m.eventProgress ?? 0)*30),m.escorting,m.rewards,m.time]
+      ? [m.title,m.routeVisual,m.selected,Math.floor((m.remaining ?? 0)*24),Math.floor((m.eventProgress ?? 0)*30),m.escorting,m.landed,m.arrow,m.rewards,m.time]
       : m && [m.title,m.detail,Math.floor(m.progress),m.completed,m.kind,m.artCell,m.upcoming,m.routeEvent,m.time,Math.floor(m.eventProgress*30)];
     return JSON.stringify([ui.screen,g.selectedChapterId,g.selectedDifficulty,g.currentChapter.id,g.activeDiff?.id,Audio.muted,
       p?.count,p?.shield,p?.droneCount,p?.weaponId,p?.formationMode,Math.ceil((p?.formationCooldown || 0)*10),g.dodge.counterTimer>0,g.runGold,Math.floor(g.skillEnergy),Math.ceil(g.dodge.cooldown*10),g.subFsm.currentStateId,ui.dodgeDisabled,

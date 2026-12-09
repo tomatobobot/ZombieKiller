@@ -9,12 +9,14 @@ import {EndgameEventView} from './endgame-event-view.js';
 import {createSupplyCrate,createChargeBeacon,createCargoSling,CARGO_HINGE_Y} from './supply-models.js';
 import {createDroneBody,updateDroneRotors} from './drone-models.js';
 import {ROUTE_COLORS,routeSymbolTexture} from './route-symbols.js';
+import {AirdropEventView} from './airdrop-event-view.js';
 
 /** One small scene branch per active event. */
 class RouteEventView {
   constructor(game,event) {
     this.game=game;this.root=new THREE.Group();this.root.name=`途中事件:${event.kind}`;game.scene.add(this.root);
     const spec=ROUTE_EVENTS[event.kind];
+    if(event.kind==='airdrop') {this.objective=new AirdropEventView(game,event,this.root);return;}
     if(FRONTIER_EVENTS.has(event.kind)) {this.frontier=new FrontierEventView(game,event,this.root);return;}
     if(ENDGAME_EVENTS.has(event.kind)) {this.objective=new EndgameEventView(game,event,this.root,spec);return;}
     const surfaces=game.world.surfaces;

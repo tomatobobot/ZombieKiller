@@ -1,5 +1,14 @@
+const AIRDROP = {
+  releaseTime:1, landingTime:2.15,
+  payloads:[
+    {color:'#99EDC6',reward:{units:3,shield:2},rewardKeys:['units','shield']},
+    {color:'#8DE7FF',reward:{energy:25,overdrive:4},rewardKeys:['energy','overdrive']}
+  ]
+};
+
 // Optional moving objectives share the existing route; they never extend or stop travel.
 const ROUTE_EVENTS = {
+  airdrop:{name:'争夺无人机空投',icon:'supplyWing',color:'#99EDC6',duration:5.5},
   convoy:{name:'护送维修车',icon:'supplyWing',artCell:3,color:'#E7BD78',duration:8,reward:{units:6,shield:3,gold:50},rewardKeys:['units','shield']},
   nest:{name:'摧毁孢巢',icon:'pyroCore',artCell:4,color:'#BDD58B',duration:8,reward:{energy:30,overdrive:8},rewardKeys:['energy','overdrive']},
   crystals:{name:'晶核连破',icon:'stormLink',artCell:5,color:'#ADDFF0',duration:8,reward:{energy:40,shield:2,overdrive:5},rewardKeys:['energy','shield']},
@@ -13,8 +22,8 @@ const rewardArt={units:'recovery',shield:'armor',energy:'battery',gold:'salvage'
 function rewardBadges(reward,keys) {
   return keys.map(key=>[rewardArt[key],key==='overdrive'?`${reward[key]}s`:`+${reward[key]}`]);
 }
-function routeEventReward(kind) {
-  const spec=ROUTE_EVENTS[kind];
+function routeEventReward(kind,payload) {
+  const spec=payload ?? (kind==='airdrop'?AIRDROP.payloads[0]:ROUTE_EVENTS[kind]);
   return rewardBadges(spec.reward,spec.rewardKeys);
 }
 
@@ -43,7 +52,22 @@ function routeEventPlan(chapter,stages=[],choices=[],seed=0) {
     const slot=events.find(e=>e.z>=chapter.baseLength);
     if(slot) slot.kind=chapter.frontierEvent;
   }
+  // Move the last duplicated opening event just past the authored hazards. At this
+  // point the first expedition encounter and its wait for a clear are still ahead.
+  if(chapter.id>=2) {
+    let slot;
+    for(const event of events) {
+      if(event.z>=chapter.baseLength) break;
+      slot=event;
+    }
+    const z=chapter.baseLength,end=z+speed*ROUTE_EVENTS.airdrop.duration;
+    const boundary=boundaries.find(point=>point>=z) ?? chapter.length-75;
+    if(slot && end<=Math.min(boundary-buffer,events[slot.index+1]?.z ?? Infinity)
+      && events.some(other=>other!==slot && other.kind===slot.kind)) {
+      slot.kind='airdrop';slot.z=z;
+    }
+  }
   return events;
 }
 
-export { ROUTE_EVENTS, routeEventPlan, routeEventReward, rewardBadges };
+export { AIRDROP, ROUTE_EVENTS, routeEventPlan, routeEventReward, rewardBadges };

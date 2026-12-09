@@ -248,27 +248,31 @@ class EnemyEntity {
     this.recoveryTimer=Math.max(0,this.recoveryTimer-dt);
 
     if (activeMove && !this.movementLocked) {
-      let dz = playerZ - this.z;
+      const drop=this.airdropTarget;
+      let dz = (drop?.z ?? playerZ) - this.z;
       const ability=this.spec.ability;
       const ranged=isRangedAttack(ability) || isChannel(ability);
       const retreat=isRangedAttack(ability)?Math.min(38,Math.max(24,ENEMY_ATTACKS[ability].range*.45)):24;
       const flanker=ability==='runner' || ability==='weave';
-      if(!this.isBoss && !ranged && distZ<1.5) dz=playerZ+2-this.z;
-      let targetX=playerX;
-      if(flanker && distZ>10) targetX+=this.tacticSide*Math.min(3,halfWidth*.55);
-      else if(ranged) targetX+=this.tacticSide*1.8+Math.sin(time*1.8+this.phase)*.9;
-      else if(!this.isBoss && distZ>8) targetX+=Math.sin(this.phase)*.8;
+      let targetX=drop?.x ?? playerX;
+      if(!drop) {
+        if(!this.isBoss && !ranged && distZ<1.5) dz=playerZ+2-this.z;
+        if(flanker && distZ>10) targetX+=this.tacticSide*Math.min(3,halfWidth*.55);
+        else if(ranged) targetX+=this.tacticSide*1.8+Math.sin(time*1.8+this.phase)*.9;
+        else if(!this.isBoss && distZ>8) targetX+=Math.sin(this.phase)*.8;
+      }
       let dx = THREE.MathUtils.clamp(targetX,-halfWidth+this.radius,halfWidth-this.radius)-this.x;
-      if(ability==='weave') dx+=Math.sin(time*4+this.phase)*.75;
+      if(ability==='weave' && !drop) dx+=Math.sin(time*4+this.phase)*.75;
       const len = Math.hypot(dx, dz) || 1;
       let stepDist = this.speed * this.slowFactor * dt;
       let directionX = dx / len, directionZ = dz / len;
       if(ability==='runner' && distZ<16) stepDist*=1.35;
-      if(ranged && distZ<retreat) {directionZ=1;directionX=dx/Math.max(1,Math.abs(dx));stepDist=(this.speed*1.25+Math.min(4,forwardSpeed*.35))*this.slowFactor*dt;}
-      else if(ranged && distZ<retreat+10) {directionZ=-.2;directionX=dx/Math.max(1,Math.abs(dx));}
+      if(!drop && ranged && distZ<retreat) {directionZ=1;directionX=dx/Math.max(1,Math.abs(dx));stepDist=(this.speed*1.25+Math.min(4,forwardSpeed*.35))*this.slowFactor*dt;}
+      else if(!drop && ranged && distZ<retreat+10) {directionZ=-.2;directionX=dx/Math.max(1,Math.abs(dx));}
       if(this.entryTimer>0 || this.recoveryTimer>0) stepDist*=.3;
       if(this.hasteTimer>0) stepDist*=1.25;
       if(this.attackState==='aim') stepDist*=.55;
+      if(drop) stepDist=Math.min(stepDist,Math.hypot(dx,dz));
 
       this.z += directionZ * stepDist;
       this.x += directionX * stepDist * (this.isBoss ? 0.52 : 0.72);

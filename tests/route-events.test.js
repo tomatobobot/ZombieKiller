@@ -4,7 +4,7 @@ import {installBrowser} from './helpers/browser.js';
 import {GameApp} from '../src/app/game-app.js';
 import {CONFIG} from '../src/data/config.js';
 import {expeditionChapter,encounterPlan} from '../src/data/expeditions.js';
-import {ROUTE_EVENTS,routeEventPlan} from '../src/data/route-events.js';
+import {AIRDROP,ROUTE_EVENTS,routeEventPlan} from '../src/data/route-events.js';
 import {ROUTE_BUDGET} from '../src/data/route-packs.js';
 
 installBrowser();Math.random=()=>.25;
@@ -17,17 +17,21 @@ function arena(kind) {
   assert.equal(system.begin(event),true);return {system,event};
 }
 
-test('all campaign routes and six rotations contain three moving objective types with room before missions, forks and boss',()=>{
+test('campaign routes preserve their distinct moving objectives and schedule one airdrop after the authored opening from chapter two',()=>{
   for(const base of CONFIG.CHAPTERS) for(let seed=0;seed<6;seed++) {
     const ch=expeditionChapter(base),stages=encounterPlan(ch,seed);
     const choices=[.28,.6].map(f=>({z:ch.baseLength-20+(ch.length-ch.baseLength)*f}));
     const plan=routeEventPlan(ch,stages,choices,seed);
     assert.ok(plan.length>=6 && plan.length<=8);
-    assert.equal(new Set(plan.map(e=>e.kind)).size,ch.frontierEvent?4:3);
+    const slots=plan.filter(e=>e.kind==='airdrop');
+    assert.equal(slots.length,Number(ch.id>=2));
+    assert.ok(slots.every(e=>e.z===ch.baseLength && e.z+ch.moveSpeed*ROUTE_EVENTS.airdrop.duration<stages[0].z));
+    const expected=['supply','charge','bounty',...(ch.frontierEvent?[ch.frontierEvent]:[]),...(ch.id>=2?['airdrop']:[])];
+    assert.deepEqual(new Set(plan.map(e=>e.kind)),new Set(expected));
     for(const e of plan) {
       const end=e.z+ch.moveSpeed*ROUTE_EVENTS[e.kind].duration;
       assert.ok(e.lane>=0 && e.lane<ch.lanes && Number.isInteger(e.lane));
-      if(e.kind==='charge') assert.ok(e.z>=ch.baseLength,'lane occupation stays clear of authored negative gates and obstacles');
+      if(e.kind==='charge' || e.kind==='airdrop') assert.ok(e.z>=ch.baseLength,'lane occupation stays clear of authored negative gates and obstacles');
       assert.ok(end<ch.length-75);
       for(const point of [...stages,...choices]) assert.ok(end<=point.z-ch.moveSpeed*1.5 || e.z>=point.z+ch.moveSpeed*1.5);
       for(const other of plan) if(other.index>e.index) assert.ok(other.z>=end);
@@ -131,4 +135,121 @@ test('an active objective keeps its Canvas HUD until it finishes even while an u
   app.expedition.syncHud();assert.equal(app.ui.expeditionView.routeEvent,true);
   assert.equal(app.ui.expeditionView.title,ROUTE_EVENTS[event.kind].name);
   system.finish(false);app.expedition.syncHud();assert.equal(app.ui.expeditionView.kind,'branch');
+});
+
+function airdropRun(chapter,claim) {
+  app.startChapter(chapter);
+  for(const enemy of app.enemies) if(!enemy.isBoss) enemy.kill();
+  const {expedition,player}=app,system=expedition.events,event=system.events.find(e=>e.kind==='airdrop');
+  expedition.stages=[];expedition.branches.choices=[];
+  const lane=app.levels.laneX(app.currentChapter,event.lane);
+  const safeLane=lane>0?app.currentChapter.lanes-1:0;
+  player.x=player.targetX=claim?lane:app.levels.laneX(app.currentChapter,safeLane);
+  player.z=event.z-.08;
+  system.events=[event];
+  app.fsm.update(1/60);
+  assert.equal(system.active,event);
+  expedition.route.restTimer=100;
+  return {system,event,player};
+}
+
+test('airdrop carries velocity through release, brakes under the canopy and settles at the real pickup coordinates',()=>{
+  const {system,event}=airdropRun(2,false),view=system.view.objective;
+  const {cargo,shadow,chute,sling,cords,root}=view;
+  const {releaseTime,landingTime}=AIRDROP;
+  function position(time) {
+    view.sync({...event,elapsed:time});
+    return cargo.position.clone();
+  }
+  const before=position(releaseTime-.01),release=position(releaseTime),after=position(releaseTime+.01);
+  assert.ok(release.clone().sub(before).distanceTo(after.clone().sub(release))<.005);
+  assert.equal(chute.visible,false);
+  const early=position(releaseTime+.31),opening=position(releaseTime+.34);
+  const drag=position(releaseTime+.84),slowed=position(releaseTime+.87);
+  assert.ok(early.y-opening.y>drag.y-slowed.y,'opening the canopy reduces falling speed');
+  assert.equal(sling.visible,false);assert.equal(chute.visible,true);assert.equal(cords.visible,true);
+  assert.equal(shadow.position.x,slowed.x);assert.equal(shadow.position.z,slowed.z);
+  const openHeight=chute.scale.y;
+  assert.ok(position(landingTime-.01).y>0);
+  assert.deepEqual(position(landingTime).toArray(),[0,0,0]);
+  assert.ok(position(landingTime+.09).y>0);
+  assert.deepEqual(position(landingTime+.61).toArray(),[0,0,0]);
+  assert.ok(chute.visible && chute.scale.y<openHeight*.2 && chute.position.y<.12);
+  assert.deepEqual(cargo.getWorldPosition(cargo.position.clone()).toArray(),[event.target.x,0,event.target.z]);
+  assert.equal(root.parent,app.scene);
+});
+
+test('the bridge impact is emitted once at touchdown and only after airborne gameplay ends',()=>{
+  const {system,event}=airdropRun(2,false);
+  const {vfx}=app,puff=vfx.dustPuff,impacts=[];
+  vfx.dustPuff=(x,z)=>impacts.push([x,z]);
+  try {
+    system.update(AIRDROP.landingTime-event.elapsed-.015);
+    assert.equal(impacts.length,0);
+    system.update(.03);system.update(.2);
+    assert.deepEqual(impacts,[[event.target.x,event.target.z]]);
+  } finally {vfx.dustPuff=puff;}
+});
+
+test('chapter two drops a physical crate and awards its payload once after real advance and automatic fire',()=>{
+  const {system,event,player}=airdropRun(2,true),z=player.z;
+  const [raider]=event.raiders;
+  const {drone,cargo,chute,root}=system.view.objective;
+  assert.ok(cargo.material.isMeshStandardMaterial);
+  assert.ok(cargo.position.y>2 && !chute.visible);
+  let materialsDisposed=0;cargo.material.addEventListener('dispose',()=>materialsDisposed++);
+  app.skillEnergy=0;
+  for(let i=0;i<102;i++) app.fsm.update(1/60);
+  assert.ok(drone.userData.flight.phase>0 && chute.visible && cargo.position.y>0);
+  assert.equal(system.completed,0);
+  let units,shield;
+  for(let i=0;i<245 && system.active;i++) {
+    units=player.count;shield=player.shield;
+    app.fsm.update(1/60);
+  }
+  assert.equal(event.state,'completed');assert.equal(raider.combatDefeated,true);
+  assert.ok(player.z>z+30);assert.equal(app.fsm.currentStateId,'PLAYING');
+  const {reward}=event.payload;
+  if(reward.units) {assert.equal(player.count,units+reward.units);assert.equal(player.shield,shield+reward.shield);}
+  else {assert.ok(app.skillEnergy>=reward.energy);assert.ok(player.overdriveTimer>0);}
+  assert.equal(system.finish(true),false);assert.equal(system.begin(event),false);
+  assert.equal(root.parent,null);assert.equal(materialsDisposed,1);
+});
+
+test('ignored airdrops are stolen by real moving monsters, healing and speeding their nearby squad',()=>{
+  const {system,event,player}=airdropRun(7,false);
+  const [raider,other]=event.raiders;
+  const startDistance=Math.hypot(raider.x-event.target.x,raider.z-event.target.z),z=player.z;
+  raider.hp*=.5;other.hp*=.5;
+  const before=raider.hp;
+  for(let i=0;i<90;i++) app.fsm.update(1/60);
+  assert.ok(Math.hypot(raider.x-event.target.x,raider.z-event.target.z)<startDistance-3);
+  assert.ok(event.elapsed<AIRDROP.landingTime);assert.equal(event.secured,0);
+  for(let i=0;i<245 && system.active;i++) app.fsm.update(1/60);
+  assert.equal(event.state,'stolen');assert.equal(system.completed,0);
+  assert.ok(player.z>z+25);assert.ok(raider.hp>before);assert.ok(raider.hasteTimer>=4.9);
+  assert.ok(other.hasteTimer>=4.9);assert.equal(raider.airdropTarget,null);assert.equal(other.airdropTarget,null);
+  app.ui.interface.render();
+  assert.equal(app.ui.expeditionView.routeVisual,'stolen');
+  assert.match(app.ui.dom.expeditionHud.ariaLabel,/怪物已抢走空投/);
+  assert.equal(app.fsm.currentStateId,'PLAYING');
+});
+
+test('airdrop contention pauses with the game and can be interrupted by killing the raider before it claims',()=>{
+  const {system,event,player}=airdropRun(2,false),[raider]=event.raiders;
+  for(let i=0;i<160;i++) app.fsm.update(1/60);
+  assert.ok(event.secured>0);
+  const {elapsed,secured}=event;
+  app.fsm.changeState('PAUSED');system.update(6);
+  assert.equal(event.elapsed,elapsed);assert.equal(event.secured,secured);
+  app.fsm.changeState('PLAYING');
+  player.x=player.targetX=event.target.x;player.z=event.target.z;
+  system.update(.05);
+  assert.equal(event.state,'active','a living raider blocks pickup while the squad contests the crate');
+  assert.ok(event.secured<secured);
+  app.combat.damageEnemy(raider,raider.hp+raider.armor+10);
+  player.y=3;
+  system.update(.05);assert.equal(system.completed,0);
+  player.y=0;
+  system.update(.05);assert.equal(event.state,'completed');
 });
