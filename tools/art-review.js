@@ -91,7 +91,7 @@ function render() {
     app.camera.position.set(profile.halfWidth - 13, -1.9, 12);
     app.camera.lookAt(profile.halfWidth + 1, -5.9, 40);
   } else if (previewBoat) {
-    app.camera.position.set(-6, 7, -1);
+    app.camera.position.set(-app.currentChapter.roadWidth / 2 - 4.25, 7, -1);
     app.camera.lookAt(-22, -4, 32);
   } else if (previewEncounterMode) {
     app.camera.position.copy(app.cameraPos);

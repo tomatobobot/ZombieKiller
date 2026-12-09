@@ -131,7 +131,9 @@ class WorldRenderer {
     if(this.rim) {this.rim.color.set(biome.lampColor);this.rim.intensity=look.rim*Math.PI;}
     this.game.renderer.toneMappingExposure=look.exposure;
     const hasTerrain=Object.hasOwn(TERRAIN_PROFILES,biome.id);
-    this.game.scene.fog = new THREE.Fog(fogColor,hasTerrain?58:46,hasTerrain?175:155);
+    this.fogRange=rain?(biome.id==='storm_coast'?[28,116]:[35,133])
+      :weather==='snow'?[43,138]:hasTerrain?[58,175]:[46,155];
+    this.game.scene.fog=new THREE.Fog(fogColor,...this.fogRange);
     const sun=this.game.sunLight;
     sun.color.set(look.overcast?'#D5E3EA':biome.sunColor || '#FFF5E0');
     sun.intensity=look.sun*Math.PI;
@@ -145,6 +147,7 @@ class WorldRenderer {
     this.gridScrollSpeed=biome.scrollSpeed ?? .14;
 
     const totalLen = chapter.length + 45;
+    const bridgeEnd = BRIDGE_START + totalLen;
     const roadW = chapter.roadWidth;
 
     // 天空盒随相机 Z 轴同步移动，避免长关卡裁剪与边缘接缝
@@ -319,7 +322,7 @@ class WorldRenderer {
     const placeGateway=frontier?.gateway && tourGateway(this.game.worldGroup,this.surfaces,roadW,frontier.gateway,lampMat);
     const beamGeo = biome.id !== 'orbital_deck' ? sharedWorldGeo(`beam:${roadW}`, () => new THREE.CapsuleGeometry(0.24, roadW + 1.88, 4, 10)) : null;
 
-    for(let z=FIRST_LAMP;z<=totalLen+BRIDGE_START;z+=LAMP_SPACING) {
+    for(let z=FIRST_LAMP;z<=bridgeEnd;z+=LAMP_SPACING) {
       for (const side of [-1, 1]) {
         const px = side * (roadW / 2 + 0.32);
         const post = new THREE.Mesh(postGeo, postMat);
@@ -372,10 +375,13 @@ class WorldRenderer {
             if (biome.id === 'harbor' || biome.id === 'arctic_glacier') {
               for (const dir of [-1, 1]) {
                 for (const k of [1, 2]) {
+                  const anchorZ = z + dir * (7 * k);
+                  if (anchorZ < BRIDGE_START || anchorZ > bridgeEnd) continue;
                   _cableStart.set(tx, towerH - 1.4 - k * 1.5, z);
-                  _cableEnd.set(side * (roadW / 2 + 0.25), 0.75, z + dir * (7 * k));
+                  _cableEnd.set(side * (roadW / 2 + 0.25), 0.42, anchorZ);
                   const len = _cableStart.distanceTo(_cableEnd);
                   const cable = new THREE.Mesh(cableUnitGeo, cableMat);
+                  cable.name = '桥梁斜拉索';
                   cable.position.copy(_cableStart).add(_cableEnd).multiplyScalar(0.5);
                   cable.scale.set(1, len, 1);
                   _cableDir.subVectors(_cableEnd, _cableStart).normalize();
@@ -488,6 +494,13 @@ class WorldRenderer {
   }
 
   updateVisibility(z) {this.budget?.update(z,this.game.quality.profile.distance);}
+
+  setFogDistance(distance) {
+    if(!this.fogRange) return;
+    const fog=this.game.scene.fog;
+    fog.far=Math.min(this.fogRange[1],distance-8);
+    fog.near=Math.min(this.fogRange[0],fog.far*.63);
+  }
 
   updateSun(playerZ) {
     const sun=this.game.sunLight,z=playerZ+10;

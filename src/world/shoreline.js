@@ -2,6 +2,7 @@ import { THREE } from '../engine/three.js';
 import { Assets } from '../assets/asset-store.js';
 import { WATER_LEVEL, channelCenter, shoreX } from '../data/waterways.js';
 import { shorelineGLSL } from '../rendering/shoreline-shader.js';
+import {waterWavesGLSL} from '../rendering/water-motion.js';
 import {BANK_SECTION} from '../data/bank-profiles.js';
 import {addStaticInstanceChunks} from '../rendering/static-instances.js';
 import {clipStripDraw} from '../rendering/strip-draw-range.js';
@@ -80,32 +81,37 @@ function bankGeometry(side, startZ, endZ, profile, section=BANK_SECTION) {
 
 // Concentrate vertices around both shores so run-up has geometry without a huge uniform grid.
 const CHANNEL_OFFSETS = [-16,-8,-4,-2,-1,0,1,2,3,4,6,10];
-function channelGeometry(chapter, profile) {
-  const key = `${chapter.length}:${profileKey(profile)}`;
+function channelGeometry(chapter,profile,interiorStep=Infinity) {
+  const nOff=CHANNEL_OFFSETS.length,innerOffset=CHANNEL_OFFSETS[nOff-1];
+  const widestGap=profile.halfWidth+1.35*profile.irregularity-innerOffset-5;
+  const coreSteps=Math.max(1,Math.ceil(widestGap/interiorStep));
+  const key=`${chapter.length}:${profileKey(profile)}:${coreSteps}`;
   let tpl = channelTemplateCache.get(key);
   if (!tpl) {
     const startZ = -140, endZ = chapter.length + 200;
     const steps = Math.ceil((endZ - startZ) / 4);
     const centerZ = chapter.length / 2 + 30;
-    const nOff = CHANNEL_OFFSETS.length;
-    const columns = nOff * 2 + 5;
+    const columns=nOff*2+5+(coreSteps-1)*2;
     const verts = (steps + 1) * columns;
     const positions = new Float32Array(verts * 3);
     const normals = new Float32Array(verts * 3);
     const indices = verts > 65535 ? new Uint32Array(steps * (columns - 1) * 6) : new Uint16Array(steps * (columns - 1) * 6);
     let pi = 0, ii = 0;
+    function vertex(x,y) {
+      positions[pi]=x;positions[pi+1]=y;normals[pi+2]=1;pi+=3;
+    }
     for (let row = 0; row <= steps; row++) {
       const z = startZ + (endZ - startZ) * (row / steps);
       const y = centerZ - z;
       const left = shoreX(-1, z, profile), right = shoreX(1, z, profile), center = channelCenter(z, profile);
       const base = row * columns;
-      positions[pi] = -180; positions[pi+1] = y; positions[pi+2] = 0; normals[pi+2] = 1; pi += 3;
-      for (let k = 0; k < nOff; k++) { positions[pi] = left + CHANNEL_OFFSETS[k]; positions[pi+1] = y; positions[pi+2] = 0; normals[pi+2] = 1; pi += 3; }
-      positions[pi] = center - 5; positions[pi+1] = y; positions[pi+2] = 0; normals[pi+2] = 1; pi += 3;
-      positions[pi] = center; positions[pi+1] = y; positions[pi+2] = 0; normals[pi+2] = 1; pi += 3;
-      positions[pi] = center + 5; positions[pi+1] = y; positions[pi+2] = 0; normals[pi+2] = 1; pi += 3;
-      for (let k = nOff - 1; k >= 0; k--) { positions[pi] = right - CHANNEL_OFFSETS[k]; positions[pi+1] = y; positions[pi+2] = 0; normals[pi+2] = 1; pi += 3; }
-      positions[pi] = 180; positions[pi+1] = y; positions[pi+2] = 0; normals[pi+2] = 1; pi += 3;
+      vertex(-180,y);
+      for(const offset of CHANNEL_OFFSETS) vertex(left+offset,y);
+      for(let i=1;i<coreSteps;i++) vertex(THREE.MathUtils.lerp(left+innerOffset,center-5,i/coreSteps),y);
+      vertex(center-5,y);vertex(center,y);vertex(center+5,y);
+      for(let i=1;i<coreSteps;i++) vertex(THREE.MathUtils.lerp(center+5,right-innerOffset,i/coreSteps),y);
+      for(let k=nOff-1;k>=0;k--) vertex(right-CHANNEL_OFFSETS[k],y);
+      vertex(180,y);
       if (row < steps) {
         for (let col = 0; col < columns - 1; col++) {
           const a = base + col, b = a + columns;
@@ -135,6 +141,7 @@ class Shoreline {
     material.onBeforeCompile = shader => {
       shader.uniforms.time = uniforms.time;
       shader.uniforms.shoreProfile = uniforms.shoreProfile;
+      shader.uniforms.waterMotion=uniforms.waterMotion;
       shader.vertexShader = 'varying vec3 vBankWorld;\n' + shader.vertexShader;
       shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', `
         #include <begin_vertex>
@@ -144,7 +151,7 @@ class Shoreline {
         #endif
         vBankWorld = (modelMatrix * bankLocal).xyz;
       `);
-      shader.fragmentShader = 'uniform float time;\n varying vec3 vBankWorld;\n' + shorelineGLSL + shader.fragmentShader;
+      shader.fragmentShader = 'uniform float time;\n varying vec3 vBankWorld;\n' + shorelineGLSL + waterWavesGLSL + shader.fragmentShader;
       shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', `
         #include <map_fragment>
         float wash = waterWave(vBankWorld.xz, time);
@@ -154,7 +161,7 @@ class Shoreline {
       `);
       shader.fragmentShader = shader.fragmentShader.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor *= mix(1.0, 0.72, wetness);');
     };
-    material.customProgramCacheKey = () => 'shore-wet-gravel-v1';
+    material.customProgramCacheKey = () => 'shore-wet-gravel-v2';
     this.cancelLoads.push(Assets.onTextureReady('riverbank_gravel_v1', texture => {
       texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
       texture.anisotropy = 8; texture.needsUpdate = true;

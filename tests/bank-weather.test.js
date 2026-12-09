@@ -56,15 +56,31 @@ test('rain is a single bounded GPU effect that advances without position uploads
   app.startChapter(17);
   const weather=app.scenery.weatherSystem;
   const positions=weather.mesh.geometry.attributes.position;
-  const time=weather.rainTime.value,version=positions.version;
+  const time=weather.clock.value,version=positions.version;
   assert.ok(weather.mesh.isLineSegments && positions.count<=100);
   app.scenery.update(1/60,1/60,50);
-  assert.ok(weather.rainTime.value>time);
+  assert.ok(weather.clock.value>time);
   assert.equal(positions.version,version);
   assert.equal(weather.mesh.position.z,50);
-  const after=weather.rainTime.value;
+  const after=weather.clock.value;
   app.fsm.changeState('PAUSED');
   app.world.updateEnvironment(1);
   app.scenery.update(0,1,50);
-  assert.equal(weather.rainTime.value,after);
+  assert.equal(weather.clock.value,after);
+});
+
+test('fog keeps separate weather ranges through quality changes, and orbital maps have no falling dust',()=>{
+  app.quality.setMode('high');
+  app.startChapter(1);const clear=app.scene.fog.far;
+  app.startChapter(17);assert.ok(app.scene.fog.far<clear);
+  app.startChapter(501);
+  assert.ok(app.scene.fog.near<35 && app.scene.fog.far<=116);
+  app.quality.setMode('low');assert.ok(app.scene.fog.far<=97);
+  app.quality.setMode('high');assert.equal(app.scene.fog.far,116);
+  for(const id of [8,901]) {
+    app.startChapter(id);
+    assert.equal(app.scenery.weatherSystem.count,0);
+    assert.equal(app.scenery.particles.visible,false);
+  }
+  app.quality.setMode('auto');
 });

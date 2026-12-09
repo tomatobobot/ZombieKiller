@@ -7,6 +7,7 @@ import { Assets } from '../src/assets/asset-store.js';
 import { WATER_LEVEL, WATERWAYS, shoreX, shoreDistance } from '../src/data/waterways.js';
 import { BANK_SECTION } from '../src/world/shoreline.js';
 import {LAVA_MAX_DISPLACEMENT} from '../src/rendering/lava-shader.js';
+import {waterHeight,waterDisplacement} from '../src/rendering/water-motion.js';
 
 installBrowser();
 const app = new GameApp({ persist:false, autoStartLoop:false });
@@ -25,7 +26,7 @@ test('all waterway themes have continuous banks, shallow-water assets and bounde
     assert.equal(river.boats.length,biome==='harbor'?12:biome==='blacksand_shipyard'?6:0);
     assert.equal(river.water.material.uniforms.foamMap.value,Assets.textures.shore_foam_mask_v1);
     assert.equal(river.water.material.uniforms.bedMap.value,Assets.textures.riverbank_gravel_v1);
-    assert.ok(river.water.geometry.attributes.position.count<20000,'concentrate geometry along shorelines');
+    assert.ok(river.water.geometry.attributes.position.count<30000,'keep bounded rows with extra detail only between the banks');
     assert.equal(app.world.gridTexture,null,'avoid animating a second flat surface under the channel');
     for(let z=0;z<app.currentChapter.length;z+=17) {
       assert.ok(shoreX(1,z,river.profile)>chapter.roadWidth/2+7);
@@ -55,15 +56,38 @@ test('bank and water meshes meet the same analytic waterline without inverted or
     }
   }
   const positions=river.water.geometry.attributes.position, normals=river.water.geometry.attributes.normal;
-  const columns=29, center=river.water.position.z;
+  const columns=positions.count/(river.water.geometry.userData.longitudinalRows+1),center=river.water.position.z;
   for(let row=0;row<positions.count/columns;row++) {
-    for(const col of [6,22]) {
+    for(const col of [6,columns-7]) {
       const i=row*columns+col,z=center-positions.getY(i);
       near(shoreDistance(positions.getX(i),z,river.profile),0);
     }
     for(let col=1;col<columns;col++) assert.ok(positions.getX(row*columns+col)>positions.getX(row*columns+col-1));
     assert.ok(normals.getZ(row*columns)>0);
   }
+  app.startChapter(597);
+  const harbor=app.world.river.water.geometry,p=harbor.getAttribute('position');
+  const stride=p.count/(harbor.userData.longitudinalRows+1);
+  assert.ok(stride>columns && p.count<30000);
+  for(let row=0;row<p.count;row+=stride) {
+    for(let col=7;col<=stride-7;col++) assert.ok(p.getX(row+col)-p.getX(row+col-1)<=5.0001);
+  }
+});
+
+test('storm waves are stronger than reservoir waves, with shared limits for banks, vessels and culling',()=>{
+  const heights=new Map();
+  for(const [id,profile] of Object.entries(WATERWAYS)) {
+    const h=[];
+    for(let z=0;z<150;z+=2.7) for(let time=0;time<20;time+=.31) {
+      const open=waterHeight(0,z,time,profile);
+      const nearBank=waterHeight(shoreX(1,z,profile)-.8,z,time,profile);
+      assert.ok(Math.max(Math.abs(open),Math.abs(nearBank))<=waterDisplacement(profile)+1e-8);
+      h.push(open);
+    }
+    heights.set(id,Math.max(...h)-Math.min(...h));
+  }
+  assert.ok(heights.get('storm_coast')>heights.get('mirror_reservoir')*5);
+  assert.ok(heights.get('harbor')>heights.get('toxic_swamp')*2);
 });
 
 test('river, mirrored banks and lava submit only camera-visible rows of their unchanged geometry',()=>{
@@ -97,7 +121,7 @@ test('river, mirrored banks and lava submit only camera-visible rows of their un
       }
     }
   };
-  for(const chapter of [7,687,998]) {
+  for(const chapter of [7,501,687,998]) {
     app.startChapter(chapter);app.scene.updateMatrixWorld(true);
     const river=app.world.river,lava=app.world.lava;
     const mesh=river?.water || lava.surface,banks=river?.shoreline.banks || lava.banks;
@@ -105,12 +129,12 @@ test('river, mirrored banks and lava submit only camera-visible rows of their un
       camera.position.set(0,9.5,z-10);camera.lookAt(0,1,z+10);camera.updateMatrixWorld(true);
       const before=submitted;
       river?.reflections.invalidate();
-      mesh.onBeforeRender(renderer,app.scene,camera);assert.ok(mesh.geometry.drawRange.count>0);measure(mesh,camera,river ? .45 : LAVA_MAX_DISPLACEMENT);
+      mesh.onBeforeRender(renderer,app.scene,camera);assert.ok(mesh.geometry.drawRange.count>0);measure(mesh,camera,river?.displacement ?? LAVA_MAX_DISPLACEMENT);
       for(const bank of banks) {bank.onBeforeRender(renderer,app.scene,camera);measure(bank,camera);}
       assert.ok(submitted>before);
     }
   }
-  assert.equal(reflections,4);
+  assert.equal(reflections,6);
   assert.ok(submitted<full*.4,`${full} → ${submitted} triangles in identical views`);
 });
 
@@ -120,6 +144,7 @@ test('wet-bank shading and shore waves share one clock and freeze during pause a
   river.shoreline.banks[0].material.onBeforeCompile(shader);
   assert.equal(shader.uniforms.time,river.water.material.uniforms.time);
   assert.equal(shader.uniforms.shoreProfile,river.water.material.uniforms.shoreProfile);
+  assert.equal(shader.uniforms.waterMotion,river.water.material.uniforms.waterMotion);
   app.world.updateEnvironment(1.25);near(shader.uniforms.time.value,1.25);
   for(const state of ['PAUSED','CHOOSING']) {
     app.fsm.changeState(state);app.world.updateEnvironment(2);near(shader.uniforms.time.value,1.25);

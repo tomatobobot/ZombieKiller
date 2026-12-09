@@ -60,6 +60,20 @@ test('sky, deck shadows and water highlights agree with the same key light acros
   }
 });
 
+test('bridge stays terminate inside the deck at either end of the span',()=>{
+  app.startChapter(1);
+  const end=BRIDGE_START+app.currentChapter.length+45;
+  const stays=app.worldGroup.children.filter(node=>node.material?.color?.getHex()===0xc2d4ec);
+  assert.ok(stays.length>0);
+  for(const stay of stays) {
+    stay.geometry.computeBoundingBox();
+    stay.updateMatrix();
+    const bounds=stay.geometry.boundingBox.clone().applyMatrix4(stay.matrix);
+    assert.ok(bounds.min.z>=BRIDGE_START && bounds.max.z<=end);
+    assert.ok(bounds.min.y<.45);
+  }
+});
+
 test('the grounded footprint stays at bridge height while a gliding squad rises and its shadow softens',()=>{
   app.startChapter(4);
   const p=app.player;
@@ -165,15 +179,27 @@ test('instance buffers, private materials and geometry release once, while share
   }
 });
 
-test('rain uses bounded short streaks; snow and rain integrate time consistently and freeze without buffer uploads',()=>{
-  for(const biome of ['storm_coast','arctic_glacier','overgrown_city']) {
+test('wind-driven rain, snow and dust integrate consistently without buffer uploads',()=>{
+  for(const biome of ['storm_coast','arctic_glacier','overgrown_city','lava_foundry','desert_ruins']) {
     const a=new SceneWeather(biome),b=new SceneWeather(biome);
     assert.ok(a.mesh.geometry.attributes.position.count<=100);
+    const geometry=a.mesh.geometry.attributes.position,initialVersion=geometry.version;
     for(let i=0;i<60;i++)a.update(1/60,50);for(let i=0;i<30;i++)b.update(1/30,50);
-    const p=a.mesh.geometry.attributes.position,q=b.mesh.geometry.attributes.position;
-    for(let i=0;i<p.count;i++)assert.ok(Math.abs(p.getY(i)-q.getY(i))<.001);
-    const version=p.version;a.update(0,50);assert.equal(p.version,version);
-    if(biome==='storm_coast') {assert.ok(a.mesh.isLineSegments);for(let i=0;i<p.count;i+=2)assert.ok(Math.abs(p.getY(i+1)-p.getY(i)-.72)<.0001);}
+    assert.ok(Math.abs(a.clock.value-b.clock.value)<1e-9);
+    assert.equal(geometry.version,initialVersion);
+    const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'#include <color_fragment>'};
+    a.mesh.material.onBeforeCompile(shader);
+    assert.equal(shader.uniforms.weatherAnchor,a.anchor);
+    assert.match(shader.vertexShader,/drift\.z-weatherAnchor/);
+    if(biome==='storm_coast') {
+      assert.ok(a.mesh.isLineSegments && a.velocity.value.z>0);
+      assert.match(shader.vertexShader,/weatherVelocity\*\(tip\/weatherVelocity\.y\)/);
+      for(let i=0;i<geometry.count;i+=2) assert.ok(Math.abs(geometry.getY(i+1)-geometry.getY(i)-.72)<.0001);
+    }
+    if(biome==='arctic_glacier') assert.ok(a.velocity.value.y<0);
+    if(biome==='lava_foundry') assert.ok(a.velocity.value.y>0);
+    const clock=a.clock.value;a.update(0,70);
+    assert.equal(a.clock.value,clock);assert.equal(a.anchor.value,70);
     const root=new THREE.Group();root.add(a.mesh,b.mesh);disposeBranch(root);
   }
 });

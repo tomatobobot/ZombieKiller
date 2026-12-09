@@ -1,10 +1,7 @@
 import { THREE } from '../engine/three.js';
 import { shorelineGLSL } from './shoreline-shader.js';
-
-function waveHeight(x, z, time) {
-  return Math.sin(x * 0.48 + z * 0.17 + time * 1.3) * 0.075
-    + Math.sin(x * -0.24 + z * 0.39 - time * 0.85) * 0.045;
-}
+import {waterWavesGLSL} from './water-motion.js';
+import {FIRST_LAMP,LAMP_SPACING} from '../data/bridge-layout.js';
 
 // River, bank geometry and wetness all use one signed distance and clock.
 const riverShader = {
@@ -17,6 +14,7 @@ const riverShader = {
     bedMap: { value: null }, bedReady: { value: 0 },
     foamMap: { value: null }, foamReady: { value: 0 },
     rippleMap:{value:null},rippleReady:{value:0},detailLayers:{value:2},bridgePierX:{value:4.25},
+    waterMotion:{value:new THREE.Vector3(1,1,1)},pierSpacing:{value:new THREE.Vector2(FIRST_LAMP,LAMP_SPACING)},
     tDiffuse: { value: null }, textureMatrix: { value: new THREE.Matrix4() },
     time: { value: 0 }, currentSpeed: { value: 0.8 },rainStrength:{value:0},
     waterStyle:{value:new THREE.Vector4(0,1,0,1)},
@@ -32,6 +30,7 @@ const riverShader = {
     #include <common>
     #include <fog_pars_vertex>
     ${shorelineGLSL}
+    ${waterWavesGLSL}
     void main() {
       vec3 world = (modelMatrix * vec4(position, 1.0)).xyz;
       float wave = waterWave(world.xz, time);
@@ -50,6 +49,7 @@ const riverShader = {
     uniform float rippleReady;
     uniform float detailLayers;
     uniform float bridgePierX;
+    uniform vec2 pierSpacing;
     uniform float bedReady;
     uniform float foamReady;
     uniform vec3 color;
@@ -68,6 +68,7 @@ const riverShader = {
     #include <common>
     #include <fog_pars_fragment>
     ${shorelineGLSL}
+    ${waterWavesGLSL}
     vec3 rippleSample(vec2 uv) {
       float h=texture2D(rippleMap,uv).r;
       vec2 gradient=clamp(vec2(texture2D(rippleMap,uv+vec2(0.003,0.0)).r-h,
@@ -78,22 +79,22 @@ const riverShader = {
       float distanceToShore = shoreDistance(vWorld.xz);
       float depth = smoothstep(0.0, 10.0, distanceToShore);
       float side = vWorld.x < channelCenter(vWorld.z) ? -1.0 : 1.0;
-      float a = vWorld.x * 0.48 + vWorld.z * 0.17 + time * 1.3;
-      float b = vWorld.x * -0.24 + vWorld.z * 0.39 - time * 0.85;
+      vec3 swell=openSwell(vWorld.xz,time);
       float micro = sin(vWorld.x * 3.7 + vWorld.z * 2.9 - time * currentSpeed * 2.1);
       vec2 breakers = shoreBreakers(distanceToShore, vWorld.z, time, side);
       float shoreSlope = breakers.y * 0.18;
-      vec3 normal = normalize(vec3(-cos(a) * 0.036 + cos(b) * 0.011 + side * shoreSlope + micro * 0.009,
-                                   1.0, -cos(a) * 0.013 - cos(b) * 0.018 + micro * 0.007));
+      vec3 normal=normalize(vec3(-swell.y+side*shoreSlope+micro*.009,1.0,-swell.z+micro*.007));
       float waterDistance=distance(cameraPosition,vWorld);
       if(rainStrength>0.0 && waterDistance<70.0) {
         vec2 cell=vWorld.xz*1.8;
-        float seed=fract(dot(floor(cell),vec2(.518,.713)));
-        float age=fract(time*1.7+seed);
-        vec2 delta=fract(cell)-.5;
+        vec2 tile=floor(cell);
+        vec2 seed=fract(vec2(dot(tile,vec2(.518,.713)),dot(tile,vec2(.173,.367))));
+        float age=fract(time*(1.1+seed.y*.85)+seed.x);
+        vec2 delta=fract(cell)-mix(vec2(.32),vec2(.68),seed);
         float radius=length(delta);
-        float ring=(1.0-smoothstep(0.0,.085,abs(radius-age*.42)))*
-          sin((radius-age*.42)*46.0)*(1.0-age)*(1.0-smoothstep(35.0,70.0,waterDistance));
+        float crest=radius-age*(.18+seed.x*.075);
+        float ring=(1.0-smoothstep(.0,.058,abs(crest)))*
+          sin(crest*62.0)*smoothstep(.0,.1,age)*(1.0-age)*(1.0-smoothstep(35.0,70.0,waterDistance));
         normal=normalize(normal+vec3(delta.x,0.0,delta.y)*ring*.28);
       }
       float flowHeight=.5;
@@ -105,14 +106,15 @@ const riverShader = {
           ripple+=mat2(0.8,0.6,-0.6,0.8)*secondary.xy*0.6;
           flowHeight=mix(flowHeight,secondary.z,.35);
         }
-        float fade=1.0-smoothstep(65.0,150.0,waterDistance);
+        float fade=(1.0-smoothstep(65.0,150.0,waterDistance))*clamp(waterMotion.x,.48,1.4);
         normal=normalize(normal+vec3(ripple.x,0.0,ripple.y)*fade);
       }
-      // Bridge piers sit at z=-6+n*16. Flow curls around the same physical footprints.
-      vec2 pier=vec2(abs(vWorld.x)-bridgePierX,mod(vWorld.z+14.0,16.0)-8.0);
+      float pierZ=pierSpacing.x+floor((vWorld.z-pierSpacing.x)/pierSpacing.y+.5)*pierSpacing.y;
+      float hasPier=step(pierSpacing.x,pierZ)*step(pierZ,bridgeSpan.y);
+      vec2 pier=vec2(abs(vWorld.x)-bridgePierX,vWorld.z-pierZ);
       float pierRadius=length(pier),pierDistance=pierRadius-0.78;
       float eddy=0.0;
-      if(pierRadius<3.8) eddy=(1.0-smoothstep(0.8,3.8,pierRadius))*sin(pierRadius*6.0-time*2.2)*0.04;
+      if(hasPier>0.0 && pierRadius<3.8) eddy=(1.0-smoothstep(0.8,3.8,pierRadius))*sin(pierRadius*6.0-time*2.2)*0.04;
       vec2 pierSlope=vec2(sign(vWorld.x)*pier.x,pier.y)/max(0.1,pierRadius)*eddy;
       normal=normalize(normal+vec3(pierSlope.x,0.0,pierSlope.y));
       vec3 viewDir = normalize(cameraPosition - vWorld);
@@ -150,6 +152,10 @@ const riverShader = {
 
       // Two broken fronts travel from deep water into the bank, then dissipate.
       float foam=0.0;
+      if(waterMotion.z<0.0 && depth>.48) {
+        float whitecap=smoothstep(.16,.252,swell.x)*smoothstep(.47,.69,flowHeight);
+        foam=whitecap*smoothstep(.48,.88,depth)*.57;
+      }
       // Both factors are exactly zero outside this shoreline band.
       if(distanceToShore>-1.2 && distanceToShore<9.0) {
         float front = breakers.x;
@@ -164,13 +170,15 @@ const riverShader = {
                  * smoothstep(-1.2, 0.0, distanceToShore)
                  * (1.0 - smoothstep(7.5, 9.0, distanceToShore));
       }
-      float pierContact=(1.0-smoothstep(0.0,0.65,abs(pierDistance)))*smoothstep(-0.18,0.0,pierDistance);
-      float downstream=smoothstep(0.4,1.2,pier.y)*(1.0-smoothstep(1.2,6.5,pier.y));
-      float wake=0.0;
-      if(downstream>0.0) wake=exp(-abs(pier.x)*2.2)*downstream;
-      if(pierContact>0.0 || wake>0.0) {
-        float pierLace=foamReady>0.0?texture2D(foamMap,pier*0.42-vec2(0.0,time*currentSpeed*0.13)).r:0.0;
-        foam=max(foam,(pierContact*0.65+wake*0.26)*mix(0.6,pierLace,foamReady));
+      if(hasPier>0.0 && abs(pier.x)<3.5) {
+        float pierContact=(1.0-smoothstep(0.0,.65,abs(pierDistance)))*smoothstep(-.18,0.0,pierDistance);
+        float downstream=smoothstep(.4,1.2,pier.y)*(1.0-smoothstep(1.2,7.2,pier.y));
+        float spread=.46+max(0.0,pier.y)*.13;
+        float wake=exp(-abs(pier.x)/spread)*downstream*(1.0-smoothstep(2.8,3.5,abs(pier.x)));
+        if(pierContact>0.0 || wake>0.0) {
+          float pierLace=foamReady>0.0?texture2D(foamMap,pier*.42-vec2(0.0,time*currentSpeed*.13)).r:0.0;
+          foam=max(foam,(pierContact*.57+wake*.27)*mix(.6,pierLace,foamReady));
+        }
       }
       shaded = mix(shaded, foamColor, foam * 0.78*waterStyle.w);
       gl_FragColor = vec4(shaded, 1.0);
@@ -180,4 +188,4 @@ const riverShader = {
     }`
 };
 
-export { riverShader, waveHeight };
+export {riverShader};

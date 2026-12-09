@@ -2,7 +2,8 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { installBrowser, THREE } from './helpers/browser.js';
 import { GameApp } from '../src/app/game-app.js';
-import { waveHeight } from '../src/rendering/river-shader.js';
+import { waterHeight } from '../src/rendering/water-motion.js';
+import {WATER_LEVEL} from '../src/data/waterways.js';
 import { Assets } from '../src/assets/asset-store.js';
 import { VESSELS } from '../src/data/vessels.js';
 import { VesselGeometry } from '../src/rendering/vessel-geometry.js';
@@ -27,7 +28,7 @@ test('cabin glazing sits outside the rounded wall extrusion on all four faces', 
   body.dispose();windows.dispose();
 });
 
-function assertAligned(boat) {
+function assertAligned(boat,profile) {
   boat.group.updateMatrixWorld(true);
   const origin = new THREE.Vector3(), bow = new THREE.Vector3();
   boat.group.getWorldPosition(origin);
@@ -37,7 +38,13 @@ function assertAligned(boat) {
   assert.ok(forward.dot(velocity) > 0.99999, 'bow must face actual displacement, including oblique headings');
   const trail = boat.wake.position.clone().sub(origin);
   assert.ok(trail.dot(velocity) < -boat.length / 2, 'foam trails behind the stern');
-  near(boat.wake.position.y,-6.34);
+  near(boat.wake.position.y,WATER_LEVEL+.036);
+  const throughWater=new THREE.Vector3(boat.velocity.x,0,boat.velocity.z-profile.current).normalize();
+  const wakeAxis=new THREE.Vector3(0,0,1).applyQuaternion(boat.wake.quaternion);
+  assert.ok(wakeAxis.dot(throughWater)>.99999,'the foam points along the vessel motion relative to the current');
+  const wakeTip=boat.wake.position.clone().addScaledVector(wakeAxis,boat.wakeLength*boat.wake.scale.z*.5);
+  wakeTip.y=origin.y;
+  assert.ok(wakeTip.distanceTo(origin.clone().addScaledVector(forward,-boat.length*.5))<.5,'foam reaches the stern');
 }
 
 test('harbor reflection and twelve vessels have two-way motion, bounded wave response and stern wakes', () => {
@@ -52,10 +59,10 @@ test('harbor reflection and twelve vessels have two-way motion, bounded wave res
   near(river.time,2);
   for (const [i,boat] of river.boats.entries()) {
     near(boat.z,before[i]+boat.velocity.z*2);
-    near(boat.group.position.y,-6.5+waveHeight(boat.x,boat.z,river.time));
+    near(boat.group.position.y,WATER_LEVEL+waterHeight(boat.x,boat.z,river.time,river.profile));
     assert.ok(Math.abs(boat.group.rotation.z)<=0.035);
     assert.ok(Math.abs(boat.group.rotation.x)<=0.035);
-    assertAligned(boat);
+    assertAligned(boat,river.profile);
     assert.ok(Math.abs(boat.x)>20);
   }
   river.update(10000);
@@ -95,14 +102,14 @@ test('camera sweeps cannot rotate vessels, change geometry or snap their heading
     river.update(0);
     near(boat.group.quaternion.angleTo(q),0);
     assert.equal(boat.group.children[0].geometry,geometry);
-    assertAligned(boat);
+    assertAligned(boat,river.profile);
   }
   app.camera.position.set(0,7.6,-9.2);
   let previous=boat.group.quaternion.clone();
   for(let i=0;i<180;i++) {
     river.update(1/60);
     assert.ok(boat.group.quaternion.angleTo(previous)<0.005,'no abrupt straightening between frames');
-    assertAligned(boat);
+    assertAligned(boat,river.profile);
     previous.copy(boat.group.quaternion);
   }
 });
@@ -148,6 +155,12 @@ test('private materials fade independently while shared geometry survives chapte
   const [first,second]=river.boats.filter(b=>b.type==='tug');
   assert.equal(first.group.children[0].geometry,second.group.children[0].geometry);
   assert.notEqual(first.materials[0],second.materials[0]);
+  assert.notEqual(first.contact.material,second.contact.material);
+  const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'#include <map_fragment>'};
+  first.wake.material.onBeforeCompile(shader);
+  assert.equal(shader.uniforms.wakeTime,river.water.material.uniforms.time);
+  assert.equal(shader.uniforms.waterMotion,river.water.material.uniforms.waterMotion);
+  assert.match(shader.vertexShader,/transformed.y\+=waterWave\(wakeWorld,wakeTime\)/);
   let targets=0,privateDisposed=0,sharedDisposed=0,wakeDisposed=0;
   const geometry=boat.group.children[0].geometry;
   river.water.getRenderTarget().addEventListener('dispose',()=>targets++);

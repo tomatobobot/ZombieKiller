@@ -5,6 +5,7 @@ import {tourMapsByBiome} from '../data/tour-maps.js';
 import {bankHeight} from './shoreline.js';
 import {tourLandmarkParts} from './tour-landmarks.js';
 import {buildNaturalDetails} from './natural-landmarks.js';
+import {weatherVelocity} from '../data/scene-weather.js';
 
 // The same twelve recycled locations now have volume. Geometry and textures are
 // shared per batch; only the rotor batch changes every animated frame.
@@ -37,6 +38,11 @@ class LandmarkDepth {
         {mesh:this.batch(new THREE.BoxGeometry(4,.18,.18),color,items.length,'对接指示灯带'),y:3.25,z:-2.32}
       ];
     } else if(this.biome==='storm_coast') {
+      const [windX,,windZ]=weatherVelocity(this.biome,'rain');
+      this.rotorYaw=Math.atan2(windX,windZ);
+      this.rotorRate=Math.hypot(windX,windZ)*.24;
+      this.rotorOffsetX=-.95*Math.sin(this.rotorYaw);
+      this.rotorOffsetZ=-.95*Math.cos(this.rotorYaw);
       const geos=turbineGeometries();
       this.base=this.batch(geos.foundation,surfaces.structure(0,'#87928C'),items.length,'风机混凝土基座');
       const steel=material(3,'#C4CDC8',{roughness:.64,metalness:.3});
@@ -100,14 +106,14 @@ class LandmarkDepth {
     }
   }
   update(dt) {
-    const animated=dt>0;this.clock+=Math.max(0,dt)*.32;
+    const animated=dt>0;this.clock+=Math.max(0,dt);
     let changed=this.first;
     for(let i=0;i<this.items.length;i++) {
       const item=this.items[i],x=item.plane.position.x,z=item.z,scale=item.visible?1:0;
       const cached=this.cached[i];
       if(this.first || cached.z!==z || cached.scale!==scale) {
         cached.z=z;cached.scale=scale;changed=true;
-        if(this.base) {this.place(this.base,i,x,-5.4,z,scale,scale,scale);this.place(this.metal,i,x,-6.5,z,scale,scale,scale);}
+        if(this.base) {this.place(this.base,i,x,-5.4,z,scale,scale,scale);this.place(this.metal,i,x,-6.5,z,scale,scale,scale,this.rotorYaw);}
         if(this.emplacements) this.placeEmplacement(i,x,z,scale);
         if(this.body) {
           const width=.82+.21*Math.sin(z*.091);
@@ -125,7 +131,10 @@ class LandmarkDepth {
         }
         if(this.ground) this.place(this.ground,i,x,-6.475,z,scale*19,scale,scale*11);
       }
-      if(this.rotors && (animated || changed)) this.place(this.rotors,i,x,12.6,z-.95,scale,scale,scale,0,this.clock+i*.8);
+      if(this.rotors && (animated || changed)) {
+        const angle=this.clock*this.rotorRate*(.92+.08*Math.sin(i*4.1))+.13*Math.sin(this.clock*.65+i)+i*.8;
+        this.place(this.rotors,i,x+this.rotorOffsetX,12.6,z+this.rotorOffsetZ,scale,scale,scale,this.rotorYaw,angle);
+      }
       item.plane.visible=false;
     }
     if(changed) for(const batch of this.batches) batch.instanceMatrix.needsUpdate=true;

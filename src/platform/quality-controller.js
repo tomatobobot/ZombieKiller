@@ -42,7 +42,7 @@ class QualityController {
       }
     }
     game.world?.river?.setQuality(p);
-    if(game.scene?.fog) {game.scene.fog.far=p.distance-8;game.scene.fog.near=Math.min(46,(p.distance-8)*.45);}
+    game.world?.setFogDistance?.(p.distance);
     if(game.scenery) {
       game.scenery.drawDistance=p.distance;
       game.scenery.particles.geometry.setDrawRange(0,Math.min(p.weather,game.scenery.particles.geometry.attributes.position.count));
