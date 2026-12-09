@@ -1,14 +1,15 @@
 import {THREE} from '../engine/three.js';
 
-function createTerrainMaterial(surfaces,profile,waterway,lava) {
+function createTerrainMaterial(surfaces,profile,waterway,lava,ground) {
   const map=surfaces.tile('terrain_rock_surfaces_v1',profile.cell);
   map.wrapS=map.wrapT=THREE.MirroredRepeatWrapping;
   const material=new THREE.MeshStandardMaterial({
     map,color:profile.tint,vertexColors:true,roughness:.93,metalness:0,envMapIntensity:.16
   });
-  if(!waterway) return material;
-  const shore=surfaces.tile(lava?'basalt_bank_v1':'riverbank_gravel_v1');
-  const bankTint=new THREE.Color(lava?'#9B918B':waterway.bank).multiplyScalar(lava?.8:1);
+  if(!waterway && !ground) return material;
+  const shore=surfaces.tile(ground?.tile ?? (lava?'basalt_bank_v1':'riverbank_gravel_v1'));
+  const bankTint=new THREE.Color(ground?.color ?? (lava?'#9B918B':waterway.bank)).multiplyScalar(lava?.8:1);
+  const sameTileScale=ground?'vec2(18.0,14.0)':'vec2(5.0)';
   material.onBeforeCompile=shader=>{
     shader.uniforms.terrainShoreMap={value:shore};
     shader.uniforms.terrainShoreReady=shore.userData.readyUniform;
@@ -17,7 +18,7 @@ function createTerrainMaterial(surfaces,profile,waterway,lava) {
     shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
       vTerrainFace = terrainFace;
-      vTerrainBankUv = (modelMatrix * vec4(position, 1.0)).xz / 5.0;
+      vTerrainBankUv = (modelMatrix * vec4(position, 1.0)).xz / ${sameTileScale};
     `);
     shader.fragmentShader=`
       uniform sampler2D terrainShoreMap;
@@ -36,7 +37,7 @@ function createTerrainMaterial(surfaces,profile,waterway,lava) {
       }
     `);
   };
-  material.customProgramCacheKey=()=> 'terrain-bank-transition';
+  material.customProgramCacheKey=()=>ground?'terrain-ground-transition':'terrain-bank-transition';
   return material;
 }
 

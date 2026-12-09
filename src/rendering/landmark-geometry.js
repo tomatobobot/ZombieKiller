@@ -40,6 +40,28 @@ function rubbleGeometry() {
   geometry.computeVertexNormals();return geometry;
 }
 
+// Paint and bake a small assembly into one draw. The input geometries are owned
+// by the assembly and are released once their vertices have been copied.
+function mergeColoredParts(parts, shadeHeight=0) {
+  const geometries=parts.map(({geometry:source,position,color})=>{
+    const geometry=source.index?source.toNonIndexed():source;
+    if(geometry!==source) source.dispose();
+    geometry.translate(...position);
+    const rgb=new THREE.Color(color),vertices=geometry.attributes.position;
+    const colors=new Float32Array(vertices.count*3);
+    for(let i=0;i<vertices.count;i++) {
+      const shade=shadeHeight?.92+.08*Math.min(1,vertices.getY(i)/shadeHeight):1;
+      colors.set([rgb.r*shade,rgb.g*shade,rgb.b*shade],i*3);
+    }
+    geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));
+    return geometry;
+  });
+  const geometry=THREE.mergeGeometries(geometries);
+  geometries.forEach(part=>part.dispose());
+  geometry.computeBoundingSphere();
+  return geometry;
+}
+
 function ruinFacadeGeometry() {
   const parts=[
     [new THREE.BoxGeometry(12.3,.45,.8),0,-4.25,-.1],
@@ -62,4 +84,4 @@ function ruinFacadeGeometry() {
   return merged(parts);
 }
 
-export {turbineGeometries,crystalGeometry,rubbleGeometry,ruinFacadeGeometry};
+export {turbineGeometries,crystalGeometry,rubbleGeometry,ruinFacadeGeometry,mergeColoredParts};

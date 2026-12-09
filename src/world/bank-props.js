@@ -1,5 +1,6 @@
 import {THREE} from '../engine/three.js';
 import {createContainerStack} from './industrial-props.js';
+import {mergeColoredParts} from '../rendering/landmark-geometry.js';
 
 function box(size,position,color) {return {geometry:new THREE.BoxGeometry(...size),position,color};}
 function barrel(top,bottom,height,position,color,sideways=false) {
@@ -101,22 +102,7 @@ const names={0:'立体救援车',1:'实体沙袋与路标灯',3:'冰岸观测站
 
 function createBankProp(index,surfaces) {
   if(index===2) return createContainerStack(surfaces);
-  const parts=designs[index]().map(({geometry:source,position,color})=>{
-    const geometry=source.index?source.toNonIndexed():source;
-    if(geometry!==source) source.dispose();
-    geometry.translate(...position);
-    const rgb=new THREE.Color(color),positions=geometry.attributes.position;
-    const colors=new Float32Array(positions.count*3);
-    for(let i=0;i<positions.count;i++) {
-      const shade=.92+.08*Math.min(1,positions.getY(i)/1.5);
-      colors.set([rgb.r*shade,rgb.g*shade,rgb.b*shade],i*3);
-    }
-    geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));
-    return geometry;
-  });
-  const geometry=THREE.mergeGeometries(parts);
-  parts.forEach(part=>part.dispose());
-  geometry.computeBoundingSphere();
+  const geometry=mergeColoredParts(designs[index](),1.5);
   const rock=index===1 || index===4;
   const map=index===4?surfaces.tile('terrain_rock_surfaces_v1',2):surfaces.tile('infrastructure_surfaces_v1',rock?0:1);
   const material=new THREE.MeshStandardMaterial({map,

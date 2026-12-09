@@ -3,7 +3,7 @@ const TOUR_MAP_START=301;
 const TOUR_MAPS=[
   {
     biome:'mirror_reservoir',title:'镜湖水库',mode:'GPReservoir',lanes:4,roadWidth:11.6,event:'convoy',
-    horizon:'mirror_reservoir_horizon_v1',horizonY:-17,landmarkHeight:14,landmarkOffset:9,
+    horizon:'mirror_reservoir_horizon_v1',horizonY:36,horizonOpacity:.48,landmarkHeight:14,landmarkOffset:9,
     foundation:{bankOffset:8,halfWidth:4,halfDepth:4},
     gateway:{height:9.6,width:1.18,depth:1.9,cap:1.05,material:'concrete',color:'#9EAAA4'},
     surface:'water',
@@ -26,7 +26,7 @@ const TOUR_MAPS=[
   },
   {
     biome:'blacksand_shipyard',title:'黑砂船坞',mode:'GPShipyard',lanes:4,roadWidth:12.2,event:'convoy',
-    horizon:'blacksand_shipyard_horizon_v1',horizonY:-18,landmarkHeight:19,landmarkOffset:10,
+    horizon:'blacksand_shipyard_horizon_v1',horizonY:38,landmarkHeight:19,landmarkOffset:10,
     foundation:{bankOffset:8,halfWidth:4.5,halfDepth:3.5},
     gateway:{height:11.3,width:1.24,depth:1.55,cap:1.7,material:'steel',color:'#5E7285'},
     surface:'water',
@@ -38,9 +38,9 @@ const TOUR_MAPS=[
   },
   {
     biome:'rainforest_citadel',title:'雨林石城',mode:'GPRainforest',lanes:3,roadWidth:10.4,event:'nest',
-    horizon:'rainforest_citadel_horizon_v1',horizonY:-11,landmarkHeight:13,landmarkOffset:8,
+    horizon:'rainforest_citadel_horizon_v1',horizonY:24,landmarkHeight:13,landmarkOffset:8,
     gateway:{height:8.7,width:1.64,depth:2.4,cap:1.15,material:'moss',color:'#9EAA83'},
-    ground:{tile:'riverbank_gravel_v1',color:'#687950'},surface:'forest',rain:true,
+    ground:{tile:'riverbank_gravel_v1',color:'#7F8767'},surface:'forest',rain:true,
     palette:{roadBase:'#28352B',roadMid:'#495749',roadEdgeA:'#A9AA6B',roadEdgeB:'#DFD6C1',roadStripe:'#C9C392',
       railColor:'#879479',guideColor:'#B0CF8C',lampColor:'#EBEDB6',postColor:'#5D6D54',
       skyTop:'#405C51',skyBottom:'#C9D4B3',fogColor:'#7C9681',sunColor:'#D8E3B6'},

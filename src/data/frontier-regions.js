@@ -7,9 +7,11 @@ const FRONTIER_REGIONS=[
   {from:501,to:600,biome:'storm_coast',name:'风暴海岸',mode:'GPStorm',lanes:4,roadWidth:11.2,event:'convoy',sceneryCell:0,
     horizon:'storm_coast_horizon_v1',visits:['harbor','arctic_glacier'],monsters:['ArcSentinelEnemy','MortarEnemy','ShieldEnemy']},
   {from:601,to:700,biome:'overgrown_city',name:'蔓生遗城',mode:'GPOvergrown',lanes:3,roadWidth:10.6,event:'nest',sceneryCell:1,
-    horizon:'overgrown_city_horizon_v1',visits:['toxic_swamp','sunset_canyon'],monsters:['VenomEnemy','SplitterEnemy','ReaperEnemy']},
+    horizon:'overgrown_city_horizon_v1',horizonY:31,ground:{tile:'riverbank_gravel_v1',color:'#75856C'},
+    visits:['toxic_swamp','sunset_canyon'],monsters:['VenomEnemy','SplitterEnemy','ReaperEnemy']},
   {from:701,to:800,biome:'crystal_cavern',name:'晶脉深窟',mode:'GPCrystal',lanes:4,roadWidth:11.6,event:'crystals',sceneryCell:2,
-    horizon:'crystal_cavern_horizon_v1',visits:['neon_cyber','orbital_deck'],monsters:['GravityTrapperEnemy','HailEnemy','LancerEnemy']}
+    horizon:'crystal_cavern_horizon_v1',horizonOpacity:.22,
+    visits:['neon_cyber','orbital_deck'],monsters:['GravityTrapperEnemy','HailEnemy','LancerEnemy']}
 ];
 const frontierRegion=id=>FRONTIER_REGIONS.find(r=>id>=r.from && id<=r.to);
 function frontierTheme(id,themes) {

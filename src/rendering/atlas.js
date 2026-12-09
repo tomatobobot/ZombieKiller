@@ -8,8 +8,9 @@ const IDLE_HORIZONS=2;
 const themeOrder = ['harbor', 'sunset_canyon', 'arctic_glacier', 'desert_ruins', 'neon_cyber', 'lava_foundry', 'toxic_swamp', 'orbital_deck',...FRONTIER_MAPS.map(r=>r.biome)];
 const mountainHorizons = { sunset_canyon: 'canyon_horizon_v2', arctic_glacier: 'glacier_horizon_v2', desert_ruins: 'desert_horizon_v2', lava_foundry: 'volcanic_horizon_v2' };
 const frontierHorizons=Object.fromEntries(FRONTIER_MAPS.map(r=>[r.biome,r.horizon]));
+const gradedHorizons=new Set(['mirror_reservoir','blacksand_shipyard','rainforest_citadel','overgrown_city']);
 
-function atlasCell(key,columns,rows,column,row,distantTerrain=false) {
+function atlasCell(key,columns,rows,column,row,groundFade=[.88,1]) {
   const canvas = document.createElement('canvas');
   canvas.width = key.includes('_horizon_v') ? 2172 : 384;
   canvas.height = key.includes('_horizon_v') ? 724 : 512;
@@ -27,8 +28,8 @@ function atlasCell(key,columns,rows,column,row,distantTerrain=false) {
     const fade = ctx.createLinearGradient(0, 0, 0, canvas.height);
     fade.addColorStop(0, 'rgba(255,255,255,0)');
     fade.addColorStop(0.22, 'rgba(255,255,255,1)');
-    fade.addColorStop(distantTerrain?.62:.88, 'rgba(255,255,255,1)');
-    fade.addColorStop(distantTerrain?.91:1, 'rgba(255,255,255,0)');
+    fade.addColorStop(groundFade[0], 'rgba(255,255,255,1)');
+    fade.addColorStop(groundFade[1], 'rgba(255,255,255,0)');
     ctx.globalCompositeOperation = 'destination-in';
     ctx.fillStyle = fade;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -70,7 +71,8 @@ function horizonEntry(biome) {
   }
   const index = Math.max(0, themeOrder.indexOf(biome));
   const panorama=mountainHorizons[biome] || frontierHorizons[biome];
-  const entry = panorama ? atlasCell(panorama,1,1,0,0,Object.hasOwn(TERRAIN_PROFILES,biome))
+  const groundFade=gradedHorizons.has(biome)?[.43,.7]:Object.hasOwn(TERRAIN_PROFILES,biome)?[.62,.91]:undefined;
+  const entry = panorama ? atlasCell(panorama,1,1,0,0,groundFade)
     : biome === 'harbor' ? atlasCell('harbor_horizon_v2',1,1,0,0)
     : atlasCell('biome_horizons_v1',4,2,index%4,Math.floor(index/4));
   const {texture}=entry;

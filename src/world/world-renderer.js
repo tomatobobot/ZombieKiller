@@ -21,6 +21,8 @@ import {sceneWeather} from '../data/scene-weather.js';
 import {createRoadMaterial} from '../rendering/road-material.js';
 import {surfaceMode} from '../data/surface-modes.js';
 import {bindMaterialEnvironment} from '../rendering/material-environment.js';
+import {rubbleGeometry} from '../rendering/landmark-geometry.js';
+import {addWaterfront} from './waterfront.js';
 
 const _sharedWorldGeos = new Map();
 function sharedWorldGeo(key, create) {
@@ -175,7 +177,8 @@ class WorldRenderer {
         : sharedWorldGeo('horizonCyl', () => new THREE.CylinderGeometry(190,190,118,64,1,true)),
       new THREE.MeshBasicMaterial({
         map:horizon.texture,color:rain?'#CFDCE3':'#FFFFFF',side:THREE.BackSide,
-        transparent: true, forceSinglePass:true, fog: false, depthWrite: false, toneMapped: false
+        transparent: true, opacity:frontier?.horizonOpacity ?? 1,
+        forceSinglePass:true, fog: false, depthWrite: false, toneMapped: false
       })
     );
     skyHorizon.userData.dispose=horizon.release;
@@ -206,11 +209,11 @@ class WorldRenderer {
     } else if (mode === 'ground' || mode === 'grid') {
       const grid=mode==='grid';
       const ground=frontier?.ground;
-      const floor=grid?Textures.createCyberGridTexture():this.surfaces.tile(ground?.tile ?? (biome.id==='overgrown_city'?'riverbank_gravel_v1':'basalt_bank_v1'),0,false,'ground');
+      const floor=grid?Textures.createCyberGridTexture():this.surfaces.tile(ground?.tile ?? 'basalt_bank_v1',0,false,'ground');
       this.gridTexture=grid?floor:null;
       floor.wrapS=floor.wrapT=THREE.RepeatWrapping;floor.repeat.set(20, (totalLen + 260) / 14);
       const surfaceMatOpts = {
-        map:floor,color:ground?.color ?? (grid?'#FFFFFF':biome.id==='overgrown_city'?'#628263':'#5E8491'),
+        map:floor,color:ground?.color ?? (grid?'#FFFFFF':'#5E8491'),
         roughness:grid?.22:.72,metalness:grid?.42:.18
       };
       if (grid) {
@@ -379,7 +382,13 @@ class WorldRenderer {
           silo.position.set(distX, sh / 2 - 6.5, z);
           this.game.worldGroup.add(silo);
         } else if (biome.id === 'orbital_deck') {
-          const asteroid = new THREE.Mesh(new THREE.IcosahedronGeometry(2.2 + Math.random() * 3.0, 0), pierMat);
+          const rock=sharedWorldGeo('orbitalAsteroid',rubbleGeometry);
+          const material=this.surfaces.material('轨道陨石',{
+            map:this.surfaces.tile('basalt_bank_v1'),color:'#827A82',roughness:.94,envMapIntensity:.18
+          });
+          const asteroid = new THREE.Mesh(rock,material);
+          const size=2.2+Math.random()*3;
+          asteroid.scale.set(size*(.8+.25*Math.sin(z)),size*(1.05+.5*Math.cos(z)),size*(.76+.26*Math.cos(z*.56)));
           asteroid.position.set(distX, (Math.random() - 0.3) * 14, z);
           asteroid.rotation.set(Math.random() * 2, Math.random() * 2, 0);
           this.game.worldGroup.add(asteroid);
@@ -430,6 +439,7 @@ class WorldRenderer {
     vortex.position.set(0, 2.9, bossZ + 11.5);
     this.game.worldGroup.add(outerPortal, innerPortal, vortex);
     this.game.portalRings.push(outerPortal, innerPortal);
+    addWaterfront(this.game.worldGroup,chapter,this.surfaces);
     this.game.scenery = new ScenerySystem(this.game.worldGroup, chapter,this.surfaces,weather);
     this.terrain = new TerrainScenery(this.game.worldGroup,chapter,this.surfaces);
     bindMaterialEnvironment(this.game.worldGroup,this.game.scene.environment);

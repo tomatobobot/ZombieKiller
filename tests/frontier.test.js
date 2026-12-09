@@ -145,9 +145,20 @@ test('all three objectives can complete through normal moving, firing simulation
   }
 });
 
-test('the painted objective HUD draws the same rover, nest and crystal art as the actual scene',()=>{
+test('solid objectives keep their orientation and an independent health bar and HUD icon',()=>{
   for(const [kind,cell] of [['convoy',3],['nest',4],['crystals',5]]) {
-    arena(kind);app.expedition.syncHud();assert.equal(app.ui.expeditionView.artCell,cell);
+    const {system,event}=arena(kind);
+    const {figure,meter}=system.view.frontier.items[0];
+    const {min,max}=figure.geometry.boundingBox;
+    assert.ok(max.x-min.x>1 && max.y-min.y>1 && max.z-min.z>1);
+    assert.ok(figure.material.isMeshStandardMaterial && !figure.material.transparent);
+    const rotation=figure.quaternion.clone();
+    app.camera.rotateY(.35);
+    system.view.sync(event);
+    assert.ok(figure.quaternion.equals(rotation));
+    assert.ok(meter.quaternion.equals(app.camera.quaternion));
+    assert.ok(meter.position.y>figure.position.y+max.y);
+    app.expedition.syncHud();assert.equal(app.ui.expeditionView.artCell,cell);
     const view=app.ui.interface,ctx=view.ctx,calls=[];
     view.ctx=new Proxy(ctx,{get(target,key){return key==='drawImage'?(...args)=>calls.push(args):Reflect.get(target,key);}});
     try {view.dirty=true;view.render();} finally {view.ctx=ctx;}

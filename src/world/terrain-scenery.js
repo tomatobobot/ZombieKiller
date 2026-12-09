@@ -4,7 +4,9 @@ import {createTerrainMaterial} from '../rendering/terrain-material.js';
 import {WATERWAYS,LAVA_CHANNEL,WATER_LEVEL,shoreX} from '../data/waterways.js';
 import {LAVA_BANK_SECTION} from '../data/bank-profiles.js';
 import {TERRAIN_PROFILES} from '../data/terrain-profiles.js';
+import {frontierMap} from '../data/frontier-regions.js';
 import {bankHeight} from './shoreline.js';
+import {createCeilingGeometry,rebuildCeiling} from './cave-ceiling.js';
 
 const CHUNK_LENGTH=56;
 const CHUNKS_PER_SIDE=8;
@@ -51,6 +53,16 @@ function rockRelief(offset,z,side,profile) {
   return apron*(inner+outer)-.4;
 }
 
+function terrainToe(z,side,profile) {
+  return profile.toe+Math.sin(z*.061+side*profile.phase)*1.2+Math.cos(z*.125+profile.phase)*.45;
+}
+
+function landTerrainHeight(biome,roadHalfWidth,x,z) {
+  const profile=TERRAIN_PROFILES[biome],side=Math.sign(x);
+  const offset=(Math.abs(x)-roadHalfWidth-terrainToe(z,side,profile))/profile.rise;
+  return Math.max(WATER_LEVEL,WATER_LEVEL+rockRelief(Math.max(0,offset),z,side,profile));
+}
+
 // Opaque terrain follows the shoreline in world space. Adjacent chunks share
 // positions, UVs and normals even when a buffer is reused further down the route.
 class TerrainScenery {
@@ -59,6 +71,7 @@ class TerrainScenery {
     this.root.name='立体岸坡与岩层';
     world.add(this.root);
     this.pieces=[];
+    this.ceiling=[];
     this.span=CHUNKS_PER_SIDE*CHUNK_LENGTH;
     this.profile=TERRAIN_PROFILES[chapter.biome];
     if(!this.profile) return;
@@ -67,7 +80,8 @@ class TerrainScenery {
     this.roadHalfWidth=chapter.roadWidth/2;
     this.surfaces=surfaces || new WorldSurfaceLibrary();
     if(!surfaces) this.root.userData.dispose=()=>this.surfaces.dispose();
-    const material=createTerrainMaterial(this.surfaces,this.profile,this.waterway,!!this.section);
+    const ground=frontierMap(chapter.biome)?.ground;
+    const material=createTerrainMaterial(this.surfaces,this.profile,this.waterway,!!this.section,ground);
     for(let i=0;i<CHUNKS_PER_SIDE;i++) for(const side of [-1,1]) {
       const mesh=new THREE.Mesh(createStripGeometry(side),material);
       mesh.name='岸边地形网格';
@@ -75,6 +89,19 @@ class TerrainScenery {
       mesh.userData.side=side;
       this.root.add(mesh);
       this.pieces.push(mesh);
+    }
+    if(chapter.biome==='crystal_cavern') {
+      const roofMaterial=new THREE.MeshStandardMaterial({
+        map:this.surfaces.tile('terrain_rock_surfaces_v1',1),color:'#687E9D',vertexColors:true,
+        emissive:'#152945',emissiveIntensity:.42,roughness:.96,envMapIntensity:.14
+      });
+      for(let i=0;i<CHUNKS_PER_SIDE;i++) {
+        const mesh=new THREE.Mesh(createCeilingGeometry(ROWS),roofMaterial);
+        mesh.name='连续洞顶岩层';
+        mesh.position.z=(i-2)*CHUNK_LENGTH;
+        this.root.add(mesh);
+        this.ceiling.push(mesh);
+      }
     }
     this.update(0);
   }
@@ -85,7 +112,7 @@ class TerrainScenery {
     for(let row=0;row<ROWS;row++) {
       const z=origin+(row-1)*Z_STEP;
       const edge=this.waterway?shoreX(side,z,this.waterway):side*this.roadHalfWidth;
-      const toe=profile.toe+Math.sin(z*.061+side*profile.phase)*1.2+Math.cos(z*.125+profile.phase)*.45;
+      const toe=terrainToe(z,side,profile);
       for(const [column,offset] of OFFSETS.entries()) {
         const i=row*OFFSETS.length+column,distance=toe+offset*profile.rise;
         const ground=this.waterway?bankHeight(distance,z,side,this.waterway,this.section):WATER_LEVEL;
@@ -108,12 +135,21 @@ class TerrainScenery {
   update(playerZ) {
     const recycleBefore=playerZ-112;
     for(const mesh of this.pieces) {
-      const delta=mesh.position.z-recycleBefore;
-      if(delta<0 || delta>=this.span) mesh.position.z-=Math.floor(delta/this.span)*this.span;
-      mesh.visible=mesh.position.z+CHUNK_LENGTH>=playerZ-28 && mesh.position.z<=playerZ+176;
-      if(mesh.visible && mesh.userData.builtZ!==mesh.position.z) this.rebuild(mesh);
+      if(this.needsRebuild(mesh,playerZ,recycleBefore)) this.rebuild(mesh);
     }
+    for(const mesh of this.ceiling) {
+      if(!this.needsRebuild(mesh,playerZ,recycleBefore)) continue;
+      rebuildCeiling(mesh.geometry,mesh.position.z,Z_STEP,ROWS,this.roadHalfWidth+34);
+      mesh.userData.builtZ=mesh.position.z;
+    }
+  }
+
+  needsRebuild(mesh,playerZ,recycleBefore) {
+    const delta=mesh.position.z-recycleBefore;
+    if(delta<0 || delta>=this.span) mesh.position.z-=Math.floor(delta/this.span)*this.span;
+    mesh.visible=mesh.position.z+CHUNK_LENGTH>=playerZ-28 && mesh.position.z<=playerZ+176;
+    return mesh.visible && mesh.userData.builtZ!==mesh.position.z;
   }
 }
 
-export {TerrainScenery};
+export {TerrainScenery,landTerrainHeight};

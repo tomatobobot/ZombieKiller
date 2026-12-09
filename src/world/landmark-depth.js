@@ -4,6 +4,7 @@ import {WATERWAYS,WATER_LEVEL,shoreX} from '../data/waterways.js';
 import {tourMapsByBiome} from '../data/tour-maps.js';
 import {bankHeight} from './shoreline.js';
 import {tourLandmarkParts} from './tour-landmarks.js';
+import {buildNaturalDetails} from './natural-landmarks.js';
 
 // The same twelve recycled locations now have volume. Geometry and textures are
 // shared per batch; only the rotor batch changes every animated frame.
@@ -12,6 +13,8 @@ class LandmarkDepth {
     this.items=items;this.biome=chapter.biome;this.clock=0;this.cached=items.map(()=>({z:NaN,scale:NaN}));this.first=true;
     this.root=new THREE.Group();this.root.name='实体地标与地面衔接';root.add(this.root);
     this.scratch=new THREE.Object3D();this.batches=[];
+    this.detailBatches=[];
+    this.rainforest=this.biome==='rainforest_citadel';
     const material=(cell,color,options={})=>new THREE.MeshStandardMaterial({map:surfaces.tile('scene_surfaces_v1',cell),color,roughness:.8,metalness:.05,...options});
     const tour=tourMapsByBiome.get(this.biome);
     if(tour) {
@@ -61,12 +64,16 @@ class LandmarkDepth {
       const plane=new THREE.PlaneGeometry(1,1);plane.rotateX(-Math.PI/2);
       this.ground=this.batch(plane,ground,items.length,'自然混合的苔藓与碎石');
     }
+    const batch=(geometry,material,count,name)=>this.batch(geometry,material,count,name,this.detailBatches);
+    const place=this.place.bind(this);
+    const details=buildNaturalDetails(chapter,surfaces,batch,items.length);
+    if(details) this.placeDetails=(index,x,z)=>details(place,index,x,z);
   }
-  batch(geometry,material,count,name) {
+  batch(geometry,material,count,name,batches=this.batches) {
     const mesh=new THREE.InstancedMesh(geometry,material,count);mesh.name=name;mesh.frustumCulled=false;
     mesh.userData.dispose=()=>mesh.dispose();
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.receiveShadow=true;
-    this.root.add(mesh);this.batches.push(mesh);return mesh;
+    this.root.add(mesh);batches.push(mesh);return mesh;
   }
   place(mesh,index,x,y,z,sx=1,sy=1,sz=1,ry=0,rz=0) {
     const object=this.scratch;object.position.set(x,y,z);object.scale.set(sx,sy,sz);object.rotation.set(0,ry,rz);object.updateMatrix();mesh.setMatrixAt(index,object.matrix);
@@ -83,7 +90,14 @@ class LandmarkDepth {
         y=Math.max(y,bankHeight(offset,z+dz,side,profile)+.08);
       }
     }
-    for(const part of this.emplacements) this.place(part.mesh,index,x+(part.x || 0),y+part.y,z+(part.z || 0),scale,scale,scale);
+    const height=this.rainforest?.93+.15*Math.sin(z*.18):1;
+    const angle=this.rainforest?.19*Math.sin(z*.12):0;
+    // Rotate the whole assembly, including every offset from its foundation.
+    const cos=Math.cos(angle),sin=Math.sin(angle);
+    for(const part of this.emplacements) {
+      const dx=part.x || 0,dz=part.z || 0;
+      this.place(part.mesh,index,x+dx*cos+dz*sin,y+part.y*height,z+dz*cos-dx*sin,scale,scale*height,scale,angle);
+    }
   }
   update(dt) {
     const animated=dt>0;this.clock+=Math.max(0,dt)*.32;
@@ -95,8 +109,13 @@ class LandmarkDepth {
         cached.z=z;cached.scale=scale;changed=true;
         if(this.base) {this.place(this.base,i,x,-5.4,z,scale,scale,scale);this.place(this.metal,i,x,-6.5,z,scale,scale,scale);}
         if(this.emplacements) this.placeEmplacement(i,x,z,scale);
-        if(this.body) this.place(this.body,i,x,.5,z+2.65,scale,scale,scale);
-        if(this.facade) this.place(this.facade,i,x,.5,z-.32,scale,scale,scale);
+        if(this.body) {
+          const width=.82+.21*Math.sin(z*.091);
+          const height=.8+.38*(.5+.5*Math.cos(z*.079));
+          const y=-6.5+height*7;
+          this.place(this.body,i,x,y,z+2.65,scale*width,scale*height,scale);
+          this.place(this.facade,i,x,y,z-.32,scale*width,scale*height,scale);
+        }
         if(this.crystals) {
           for(let j=0;j<5;j++) {
             const angle=j*2.4+i*.7,r=j===0?0:2.6,height=j===0?12:5+(j*7+i)%5;
@@ -111,7 +130,19 @@ class LandmarkDepth {
     }
     if(changed) for(const batch of this.batches) batch.instanceMatrix.needsUpdate=true;
     else if(animated && this.rotors) this.rotors.instanceMatrix.needsUpdate=true;
+    if(changed && this.placeDetails) this.updateDetails();
     this.first=false;
+  }
+  updateDetails() {
+    let count=0;
+    for(const item of this.items) {
+      if(item.visible) this.placeDetails(count++,item.plane.position.x,item.z);
+    }
+    for(const batch of this.detailBatches) {
+      const instancesPerSite=batch.instanceMatrix.count/this.items.length;
+      batch.count=count*instancesPerSite;
+      batch.instanceMatrix.needsUpdate=true;
+    }
   }
 }
 export {LandmarkDepth};

@@ -7,7 +7,7 @@ import {FrontierEventView} from './frontier-event-view.js';
 import {ENDGAME_EVENTS} from '../systems/endgame-events.js';
 import {EndgameEventView} from './endgame-event-view.js';
 
-/** One small scene branch per active event; existing painted atlases supply all figures. */
+/** One small scene branch per active event. */
 class RouteEventView {
   constructor(game,event) {
     this.game=game;this.root=new THREE.Group();this.root.name=`途中事件:${event.kind}`;game.scene.add(this.root);

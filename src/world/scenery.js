@@ -87,10 +87,14 @@ class ScenerySystem {
 
   update(dt,time,playerZ) {
     this.weatherSystem.update(dt,playerZ);
+    const recycleBefore=playerZ-35;
     for(const item of this.items) {
-      if(this.poolSpan && item.z<playerZ-35) {
-        item.z+=Math.ceil((playerZ-35-item.z)/this.poolSpan)*this.poolSpan;
-        item.plane.position.z=item.z;
+      if(this.poolSpan) {
+        const delta=item.z-recycleBefore;
+        if(delta<0 || delta>=this.poolSpan) {
+          item.z-=Math.floor(delta/this.poolSpan)*this.poolSpan;
+          item.plane.position.z=item.z;
+        }
       }
       const visible=item.z>playerZ-22 && item.z<playerZ+(this.drawDistance || 120);
       item.visible=visible;

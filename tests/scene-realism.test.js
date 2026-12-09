@@ -82,6 +82,35 @@ test('ruins have deep side walls and roofs; crystal clusters have solid facets a
   for(let z=0;z<8000;z+=137) {app.scenery.update(.1,z/10,z);assert.equal(depth.crystals.count,60);assert.ok(Array.from(depth.crystals.instanceMatrix.array).every(Number.isFinite));}
 });
 
+test('woodland details compact the visible pool and the cave ceiling stays above the lane after recycling',()=>{
+  for(const id of [318,601,701]) {
+    app.startChapter(id);
+    const {scenery,world}=app,{terrain}=world;
+    const batches=scenery.depth.detailBatches;
+    const ray=new THREE.Raycaster(new THREE.Vector3(),new THREE.Vector3(0,1,0));
+    assert.ok(batches.length>0 && batches.length<=2);
+    for(const z of [0,368,951,40]) {
+      scenery.update(0,0,z);
+      const visible=scenery.items.filter(item=>item.visible).length;
+      assert.ok(visible>0 && visible<scenery.items.length);
+      for(const batch of batches) {
+        assert.equal(batch.count,visible*(batch.instanceMatrix.count/scenery.items.length));
+        const before=batch.instanceMatrix.version;
+        scenery.update(0,0,z);
+        assert.equal(batch.instanceMatrix.version,before);
+      }
+      if(id!==701) continue;
+      terrain.update(z);
+      terrain.root.updateMatrixWorld(true);
+      const visibleRoof=terrain.ceiling.filter(mesh=>mesh.visible);
+      assert.ok(visibleRoof.every(mesh=>mesh.position.z===mesh.userData.builtZ));
+      ray.ray.origin.set(0,4,z);
+      const [roof]=ray.intersectObjects(visibleRoof,false);
+      assert.ok(roof && roof.point.y>17 && roof.face.normal.y<0);
+    }
+  }
+});
+
 test('instance buffers, private materials and geometry release once, while shared material scans survive chapter changes',()=>{
   for(const id of [501,601,701]) {
     app.startChapter(id);app.scenery.update(0,0,0);const batch=app.scenery.depth.batches.find(m=>!m.material.userData.shared);
