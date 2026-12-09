@@ -626,6 +626,7 @@ class GameApp {
     for(const door of this.doors) door.flushVisual();
     // Physics stays at 60Hz; billboards/transforms only need the frame we draw.
     this.bullets.syncVisual(this.camera);
+    this.world.updateSun(this.player?.z || 0);
     updateVisibleMatrices(this.scene);
     this.effectBatches.prepare();
     // Include reflection and shadow passes; nested Reflector renders must not

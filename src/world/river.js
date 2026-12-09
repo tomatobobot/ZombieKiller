@@ -8,6 +8,7 @@ import { Shoreline, channelGeometry } from './shoreline.js';
 import { WorldSurfaceLibrary } from '../rendering/world-surface-library.js';
 import { ReflectionBudget } from '../rendering/reflection-budget.js';
 import {clipStripDraw} from '../rendering/strip-draw-range.js';
+import {BRIDGE_START} from '../data/bridge-layout.js';
 
 const HARBOR_FLEET=['cargo','rescue','sail','fishing','tug','ferry','tanker','yacht','fishing','rescue','ferry','tug'];
 const SHIPYARD_FLEET=['tug','cargo','rescue','tanker','fishing','tug'];
@@ -42,6 +43,7 @@ class RiverSystem {
     uniforms.waterStyle.value.set(this.profile.turbidity ?? 0,this.profile.reflectivity ?? 1,this.profile.filmStrength ?? 0,this.profile.foamStrength ?? 1);
     uniforms.rippleMap.value=this.surfaces.tile('water_ripple_height_v1',0,true);
     uniforms.bridgePierX.value=chapter.roadWidth/2-.55;
+    uniforms.bridgeSpan.value.set(BRIDGE_START,chapter.length+45+BRIDGE_START);
     uniforms.detailLayers.value=quality?.waterDetail || 2;
     this.water.material.fog = true;
     this.water.userData.dispose = () => this.water.getRenderTarget().dispose();

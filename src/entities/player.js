@@ -419,6 +419,7 @@ class PlayerGroupController {
     const popMult = this.heroUpPopTimer > 0 ? 1 + Math.sin((this.heroUpPopTimer / 0.35) * Math.PI) * 0.05 : 1;
     const recoilZ = this.recoilTimer > 0 ? -(this.recoilTimer / 0.065) * 0.06 : 0;
     const flashRed = this.hurtFlashTimer > 0;
+    const groundShadowSize=.83+this.y*.13,groundShadowFade=1/(1+this.y*.63);
 
     for (let i = 0; i < this.visualUnits.length; i++) {
       const u = this.visualUnits[i];
@@ -434,7 +435,10 @@ class PlayerGroupController {
       d.bodyGroup.position.z = recoilZ*.35;
       d.bodyGroup.rotation.set(0,0,0);
       d.muzzleSprite.material.opacity=d.isShooting?Math.max(0,this.muzzleFlashTimer/.06)*.85:0;
-      if(d.shadow) d.shadow.scale.setScalar(1-Math.abs(Math.sin(phase))*.06*this.runBlend);
+      const shadowSize=groundShadowSize-Math.abs(Math.sin(phase))*.05*this.runBlend;
+      d.shadow.position.y=(.024-this.y)/u.scale.y;
+      d.shadow.scale.set(shadowSize,shadowSize*.89,1);
+      d.shadow.material.opacity*=groundShadowFade;
     }
 
     updateSupportArt(this.tankMesh,dt);updateSupportArt(this.bulldozerMesh,dt);updateSupportArt(this.skateMesh,dt);

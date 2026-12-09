@@ -91,13 +91,13 @@ function addLavaBankShading(material,uniforms) {
       float margin = 1.0 - smoothstep(0.0, 3.2, -shoreDistance(vLavaBank.xz));
       float contact = margin * (1.0 - smoothstep(0.12, 1.4, vLavaBank.y + 6.5));
       diffuseColor.rgb *= mix(vec3(0.8), vec3(0.58, 0.31, 0.22), contact);
-      float cooledFracture = lavaHeat(lavaSample(vLavaBank.xz)) * 0.10;
+      float bankHeat = lavaHeat(lavaSample(vLavaBank.xz));
+      float cooledFracture = bankHeat * 0.10;
       diffuseColor.a *= smoothstep(-0.16, 0.30, vLavaBank.y + 6.5 - cooledFracture);
     `);
     shader.fragmentShader=shader.fragmentShader.replace('#include <emissivemap_fragment>',`
       #include <emissivemap_fragment>
-      float heat = lavaHeat(lavaSample(vLavaBank.xz));
-      totalEmissiveRadiance += vec3(0.7, 0.075, 0.004) * contact * (0.08 + heat * 0.4);
+      totalEmissiveRadiance += vec3(0.76, 0.12, 0.018) * contact * (0.08 + bankHeat * 0.4);
     `);
   };
   material.customProgramCacheKey=()=> 'lava-cooled-bank-v1';

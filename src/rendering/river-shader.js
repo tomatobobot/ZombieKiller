@@ -20,7 +20,9 @@ const riverShader = {
     tDiffuse: { value: null }, textureMatrix: { value: new THREE.Matrix4() },
     time: { value: 0 }, currentSpeed: { value: 0.8 },rainStrength:{value:0},
     waterStyle:{value:new THREE.Vector4(0,1,0,1)},
-    sunDirection: { value: new THREE.Vector3(-0.3,0.8,0.5).normalize() }
+    sunDirection:{value:new THREE.Vector3(-0.3,0.8,0.5).normalize()},
+    sunColor:{value:new THREE.Color('#FFF1DD')},sunGlint:{value:new THREE.Vector2(.42,110)},
+    bridgeSpan:{value:new THREE.Vector2(-14,550)}
   },
   vertexShader: `
     uniform mat4 textureMatrix;
@@ -54,6 +56,9 @@ const riverShader = {
     uniform vec3 shallowColor;
     uniform vec3 foamColor;
     uniform vec3 sunDirection;
+    uniform vec3 sunColor;
+    uniform vec2 sunGlint;
+    uniform vec2 bridgeSpan;
     uniform float time;
     uniform float currentSpeed;
     uniform float rainStrength;
@@ -114,7 +119,15 @@ const riverShader = {
       float fresnel = 0.035 + 0.965 * pow(1.0 - max(dot(viewDir, normal), 0.0), 5.0);
       vec2 reflectedUV = vMirror.xy / vMirror.w + normal.xz * 0.032;
       vec3 reflected = texture2D(tDiffuse, clamp(reflectedUV, 0.002, 0.998)).rgb;
-      float sunlight = pow(max(dot(normal, normalize(viewDir + sunDirection)), 0.0), 110.0);
+      float sunlight=pow(max(dot(normal,normalize(viewDir+sunDirection)),0.0),sunGlint.y);
+
+      float roadHalfWidth=bridgePierX+.55;
+      vec2 onDeck=vWorld.xz+sunDirection.xz*(-vWorld.y/max(.25,sunDirection.y));
+      float alongBridge=smoothstep(bridgeSpan.x-1.0,bridgeSpan.x+1.0,onDeck.y)
+        *(1.0-smoothstep(bridgeSpan.y-1.0,bridgeSpan.y+1.0,onDeck.y));
+      float deckShadow=alongBridge*(1.0-smoothstep(roadHalfWidth-.45,roadHalfWidth+1.5,abs(onDeck.x)));
+      float underBridge=(1.0-smoothstep(roadHalfWidth*.64,roadHalfWidth+1.8,abs(vWorld.x)))
+        *smoothstep(bridgeSpan.x-2.0,bridgeSpan.x,vWorld.z)*(1.0-smoothstep(bridgeSpan.y,bridgeSpan.y+2.0,vWorld.z));
 
       // Deep water has a zero riverbed weight. Do not fetch a texture that the
       // depth blend discards; retain the same full-resolution sample near shore.
@@ -128,7 +141,8 @@ const riverShader = {
         waterColor=mix(riverbed,color,depth);
       }
       vec3 shaded = mix(waterColor, reflected, mix(0.13, 0.1 + fresnel * 0.58, depth)*waterStyle.y);
-      shaded += vec3(1.0, 0.89, 0.68) * sunlight * 0.42;
+      shaded *= 1.0-.15*underBridge-.13*deckShadow;
+      shaded += sunColor*sunlight*sunGlint.x*(1.0-.9*deckShadow);
       // Subtle advected suspended matter shares the already-sampled ripple
       // height and clock; it is neither another scrolling plane nor a texture fetch.
       float film=smoothstep(.43,.68,flowHeight)*waterStyle.z*rippleReady;

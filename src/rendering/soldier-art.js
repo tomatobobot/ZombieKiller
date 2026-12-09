@@ -77,7 +77,7 @@ function updateSoldierArt(unit,dt,frame,flashRed=false) {
     setSoldierFrame(art.previous,frame);
     if(art.blend===1) retirePrevious(art);
   }
-  data.shadow.material.opacity=.6*data.arrival;
+  data.shadow.material.opacity=.72*data.arrival;
   syncSoldierMuzzle(unit);
 }
 export { createSoldierMesh, setSoldierWeapon, updateSoldierArt, getSoldierMuzzle };

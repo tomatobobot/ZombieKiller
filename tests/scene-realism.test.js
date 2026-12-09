@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import {installBrowser,THREE} from './helpers/browser.js';
 import {GameApp} from '../src/app/game-app.js';
 import {ENVIRONMENT_LOOKS,environmentLook,rainyEnvironment} from '../src/data/environment-look.js';
+import {BRIDGE_START,FIRST_LAMP,LAMP_SPACING} from '../src/data/bridge-layout.js';
 import {AssetStore} from '../src/assets/asset-store.js';
 import {WorldSurfaceLibrary} from '../src/rendering/world-surface-library.js';
 import {createRoadMaterial} from '../src/rendering/road-material.js';
@@ -32,6 +33,46 @@ test('all themes reset their own lighting and exposure, while the cave and storm
   assert.ok(ENVIRONMENT_LOOKS.crystal_cavern.sun<ENVIRONMENT_LOOKS.harbor.sun*.6);
 });
 
+test('sky, deck shadows and water highlights agree with the same key light across weather and long runs',()=>{
+  for(const id of [1,2,6,501,687,1]) {
+    app.startChapter(id);
+    const {sunLight:sun,world}=app;
+    const disc=app.skyGroup.children.find(node=>node.isSprite);
+    if(disc.visible) assert.ok(disc.position.clone().normalize().distanceTo(world.sunDirection)<1e-8);
+    if(world.river) {
+      const {sunDirection,sunColor,sunGlint,bridgeSpan}=world.river.water.material.uniforms;
+      assert.ok(sunDirection.value.distanceTo(world.sunDirection)<1e-8);
+      assert.ok(sunColor.value.equals(sun.color));
+      assert.equal(sunGlint.value.y,world.look.overcast?44:110);
+      assert.deepEqual(bridgeSpan.value.toArray(),[BRIDGE_START,app.currentChapter.length+45+BRIDGE_START]);
+    }
+    assert.equal(sun.shadow.intensity,world.look.overcast?.43:.83);
+    assert.equal(sun.shadow.radius,world.look.overcast?3.4:1.7);
+    for(const z of [0,105.13,879.97]) {
+      world.updateSun(z);
+      assert.ok(sun.position.clone().sub(sun.target.position).normalize().distanceTo(world.sunDirection)<1e-8);
+      const size=(sun.shadow.camera.right-sun.shadow.camera.left)/sun.shadow.mapSize.x;
+      for(const axis of [world.sunRight,world.sunUp]) {
+        const pixel=sun.target.position.dot(axis)/size;
+        assert.ok(Math.abs(pixel-Math.round(pixel))<1e-8);
+      }
+    }
+  }
+});
+
+test('the grounded footprint stays at bridge height while a gliding squad rises and its shadow softens',()=>{
+  app.startChapter(4);
+  const p=app.player;
+  p.update(.25,0,5,0);
+  const shadow=p.visualUnits[0].userData.shadow,groundOpacity=shadow.material.opacity;
+  const point=new THREE.Vector3();
+  for(const y of [0,1.8,3.55,0]) {
+    p.y=y;p.update(0,0,5,0,y?'FLYING':'GROUND');
+    assert.ok(Math.abs(shadow.getWorldPosition(point).y-.024)<1e-6);
+    assert.equal(shadow.material.opacity<groundOpacity,y>0);
+  }
+});
+
 test('the four original material scans retain source resolution and their generation prompt',()=>{
   const bytes=fs.readFileSync(new URL('../assets/scene_surfaces_v1.png',import.meta.url));
   assert.ok(bytes.readUInt32BE(16)/2>=512 && bytes.readUInt32BE(20)/2>=512);
@@ -44,9 +85,12 @@ test('road detail shares its single shader sample and late readiness, with separ
   const assets=new AssetStore({manifest:{scene_surfaces_v1:{url:'sample',grid:{columns:2,rows:2}}},loader:{load(url,done){deliver=done;}}});
   const surfaces=new WorldSurfaceLibrary({assets}),paint=new THREE.Texture();
   const material=createRoadMaterial(surfaces,paint,'storm_coast',11.2);
-  const shader={uniforms:{},fragmentShader:THREE.ShaderLib.standard.fragmentShader};material.onBeforeCompile(shader);
+  const {vertexShader,fragmentShader}=THREE.ShaderLib.standard;
+  const shader={uniforms:{},vertexShader,fragmentShader};material.onBeforeCompile(shader);
   assert.equal(shader.uniforms.roadDetailReady.value,0);assert.equal(shader.uniforms.roadWetness.value,.85);
   assert.equal((shader.fragmentShader.match(/texture2D\(roadDetail,/g) || []).length,1);
+  assert.deepEqual(shader.uniforms.roadLampGrid.value.toArray(),[5.6,FIRST_LAMP,LAMP_SPACING]);
+  assert.ok(shader.vertexShader.includes('vRoadPosition=(modelMatrix'));
   assert.ok(!shader.fragmentShader.includes('#include <normal_fragment_maps>'));
   const pending=assets.preload();deliver(new THREE.Texture({width:1536,height:1536}));await pending;
   assert.equal(shader.uniforms.roadDetailReady.value,1);assert.equal(shader.uniforms.roadDetail.value.image.width,768);

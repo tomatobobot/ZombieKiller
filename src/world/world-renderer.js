@@ -16,7 +16,8 @@ import { WorldSurfaceLibrary } from '../rendering/world-surface-library.js';
 import { addBuilding } from './architecture.js';
 import { SceneBudget } from '../rendering/scene-budget.js';
 import {frontierMap} from '../data/frontier-regions.js';
-import {environmentLook,rainyEnvironment} from '../data/environment-look.js';
+import {environmentLook,rainyEnvironment,sceneLighting} from '../data/environment-look.js';
+import {BRIDGE_START,FIRST_LAMP,LAMP_SPACING} from '../data/bridge-layout.js';
 import {sceneWeather} from '../data/scene-weather.js';
 import {createRoadMaterial} from '../rendering/road-material.js';
 import {surfaceMode} from '../data/surface-modes.js';
@@ -41,6 +42,9 @@ class WorldRenderer {
     this.vessels = new VesselLibrary();
     this.surfaces = new WorldSurfaceLibrary();
     this.lookTarget=new THREE.Vector3();
+    this.sunDirection=new THREE.Vector3(0,1,0);
+    this.sunRight=new THREE.Vector3();
+    this.sunUp=new THREE.Vector3();
   }
 
   setupEnvironment() {
@@ -78,6 +82,7 @@ class WorldRenderer {
     this.game.sunLight.castShadow = true;
     this.game.sunLight.shadow.mapSize.set(2048, 2048);
     this.game.sunLight.shadow.bias = -0.0005;
+    this.game.sunLight.shadow.normalBias = .025;
     this.game.sunLight.shadow.camera.near = 2;
     this.game.sunLight.shadow.camera.far = 85;
     const d = 16;
@@ -116,6 +121,7 @@ class WorldRenderer {
 
     const weather=sceneWeather(chapter),rain=weather==='rain',baseLook=environmentLook(biome.id);
     const look=rain?rainyEnvironment(baseLook):baseLook;this.look=look;
+    const lighting=sceneLighting(biome.id,look);
     const atmosphere=(color,mist)=>rain?'#'+new THREE.Color(color).lerp(new THREE.Color(mist),.46).getHexString():color;
     const skyTop=atmosphere(chapter.skyTop || biome.skyTop,'#506776');
     const skyBottom=atmosphere(chapter.skyBottom || biome.skyBottom,'#9BAEB6');
@@ -126,10 +132,15 @@ class WorldRenderer {
     this.game.renderer.toneMappingExposure=look.exposure;
     const hasTerrain=Object.hasOwn(TERRAIN_PROFILES,biome.id);
     this.game.scene.fog = new THREE.Fog(fogColor,hasTerrain?58:46,hasTerrain?175:155);
-    if (this.game.sunLight) {
-      this.game.sunLight.color.set(biome.sunColor || '#FFF5E0');
-      this.game.sunLight.intensity=look.sun*Math.PI;
-    }
+    const sun=this.game.sunLight;
+    sun.color.set(look.overcast?'#D5E3EA':biome.sunColor || '#FFF5E0');
+    sun.intensity=look.sun*Math.PI;
+    sun.shadow.intensity=lighting.shadowStrength;
+    sun.shadow.radius=lighting.shadowRadius;
+    this.sunDirection.fromArray(lighting.direction).normalize();
+    this.sunRight.crossVectors(_upY,this.sunDirection).normalize();
+    this.sunUp.crossVectors(this.sunDirection,this.sunRight);
+    this.updateSun(0);
     const mode=surfaceMode(biome);
     this.gridScrollSpeed=biome.scrollSpeed ?? .14;
 
@@ -194,16 +205,16 @@ class WorldRenderer {
     const sunDisc = new THREE.Sprite(
       new THREE.SpriteMaterial({
         map: glowTex,
-        color: biome.id === 'lava_foundry' ? '#FF7B00' : biome.id === 'neon_cyber' ? '#FF2A85' : biome.id === 'orbital_deck' ? '#4DE8FF' : '#FFF2CC',
+        color:sun.color,
         transparent: true,
-        opacity: 0.72,
+        opacity:0.59,
         depthWrite: false,
         fog: false
       })
     );
-    sunDisc.scale.set(42, 42, 1);
+    sunDisc.scale.set(30,30,1);
     if(look.overcast) sunDisc.visible=false;
-    sunDisc.position.set(-28, 42, 170);
+    sunDisc.position.copy(this.sunDirection).multiplyScalar(156);
     this.game.skyGroup.add(sunDisc);
 
     // Explicit modes prevent liquids from falling through to the old flat texture.
@@ -212,6 +223,10 @@ class WorldRenderer {
       this.lava = new LavaSystem(this.game.worldGroup, chapter);
     } else if (mode === 'river') {
       this.river = new RiverSystem(this.game.worldGroup, chapter, { camera: this.game.camera, library: this.vessels, surfaces:this.surfaces, quality: this.game.quality.profile,rain });
+      const water=this.river.water.material.uniforms;
+      water.sunDirection.value.copy(this.sunDirection);
+      water.sunColor.value.copy(sun.color);
+      water.sunGlint.value.fromArray(lighting.waterGlint);
     } else if (mode === 'ground' || mode === 'grid') {
       const grid=mode==='grid';
       const ground=frontier?.ground;
@@ -251,12 +266,12 @@ class WorldRenderer {
     roadGeometry.addGroup(0,concreteCount,0);
     roadGeometry.addGroup(concreteCount,topCount,1);
     const roadEdge=this.surfaces.structure(0,'#aeb5ae');
-    const asphalt=createRoadMaterial(this.surfaces,roadTex,biome.id,roadW,look.wet);
+    const asphalt=createRoadMaterial(this.surfaces,roadTex,biome.id,roadW,look.wet,{color:biome.lampColor,strength:lighting.lampStrength});
     const road = new THREE.Mesh(
       roadGeometry,[roadEdge,asphalt]
     );
     road.name='桥面与混凝土桥底';
-    road.position.set(0, -0.36, totalLen / 2 - 14);
+    road.position.set(0,-0.36,totalLen/2+BRIDGE_START);
     road.receiveShadow = true;
     this.game.worldGroup.add(road);
 
@@ -269,11 +284,11 @@ class WorldRenderer {
 
     for (const side of [-1, 1]) {
       const curb = new THREE.Mesh(curbGeo, railMat);
-      curb.position.set(side * (roadW / 2 + 0.21), 0.22, totalLen / 2 - 14);
+      curb.position.set(side * (roadW / 2 + 0.21), 0.22, totalLen/2+BRIDGE_START);
       const topRail = new THREE.Mesh(railCylGeo, railMat);
-      topRail.position.set(side * (roadW / 2 + 0.22), 0.78, totalLen / 2 - 14);
+      topRail.position.set(side * (roadW / 2 + 0.22), 0.78, totalLen/2+BRIDGE_START);
       const guide = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, totalLen), guideMat);
-      guide.position.set(side * (roadW / 2 + 0.02), 0.44, totalLen / 2 - 14);
+      guide.position.set(side * (roadW / 2 + 0.02), 0.44, totalLen/2+BRIDGE_START);
       this.game.worldGroup.add(curb, topRail, guide);
     }
 
@@ -285,7 +300,8 @@ class WorldRenderer {
     let bioSilo=null;
 
     const postGeo = sharedWorldGeo('post', () => new THREE.CylinderGeometry(0.08, 0.12, 2.8, 10));
-    const lampGeo = sharedWorldGeo('lamp', () => new THREE.SphereGeometry(0.22, 12, 10));
+    const lampGeo = sharedWorldGeo('lampLens',()=>new THREE.BoxGeometry(.35,.055,.22));
+    const lampHousingGeo=sharedWorldGeo('lampHousing',()=>new THREE.BoxGeometry(.47,.15,.31));
     const pierGeo = sharedWorldGeo('pier', () => new THREE.CylinderGeometry(0.62, 0.78, 7.2, 12));
     const towerH = 14.8;
     const towerColGeo = sharedWorldGeo('towerCol', () => new THREE.CylinderGeometry(0.32, 0.45, towerH, 12));
@@ -303,14 +319,17 @@ class WorldRenderer {
     const placeGateway=frontier?.gateway && tourGateway(this.game.worldGroup,this.surfaces,roadW,frontier.gateway,lampMat);
     const beamGeo = biome.id !== 'orbital_deck' ? sharedWorldGeo(`beam:${roadW}`, () => new THREE.CapsuleGeometry(0.24, roadW + 1.88, 4, 10)) : null;
 
-    for (let z = -6; z <= totalLen - 14; z += 16) {
+    for(let z=FIRST_LAMP;z<=totalLen+BRIDGE_START;z+=LAMP_SPACING) {
       for (const side of [-1, 1]) {
         const px = side * (roadW / 2 + 0.32);
         const post = new THREE.Mesh(postGeo, postMat);
         post.position.set(px, 1.4, z);
+        post.castShadow=true;
+        const housing=new THREE.Mesh(lampHousingGeo,postMat);
+        housing.position.set(px-side*.18,2.85,z);
         const lamp = new THREE.Mesh(lampGeo, lampMat);
-        lamp.position.set(px - side * 0.18, 2.85, z);
-        this.game.worldGroup.add(post, lamp);
+        lamp.position.set(px-side*.18,2.755,z);
+        this.game.worldGroup.add(post,housing,lamp);
 
         const pier = new THREE.Mesh(pierGeo, pierMat);
         pier.position.set(side * (roadW / 2 - 0.55), -3.8, z);
@@ -318,7 +337,7 @@ class WorldRenderer {
       }
 
       // 每隔 56m 树立主题化桥梁门架（横梁保持 >= 13.4m 高以防滑翔机位遮挡）
-      if (Math.abs((z + 6) % 56) < 1) {
+      if((z-FIRST_LAMP)%56===0) {
         if(placeGateway) {
           placeGateway(z);
         } else if(blockade) {
@@ -345,6 +364,7 @@ class WorldRenderer {
             const tx = side * (roadW / 2 + 0.75);
             const col = new THREE.Mesh(towerColGeo, postMat);
             col.position.set(tx, towerH / 2 - 0.5, z);
+            col.castShadow=true;
             const beacon = new THREE.Mesh(beaconGeo, lampMat);
             beacon.position.set(tx, towerH - 0.2, z);
             this.game.worldGroup.add(col, beacon);
@@ -469,6 +489,17 @@ class WorldRenderer {
 
   updateVisibility(z) {this.budget?.update(z,this.game.quality.profile.distance);}
 
+  updateSun(playerZ) {
+    const sun=this.game.sunLight,z=playerZ+10;
+    // Keep the shadow camera's world-space texel grid stable as the squad moves.
+    const size=(sun.shadow.camera.right-sun.shadow.camera.left)/sun.shadow.mapSize.x;
+    const target=sun.target.position.set(0,0,z);
+    const right=z*this.sunRight.z,up=z*this.sunUp.z;
+    target.addScaledVector(this.sunRight,Math.round(right/size)*size-right);
+    target.addScaledVector(this.sunUp,Math.round(up/size)*size-up);
+    sun.position.copy(target).addScaledVector(this.sunDirection,43);
+  }
+
   dispose() { this.vessels.dispose();this.surfaces.dispose(); }
 
   updateCamera(dt) {
@@ -508,8 +539,6 @@ class WorldRenderer {
       this.game.camera.updateProjectionMatrix();
     }
 
-    this.game.sunLight.position.set(16, 30, this.game.player.z - 8);
-    this.game.sunLight.target.position.set(0, 0, this.game.player.z + 12);
   }
 
   shake(mag, duration) {
