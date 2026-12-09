@@ -1,6 +1,6 @@
 import { CONFIG } from '../data/config.js';
 import { THREE } from '../engine/three.js';
-import { acquireHorizon } from '../rendering/atlas.js';
+import { acquireHorizon,panoramaSettings } from '../rendering/atlas.js';
 import { disposeBranch } from '../rendering/dispose.js';
 import * as Textures from '../rendering/textures.js';
 import { ScenerySystem } from './scenery.js';
@@ -23,6 +23,9 @@ import {surfaceMode} from '../data/surface-modes.js';
 import {bindMaterialEnvironment} from '../rendering/material-environment.js';
 import {rubbleGeometry} from '../rendering/landmark-geometry.js';
 import {addWaterfront} from './waterfront.js';
+import {createTreatmentSilo} from './treatment-silo.js';
+import {createCyberFloorMaterial} from '../rendering/cyber-floor-material.js';
+import {bankHeight} from './shoreline.js';
 
 const _sharedWorldGeos = new Map();
 function sharedWorldGeo(key, create) {
@@ -171,18 +174,21 @@ class WorldRenderer {
 
     const frontier=frontierMap(biome.id);
     const horizon=acquireHorizon(biome.id);
+    const backdrop=panoramaSettings[biome.id];
+    const horizonArc=(backdrop?.arc ?? 1.2)*Math.PI;
+    const horizonHeight=backdrop?.height ?? (hasTerrain?210:236);
+    const horizonRadius=hasTerrain?207:190;
     const skyHorizon = new THREE.Mesh(
-      hasTerrain ? sharedWorldGeo('horizonTerrain', () => new THREE.CylinderGeometry(207,207,210,48,1,true,-Math.PI*.6,Math.PI*1.2))
-        : frontier ? sharedWorldGeo('horizonFrontier', () => new THREE.CylinderGeometry(190,190,236,64,1,true,-Math.PI*.6,Math.PI*1.2))
-        : sharedWorldGeo('horizonCyl', () => new THREE.CylinderGeometry(190,190,118,64,1,true)),
+      sharedWorldGeo(`horizon:${horizonRadius}:${horizonHeight}:${horizonArc}`,()=>
+        new THREE.CylinderGeometry(horizonRadius,horizonRadius,horizonHeight,56,1,true,-horizonArc/2,horizonArc)),
       new THREE.MeshBasicMaterial({
         map:horizon.texture,color:rain?'#CFDCE3':'#FFFFFF',side:THREE.BackSide,
-        transparent: true, opacity:frontier?.horizonOpacity ?? 1,
+        transparent: true, opacity:backdrop?.opacity ?? frontier?.horizonOpacity ?? 1,
         forceSinglePass:true, fog: false, depthWrite: false, toneMapped: false
       })
     );
     skyHorizon.userData.dispose=horizon.release;
-    skyHorizon.position.set(0,frontier?.horizonY ?? (hasTerrain?0:frontier?5:39),0);
+    skyHorizon.position.set(0,backdrop?.y ?? frontier?.horizonY ?? (hasTerrain?0:5),0);
     this.game.skyGroup.add(skyHorizon);
 
     const sunDisc = new THREE.Sprite(
@@ -212,18 +218,12 @@ class WorldRenderer {
       const floor=grid?Textures.createCyberGridTexture():this.surfaces.tile(ground?.tile ?? 'basalt_bank_v1',0,false,'ground');
       this.gridTexture=grid?floor:null;
       floor.wrapS=floor.wrapT=THREE.RepeatWrapping;floor.repeat.set(20, (totalLen + 260) / 14);
-      const surfaceMatOpts = {
-        map:floor,color:ground?.color ?? (grid?'#FFFFFF':'#5E8491'),
-        roughness:grid?.22:.72,metalness:grid?.42:.18
-      };
-      if (grid) {
-        surfaceMatOpts.emissive = new THREE.Color('#2D186B');
-        surfaceMatOpts.emissiveMap = floor;
-        surfaceMatOpts.emissiveIntensity = 0.45;
-      }
+      const material=grid?createCyberFloorMaterial(this.surfaces,floor):new THREE.MeshStandardMaterial({
+        map:floor,color:ground?.color ?? '#5E8491',roughness:.72,metalness:.18
+      });
       const groundMesh = new THREE.Mesh(
         new THREE.PlaneGeometry(360, totalLen + 260),
-        new THREE.MeshStandardMaterial(surfaceMatOpts)
+        material
       );
       groundMesh.name=grid?'赛博虚拟网格':'固定陆地表面';
       groundMesh.rotation.x = -Math.PI / 2;
@@ -272,13 +272,7 @@ class WorldRenderer {
     const cableMat = new THREE.MeshStandardMaterial({ color: '#C2D4EC', metalness: 0.72, roughness: 0.25 });
     const lampMat = new THREE.MeshBasicMaterial({ color: biome.lampColor });
     const pierMat = this.surfaces.structure(0,'#a6aba7');
-    const bioSiloMat = new THREE.MeshStandardMaterial({
-      color: '#254D32',
-      emissive: '#22FF66',
-      emissiveIntensity: 0.22,
-      roughness: 0.35,
-      metalness: 0.45
-    });
+    let bioSilo=null;
 
     const postGeo = sharedWorldGeo('post', () => new THREE.CylinderGeometry(0.08, 0.12, 2.8, 10));
     const lampGeo = sharedWorldGeo('lamp', () => new THREE.SphereGeometry(0.22, 12, 10));
@@ -378,8 +372,12 @@ class WorldRenderer {
           :side * (biome.id === 'harbor' ? 79 + Math.random() * 26 : roadW / 2 + 14 + Math.random() * 18);
         if (biome.id === 'toxic_swamp') {
           const sh = 12 + Math.random() * 14;
-          const silo = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.8, sh, 12), bioSiloMat);
-          silo.position.set(distX, sh / 2 - 6.5, z);
+          bioSilo ||= createTreatmentSilo(this.surfaces);
+          const profile=WATERWAYS.toxic_swamp;
+          const silo=bioSilo.clone();
+          silo.position.set(distX,bankHeight(side*(distX-shoreX(side,z,profile)),z,side,profile),z);
+          silo.scale.set(1+(sh-18)*.025,(sh+4)/18,1+(sh-18)*.025);
+          silo.rotation.y=Math.sin(z*.12)*.43;
           this.game.worldGroup.add(silo);
         } else if (biome.id === 'orbital_deck') {
           const rock=sharedWorldGeo('orbitalAsteroid',rubbleGeometry);

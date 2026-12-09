@@ -1,6 +1,7 @@
 import { THREE } from '../engine/three.js';
 import { ObjectPool } from '../core/runtime.js';
 import { SHOT_STYLES } from '../data/skill-effects.js';
+import {setDroneModel} from '../rendering/player-models.js';
 
 class SkillEffects {
   constructor(game,art) {
@@ -85,15 +86,9 @@ class SkillEffects {
   syncDrones() {
     const player=this.game.player;
     if(!player) return;
-    const kind=this.game.builds.has('assaultWing')?'assault':this.game.builds.has('supplyWing')?'supply':null;
+    const kind=this.game.builds.has('assaultWing')?'assault':this.game.builds.has('supplyWing')?'supply':'scout';
     for(const drone of player.drones) {
-      if(kind && !drone.userData.evolvedFigure) {
-        const figure=this.art.mesh();figure.position.set(0,.7,0);figure.rotation.y=Math.PI;figure.scale.set(1.4,1.4,1);
-        drone.userData.bodyGroup.add(figure);drone.userData.evolvedFigure=figure;
-      }
-      const figure=drone.userData.evolvedFigure;
-      if(figure) {figure.geometry=this.art.geometries[kind==='assault'?13:12];figure.visible=!!kind && this.art.ready;}
-      drone.userData.art.figure.visible=!kind || !this.art.ready;
+      setDroneModel(drone,player.surfaces,kind);
       drone.userData.muzzleSprite.material.color.set(kind==='assault'?'#FFB047':kind==='supply'?'#80F1AC':'#69DFFF');
     }
   }

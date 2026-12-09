@@ -71,6 +71,15 @@ function createSheetCloneTexture(sheetKey, frames, grid = { columns: frames, row
   return tex;
 }
 
+function createCharacterSheetTexture(sheetKey,frames,grid) {
+  const texture=createSheetCloneTexture(sheetKey,frames,grid);
+  // Close actors sample their original frame. Trilinear minification keeps
+  // the alpha silhouettes stable when the camera or squad moves.
+  texture.generateMipmaps=true;
+  texture.minFilter=THREE.LinearMipmapLinearFilter;
+  return texture;
+}
+
 function createContactShadow(radius, sharedMat = true) {
   if (!cache._contactShadowGeo) {
     cache._contactShadowGeo = new THREE.PlaneGeometry(1, 1);
@@ -95,4 +104,4 @@ function createContactShadow(radius, sharedMat = true) {
   return mesh;
 }
 
-export { getSharedGeos, getTransparentFallbackTex, createSheetCloneTexture, createContactShadow };
+export { getSharedGeos, getTransparentFallbackTex, createSheetCloneTexture, createCharacterSheetTexture, createContactShadow };

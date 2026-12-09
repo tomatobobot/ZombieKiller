@@ -1,11 +1,12 @@
-import { Assets } from '../assets/asset-store.js';
 import { CONFIG } from '../data/config.js';
 import { THREE } from '../engine/three.js';
 import { disposeBranch } from '../rendering/dispose.js';
-import { getSharedGeos, createContactShadow, getTransparentFallbackTex } from '../rendering/entity-resources.js';
+import { getSharedGeos, createContactShadow } from '../rendering/entity-resources.js';
 import * as Textures from '../rendering/textures.js';
 import { SUPPORT_ITEMS } from '../data/support-items.js';
 import { buildSupportItem } from '../rendering/support-item-models.js';
+import { createSupplyCrate } from '../rendering/supply-models.js';
+import { createLaunchRamp,createSpeedPlate } from '../rendering/road-fixtures.js';
 
 const SHOOTABLE = new Set(['oilBarrel','cryoBarrel','iceWall','weaponCrate','overdriveBox','airstrikeBeacon','empBomb','goldChest','sawBlade','rewardBubble','spike']);
 const HP_BAR_KINDS = new Set(['iceWall','weaponCrate','spike','overdriveBox','goldChest','sawBlade']);
@@ -22,7 +23,7 @@ function makeBadge(label, accent, w, h, y, z = 0) {
 }
 
 class BreakableProp {
-  constructor(scene, cfg) {
+  constructor(scene, cfg, surfaces) {
     this.scene = scene;
     this.kind = cfg.kind;
     this.x = this.baseX = cfg.x;
@@ -56,14 +57,10 @@ class BreakableProp {
       this.group.add(createContactShadow(0.62), body, rimTop, rimBot);
     };
 
-    const buildCrate = (crateH, color, label, accent) => {
-      const crateTex = Assets?.textures.prop_crate || null;
-      const crateW = crateH * ((Assets && Assets.aspects.prop_crate) || 1.47);
-      this.mainMat = new THREE.MeshBasicMaterial({ map: crateTex || getTransparentFallbackTex(), color, transparent: true, alphaTest: 0.12, side: THREE.DoubleSide, forceSinglePass: true });
-      const plane = new THREE.Mesh(new THREE.PlaneGeometry(crateW, crateH), this.mainMat);
-      plane.position.set(0, crateH / 2, 0); plane.rotation.y = Math.PI;
-      this.group.userData.dispose = Assets.onTextureReady('prop_crate', texture => { this.mainMat.map = texture; this.mainMat.needsUpdate = true; });
-      this.group.add(createContactShadow(0.92), plane, makeBadge(label, accent, 1.42, 0.42, crateH + 0.28, -0.05));
+    const buildCrate = (kind, label, accent) => {
+      const model=createSupplyCrate(surfaces,kind);
+      this.mainMat=model.material;
+      this.group.add(createContactShadow(.92),model,makeBadge(label,accent,1.42,.42,1.36,-.05));
     };
 
     this.supportSpec = SUPPORT_ITEMS[this.kind];
@@ -84,9 +81,9 @@ class BreakableProp {
     } else if (this.kind === 'weaponCrate') {
       const wcfg = CONFIG.WEAPONS[this.weaponId];
       const label = this.rewardType === 'weapon' && wcfg ? wcfg.name : this.rewardType === 'tank' ? '装甲坦克' : this.rewardType === 'drone' ? '战斗无人机' : '+火力强化';
-      buildCrate(1.18, '#FFFFFF', label, wcfg ? wcfg.color : '#0BF8FE');
+      buildCrate('weapon',label,wcfg ? wcfg.color : '#0BF8FE');
     } else if (this.kind === 'overdriveBox') {
-      buildCrate(1.15, '#FFE066', '狂暴空投', '#6CFD0F');
+      buildCrate('overdrive','狂暴空投','#6CFD0F');
     } else if (this.kind === 'rewardBubble') {
       this.mainMat = new THREE.MeshStandardMaterial({ color: '#0BF8FE', emissive: '#2D91FF', emissiveIntensity: 0.45, transparent: true, opacity: 0.65, roughness: 0.1 });
       const orb = new THREE.Mesh(geos.bubbleSphere, this.mainMat); orb.position.y = 1.45;
@@ -107,12 +104,9 @@ class BreakableProp {
       const pack = new THREE.Mesh(geos.ammoPack, this.mainMat); pack.rotation.x = Math.PI / 2; pack.position.y = 0.45;
       this.group.add(createContactShadow(0.42), pack);
     } else if (this.kind === 'jumpRamp') {
-      this.mainMat = new THREE.MeshStandardMaterial({ color: '#FF7B00', emissive: '#FF4E4E', emissiveIntensity: 0.45, roughness: 0.3 });
-      const ramp = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 2.5, 10), this.mainMat);
-      ramp.rotation.set(-0.25, 0, Math.PI / 2); ramp.scale.set(1, 1, 6.2); ramp.position.y = 0.28;
-      const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.9, 12), new THREE.MeshBasicMaterial({ color: '#6CFD0F' }));
-      arrow.rotation.x = Math.PI / 2; arrow.position.set(0, 0.72, 0.2);
-      this.group.add(ramp, arrow);
+      const ramp=createLaunchRamp(surfaces);
+      this.mainMat=ramp.material;
+      this.group.add(createContactShadow(1.02),ramp);
     } else if (this.kind === 'shieldPickup') {
       this.mainMat = new THREE.MeshStandardMaterial({ color: '#0BF8FE', emissive: '#2D91FF', emissiveIntensity: 0.65, transparent: true, opacity: 0.85, roughness: 0.15 });
       const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.46, 0), this.mainMat); core.scale.set(1.0, 1.22, 0.45); core.position.y = 1.15;
@@ -172,12 +166,11 @@ class BreakableProp {
       this.group.add(this.railMesh, createContactShadow(0.85), this.sawDisc);
     } else if (this.kind === 'speedPad') {
       this.mainMat = new THREE.MeshBasicMaterial({ color: '#0BF8FE', transparent: true, opacity: 0.78, side: THREE.DoubleSide, forceSinglePass: true });
-      const pad = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 2.5), new THREE.MeshBasicMaterial({ color: '#102440', transparent: true, opacity: 0.85, side: THREE.DoubleSide, forceSinglePass: true }));
-      pad.rotation.x = -Math.PI / 2; pad.position.y = 0.03; this.group.add(pad);
+      this.group.add(createSpeedPlate(surfaces));
       const chevGeo = new THREE.ConeGeometry(0.48, 0.62, 3);
       for (const oz of [-0.6, 0.15, 0.9]) {
         const chev = new THREE.Mesh(chevGeo, this.mainMat);
-        chev.rotation.x = Math.PI / 2; chev.scale.set(1.3, 1, 0.2); chev.position.set(0, 0.06, oz); this.group.add(chev);
+        chev.rotation.x = Math.PI / 2; chev.scale.set(1.3, 1, 0.12); chev.position.set(0,.165,oz); this.group.add(chev);
       }
       this.orbitMesh = this.group;
     }

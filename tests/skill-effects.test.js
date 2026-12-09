@@ -78,15 +78,17 @@ test('pooled projectiles hit, apply both actual statuses and render the matching
 });
 
 test('support and assault evolutions change actual drones and their separate bolts, without converting the rifle into a drone weapon',()=>{
-  for(const [evolution,kind,cell] of [['supplyWing','supply',12],['assaultWing','assault',13]]) {
+  for(const [evolution,kind] of [['supplyWing','supply'],['assaultWing','assault']]) {
     arena();equip('droneCore','droneRelay',evolution);const primary=volley();
     assert.equal(primary.shotStyle,null);
     const bolts=app.bullets.pool.active.filter(b=>b.isDroneBolt);assert.equal(bolts.length,2);
     assert.ok(bolts.every(b=>b.shotStyle===kind && b.electric));
+    app.player.update(.3,0,6,0);
     for(const drone of app.player.drones) {
-      assert.equal(drone.userData.art.figure.visible,false);
-      assert.equal(drone.userData.evolvedFigure.visible,true);
-      assert.equal(drone.userData.evolvedFigure.geometry,app.skillFxArt.geometries[cell]);
+      const {droneKind,art}=drone.userData;
+      assert.equal(droneKind,kind);
+      assert.equal(art.figure.visible,true);
+      assert.ok(art.material.isMeshStandardMaterial && art.figure.geometry.boundingBox.max.z>.5);
     }
   }
 });

@@ -1,7 +1,7 @@
 import { Assets } from '../assets/asset-store.js';
 import { THREE } from '../engine/three.js';
 import { PLAYER_LOADOUTS } from '../data/player-art.js';
-import { createContactShadow, createSheetCloneTexture } from './entity-resources.js';
+import { createContactShadow, createCharacterSheetTexture } from './entity-resources.js';
 import { createGlowSpriteTexture } from './textures.js';
 
 function setSoldierFrame(figure,frame) {
@@ -44,7 +44,7 @@ function setSoldierWeapon(unit,weaponId) {
     art.figure=art.previous;art.previous=null;
   } else retirePrevious(art);
   if(art.figure) art.previous=art.figure;
-  const texture=createSheetCloneTexture(spec.key,4,spec);
+  const texture=createCharacterSheetTexture(spec.key,4,spec);
   const material=new THREE.MeshBasicMaterial({map:texture,color:'#FFFFFF',transparent:true,opacity:0,alphaTest:.12,side:THREE.DoubleSide,forceSinglePass:true});
   const figure=new THREE.Mesh(art.geometry,material);
   figure.userData.loadoutSpec=spec;

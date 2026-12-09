@@ -1,6 +1,5 @@
 import { DoorEntity } from '../entities/door.js';
 import { BuffGate } from '../entities/gate.js';
-import { BreakableProp } from '../entities/prop.js';
 import { unlockedArsenal } from './weapon-caches.js';
 import { endgameSector } from '../data/endgame-sectors.js';
 
@@ -38,20 +37,20 @@ function populateProceduralChapter(builder, ch) {
   if (lanes >= 3) {
     builder.game.gates.push(new BuffGate(builder.game.scene, { x: x(openLane + 2), z: 24, width: laneW, op: 'shield', value: 2 + Math.floor(ch.id / 25) }));
   }
-  builder.game.props.push(new BreakableProp(builder.game.scene, { kind: rand() > 0.5 ? 'speedPad' : 'roadBullet', x: x(openLane + 1), z: 42, rewardValue: 16 }));
+  builder.addProp({ kind: rand() > 0.5 ? 'speedPad' : 'roadBullet', x: x(openLane + 1), z: 42, rewardValue: 16 });
 
   // 滑翔关卡保留第 4 关同款跳台飞跃体验
   let cursor = 56;
   if (ch.mode === 'GP2003') {
-    builder.game.props.push(new BreakableProp(builder.game.scene, { kind: 'weaponCrate', x: x(1), z: 58, hp: builder.propHp(80 + ch.id * 2), rewardType: 'weapon', weaponId: 'TeslaArc' }));
+    builder.addProp({ kind: 'weaponCrate', x: x(1), z: 58, hp: builder.propHp(80 + ch.id * 2), rewardType: 'weapon', weaponId: 'TeslaArc' });
     builder.spawnSwarm(78, 12 + Math.floor(densityLevel / 8), ch.roadWidth, 'LittleEnemy', hpScale * 0.9, 8);
     for (let l = 0; l < lanes; l++) {
-      builder.game.props.push(new BreakableProp(builder.game.scene, { kind: 'jumpRamp', x: x(l), z: 108 }));
+      builder.addProp({ kind: 'jumpRamp', x: x(l), z: 108 });
     }
     builder.game.doors.push(new DoorEntity(builder.game.scene, { kind: 'LaserDoor', x: x(1), z: 128, width: laneW, hp: builder.propHp(220 + ch.id * 4), rewardUnits: 4 }));
     builder.game.gates.push(new BuffGate(builder.game.scene, { x: x(1), y: 2.3, z: 134, width: laneW, op: 'mulUnit', value: 2 }));
     builder.game.gates.push(new BuffGate(builder.game.scene, { x: x(0), y: 2.3, z: 134, width: laneW, op: 'weapon', weaponId: 'Gatlin' }));
-    builder.game.props.push(new BreakableProp(builder.game.scene, { kind: 'rewardBubble', x: x(lanes - 1), y: 2.2, z: 146, hp: builder.propHp(45), rewardType: 'fireRate', rewardValue: 30 }));
+    builder.addProp({ kind: 'rewardBubble', x: x(lanes - 1), y: 2.2, z: 146, hp: builder.propHp(45), rewardType: 'fireRate', rewardValue: 30 });
     cursor = 178;
   }
 
@@ -92,9 +91,9 @@ function populateProceduralChapter(builder, ch) {
     if (roll === 0) {
       // 油桶 / 冰爆桶 / 电磁炸弹 + 密集尸潮 + 自爆毒尸
       const barrelKind = rand() > 0.65 ? 'empBomb' : rand() > 0.35 ? 'cryoBarrel' : 'oilBarrel';
-      builder.game.props.push(new BreakableProp(builder.game.scene, { kind: barrelKind, x: x(l0), z: cursor, hp: 24 + Math.floor(ch.id * 0.4) }));
+      builder.addProp({ kind: barrelKind, x: x(l0), z: cursor, hp: 24 + Math.floor(ch.id * 0.4) });
       if (rand() > 0.4) {
-        builder.game.props.push(new BreakableProp(builder.game.scene, { kind: barrelKind === 'oilBarrel' ? 'cryoBarrel' : 'oilBarrel', x: x(l2), z: cursor + 2, hp: 24 }));
+        builder.addProp({ kind: barrelKind === 'oilBarrel' ? 'cryoBarrel' : 'oilBarrel', x: x(l2), z: cursor + 2, hp: 24 });
       }
       const swarmCount = Math.min(26, 12 + Math.floor(ch.id * 0.16) + Math.floor(progress * 6));
       builder.spawnSwarm(cursor + 4, swarmCount, ch.roadWidth, 'LittleEnemy', localHp, 8);
@@ -111,14 +110,14 @@ function populateProceduralChapter(builder, ch) {
       const lateArsenal=ch.id>300?[...unlockedArsenal(ch.id).map(weapon=>weapon.id),'PlasmaRailgun','TeslaArc','RocketLauncher']:null;
       const wId = lateArsenal?lateArsenal[(ch.id+Math.floor(waveIdx/5))%lateArsenal.length]:weaponsTier[maxTier];
       const crateKind = ch.biome === 'arctic_glacier' || ch.biome === 'glacier_bastion' ? 'iceWall' : 'weaponCrate';
-      builder.game.props.push(new BreakableProp(builder.game.scene, {
+      builder.addProp({
         kind: crateKind,
         x: x(l0),
         z: cursor,
         hp: builder.propHp(90 + ch.id * 2.2 + progress * 75),
         rewardType: 'weapon',
         weaponId: wId
-      }));
+      });
       const doorKind = progress > 0.35 || ch.id >= 12 ? 'LaserDoor' : 'WoodenDoor';
       builder.game.doors.push(new DoorEntity(builder.game.scene, {
         kind: doorKind,
@@ -129,13 +128,13 @@ function populateProceduralChapter(builder, ch) {
         rewardUnits: 4 + Math.floor(ch.id / 18)
       }));
       const supportPick = rand() > 0.65 ? 'goldChest' : rand() > 0.48 ? 'medKit' : rand() > 0.25 ? 'magnetCore' : 'shieldPickup';
-      builder.game.props.push(new BreakableProp(builder.game.scene, {
+      builder.addProp({
         kind: supportPick,
         x: x(l2),
         z: cursor + 10,
         hp: builder.propHp(140 + ch.id * 2),
         rewardValue: 2 + Math.floor(ch.id / 25)
-      }));
+      });
     } else if (roll === 2) {
       // 战术移动/固定门抉择（倍增 / 无人机 / 坦克 / 铲车 vs 螺丝门/折半门）
       const opPos = progress > 0.55 && rand() > 0.55 ? 'tank' : rand() > 0.68 ? 'drone' : rand() > 0.4 ? 'mulUnit' : 'damage';
@@ -153,14 +152,14 @@ function populateProceduralChapter(builder, ch) {
       builder.spawnSwarm(cursor + 18, 12 + Math.floor(densityLevel * 0.14), ch.roadWidth, 'LittleEnemy', localHp, 7);
     } else if (roll === 3) {
       // 加速带 + 巡逻锯齿机关 / 医疗增援
-      builder.game.props.push(new BreakableProp(builder.game.scene, { kind: 'speedPad', x: x(l0), z: cursor }));
-      builder.game.props.push(new BreakableProp(builder.game.scene, { kind: 'sawBlade', x: 0, z: cursor + 16, hp: builder.propHp(120 + ch.id * 2), moveAmp: Math.min(3.2, ch.roadWidth * 0.28), moveSpeed: 1.8 + Math.min(1.4, ch.id * 0.02) }));
+      builder.addProp({ kind: 'speedPad', x: x(l0), z: cursor });
+      builder.addProp({ kind: 'sawBlade', x: 0, z: cursor + 16, hp: builder.propHp(120 + ch.id * 2), moveAmp: Math.min(3.2, ch.roadWidth * 0.28), moveSpeed: 1.8 + Math.min(1.4, ch.id * 0.02) });
       builder.spawnSwarm(cursor + 24, 14 + Math.floor(densityLevel * 0.16), ch.roadWidth, 'LittleEnemy', localHp, 8);
     } else {
       // 空袭信标 / 狂暴空投 / 地刺障碍阵
       const special = rand() > 0.48 ? 'airstrikeBeacon' : 'overdriveBox';
-      builder.game.props.push(new BreakableProp(builder.game.scene, { kind: special, x: x(l1), z: cursor, hp: builder.propHp(45 + ch.id * 1.6) }));
-      builder.game.props.push(new BreakableProp(builder.game.scene, { kind: 'spike', x: x(l0), z: cursor + 6, hp: builder.propHp(70 + ch.id * 2) }));
+      builder.addProp({ kind: special, x: x(l1), z: cursor, hp: builder.propHp(45 + ch.id * 1.6) });
+      builder.addProp({ kind: 'spike', x: x(l0), z: cursor + 6, hp: builder.propHp(70 + ch.id * 2) });
       builder.spawnSwarm(cursor + 16, 15 + Math.floor(densityLevel * 0.18), ch.roadWidth, 'LittleEnemy', localHp * 1.05, 9);
       builder.spawnWaveRow(cursor + 26, [x(l0), x(l2)], 'PanHuEnemy', localHp);
     }

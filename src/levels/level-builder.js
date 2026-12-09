@@ -65,7 +65,11 @@ class LevelBuilder {
   }
 
   spawnProp(kind, x, z) {
-    const prop = new BreakableProp(this.game.scene, { kind, x, z });
+    return this.addProp({kind,x,z});
+  }
+
+  addProp(cfg) {
+    const prop = new BreakableProp(this.game.scene,cfg,this.game.world.surfaces);
     this.game.props.push(prop);
     return prop;
   }

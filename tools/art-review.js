@@ -258,7 +258,7 @@ async function initialize(game) {
     status.textContent=`按需加载 · ${keys.length}/${Object.keys(app.assets.manifest).length} 张 · 原图 RGBA 估算 ${(bytes/1048576).toFixed(1)} MiB（非实际显存） · 待加载 ${app.assets.pending.size} · 资源错误 ${Object.keys(app.assets.errors).length} · GPU 错误 ${shaderErrors.length} · 已加载：${keys.join(', ')}`;
     return;
   }
-  for (const key of ['biome_horizons_v1', 'harbor_horizon_v2', 'survivors_sheet_v1', 'specialists_sheet_v1', 'zombie_variants_v1', 'marine_painted_metal_v1', 'marine_teak_deck_v1', 'marine_cabin_windows_v1', 'vessel_wake_v1']) {
+  for (const key of ['harbor_horizon_v2','neon_city_horizon_v2','toxic_lowlands_horizon_v2','orbital_station_horizon_v2','survivors_sheet_v1','specialists_sheet_v1','zombie_variants_v1','marine_painted_metal_v1','marine_teak_deck_v1','marine_cabin_windows_v1','vessel_wake_v1']) {
     app.assets.onTextureReady(key, render);
   }
   app.assets.preload().then(render);

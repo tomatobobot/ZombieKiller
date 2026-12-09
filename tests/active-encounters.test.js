@@ -69,11 +69,13 @@ test('mission, hunt and elite branch share the live budget without granting empt
   branch.choose(choice,'elite');assert.equal(choice.state,'missed');assert.equal(branch.active,null);assert.equal(app.expedition.bonusSelected.length,0);
 });
 
-test('ranged casts show atlas shots and trajectories, freeze with pause and release private resources exactly once',()=>{
+test('ranged casts show a solid projectile and a soft trail, freeze with pause and release private resources once',()=>{
   arena();const source=app.levels.spawnEnemy('SpitterEnemy',0,app.player.z+35);source.abilityCooldown=100;
   assert.equal(app.enemyAbilities.cast(source,'spit'),true);const cast=app.enemyAbilities.pending[0],shot=cast.projectile;
   const {figure,core,trail}=shot.userData;assert.equal(source.attackState,'aim');assert.equal(figure.visible,true);
-  assert.equal(figure.material.map,app.skillFxArt.texture);assert.equal(core.visible,false);
+  assert.equal(figure.material.map,app.skillFxArt.texture);
+  assert.ok(core.visible && core.material.isMeshStandardMaterial);
+  assert.ok(figure.material.opacity<.5);
   assert.equal(shot.visible,false);assert.equal(trail.visible,false);
   app.enemyAbilities.update(cast.launchDelay+.25);assert.ok(source.attackProgress>0);assert.equal(cast.launched,true);
   const end=trail.geometry.attributes.position;assert.equal(end.count,2);

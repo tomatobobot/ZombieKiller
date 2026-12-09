@@ -4,7 +4,7 @@ import {createBankProp} from './bank-props.js';
 import {frontierMap} from '../data/frontier-regions.js';
 import {LandmarkDepth} from './landmark-depth.js';
 import {SceneWeather} from './scene-weather.js';
-import {WATERWAYS,LAVA_CHANNEL,shoreX} from '../data/waterways.js';
+import {WATERWAYS,LAVA_CHANNEL,WATER_LEVEL,shoreX} from '../data/waterways.js';
 import {LAVA_BANK_SECTION} from '../data/bank-profiles.js';
 import {bankHeight} from './shoreline.js';
 
@@ -55,11 +55,13 @@ class ScenerySystem {
       ?new THREE.MeshStandardMaterial({map:surfaces.tile('riverbank_gravel_v1'),color:channel.bank,roughness:.93})
       :surfaces.structure(0,'#AAB0A6');
     const plateDepth=channel?1.2:.35,plateGeo=new THREE.BoxGeometry(5.2,plateDepth,5.4);
+    const mountGeo=biome==='orbital_deck'?new THREE.BoxGeometry(4.1,.48,2.6):null;
+    const mountMat=mountGeo?surfaces.structure(1,'#7C92A0'):null;
     const models=new Map();
     for(let i=0,z=10;z<chapter.length-18;i++,z+=30) {
       const side=i%2?-1:1,index=variants[i%variants.length];
       const x=channel?shoreX(side,z,channel)+side*7:side*(chapter.roadWidth*.5+3.3);
-      let top=0,depth=plateDepth;
+      let top=biome==='neon_cyber'?WATER_LEVEL+plateDepth:0,depth=plateDepth;
       if(channel) {
         top=-Infinity;
         let lowest=Infinity;
@@ -81,7 +83,11 @@ class ScenerySystem {
       plate.position.set(x,top-depth/2,z);
       plate.receiveShadow=true;
       this.root.add(plate,model);
-      this.items.push({plane:model,plate,z});
+      const mount=mountGeo?new THREE.Mesh(mountGeo,mountMat):null;
+      if(mount) {
+        mount.name='轨道平台支座';mount.position.set(x-side*2.06,-.57,z);this.root.add(mount);
+      }
+      this.items.push({plane:model,plate,mount,z});
     }
   }
 
@@ -100,6 +106,7 @@ class ScenerySystem {
       item.visible=visible;
       item.plane.visible=visible;
       if(item.plate) item.plate.visible=visible;
+      if(item.mount) item.mount.visible=visible;
     }
     this.depth?.update(dt);
   }

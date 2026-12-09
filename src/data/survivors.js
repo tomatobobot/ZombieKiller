@@ -43,11 +43,19 @@ veterans.forEach(([id,name,color,unlock,reward,effects],cell)=>{
     atlas:'specialists_sheet_v2',row:Math.floor(cell/5),column:cell%5,atlasRows:2,aspect:1536/5/512};
 });
 
+// Sole position measured from the bottom of each source cell at full opacity.
+const specialistGround=[.04,.037,.034,.034,.009,.05,.046,.043,.04,.034,.037,.031,.037,.034,.034];
+const rescueGround=[.039,.033,.025];
+
 function survivorArt(role) {
   const spec = roles[role];
-  return spec.atlas
-    ? { asset: spec.atlas, columns: 5, rows: spec.atlasRows || 3, column: spec.column, row: spec.row, frames: 1, aspect:spec.aspect || 1 }
-    : { asset: 'survivors_sheet_v1', columns: 4, rows: 3, column: 0, row: spec.row, frames: 4 };
+  if(!spec.atlas) return {
+    asset:'survivors_sheet_v1',columns:4,rows:3,column:0,row:spec.row,frames:4,groundMargin:rescueGround[spec.row]
+  };
+  return {
+    asset:spec.atlas,columns:5,rows:spec.atlasRows || 3,column:spec.column,row:spec.row,frames:1,aspect:spec.aspect || 1,
+    groundMargin:spec.atlasRows===2?.03:specialistGround[spec.row*5+spec.column]
+  };
 }
 
 function chapterRoles(chapter) {

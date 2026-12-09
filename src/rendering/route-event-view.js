@@ -1,11 +1,12 @@
 import { THREE } from '../engine/three.js';
-import { createSheetCloneTexture } from './entity-resources.js';
+import { createContactShadow } from './entity-resources.js';
 import { disposeBranch } from './dispose.js';
 import { ROUTE_EVENTS } from '../data/route-events.js';
 import {FRONTIER_EVENTS} from '../systems/frontier-events.js';
 import {FrontierEventView} from './frontier-event-view.js';
 import {ENDGAME_EVENTS} from '../systems/endgame-events.js';
 import {EndgameEventView} from './endgame-event-view.js';
+import {createSupplyCrate,createDroneBody,createChargeBeacon,createCargoSling} from './supply-models.js';
 
 /** One small scene branch per active event. */
 class RouteEventView {
@@ -14,13 +15,18 @@ class RouteEventView {
     const spec=ROUTE_EVENTS[event.kind];
     if(FRONTIER_EVENTS.has(event.kind)) {this.frontier=new FrontierEventView(game,event,this.root);return;}
     if(ENDGAME_EVENTS.has(event.kind)) {this.objective=new EndgameEventView(game,event,this.root,spec);return;}
+    const surfaces=game.world.surfaces;
     if(event.kind==='supply') {
-      this.drone=game.skillFxArt.mesh(12);this.drone.scale.set(2.6,2.6,1);this.root.add(this.drone);
-      const cargoTexture=createSheetCloneTexture('prop_crate',1);
-      this.cargo=new THREE.Mesh(new THREE.PlaneGeometry(1.45,.98),new THREE.MeshBasicMaterial({map:cargoTexture,transparent:true,alphaTest:.1,side:THREE.DoubleSide,forceSinglePass:true}));
-      this.root.add(this.cargo);
+      this.rig=new THREE.Group();
+      this.drone=createDroneBody(surfaces,'supply');
+      this.drone.position.y=2.15;
+      this.cargo=createSupplyCrate(surfaces,'cargo');
+      this.cargo.position.y=.6;
+      this.rig.add(this.drone,this.cargo,createCargoSling(surfaces));
+      this.shadow=createContactShadow(.84);
+      this.root.add(this.shadow,this.rig);
     } else if(event.kind==='charge') {
-      this.beacon=game.skillFxArt.mesh(11);this.beacon.scale.set(1.5,1.5,1);this.root.add(this.beacon);
+      this.beacon=createChargeBeacon(surfaces);this.root.add(this.beacon);
       const w=game.currentChapter.roadWidth/game.currentChapter.lanes*.92;
       this.field=new THREE.Mesh(new THREE.PlaneGeometry(w,10),new THREE.MeshBasicMaterial({color:'#20e6ca',transparent:true,opacity:.3,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true,toneMapped:false}));
       this.field.rotation.x=-Math.PI/2;this.root.add(this.field);
@@ -43,15 +49,16 @@ class RouteEventView {
     const {game}=this,p=game.player,camera=game.camera;
     if(event.kind==='supply') {
       const {x,z}=event.target,bob=Math.sin(event.elapsed*4)*.12;
-      this.drone.position.set(x,2.15+bob,z);this.cargo.position.set(x,.95+bob,z);
-      this.drone.quaternion.copy(camera.quaternion);this.cargo.quaternion.copy(camera.quaternion);
+      this.rig.position.set(x,bob,z);
+      this.rig.rotation.z=-Math.cos(event.elapsed*.9)*.09;
+      this.shadow.position.set(x,.025,z);
     } else if(event.kind==='charge') {
       const x=game.levels.laneX(game.currentChapter,event.lanes[Math.min(1,event.nodes)]),w=game.currentChapter.roadWidth/game.currentChapter.lanes*.46;
       this.field.position.set(x,.07,p.z+2);
       this.field.material.opacity=.3+event.held/1.4*.16;
       for(const edge of this.edges) edge.position.set(x+edge.userData.side*w,.08,p.z+2);
       this.ring.position.set(x,.1,p.z+2);this.ring.scale.setScalar(.85+event.held/1.4*.2);
-      this.beacon.position.set(x,1.2,p.z+6);this.beacon.quaternion.copy(camera.quaternion);
+      this.beacon.position.set(x+Math.sign(x)*w*.82,.045,p.z+6);
     } else {
       event.targets.forEach((enemy,i)=>{
         const mesh=this.marks[i];mesh.visible=!enemy.dead;

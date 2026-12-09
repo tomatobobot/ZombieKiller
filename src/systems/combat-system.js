@@ -3,10 +3,12 @@ import { Audio } from '../platform/audio.js';
 import {FORMATIONS,COUNTER} from '../data/formations.js';
 import {ZTargetIndex} from '../core/z-target-index.js';
 import {ProjectileTrace} from '../core/projectile-trace.js';
+import {THREE} from '../engine/three.js';
 
 class CombatSystem {
   constructor(game) {
     this.game = game;
+    this.supportMuzzle = new THREE.Vector3();
     this.targets={gates:[],doors:[],props:[],enemies:[]};this.trace=new ProjectileTrace();
     this.index={gates:new ZTargetIndex(),doors:new ZTargetIndex(),props:new ZTargetIndex(),enemies:new ZTargetIndex()};
   }
@@ -73,9 +75,7 @@ class CombatSystem {
         }
         const spd = 56;
         for (const drone of this.game.player.drones) {
-          const sx = this.game.player.x + drone.position.x;
-          const sy = this.game.player.y + drone.position.y;
-          const sz = this.game.player.z + drone.position.z + 0.35;
+          const {x:sx,y:sy,z:sz}=drone.userData.muzzleSprite.getWorldPosition(this.supportMuzzle);
           let vx = 0;
           let vz = spd;
           if (targetEnemy) {
@@ -109,12 +109,13 @@ class CombatSystem {
       if (this.game.player.tankFireTimer <= 0) {
         this.game.player.tankFireTimer = 0.85;
         this.game.player.triggerTankRecoil();
-        this.game.vfx.burst(this.game.player.x, this.game.player.y + 1.85, this.game.player.z - 1.45, '#FFAE24', 10, 6.5, 0.85);
-        this.game.vfx.burst(this.game.player.x, this.game.player.y + 1.75, this.game.player.z - 1.55, '#B8C4D4', 5, 3.2, 0.7);
+        const {x,y,z}=this.game.player.tankMesh.userData.muzzleSprite.getWorldPosition(this.supportMuzzle);
+        this.game.vfx.burst(x,y,z,'#FFAE24',10,6.5,.85);
+        this.game.vfx.burst(x,y,z-.1,'#B8C4D4',5,3.2,.7);
         this.game.bullets.spawn({
-          x: this.game.player.x,
-          y: this.game.player.y + 1.65,
-          z: this.game.player.z - 1.25,
+          x,
+          y,
+          z,
           vx: 0,
           vz: 40,
           dmg: 68 * this.game.player.damageMult,

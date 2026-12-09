@@ -4,7 +4,7 @@ import { installBrowser } from './helpers/browser.js';
 import { GameApp } from '../src/app/game-app.js';
 import { Assets } from '../src/assets/asset-store.js';
 import { CONFIG } from '../src/data/config.js';
-import { PLAYER_LOADOUTS, SUPPORT_ART } from '../src/data/player-art.js';
+import { PLAYER_LOADOUTS } from '../src/data/player-art.js';
 import { updateSoldierArt } from '../src/rendering/soldier-art.js';
 import { readRgbaPng } from './helpers/png.js';
 
@@ -62,13 +62,21 @@ test('rapid interrupted weapon switches keep at most two figures and dispose all
   app.startChapter(2);assert.equal(disposed,maps);assert.equal(app.scene.getObjectById(unit.id)===undefined,true);
 });
 
-test('all support gear uses the generated atlas and appears with a bounded fade',()=>{
+test('all four support vehicles have lit volume, shared surface tiles and a bounded fade',()=>{
   app.startChapter(4);const p=app.player;
   p.enableTank();p.enableDrone();p.enableBulldozer();p.setSkateboardVisible(true);
   const supports=[p.tankMesh,p.drones[0],p.bulldozerMesh,p.skateMesh];
-  assert.equal(supports.length,Object.keys(SUPPORT_ART).length);
   p.update(.11,.11,6,0);
   assert.ok(supports.every(g=>g.userData.art.material.opacity>0 && g.userData.art.material.opacity<1));
   p.update(.2,.31,6,0);
-  assert.ok(supports.every(g=>g.userData.art.material.map.source===Assets.textures.player_supports_v1.source));
+  for(const support of supports) {
+    const {figure,material}=support.userData.art;
+    const {min,max}=figure.geometry.boundingBox;
+    assert.ok(max.x-min.x>.45 && max.y-min.y>.1 && max.z-min.z>.55);
+    assert.equal(material.map.userData.asset,'infrastructure_surfaces_v1');
+    assert.ok(material.isMeshStandardMaterial && material.depthWrite);
+  }
+  const hull=p.tankMesh.userData.art.figure.geometry;
+  app.startChapter(1);app.player.enableTank();
+  assert.equal(app.player.tankMesh.userData.art.figure.geometry,hull);
 });

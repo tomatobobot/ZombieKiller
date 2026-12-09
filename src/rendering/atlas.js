@@ -9,21 +9,26 @@ const themeOrder = ['harbor', 'sunset_canyon', 'arctic_glacier', 'desert_ruins',
 const mountainHorizons = { sunset_canyon: 'canyon_horizon_v2', arctic_glacier: 'glacier_horizon_v2', desert_ruins: 'desert_horizon_v2', lava_foundry: 'volcanic_horizon_v2' };
 const frontierHorizons=Object.fromEntries(FRONTIER_MAPS.map(r=>[r.biome,r.horizon]));
 const gradedHorizons=new Set(['mirror_reservoir','blacksand_shipyard','rainforest_citadel','overgrown_city']);
+const panoramaSettings={
+  harbor:{asset:'harbor_horizon_v2',arc:1.02,height:118,y:29,fade:[.52,.8]},
+  neon_cyber:{asset:'neon_city_horizon_v2',arc:.88,height:146,y:23,fade:[.57,.9]},
+  toxic_swamp:{asset:'toxic_lowlands_horizon_v2',arc:.9,height:130,y:-2,fade:[.36,.59],opacity:.67},
+  orbital_deck:{asset:'orbital_station_horizon_v2',arc:.9,height:146,y:23,fade:[.9,1]}
+};
 
-function atlasCell(key,columns,rows,column,row,groundFade=[.88,1]) {
+function panoramaTexture(key,groundFade) {
   const canvas = document.createElement('canvas');
-  canvas.width = key.includes('_horizon_v') ? 2172 : 384;
-  canvas.height = key.includes('_horizon_v') ? 724 : 512;
+  canvas.width = 2172;
+  canvas.height = 724;
   const tex = new THREE.CanvasTexture(canvas);
+  tex.name=key;
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
   const cancel=Assets.onTextureReady(key, (source) => {
     const ctx = canvas.getContext('2d');
     const image = source.image;
-    const sw = image.width / columns;
-    const sh = image.height / rows;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(image, column * sw + 1, row * sh + 1, sw - 2, sh - 2, 0, 0, canvas.width, canvas.height);
+    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
     // Blend the top into the existing dome; keep the horizon landmarks opaque.
     const fade = ctx.createLinearGradient(0, 0, 0, canvas.height);
     fade.addColorStop(0, 'rgba(255,255,255,0)');
@@ -33,15 +38,13 @@ function atlasCell(key,columns,rows,column,row,groundFade=[.88,1]) {
     ctx.globalCompositeOperation = 'destination-in';
     ctx.fillStyle = fade;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    if(Object.values({...mountainHorizons,...frontierHorizons}).includes(key)) {
-      const sides = ctx.createLinearGradient(0, 0, canvas.width, 0);
-      sides.addColorStop(0, 'rgba(255,255,255,0)');
-      sides.addColorStop(0.1, 'rgba(255,255,255,1)');
-      sides.addColorStop(0.9, 'rgba(255,255,255,1)');
-      sides.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = sides;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-    }
+    const sides = ctx.createLinearGradient(0, 0, canvas.width, 0);
+    sides.addColorStop(0, 'rgba(255,255,255,0)');
+    sides.addColorStop(0.1, 'rgba(255,255,255,1)');
+    sides.addColorStop(0.9, 'rgba(255,255,255,1)');
+    sides.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = sides;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.globalCompositeOperation = 'source-over';
     tex.needsUpdate = true;
   });
@@ -69,15 +72,10 @@ function horizonEntry(biome) {
     horizons.set(biome,existing);
     return existing;
   }
-  const index = Math.max(0, themeOrder.indexOf(biome));
-  const panorama=mountainHorizons[biome] || frontierHorizons[biome];
-  const groundFade=gradedHorizons.has(biome)?[.43,.7]:Object.hasOwn(TERRAIN_PROFILES,biome)?[.62,.91]:undefined;
-  const entry = panorama ? atlasCell(panorama,1,1,0,0,groundFade)
-    : biome === 'harbor' ? atlasCell('harbor_horizon_v2',1,1,0,0)
-    : atlasCell('biome_horizons_v1',4,2,index%4,Math.floor(index/4));
-  const {texture}=entry;
-  texture.wrapS = panorama ? THREE.ClampToEdgeWrapping : THREE.MirroredRepeatWrapping;
-  texture.repeat.set(panorama ? 1 : biome === 'harbor' ? 3 : 8, 1);
+  const settings=panoramaSettings[biome];
+  const panorama=settings?.asset ?? mountainHorizons[biome] ?? frontierHorizons[biome] ?? panoramaSettings.harbor.asset;
+  const groundFade=settings?.fade ?? (gradedHorizons.has(biome)?[.43,.7]:Object.hasOwn(TERRAIN_PROFILES,biome)?[.62,.91]:[.88,1]);
+  const entry = panoramaTexture(panorama,groundFade);
   horizons.set(biome,entry);
   return entry;
 }
@@ -101,4 +99,4 @@ function acquireHorizon(biome) {
   }};
 }
 
-export {acquireHorizon,horizonTexture,mountainHorizons,themeOrder};
+export {acquireHorizon,horizonTexture,mountainHorizons,themeOrder,panoramaSettings};

@@ -1,9 +1,10 @@
 import { THREE } from '../engine/three.js';
+import {setSupportOpacity} from './player-models.js';
 
 const point=new THREE.Vector3();
 const tankBounds={},unitBounds={};
 
-// Project the art planes, rather than relying on squad count or one camera angle.
+// Use the depth of both the equipment hull and the soldier's animation plane.
 function projectBounds(mesh,camera,bounds,inset=0) {
   if(!mesh?.visible) return false;
   const geometry=mesh.geometry;
@@ -16,8 +17,8 @@ function projectBounds(mesh,camera,bounds,inset=0) {
   mesh.updateWorldMatrix(true,false);
   bounds.left=bounds.bottom=bounds.near=Infinity;
   bounds.right=bounds.top=bounds.far=-Infinity;
-  for(let i=0;i<4;i++) {
-    point.set(i&1?right:left,i&2?top:bottom,0).applyMatrix4(mesh.matrixWorld).project(camera);
+  for(let i=0;i<8;i++) {
+    point.set(i&1?right:left,i&2?top:bottom,i&4?box.max.z:box.min.z).applyMatrix4(mesh.matrixWorld).project(camera);
     if(!Number.isFinite(point.x+point.y+point.z)) return false;
     bounds.left=Math.min(bounds.left,point.x);bounds.right=Math.max(bounds.right,point.x);
     bounds.bottom=Math.min(bounds.bottom,point.y);bounds.top=Math.max(bounds.top,point.y);
@@ -47,7 +48,7 @@ function updateTankOcclusion(tank,units,camera,dt) {
   art.occluded=occluded;
   const target=occluded ? .24 : 1;
   art.opacityScale+=(target-art.opacityScale)*(1-Math.exp(-Math.max(0,dt)*(occluded?18:6)));
-  art.material.opacity=art.blend*art.opacityScale;
+  setSupportOpacity(art);
 }
 
 export { updateTankOcclusion };

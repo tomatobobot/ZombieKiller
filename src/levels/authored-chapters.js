@@ -1,6 +1,5 @@
 import { DoorEntity } from '../entities/door.js';
 import { BuffGate } from '../entities/gate.js';
-import { BreakableProp } from '../entities/prop.js';
 
 // Declarative authored layouts for chapters 1–8.
 // Entries: ['g', laneOrX, z, op, value, extra?] | ['d', kind, laneOrX, z, hp, rewardUnits]
@@ -196,7 +195,7 @@ function populateAuthoredChapter(builder, ch) {
       const [, kind, pos, z, extra] = entry;
       const cfg = { kind, x: resolveX(builder, ch, pos), z, ...extra };
       if (cfg.scaled) { cfg.hp = builder.propHp(cfg.hp); delete cfg.scaled; }
-      builder.game.props.push(new BreakableProp(scene, cfg));
+      builder.addProp(cfg);
     } else if (tag === 's') {
       builder.spawnSwarm(entry[1], entry[2], ch.roadWidth, entry[3], entry[4], entry[5]);
     } else if (tag === 'r') {

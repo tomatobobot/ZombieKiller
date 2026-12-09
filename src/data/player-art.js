@@ -29,5 +29,4 @@ Object.assign(PLAYER_LOADOUTS,{
   "StormCarbine":{"key":"player_loadouts_d_v1","sourceSize":[1448,1086],"columns":4,"rows":3,"row":1,"column":0,"frames":4,"frameRects":[[0,362,362,362],[362,362,362,362],[724,362,362,362],[1086,362,362,362]],"muzzleFrames":[[0.7154696,0.038674],[0.6629834,0.0359116],[0.6187845,0.0414365],[0.5745856,0.0359116]],"muzzleScale":0.21},
   "ShardCannon":{"key":"player_loadouts_d_v1","sourceSize":[1448,1086],"columns":4,"rows":3,"row":2,"column":0,"frames":4,"frameRects":[[0,724,362,362],[362,724,362,362],[724,724,362,362],[1086,724,362,362]],"muzzleFrames":[[0.7209945,0.0414365],[0.6685083,0.038674],[0.6243094,0.0469613],[0.5745856,0.038674]],"muzzleScale":0.21}
 });
-const SUPPORT_ART = { drone:0, tank:1, bulldozer:2, skateboard:3 };
-export { PLAYER_LOADOUTS, SUPPORT_ART };
+export { PLAYER_LOADOUTS };

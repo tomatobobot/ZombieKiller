@@ -108,6 +108,9 @@ test('all map themes have distinct cached horizon cells and bounded weather', ()
     const texture = horizonTexture(biome);
     textures.add(texture);
     assert.equal(texture, horizonTexture(biome));
+    assert.equal(texture.image.width,2172);
+    assert.equal(texture.image.height,724);
+    assert.equal(texture.repeat.x,1);
     const ch = CONFIG.CHAPTERS.find(c => c.biome === biome);
     const scenery = new ScenerySystem(new THREE.Group(), ch);
     const count = scenery.particles.geometry.attributes.position.count;

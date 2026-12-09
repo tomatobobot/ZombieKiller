@@ -3,7 +3,9 @@ import { Assets } from '../assets/asset-store.js';
 
 /** Generated tiles are shared across chapters. Only this library owns their GPU lifetime. */
 class WorldSurfaceLibrary {
-  constructor({assets=Assets}={}) {this.assets=assets;this.tiles=new Map();this.materials=new Map();this.cancelLoads=[];this.disposed=false;}
+  constructor({assets=Assets}={}) {
+    this.assets=assets;this.tiles=new Map();this.materials=new Map();this.geometries=new Map();this.cancelLoads=[];this.disposed=false;
+  }
   tile(asset,cell=0,data=false,usage='') {
     if(this.disposed) throw new Error('World surface library has been disposed');
     const id=`${asset}:${cell}:${data}${usage?`:${usage}`:''}`;
@@ -35,6 +37,14 @@ class WorldSurfaceLibrary {
     const material=new THREE.MeshStandardMaterial(options);
     material.name=name;material.userData.shared=true;
     this.materials.set(name,material);return material;
+  }
+  geometry(name,create) {
+    if(!this.geometries.has(name)) {
+      const geometry=create();
+      geometry.userData.shared=true;
+      this.geometries.set(name,geometry);
+    }
+    return this.geometries.get(name);
   }
   structure(cell=0,color='#ffffff') {
     const tile=this.tile('infrastructure_surfaces_v1',cell);
@@ -82,7 +92,8 @@ class WorldSurfaceLibrary {
     if(this.disposed) return;this.disposed=true;
     this.cancelLoads.splice(0).forEach(cancel=>cancel());
     this.tiles.forEach(texture=>texture.dispose());this.materials.forEach(material=>material.dispose());
-    this.tiles.clear();this.materials.clear();
+    this.geometries.forEach(geometry=>geometry.dispose());
+    this.tiles.clear();this.materials.clear();this.geometries.clear();
   }
 }
 export { WorldSurfaceLibrary };

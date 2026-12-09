@@ -201,7 +201,7 @@ class GameApp {
           this.currentChapter = ch;
           this._clearLevelEntities();
           this.world.build(ch);
-          this.player = new PlayerGroupController(this.scene, ch.startUnits, () => {});
+          this.player = new PlayerGroupController(this.scene, ch.startUnits, () => {}, this.world.surfaces);
           this.ui.showScreen('lobby');
           this.ui.syncStartOverlay();
         },
@@ -415,7 +415,7 @@ class GameApp {
 
     this.player = new PlayerGroupController(this.scene, ch.startUnits, (cnt) => {
       this.ui.dom.squadCount.textContent = cnt.toString();
-    });
+    }, this.world.surfaces);
     this.player.damageMult = ch.startingDamage || 1;
     if(ch.startingWeapon) this.player.setWeapon(ch.startingWeapon);
 

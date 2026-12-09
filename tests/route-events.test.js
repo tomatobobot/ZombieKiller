@@ -83,17 +83,25 @@ test('bounties require actual combat kills; despawn and missed targets cannot pr
   assert.equal(system.completed,0);assert.equal(system.missed,1);assert.equal(event.targets[0].routeEscaped,true);
 });
 
-test('events freeze during pause and choice, expire without penalties, cancel at encounters, and release scene resources on restart',()=>{
-  let {system,event}=arena('supply');const root=system.view.root,geometry=system.view.cargo.geometry;
-  let disposed=0;geometry.addEventListener('dispose',()=>disposed++);
+test('solid route objectives freeze during pause, release private materials and reuse their geometry',()=>{
+  let {system,event}=arena('supply');
+  const {root,drone,cargo}=system.view,geometry=cargo.geometry;
+  for(const model of [drone,cargo]) {
+    assert.ok(model.material.isMeshStandardMaterial);
+    assert.ok(model.geometry.boundingBox.max.z-model.geometry.boundingBox.min.z>.8);
+  }
+  let disposed=0;cargo.material.addEventListener('dispose',()=>disposed++);
   const targetZ=event.target.z,playerZ=app.player.z,gold=app.runGold;
   for(const state of ['PAUSED','CHOOSING']) {app.fsm.changeState(state);system.update(20);assert.equal(event.elapsed,0);assert.equal(event.target.z,targetZ);}
   app.fsm.changeState('PLAYING');system.update(8.01);
   assert.equal(system.missed,1);assert.equal(app.runGold,gold);assert.equal(app.player.z,playerZ);
   assert.equal(root.parent,null);assert.equal(disposed,1);
-  ({system,event}=arena('charge'));system.update(.1,true);
+  ({system,event}=arena('charge'));
+  assert.ok(system.view.beacon.material.isMeshStandardMaterial);
+  system.update(.1,true);
   assert.equal(system.active,null);assert.equal(event.state,'missed');
   ({system,event}=arena('supply'));const oldRoot=system.view.root;
+  assert.equal(system.view.cargo.geometry,geometry);
   app.startChapter(3);assert.equal(oldRoot.parent,null);assert.equal(system.active,null);assert.equal(system.completed,0);
   assert.equal(system.begin(event),false);assert.equal(app.scene.children.some(n=>n.name.startsWith('途中事件:')),false);
 });

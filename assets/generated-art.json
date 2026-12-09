@@ -90,6 +90,7 @@
     },
     {
       "file": "biome_horizons_v1.png",
+      "archived": true,
       "grid": {
         "columns": 4,
         "rows": 2
@@ -1143,6 +1144,36 @@
       "tool": "Built-in image_gen",
       "prompt": "Photographic ultrawide ancient stone city in tropical forest after rain, worn gray retaining terraces, moss, weathered gates, spreading jungle canopies and humid jade daylight.",
       "notes": "Original 2172x724 forest ruin panorama."
+    },
+    {
+      "file": "neon_city_horizon_v2.png",
+      "grid": {
+        "columns": 1,
+        "rows": 1
+      },
+      "tool": "Built-in image_gen",
+      "prompt": "Use case: photorealistic-natural. Asset type: wide distant environment panorama for an original third-person bridge survival game. Output wide landscape, ideal 3:1. Abandoned futuristic coastal megacity at rainy blue hour, realistic high-rise architecture, wet dark concrete and unlit glass, with restrained cyan, purple and magenta architectural lighting. Ground-level elevated bridge viewpoint, horizon about 57% down. Dense skyline recedes into violet blue-grey rain haze. Center 30% is a broad low opening between dark tower groups, since a separately rendered game bridge will lead into it. The lower quarter dissolves naturally into distant low smoke and no sharp foreground buildings, only distant roofs. Make the lower framing and sky low-contrast to blend into game fog. Cinematic photographic industrial realism and materials, dark slate blue and muted lavender, a handful of reflections, readable tones, no giant glowing billboards. No text, typographic signs, characters, traffic, near cars, rails, bridge, road, GUI, frame, repeated skyline tiles, pixel art, illustration outlines or watermark.",
+      "notes": "Dedicated 2172×724 distant panorama. Runtime terrain, structures and weather are separate scene layers."
+    },
+    {
+      "file": "toxic_lowlands_horizon_v2.png",
+      "grid": {
+        "columns": 1,
+        "rows": 1
+      },
+      "tool": "Built-in image_gen",
+      "prompt": "Use case: photorealistic-natural. Asset type: wide distant environment panorama for an original third-person bridge survival game. Output wide landscape, ideal 3:1. An evacuated brownfield refinery beyond a broad misty brackish tidal marsh, realistically shot from an elevated bridge shore, under muted olive grey overcast. Distant pipes, steel structure rack, stacks and a few concrete cylindrical tanks sit back at the far left and right. A soft open estuary gap at the center 30% behind a separately rendered bridge. The bottom quarter is a continuous low olive-grey fog belt with faint reed banks, no hard shoreline seam. Weathered galvanized steel, faded concrete, sparse moss, warm amber marker lights, muted tones. Natural hazy industrial photography with distinct middle and distant bands. No green neon sludge, buildings in foreground, water waves in foreground, playable bridge, road, people, signs, text, frame, logo, repeating tiles or pixel art.",
+      "notes": "Dedicated 2172×724 distant panorama. Runtime terrain, structures and weather are separate scene layers."
+    },
+    {
+      "file": "orbital_station_horizon_v2.png",
+      "grid": {
+        "columns": 1,
+        "rows": 1
+      },
+      "tool": "Built-in image_gen",
+      "prompt": "Use case: stylized-concept. Asset type: wide distant deep space environment panorama for an original 3D survival game. Output wide landscape, ideal 3:1. Photoreal hard science fiction view from orbit near a faded blue-grey gas giant: distant cold star field, narrow elliptic blue planet limb and subtle dusty ring arc low off to one side, two distant modular research installations with dim pinlights, credible thin radiator panels, restrained cyan and blue-purple bounce light. Keep a deep dark unobstructed center opening at eye level for the separately rendered floating gameplay bridge. The features are all enormous but distant, positioned to either side in asymmetrical balance. Upper half mainly blue-black space, lower far horizon thin atmospheric scattering, no star or building patterns repeated. Cohesive contrast, no chunky icons, no retro pixel-art, no giant moon centered, no cockpit, no road, no foreground platform, no people, no writing, no logo or border.",
+      "notes": "Dedicated 2172×724 distant panorama. Runtime terrain, structures and weather are separate scene layers."
     }
   ]
 }

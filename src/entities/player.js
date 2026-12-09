@@ -7,7 +7,8 @@ import { updateTankOcclusion } from '../rendering/tank-occlusion.js';
 import {FORMATION_COOLDOWN} from '../data/formations.js';
 
 class PlayerGroupController {
-  constructor(scene, initialCount, onCountChanged) {
+  constructor(scene, initialCount, onCountChanged, surfaces) {
+    this.surfaces = surfaces;
     this.scene = scene;
     this.group = new THREE.Group();
     this.unitsRoot = new THREE.Group();
@@ -159,7 +160,7 @@ class PlayerGroupController {
       return;
     }
     this.hasTank = true;
-    this.tankMesh = createTankMesh();
+    this.tankMesh = createTankMesh(this.surfaces);
     this.tankMesh.position.set(0, 0, -2.05);
     this.group.add(this.tankMesh);
     this.triggerLevelUpRing('#6CFD0F');
@@ -171,7 +172,7 @@ class PlayerGroupController {
       return;
     }
     this.hasBulldozer = true;
-    this.bulldozerMesh = createBulldozerMesh();
+    this.bulldozerMesh = createBulldozerMesh(this.surfaces);
     this.bulldozerMesh.position.set(0, 0, 1.68);
     this.group.add(this.bulldozerMesh);
     this.triggerLevelUpRing('#FFD23F');
@@ -179,7 +180,7 @@ class PlayerGroupController {
 
   setSkateboardVisible(visible) {
     if (visible && !this.skateMesh) {
-      this.skateMesh = createSkateboardMesh();
+      this.skateMesh = createSkateboardMesh(this.surfaces);
       this.group.add(this.skateMesh);
     }
     if (this.skateMesh) {
@@ -260,7 +261,7 @@ class PlayerGroupController {
 
   enableDrone() {
     if (this.droneCount < 2) {
-      const mesh = createDroneMesh();
+      const mesh = createDroneMesh(this.surfaces);
       this.drones.push(mesh);
       this.droneCount = this.drones.length;
       this.group.add(mesh);
@@ -446,11 +447,7 @@ class PlayerGroupController {
         this.tankRecoilTimer -= dt;
         const k = Math.max(0, Math.sin((Math.max(0, this.tankRecoilTimer) / 0.22) * Math.PI));
         bodyGroup.position.z = -k * 0.34;
-        bodyGroup.scale.set(1 + k * 0.05, 1 - k * 0.06, 1);
-      } else {
-        bodyGroup.position.z = 0;
-        bodyGroup.scale.set(1, 1, 1);
-      }
+      } else bodyGroup.position.z = 0;
 
       if (muzzleSprite) {
         if (this.tankMuzzleTimer > 0) {

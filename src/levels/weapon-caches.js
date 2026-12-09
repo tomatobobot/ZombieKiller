@@ -1,5 +1,4 @@
 import { WEAPONS } from '../data/weapons.js';
-import { BreakableProp } from '../entities/prop.js';
 
 const expansionWeapons=Object.values(WEAPONS).filter(weapon=>weapon.unlock);
 
@@ -20,12 +19,11 @@ function populateWeaponCache(builder,chapter) {
     for(let lane=0;lane<chapter.lanes;lane++) {
       const x=builder.laneX(chapter,(lane+chapter.id)%chapter.lanes);
       if(blockers.some(b=>Math.abs(b.z-z)<9 && Math.abs(b.x-x)<(b.width?b.width/2+1:(b.radius || .8)+1))) continue;
-      const crate=new BreakableProp(builder.game.scene,{
+      const crate=builder.addProp({
         kind:'weaponCrate',x,z,hp:builder.propHp(120+Math.min(chapter.id,300)*.7),
         rewardType:'weapon',weaponId:weapon.id
       });
       crate.arsenalCache=true;
-      builder.game.props.push(crate);
       return crate;
     }
   }

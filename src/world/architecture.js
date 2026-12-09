@@ -19,6 +19,12 @@ function addBuilding(root,library,{biome,x,z,width,height}) {
   root.add(body);
   const roof=library.structure(3),concrete=library.structure(0);
   const top=ground+height;
+  if(biome==='neon_cyber') {
+    const apron=texturedBox(width+3.4,.62,width+2.8,concrete,x,ground+.28,z,5);
+    const pedestal=texturedBox(width+.95,1.48,width+.86,roof,x,ground+.91,z);
+    apron.name='湿地混凝土街区基座';
+    pedestal.name='楼底设备层';root.add(apron,pedestal);
+  }
   const cap=texturedBox(width+.3,.28,width+.3,concrete,x,top+.13,z);
   cap.name='建筑压顶';root.add(cap);
   const service=texturedBox(width*.48,1.2,width*.45,roof,x+width*.12,top+.88,z+width*.1);
