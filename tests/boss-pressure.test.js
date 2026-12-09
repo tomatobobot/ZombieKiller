@@ -19,15 +19,16 @@ function arena(biome='harbor',distance=12,count=40) {
 function tick(seconds) {for(let t=0;t<seconds-1e-6;t+=.025) app.bosses.update(.025);}
 function weapon() {app.bosses.update(BOSS_COMBAT.opening+.01);if(app.bosses.enrageTimer>0) tick(.7);assert.equal(app.bosses.phase.kind,'weapon');return app.bosses.phase;}
 
-test('the real battle loop wakes the boss before distant rifle hits and launches a weapon before the old 28m activation point',()=>{
+test('the real battle loop lets a distant boss fire before the rifle reaches it',()=>{
   const boss=arena('harbor',70,20);let firstHit=null,fired=null;
-  for(let i=0;i<180 && !boss.dead;i++) {
+  for(let i=0;i<360 && !boss.dead && (!firstHit || !fired);i++) {
     app.fsm.update(1/60);
-    if(firstHit===null && boss.hp<boss.maxHp) firstHit={engaged:app.bossEngaged,distance:boss.z-app.player.z};
+    if(firstHit===null && boss.hp<boss.maxHp) firstHit={engaged:app.bossEngaged,time:app.runTime,distance:boss.z-app.player.z};
     if(!fired && app.bosses.phase?.kind==='weapon' && app.bosses.phase.fired) fired={time:app.runTime,distance:boss.z-app.player.z};
   }
   assert.ok(firstHit && firstHit.engaged && firstHit.distance>28);
   assert.ok(fired && fired.time<1.2 && fired.distance>45);
+  assert.ok(fired.time<firstHit.time);
 });
 
 test('offscreen bosses stay inactive, and damage in visible combat range wakes them immediately',()=>{

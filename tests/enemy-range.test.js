@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {installBrowser} from './helpers/browser.js';
 import {GameApp} from '../src/app/game-app.js';
 import {CONFIG} from '../src/data/config.js';
-import {ENEMY_ATTACKS,ENEMY_PRESSURE,ENEMY_ENGAGEMENT,isRangedAttack,attackKind,enemyAwakeDistance} from '../src/data/enemy-tactics.js';
+import {BOSS_COMBAT} from '../src/data/bosses.js';
+import {ENEMY_ATTACKS,ENEMY_PRESSURE,ENEMY_ENGAGEMENT,isRangedAttack,enemyAwakeDistance} from '../src/data/enemy-tactics.js';
 
 installBrowser();const originalRandom=Math.random;Math.random=()=>.25;
 const app=new GameApp({persist:false,autoStartLoop:false});after(()=>{app.destroy();Math.random=originalRandom;});
@@ -60,7 +61,7 @@ test('far projectiles add reaction time, lead forward travel once and preserve d
   }
 });
 
-test('hidden, fading and out-of-view actors cannot start attacks; melee actors keep their near activation window',()=>{
+test('hidden and fading actors cannot cast; melee and short-range casters approach before they are in range',()=>{
   for(const mode of ['hidden','fading','distant']) {
     arena();const e=app.levels.spawnEnemy('MortarEnemy',0,mode==='distant'?90:72);e.abilityCooldown=0;
     if(mode==='hidden')e.group.visible=false;
@@ -70,9 +71,13 @@ test('hidden, fading and out-of-view actors cannot start attacks; melee actors k
       e.group.visible=true;e.spawnFade=1;app.enemyAbilities.update(.01);assert.equal(app.enemyAbilities.pending.length,1);
     }
   }
-  arena();const melee=app.levels.spawnEnemy('LittleEnemy',0,70),ranged=app.levels.spawnEnemy('MortarEnemy',2,70);
-  melee.update(.1,0,0,0,6);ranged.update(.1,0,0,0,6);
-  assert.equal(melee.z,70);assert.ok(ranged.z<70);assert.equal(enemyAwakeDistance(melee),52);
+  arena();
+  for(const type of ['LittleEnemy','LeechEnemy']) {
+    const enemy=app.levels.spawnEnemy(type,0,ENEMY_ENGAGEMENT.near+1);enemy.abilityCooldown=0;
+    enemy.update(.1,0,0,0,6);assert.equal(enemy.z,ENEMY_ENGAGEMENT.near+1);
+    enemy.z=70;enemy.update(.1,0,0,0,6);assert.ok(enemy.z<70);
+  }
+  app.enemyAbilities.update(.01);assert.equal(app.enemyAbilities.pending.length,0);
 });
 
 test('expanded engagement uses the original attack slots in every difficulty and freezes long-shot timers on menus',()=>{
@@ -87,12 +92,52 @@ test('expanded engagement uses the original attack slots in every difficulty and
   }
 });
 
-test('the player retains the real railgun range while enemies never fire from beyond their visible engagement cap',()=>{
-  arena();const enemy=app.levels.spawnEnemy('MortarEnemy',0,100);enemy.abilityCooldown=0;
+test('all weapons and support shots limit travel distance independently of projectile speed',()=>{
+  arena();
+  for(const weapon of Object.values(CONFIG.WEAPONS)) {
+    app.player.setWeapon(weapon.id);app.player.update(.3,0,6,0);
+    app.player.fireTimer=0;app.combat.updateShooting(0);
+    assert.ok(weapon.range<=CONFIG.WEAPONS.SiegeRailgun.range && weapon.range<ENEMY_ENGAGEMENT.near);
+    assert.ok(app.bullets.pool.active.length>0);
+    for(const b of app.bullets.pool.active) {
+      assert.ok(Math.abs(Math.hypot(b.vx,b.vz)*b.life-weapon.range)<1e-8,weapon.id);
+      assert.ok(Math.abs(Math.hypot(b.vx,b.vz)-weapon.bulletSpeed)<1e-8,weapon.id);
+    }
+    app.bullets.clear();
+  }
+  app.player.enableDrone();app.player.enableTank();app.combat.updateShooting(0);
+  const drone=app.bullets.pool.active.find(b=>b.isDroneBolt),tank=app.bullets.pool.active.find(b=>b.isTankShell);
+  assert.equal(drone.life*drone.vz,36);
+  assert.equal(tank.life*tank.vz,44);
+});
+
+test('mortars can return fire beyond railgun distance and the old offscreen hit can no longer land',()=>{
+  arena();
   const gun=CONFIG.WEAPONS.SiegeRailgun;app.player.setWeapon(gun.id);app.player.update(.3,0,6,0);
+  const far=app.levels.spawnEnemy('MortarEnemy',0,100);
+  const mortar=app.levels.spawnEnemy('MortarEnemy',0,80);
+  const near=app.levels.spawnEnemy('MortarEnemy',0,gun.range-1);
+  near.abilityCooldown=100;far.abilityCooldown=mortar.abilityCooldown=0;
   app.player.fireTimer=0;app.combat.updateShooting(0);
-  for(const b of app.bullets.pool.active){b.x=0;b.vx=0;}
-  for(let i=0;i<74;i++){app.enemyAbilities.update(1/60);app.combat.updateBullets(1/60);}
-  assert.ok(enemy.hp<enemy.maxHp);assert.equal(app.enemyAbilities.stats.started,0);
-  assert.equal(gun.bulletSpeed,85);assert.equal(gun.life || 1.25,1.25);
+  for(const b of app.bullets.pool.active) {b.x=0;b.vx=0;b.vz=gun.bulletSpeed;}
+  app.enemyAbilities.update(.01);
+  assert.deepEqual(app.enemyAbilities.pending.map(c=>c.source),[mortar]);
+  app.combat.updateBullets(1.3);
+  assert.equal(far.hp,far.maxHp);
+  assert.equal(mortar.hp,mortar.maxHp);
+  assert.ok(near.hp<near.maxHp);
+});
+
+test('a boss can begin its weapon windup outside the longest squad weapon range',()=>{
+  app.startChapter(125);
+  const {boss,player}=app;
+  const distance=CONFIG.WEAPONS.SiegeRailgun.range+7;
+  assert.ok(distance<BOSS_COMBAT.range);
+  player.setWeapon('SiegeRailgun');player.z=boss.z-distance;player.x=player.targetX=boss.x;
+  player.update(.3,0,app.currentChapter.roadWidth/2,0);
+  app.bosses.update(BOSS_COMBAT.opening+.01);
+  assert.equal(app.bossEngaged,true);
+  assert.equal(app.bosses.phase?.kind,'weapon');
+  player.fireTimer=0;app.combat.updateShooting(0);app.combat.updateBullets(1.3);
+  assert.equal(boss.hp,boss.maxHp);
 });

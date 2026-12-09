@@ -5,6 +5,9 @@ import {ZTargetIndex} from '../core/z-target-index.js';
 import {ProjectileTrace} from '../core/projectile-trace.js';
 import {THREE} from '../engine/three.js';
 
+const DRONE_RANGE=36,DRONE_SHOT_SPEED=56;
+const TANK_RANGE=44,TANK_SHOT_SPEED=40;
+
 class CombatSystem {
   constructor(game) {
     this.game = game;
@@ -28,6 +31,7 @@ class CombatSystem {
       const formation=FORMATIONS[this.game.player.formationMode];
       this.game.player.triggerMuzzleFlash(counter?'#FFE29B':elements.color,this.game.muzzleScratch);
       const dmgPerBullet = wcfg.dmg * this.game.player.getPowerScale()*(counter?COUNTER.damage:1);
+      const life=wcfg.range/wcfg.bulletSpeed;
 
       for (const m of this.game.muzzleScratch) {
         for (let p = 0; p < wcfg.pellets; p++) {
@@ -47,7 +51,7 @@ class CombatSystem {
             armorPierce:Math.min(.7,formation.armorPierce+(wcfg.armorPierce || 0)),counter,
             knockback:counter?COUNTER.knockback:wcfg.knockback || 0,
             splashRadius: wcfg.splashRadius,
-            life: wcfg.life || 1.25,
+            life,
             chainCount: Math.max(wcfg.chainCount || 0,this.game.builds.has('stormLink')?1:0),
             chainRadius: wcfg.chainRadius || 3.6,
             slowFactor: wcfg.slowFactor,
@@ -63,8 +67,8 @@ class CombatSystem {
       if (this.game.player.droneFireTimer <= 0) {
         this.game.player.droneFireTimer = this.game.builds.droneInterval();
         let targetEnemy = null;
-        let bestDistSq = 36 * 36;
-        const px = this.game.player.x, pz = this.game.player.z, minDz = pz - 2, maxDz = pz + 36;
+        let bestDistSq = DRONE_RANGE * DRONE_RANGE;
+        const px = this.game.player.x, pz = this.game.player.z, minDz = pz - 2, maxDz = pz + DRONE_RANGE;
         for (const e of this.game.enemies) {
           if (e.dead || e.z < minDz || e.z > maxDz) continue;
           const dx = e.x - px, dz = e.z - pz, d2 = dx * dx + dz * dz;
@@ -73,17 +77,16 @@ class CombatSystem {
             targetEnemy = e;
           }
         }
-        const spd = 56;
         for (const drone of this.game.player.drones) {
           const {x:sx,y:sy,z:sz}=drone.userData.muzzleSprite.getWorldPosition(this.supportMuzzle);
           let vx = 0;
-          let vz = spd;
+          let vz = DRONE_SHOT_SPEED;
           if (targetEnemy) {
             const dx = targetEnemy.x - sx;
             const dz = targetEnemy.z - sz;
             const len = Math.hypot(dx, dz) || 1;
-            vx = (dx / len) * spd;
-            vz = (dz / len) * spd;
+            vx = (dx / len) * DRONE_SHOT_SPEED;
+            vz = (dz / len) * DRONE_SHOT_SPEED;
           }
           this.game.bullets.spawn({
             ...this.game.builds.projectile(wcfg,true),
@@ -94,7 +97,7 @@ class CombatSystem {
             vz,
             dmg: 22 * this.game.player.damageMult * (this.game.player.droneDamageMult || 1) * this.game.builds.droneDamage(),
             pierce: 1,
-            life: 0.9,
+            life: DRONE_RANGE/DRONE_SHOT_SPEED,
             isDroneBolt: true,
             chainCount: this.game.builds.has('droneRelay') ? 1 : 0, chainRadius: 3.6
           });
@@ -117,7 +120,8 @@ class CombatSystem {
           y,
           z,
           vx: 0,
-          vz: 40,
+          vz: TANK_SHOT_SPEED,
+          life: TANK_RANGE/TANK_SHOT_SPEED,
           dmg: 68 * this.game.player.damageMult,
           color: '#FF9E1B',
           pierce: 1,

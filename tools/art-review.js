@@ -697,7 +697,7 @@ function previewRange(snapshot=false) {
     app.fsm.changeState('PAUSED');app.ui.dom.pauseModal.classList.add('hidden');
   }
   app.ui.syncTopHud();render();
-  status.textContent='远距离对射：喷吐者从 62m、炮尸从 78m 接战；落点锁定，远射增加预警时间';
+  status.textContent=`远距离对射 · 加特林射程 ${app.config.WEAPONS.Gatlin.range} 米 · 喷吐者和炮尸会先预警开火`;
 }
 document.getElementById('preview-upgrade').onclick = previewUpgrade;
 function previewEvolution() {

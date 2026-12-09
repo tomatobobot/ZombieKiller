@@ -3,7 +3,7 @@ const ENEMY_PRESSURE = {
   hard:{slots:3,stagger:.28,windup:.88,cooldown:.86},
   nightmare:{slots:4,stagger:.24,windup:.8,cooldown:.74}
 };
-const ENEMY_ENGAGEMENT={near:52,far:84,visibleAhead:85,longShotFrom:48,longShotSpeed:80,longShotExtraMax:.45};
+const ENEMY_ENGAGEMENT={near:78,far:84,visibleAhead:85,longShotFrom:48,longShotSpeed:80,longShotExtraMax:.45};
 const ENEMY_ATTACKS = {
   swipe:{range:4.6,windup:.78,radius:1.35,cooldown:2,squadFraction:.035},
   pounce:{range:22,windup:.9,radius:1.05,cooldown:4.2,dash:.38,squadFraction:.065},
@@ -50,7 +50,9 @@ const isChannel=kind=>kind==='heal' || kind==='summon' || !!ENEMY_ATTACKS[kind]?
 const isRangedAttack=kind=>kind==='spit' || kind==='frost' || !!ENEMY_ATTACKS[kind]?.projectile;
 function enemyAwakeDistance(enemy) {
   const kind=attackKind(enemy);
-  return isRangedAttack(kind)?Math.min(ENEMY_ENGAGEMENT.far,ENEMY_ATTACKS[kind].range+2):ENEMY_ENGAGEMENT.near;
+  const {near,far}=ENEMY_ENGAGEMENT;
+  // Short-range casters also start closing the gap as soon as the squad is visible.
+  return isRangedAttack(kind)?Math.max(near,Math.min(far,ENEMY_ATTACKS[kind].range+2)):near;
 }
 function attackWarning(kind,distance,pressure) {
   const spec=ENEMY_ATTACKS[kind];
