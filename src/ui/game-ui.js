@@ -1,26 +1,18 @@
 import { CONFIG } from '../data/config.js';
 import { Audio } from '../platform/audio.js';
 import { EventScope } from '../platform/event-scope.js';
-import { setSurvivorPortrait } from './survivor-portrait.js';
 import { UpgradeCanvas } from './upgrade-picker.js';
 import { InterfaceCanvas } from './interface-canvas.js';
 import { mountInterfaceAccessibility } from './interface-accessibility.js';
-import { setSkillArt } from './skill-art.js';
 import { noticeVisual } from './combat-feedback.js';
 
 const DOM_IDS = {
-  shell:'game-shell', topHud:'top-hud', expeditionHud:'expedition-hud', objectiveTitle:'objective-title',
-  objectiveDetail:'objective-detail', objectiveArt:'objective-art', routeOptions:'route-options',
-  supplyOption:'route-supply', eliteOption:'route-elite', routeProgress:'route-progress', routeStage:'route-stage',
+  shell:'game-shell', topHud:'top-hud', expeditionHud:'expedition-hud',
   upgradeModal:'upgrade-modal', upgradeChoices:'upgrade-choices', upgradeSubtitle:'upgrade-subtitle',
-  levelText:'hud-level-text', squadCount:'hud-squad-count', goldCount:'hud-gold-count',
-  weaponDot:'hud-weapon-dot', weaponName:'hud-weapon-name', shieldPill:'hud-shield-pill', shieldCount:'hud-shield-count',
-  dronePill:'hud-drone-pill', droneCount:'hud-drone-count', rescueCount:'hud-rescue-count',
-  radio:'rescue-radio', radioName:'radio-name', radioPortrait:'radio-portrait',
-  supportRoster:'support-roster', rosterMembers:'roster-members', resRescues:'res-rescues',
-  skillDock:'skill-dock', btnSkill:'btn-skill', btnDodge:'btn-dodge', skillFill:'skill-fill', skillText:'skill-text',
+  radio:'rescue-radio', supportRoster:'support-roster', resRescues:'res-rescues',
+  skillDock:'skill-dock', btnSkill:'btn-skill', btnDodge:'btn-dodge',
   btnFormation:'btn-formation', btnMute:'btn-mute', btnPause:'btn-pause', btnHome:'btn-home',
-  weaponToast:'weapon-toast', toastTitle:'toast-title', toastArt:'toast-art',
+  weaponToast:'weapon-toast',
   startOverlay:'start-overlay', startStageBadge:'start-stage-badge', difficultyPills:'difficulty-pills',
   btnStartSelected:'btn-start-selected', btnLobbyMute:'btn-lobby-mute',
   pauseModal:'pause-modal', pauseInfo:'pause-level-info', btnResume:'btn-resume',
@@ -37,6 +29,8 @@ class GameUI {
     this.events = new EventScope();
     this.difficultyEvents = new EventScope();
     this.upgradeEvents = new EventScope();
+    this.accessibilityValues = new WeakMap();
+    this.previewHidden = new Set();
   }
 
   bindUI() {
@@ -44,14 +38,6 @@ class GameUI {
     this.dom = Object.fromEntries(Object.entries(DOM_IDS).map(([k, id]) => [k, document.getElementById(id)]));
     this.interface = new InterfaceCanvas(this.game, this);
     this.upgradePicker = new UpgradeCanvas(this.game, this.dom, this.upgradeEvents);
-    setSkillArt(document.getElementById('route-supply-art'), 'recovery');
-    setSkillArt(document.getElementById('route-elite-art'), 'elite');
-
-    const syncMuteButtons = () => {
-      const icon = Audio.muted ? '🔇' : '🔊';
-      this.dom.btnMute.textContent = this.dom.btnLobbyMute.textContent = icon;
-    };
-    syncMuteButtons();
     for (const id of ['quality-lobby', 'quality-pause']) {
       const control = document.getElementById(id);
       this.events.listen(control, 'click', e => e.stopPropagation());
@@ -60,13 +46,10 @@ class GameUI {
     }
     this.syncQuality();
 
-    const toggleMute = e => { if (e) e.stopPropagation(); Audio.toggleMute(); syncMuteButtons(); };
+    const toggleMute = e => { if (e) e.stopPropagation(); Audio.toggleMute(); };
     this.events.listen(this.dom.btnMute, 'click', () => toggleMute());
     this.events.listen(this.dom.btnLobbyMute, 'click', toggleMute);
-    this.events.listen(this.dom.btnFormation, 'click', () => {
-      if (!this.game.player) return;
-      this.dom.btnFormation.textContent = this.game.player.toggleFormation() === 'circle' ? '阵形: 圆形' : '阵形: 三角';
-    });
+    this.events.listen(this.dom.btnFormation, 'click', () => this.game.player?.toggleFormation());
     const startSelected = e => { e.stopPropagation(); Audio.unlock(); this.game.startChapter(this.game.selectedChapterId); };
     this.events.listen(this.dom.btnStartSelected, 'click', startSelected);
     this.events.listen(this.dom.startOverlay, 'pointerdown', e => {
@@ -88,21 +71,17 @@ class GameUI {
 
   showScreen(screen) {
     this.screen = screen; this.interface.resetInput();
+    this.previewHidden.clear();
     this.interface.canvas.inert = screen === 'choosing';
     this.dom.shell.classList.toggle('choosing', screen === 'choosing');
     for (const node of [this.dom.topHud, this.dom.expeditionHud, this.dom.supportRoster]) node.inert = screen === 'choosing';
     if (screen !== 'choosing') this.upgradePicker.hide();
     this.dom.upgradeModal.classList.toggle('hidden', screen !== 'choosing');
-    this.dom.expeditionHud.classList.toggle('hidden', !['playing', 'paused', 'choosing'].includes(screen));
     this.dom.startOverlay.classList.toggle('hidden', screen !== 'lobby');
     this.dom.topHud.classList.toggle('hidden', screen === 'lobby');
-    this.dom.pauseModal.classList.toggle('hidden', screen !== 'paused');
     this.dom.resultModal.classList.toggle('hidden', screen !== 'result');
     if (this.dom.skillDock) this.dom.skillDock.classList.toggle('hidden', screen !== 'playing');
-    if (screen !== 'playing') this.dom.weaponToast.classList.add('hidden');
-    this.dom.radio.classList.toggle('hidden', screen !== 'playing' || !(this.game.radioTimer > 0));
-    this.dom.supportRoster.classList.toggle('hidden', screen === 'lobby');
-    this.syncDodgeUi();
+    if (screen !== 'playing') this.toastView=null;
   }
 
   renderDifficultyPills() {
@@ -123,23 +102,23 @@ class GameUI {
     }
   }
 
-  syncExpedition({ title, detail, progress, completed, kind = 'holdout', selected, instruction, ...event }) {
-    this.expeditionView = { title, detail, progress, completed, kind, selected, instruction, ...event };
-    this.dom.expeditionHud.classList.toggle('hidden', this.game.bossEngaged || !['PLAYING', 'PAUSED', 'CHOOSING'].includes(this.game.fsm.currentStateId));
-    this.dom.expeditionHud.title = event.routeVisual?'':instruction || detail;
-    this.dom.expeditionHud.ariaLabel = kind==='branch'?`${title}，${detail}。${instruction}`
-      : event.routeVisual==='reward'?`${title}，完成`
-        : event.routeEvent?`${title}，${detail}${event.time===null?'，完成':`，剩余 ${event.time} 秒`}`
-          : `${title}，${detail}，任务 ${completed}/3`;
-    setSkillArt(this.dom.objectiveArt, kind === 'hunt' || kind === 'branch' ? 'elite' : kind);
-    this.dom.objectiveTitle.textContent = title;
-    this.dom.objectiveDetail.textContent = detail;
-    this.dom.routeOptions.classList.toggle('hidden', kind !== 'branch');
-    this.dom.supplyOption.classList.toggle('selected', selected === 'supply');
-    this.dom.eliteOption.classList.toggle('selected', selected === 'elite');
-    const shownProgress=event.routeVisual==='reward'?100:event.eventProgress===undefined?progress:event.eventProgress*100;
-    this.dom.routeProgress.style.width = `${shownProgress}%`;
-    this.dom.routeStage.textContent = event.routeEvent ? (event.time === null ? '✓' : `${event.time}s`) : `${completed}/3`;
+  syncExpedition(mission) {this.expeditionView=mission;}
+
+  get expeditionVisible() {
+    return !this.game.bossEngaged && !this.previewHidden.has('expedition')
+      && (this.screen==='playing' || this.screen==='paused' || this.screen==='choosing');
+  }
+  get rosterVisible() {return this.screen!=='lobby' && !this.previewHidden.has('roster');}
+  get pauseVisible() {return this.screen==='paused' && !this.previewHidden.has('pause');}
+  get radioNotice() {return this.screen==='playing' && this.game.radioTimer>0 ? this.radioView : null;}
+  get toastNotice() {return this.screen==='playing' && this.game.toastTimer>0 ? this.toastView : null;}
+  get dodgeDisabled() {
+    const {dodge,subFsm,player}=this.game;
+    return this.screen!=='playing' || !player?.count || subFsm.currentStateId==='FLYING' || dodge.cooldown>0 || dodge.active;
+  }
+  setPreviewHidden(panel,hidden=true) {
+    if(hidden) this.previewHidden.add(panel);else this.previewHidden.delete(panel);
+    this.interface.dirty=true;
   }
 
   showUpgrades(ids, encounterName) { this.upgradePicker.show(ids, encounterName); }
@@ -165,6 +144,13 @@ class GameUI {
 
   showResult(isVictory) {
     const rating = this.game.performance.result || this.game.performance.snapshot(isVictory);
+    const {player,currentChapter,runGold,runTime,rescuedRoles,survivors,kills}=this.game;
+    const result=this.resultView={
+      victory:isVictory,rating,kills,maxSquad:player?.maxReachedCount ?? 0,
+      gold:isVictory?runGold:Math.floor(runGold*.5),time:`${runTime.toFixed(1)}s`,
+      rescues:`${rescuedRoles.length} / ${survivors.length}`,
+      nextLabel:currentChapter.id<CONFIG.CHAPTERS.length?'下一关':'重玩第 1 关'
+    };
     this.showScreen('result');
     this.dom.resultBox.classList.toggle('victory', isVictory);
     this.dom.resultBox.classList.toggle('defeat', !isVictory);
@@ -174,89 +160,75 @@ class GameUI {
     this.dom.resultSubtitle.textContent = isVictory
       ? `${this.game.currentChapter.name} 挑战成功！完成 ${this.game.expedition.completed}/3 项任务`
       : '小队全员阵亡，重新集结火力再战一次吧！';
-    this.dom.resKills.textContent = this.game.kills.toString();
-    this.dom.resMaxSquad.textContent = (this.game.player ? this.game.player.maxReachedCount : 1).toString();
-    this.dom.resGold.textContent = (isVictory ? this.game.runGold : Math.floor(this.game.runGold * 0.5)).toString();
-    this.dom.resTime.textContent = `${this.game.runTime.toFixed(1)}s`;
-    this.dom.resRescues.textContent = `${this.game.rescuedRoles.length} / ${this.game.survivors.length}`;
-    this.dom.btnNextLevel.textContent = this.game.currentChapter.id < CONFIG.CHAPTERS.length ? '下一关' : '重玩第 1 关';
+    this.dom.resKills.textContent = String(result.kills);
+    this.dom.resMaxSquad.textContent = String(result.maxSquad);
+    this.dom.resGold.textContent = String(result.gold);
+    this.dom.resTime.textContent = result.time;
+    this.dom.resRescues.textContent = result.rescues;
+    this.dom.btnNextLevel.textContent = result.nextLabel;
     this.dom.btnNextLevel.classList.toggle('hidden', !isVictory);
   }
 
   showToast(badge, title, desc) {
     const notice = noticeVisual(badge, title);
     if (!notice) return;
-    this.toastView = notice;
-    setSkillArt(this.dom.toastArt, notice.art);
-    this.dom.toastTitle.textContent = notice.title;
-    this.dom.weaponToast.title = this.dom.weaponToast.ariaLabel = `${badge}：${title}。${desc || ''}`;
-    this.dom.radio.classList.add('hidden'); this.game.radioTimer = 0;
-    this.dom.weaponToast.classList.remove('hidden');
+    this.toastView = {...notice,announcement:`${badge}：${title}。${desc || ''}`};
+    this.game.radioTimer = 0;
     this.game.toastTimer = 1.25;
   }
 
-  renderSupportRoster() {
-    this.dom.rosterMembers.innerHTML = '';
-    for (const npc of this.game.survivors) {
-      const member = document.createElement('div');
-      member.className = 'roster-member'; member.dataset.role = npc.role;
-      member.title = `${npc.spec.name}：${npc.spec.reward}`;
-      const portrait = document.createElement('span'); portrait.className = 'survivor-portrait';
-      setSurvivorPortrait(portrait, npc.role);
-      const name = document.createElement('span'); name.textContent = npc.spec.name;
-      member.appendChild(portrait); member.appendChild(name);
-      this.dom.rosterMembers.appendChild(member);
-    }
-  }
-
-  syncTopHud() {
-    const p = this.game.player;
-    if (!p) return;
-    const wcfg = CONFIG.WEAPONS[p.weaponId] || CONFIG.WEAPONS.PuTongiNanAK;
-    const diff = this.game.activeDiff || this.game._getDiff();
-    this.dom.levelText.textContent = `第 ${this.game.currentChapter.id}/${CONFIG.CHAPTERS.length} 关 · ${diff.name}`;
-    this.dom.squadCount.textContent = p.count.toString();
-    this.dom.goldCount.textContent = this.game.runGold.toString();
-    this.dom.rescueCount.textContent = `${this.game.rescuedRoles.length}/${this.game.survivors.length}`;
-    for (const item of this.dom.supportRoster.querySelectorAll('[data-role]')) {
-      item.classList.toggle('rescued', this.game.rescuedRoles.includes(item.dataset.role));
-    }
-    this.dom.weaponName.textContent = wcfg.name;
-    this.dom.weaponDot.style.background = this.dom.weaponDot.style.color = wcfg.color;
-    if (this.dom.shieldPill) { this.dom.shieldPill.classList.toggle('hidden', p.shield <= 0); this.dom.shieldCount.textContent = p.shield.toString(); }
-    if (this.dom.dronePill) { this.dom.dronePill.classList.toggle('hidden', p.droneCount <= 0); this.dom.droneCount.textContent = p.droneCount.toString(); }
-    this.syncSkillUi(); this.syncDodgeUi();
-    this.dom.btnFormation.textContent = p.formationMode === 'circle' ? '阵形: 圆形' : '阵形: 三角';
-    this.dom.btnFormation.title = p.formationMode === 'circle' ? '圆阵：分散火力覆盖两侧；切换为三角阵集中破甲' : '三角阵：集中火力、穿透部分护甲；切换为圆阵扩大覆盖';
-  }
-
-  syncDodgeUi() {
-    if (!this.dom?.btnDodge) return;
-    const dodge = this.game.dodge, playing = this.game.fsm.currentStateId === 'PLAYING', airborne = this.game.subFsm.currentStateId === 'FLYING';
-    this.dom.btnFormation.disabled = !playing || this.game.player?.formationCooldown > 0;
-    const label = airborne ? '闪避 · 滑翔中' : dodge.cooldown > 0 ? `闪避 ${(Math.ceil(dodge.cooldown * 10) / 10).toFixed(1)}s` : '↔ 闪避';
-    if (this.dom.btnDodge.textContent !== label) this.dom.btnDodge.textContent = label;
-    this.dom.btnDodge.disabled = !playing || airborne || dodge.cooldown > 0;
-    this.dom.btnDodge.classList.toggle('ready', !this.dom.btnDodge.disabled);
-  }
-
-  syncSkillUi() {
-    if (!this.dom.btnSkill) return;
-    const pct = Math.max(0, Math.min(100, Math.floor(this.game.skillEnergy || 0))), ready = pct >= 100;
-    if (this.dom.skillFill) this.dom.skillFill.style.width = `${pct}%`;
-    if (this.dom.skillText) this.dom.skillText.textContent = ready ? '⚡ 轰炸' : `⚡ ${pct}%`;
-    this.dom.btnSkill.classList.toggle('ready', ready);
-  }
-
   showRadio(npc, rescued) {
-    this.radioView = { role: npc.role, name: npc.spec.name, rescued };
-    this.dom.radioName.textContent = `${npc.spec.name} ${rescued ? '✓' : '＋'}`;
-    this.dom.radio.title = rescued ? npc.spec.reward : npc.spec.radio;
-    setSurvivorPortrait(this.dom.radioPortrait, npc.role);
-    this.dom.radio.style.setProperty('--radio-color', npc.spec.color);
-    this.dom.weaponToast.classList.add('hidden'); this.game.toastTimer = 0;
-    this.dom.radio.classList.remove('hidden');
+    const {name,reward,radio}=npc.spec;
+    this.radioView = {role:npc.role,name,rescued,announcement:`${name}，${rescued?reward:radio}`};
+    this.game.toastTimer = 0;
     this.game.radioTimer = rescued ? 1.5 : 1.1;
+  }
+
+  publishAccessibility(node,field,value) {
+    let fields=this.accessibilityValues.get(node);
+    if(!fields) {fields={};this.accessibilityValues.set(node,fields);}
+    if(fields[field]===value) return;
+    fields[field]=value;
+    if(field==='visible') node.classList.toggle('hidden',!value);
+    else node[field]=value;
+  }
+
+  syncAccessibility() {
+    const {dom,game:g}=this,p=g.player,m=this.expeditionView;
+    const publish=(node,field,value)=>this.publishAccessibility(node,field,value);
+    const playing=this.screen==='playing';
+    const diff=g.activeDiff || g._getDiff();
+    publish(dom.pauseModal,'visible',this.pauseVisible);
+    if(this.pauseVisible) publish(dom.pauseInfo,'textContent',`${g.currentChapter.name} (${diff.name})`);
+    publish(dom.expeditionHud,'visible',Boolean(m && this.expeditionVisible));
+    publish(dom.supportRoster,'visible',this.rosterVisible);
+    for(const [node,notice] of [[dom.radio,this.radioNotice],[dom.weaponToast,this.toastNotice]]) {
+      publish(node,'visible',Boolean(notice));
+      publish(node,'textContent',notice?.announcement ?? '');
+    }
+    const audio=Audio.muted?'取消静音':'静音';
+    publish(dom.btnMute,'ariaLabel',audio);publish(dom.btnLobbyMute,'ariaLabel',audio);
+    if(!p || this.screen==='lobby') return;
+    const weapon=CONFIG.WEAPONS[p.weaponId] || CONFIG.WEAPONS.PuTongiNanAK;
+    const stats=`第 ${g.currentChapter.id} 关，${diff.name}，队员 ${p.count}，金币 ${g.runGold}，${weapon.name}，护盾 ${p.shield}，无人机 ${p.droneCount}，救援 ${g.rescuedRoles.length}/${g.survivors.length}`;
+    publish(dom.topHud,'ariaLabel',stats);
+    if(this.rosterVisible) {
+      const roster=g.survivors.map(npc=>`${npc.spec.name}${g.rescuedRoles.includes(npc.role)?'已归队':'待救援'}，${npc.spec.reward}`).join('。');
+      publish(dom.supportRoster,'ariaLabel',roster?`本局救援支援，${roster}`:'本局救援支援');
+    }
+    if(m && this.expeditionVisible) {
+      const distance=Number.isFinite(m.distance)?`约 ${Math.ceil(m.distance/10)*10} 米`:m.detail;
+      const summary=m.kind==='branch'?`${m.title}，${distance}。${m.instruction}`
+        : m.routeEvent?`${m.title}，${m.time===null?'完成':`${m.detail}，剩余 ${m.time} 秒`}`
+          : `${m.title}，${distance}，任务 ${m.completed}/3${m.instruction?`。${m.instruction}`:''}`;
+      publish(dom.expeditionHud,'ariaLabel',summary);
+    }
+    publish(dom.btnFormation,'disabled',!playing || p.formationCooldown>0);
+    publish(dom.btnFormation,'ariaLabel',p.formationMode==='circle'?'圆阵，切换为三角阵':'三角阵，切换为圆阵');
+    publish(dom.btnDodge,'disabled',this.dodgeDisabled);
+    publish(dom.btnDodge,'ariaLabel',g.subFsm.currentStateId==='FLYING'?'滑翔中，无法闪避':g.dodge.cooldown>0?`横向闪避，冷却约 ${Math.ceil(g.dodge.cooldown)} 秒`:'横向闪避');
+    publish(dom.btnSkill,'disabled',!playing || g.skillEnergy<100);
+    publish(dom.btnSkill,'ariaLabel',g.skillEnergy>=100?'轨道轰炸':'轨道轰炸充能中');
   }
 
   dispose() {

@@ -55,14 +55,10 @@ class RescueSystem {
     this.game.vfx.shockwave(npc.x, 0.1, npc.z, npc.spec.color, 2.6, 0.4);
     this.game.hud.spawnFloater(npc.x, 2.5, npc.z, `${npc.spec.name}归队!`, npc.spec.color, 20, 1.1);
     this.game.ui.showRadio(npc, true);
-    this.game.ui.syncTopHud();
   }
 
   update(dt) {
-    if (this.game.radioTimer > 0) {
-      this.game.radioTimer -= dt;
-      if (this.game.radioTimer <= 0) this.game.ui.dom.radio.classList.add('hidden');
-    }
+    this.game.radioTimer=Math.max(0,this.game.radioTimer-dt);
     for (const npc of this.game.survivors) {
       npc.update(dt, this.game.runTime, this.game.player);
       if (npc.rescued || npc.missed || npc.disposed || this.game.player.count <= 0) continue;

@@ -17,7 +17,10 @@ class InterfaceCanvas {
     this.layout=interfaceLayout(this.width,this.height,readSafeInsets(this.canvas));this.hudInset=this.layout.hudBottom;
     this.resetInput();
   }
-  resetInput() {this.pressed=null;this.focused=this.hovered=null;this.generation++;this.dirty=true;}
+  resetInput() {
+    if(this.hovered) this.canvas.style.cursor='default';
+    this.pressed=null;this.focused=this.hovered=null;this.generation++;this.dirty=true;
+  }
   point(e) {
     const r=this.canvas.getBoundingClientRect();
     return {x:(e.clientX-r.left)*this.width/Math.max(1,r.width),y:(e.clientY-r.top)*this.height/Math.max(1,r.height)};
@@ -36,8 +39,11 @@ class InterfaceCanvas {
       const p=this.point(e);
       if(this.pressed?.pointerId===e.pointerId && Math.hypot(p.x-this.pressed.x,p.y-this.pressed.y)>12) this.pressed.cancelled=true;
       const id=e.pointerType==='touch'?null:interfaceHit(this.hits,p.x,p.y)?.id;
-      if(id!==this.hovered || this.pressed) {this.hovered=id;this.dirty=true;}
-      this.canvas.style.cursor=id?'pointer':'default';
+      const hovered=id || null;
+      if(hovered!==this.hovered) {
+        this.hovered=hovered;this.canvas.style.cursor=hovered?'pointer':'default';this.dirty=true;
+      }
+      if(this.pressed) this.dirty=true;
     });
     this.events.listen(this.canvas,'pointerup',e=>{
       const press=this.pressed;if(!press || press.pointerId!==e.pointerId) return;
@@ -47,7 +53,9 @@ class InterfaceCanvas {
     });
     const cancel=e=>{if(this.pressed?.pointerId===e.pointerId) {this.pressed=null;this.dirty=true;}};
     this.events.listen(this.canvas,'pointercancel',cancel);this.events.listen(this.canvas,'lostpointercapture',cancel);
-    this.events.listen(this.canvas,'pointerleave',()=>{this.hovered=null;this.canvas.style.cursor='default';this.dirty=true;});
+    this.events.listen(this.canvas,'pointerleave',()=>{
+      if(this.hovered) {this.hovered=null;this.canvas.style.cursor='default';this.dirty=true;}
+    });
     this.events.listen(this.canvas,'focusin',e=>{const hit=this.hits.find(h=>h.node===e.target);if(hit) {this.focused=hit.id;this.dirty=true;}});
     this.events.listen(globalThis,'blur',()=>this.resetInput());
   }
@@ -84,23 +92,24 @@ class InterfaceCanvas {
     this.game.selectedDifficulty=id;this.game.saveData.difficulty=id;this.game.saveProgress();this.ui.renderDifficultyPills();this.dirty=true;
   }
   key() {
-    const g=this.game,p=g.player,d=this.ui.dom,m=this.ui.expeditionView;
+    const {game:g,ui}=this,p=g.player,m=ui.expeditionVisible?ui.expeditionView:null;
     const mission=m?.routeVisual
-      ? [m.routeVisual,m.selected,Math.floor((m.remaining ?? 0)*24),Math.floor((m.eventProgress ?? 0)*30),m.escorting,m.rewards]
+      ? [m.title,m.routeVisual,m.selected,Math.floor((m.remaining ?? 0)*24),Math.floor((m.eventProgress ?? 0)*30),m.escorting,m.rewards,m.time]
       : m && [m.title,m.detail,Math.floor(m.progress),m.completed,m.kind,m.artCell,m.upcoming,m.routeEvent,m.time,Math.floor(m.eventProgress*30)];
-    return JSON.stringify([this.ui.screen,g.selectedChapterId,g.selectedDifficulty,g.currentChapter.id,g.activeDiff?.id,Audio.muted,
-      p?.count,p?.shield,p?.droneCount,p?.weaponId,p?.formationMode,Math.ceil((p?.formationCooldown || 0)*10),g.dodge.counterTimer>0,g.runGold,Math.floor(g.skillEnergy),Math.ceil(g.dodge.cooldown*10),g.subFsm.currentStateId,
-      mission,g.bossEngaged,g.rescuedRoles,g.survivors.map(n=>n.role),this.ui.radioView,this.ui.toastView,
-      !d.radio.classList.contains('hidden'),!d.weaponToast.classList.contains('hidden'),!d.supportRoster.classList.contains('hidden'),!d.expeditionHud.classList.contains('hidden'),!d.pauseModal.classList.contains('hidden'),
-      g.quality.mode,g.quality.level,d.resultTitle.textContent,d.resKills.textContent,d.resMaxSquad.textContent,d.resGold.textContent,d.resTime.textContent,d.resRescues.textContent]);
+    return JSON.stringify([ui.screen,g.selectedChapterId,g.selectedDifficulty,g.currentChapter.id,g.activeDiff?.id,Audio.muted,
+      p?.count,p?.shield,p?.droneCount,p?.weaponId,p?.formationMode,Math.ceil((p?.formationCooldown || 0)*10),g.dodge.counterTimer>0,g.runGold,Math.floor(g.skillEnergy),Math.ceil(g.dodge.cooldown*10),g.subFsm.currentStateId,ui.dodgeDisabled,
+      mission,g.rescuedRoles,g.survivors.map(n=>n.role),ui.radioNotice,ui.toastNotice,ui.rosterVisible,ui.pauseVisible,
+      g.quality.mode,g.quality.level,ui.screen==='result'?ui.resultView:null]);
   }
   render() {
-    const key=this.key(),images=this.game.assets.status;
-    if(!this.dirty && this.lastKey===key && this.images===images) return;
-    this.lastKey=key;this.images=images;this.dirty=false;this.hits=[];
+    if(this.ui.expeditionVisible && this.game.player) this.game.expedition.syncHud();
+    const key=this.key(),assetRevision=this.game.assets.revision;
+    if(!this.dirty && this.lastKey===key && this.assetRevision===assetRevision) return;
+    this.lastKey=key;this.assetRevision=assetRevision;this.dirty=false;this.hits=[];
+    this.ui.syncAccessibility();
     const ctx=this.ctx;ctx.setTransform(this.dpr,0,0,this.dpr,0,0);ctx.clearRect(0,0,this.width,this.height);
     if(!this.ui.screen) return;
-    const pausedPreview=this.ui.screen==='paused' && this.ui.dom.pauseModal.classList.contains('hidden');
+    const pausedPreview=this.ui.screen==='paused' && !this.ui.pauseVisible;
     if(this.ui.screen!=='lobby') {
       ctx.save();if(this.ui.screen!=='playing' && !pausedPreview) ctx.globalAlpha=.25;
       drawBattleInterface(this,this.ui.screen==='playing');ctx.restore();

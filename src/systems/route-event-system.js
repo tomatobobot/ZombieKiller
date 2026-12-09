@@ -107,7 +107,6 @@ class RouteEventSystem {
     this.active=null;this.view?.dispose();this.view=null;
     if(success) {
       this.completed++;grantSupport(this.game,spec.reward);
-      this.game.ui.syncTopHud();this.game.ui.syncSkillUi();
       this.result={kind:event.kind};this.resultTime=1.4;
       this.game.vfx.shockwave(this.game.player.x,.1,this.game.player.z,spec.color,4,.4);
     } else this.missed++;

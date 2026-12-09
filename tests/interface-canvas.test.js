@@ -145,8 +145,8 @@ test('canvas updates HUD/notifications from gameplay and leaves frozen previews 
   try {
     app.runGold=321;app.ui.showRadio(app.survivors[0],true);view.render();assert.ok(texts.some(t=>t.includes('321')));assert.ok(texts.some(t=>t.includes('医疗兵')));
     const count=texts.length;view.render();assert.equal(texts.length,count,'unchanged UI does not repaint');
-    app.fsm.changeState('PAUSED');app.ui.dom.pauseModal.classList.add('hidden');view.render();assert.equal(view.hits.length,0);
-    app.ui.dom.pauseModal.classList.remove('hidden');view.render();assert.ok(view.hits.some(h=>h.id==='btnResume'));
+    app.fsm.changeState('PAUSED');app.ui.setPreviewHidden('pause');view.render();assert.equal(view.hits.length,0);
+    app.ui.setPreviewHidden('pause',false);view.render();assert.ok(view.hits.some(h=>h.id==='btnResume'));
     assert.ok(texts.includes('游戏暂停'));
   } finally {view.ctx=ctx;}
 });
@@ -180,4 +180,46 @@ test('supply forks and cargo use graphics in the objective panel while retaining
     assert.equal(reticle.material.map.userData.levelOwned,true);
     assert.ok(reticle.position.y>events.view.cargo.getWorldPosition(reticle.position.clone()).y);
   } finally {view.ctx=ctx;}
+});
+
+test('combat steps avoid HUD DOM access and canvas redraws publish only changed accessibility values',()=>{
+  app.startChapter(1);size();
+  for(const key of ['enemies','gates','doors','props','survivors']) {
+    for(const entity of app[key]) entity.dispose();
+    app[key]=[];
+  }
+  app.boss=null;app.expedition.stages=[];app.expedition.branches.choices=[];
+  app.expedition.route.restTimer=100;
+  const events=app.expedition.events,event=events.events.find(item=>item.kind==='supply');
+  assert.equal(events.begin(event),true);
+  view.render();
+  const access=[],restore=[];
+  for(const node of Object.values(app.ui.dom)) {
+    for(const key of ['textContent','ariaLabel','disabled','title']) {
+      const original=Object.getOwnPropertyDescriptor(node,key);
+      let value=node[key];
+      Object.defineProperty(node,key,{configurable:true,get(){access.push(`read ${key}`);return value;},
+        set(next){access.push(`write ${key}`);value=next;}});
+      restore.push(()=>{delete node[key];if(original) Object.defineProperty(node,key,{...original,value});});
+    }
+    const toggle=node.classList.toggle,contains=node.classList.contains;
+    node.classList.toggle=(...args)=>{access.push('toggle class');return toggle(...args);};
+    node.classList.contains=(...args)=>{access.push('read class');return contains(...args);};
+    restore.push(()=>{node.classList.toggle=toggle;node.classList.contains=contains;});
+  }
+  try {
+    app.player.addUnits(2);app.runGold+=11;app.skillEnergy=100;
+    assert.equal(app.dodge.trigger(1),true);
+    app.ui.showToast('武器解锁','获得 极寒冰枪','冰冻敌人');
+    for(let i=0;i<60;i++) app.fsm.update(1/60);
+    assert.deepEqual(access,[]);
+
+    view.render();
+    assert.ok(access.includes('write ariaLabel'));
+    assert.ok(access.every(change=>!change.startsWith('read')),access.join(', '));
+    assert.match(app.ui.dom.topHud.ariaLabel,/金币 11/);
+    assert.match(app.ui.dom.expeditionHud.ariaLabel,/剩余 7 秒/);
+    access.length=0;view.dirty=true;view.render();
+    assert.deepEqual(access,[],'a forced repaint of the same state performs no DOM access');
+  } finally {restore.forEach(reset=>reset());}
 });

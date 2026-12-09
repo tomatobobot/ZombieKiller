@@ -110,8 +110,7 @@ class InputController {
         this.game.combat.activateSkill();
       }
       if (e.code === 'KeyF' && !e.repeat && this.game.fsm.currentStateId === 'PLAYING' && this.game.player) {
-        const mode = this.game.player.toggleFormation();
-        this.game.ui.dom.btnFormation.textContent = mode === 'circle' ? '阵形: 圆形' : '阵形: 三角';
+        this.game.player.toggleFormation();
       }
       if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) {
         if (this.game.fsm.currentStateId === 'PLAYING') this.game.fsm.changeState('PAUSED');
@@ -120,11 +119,7 @@ class InputController {
       if (e.code === 'KeyR' && !e.repeat && (this.game.fsm.currentStateId === 'PLAYING' || this.game.fsm.currentStateId === 'DEFEAT' || this.game.fsm.currentStateId === 'VICTORY')) {
         this.game.startChapter(this.game.currentChapter.id);
       }
-      if (e.code === 'KeyM' && !e.repeat) {
-        const m = Audio.toggleMute();
-        this.game.ui.dom.btnMute.textContent = m ? '🔇' : '🔊';
-        this.game.ui.dom.btnLobbyMute.textContent = m ? '🔇' : '🔊';
-      }
+      if (e.code === 'KeyM' && !e.repeat) Audio.toggleMute();
     });
 
     this.events.listen(globalThis, 'keyup', (e) => {

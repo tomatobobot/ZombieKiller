@@ -87,7 +87,7 @@ class BossSystem {
       for(const shot of themed.shots || []) {shot.hand=themed.hand;if(!shot.overhead) {shot.startX=origin.x;shot.startY=origin.y;shot.startZ=origin.z;}}
       Audio.playBossWindup(BOSS_ATTACK_STYLES[themed.kind]);
       themed.sweep=createBossSweepView(game,boss,themed);if(themed.sweep) this.root.add(themed.sweep);
-      game.ui.dom.expeditionHud.classList.add('hidden');return;
+      return;
     }
     const laneW=ch.roadWidth/ch.lanes;
     const lane=THREE.MathUtils.clamp(Math.floor((p.x+ch.roadWidth/2)/laneW),0,ch.lanes-1);
@@ -116,7 +116,6 @@ class BossSystem {
     }
     this.phase.sweep=createBossSweepView(game,boss,this.phase);if(this.phase.sweep) this.root.add(this.phase.sweep);
     boss.phaseLabel=`${theme.attacks[attack]} · ${kind==='chain'?'移向另一侧':'离开亮起的区域'}`;
-    game.ui.dom.expeditionHud.classList.add('hidden');
   }
   impact(boss,phase) {
     const game=this.game;

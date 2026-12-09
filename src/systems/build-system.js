@@ -73,8 +73,7 @@ class BuildSystem {
     if(enemy.dead && bullet.isDroneBolt && this.has('droneRelay')) {
       this.game.skillEnergy=Math.min(100,this.game.skillEnergy+this.droneEnergy());
       this.procs.drone++;
-      if(this.has('supplyWing') && ++this.supplyKills%8===0) {this.game.player.addShield(1);this.game.ui.syncTopHud();}
-      this.game.ui.syncSkillUi();
+      if(this.has('supplyWing') && ++this.supplyKills%8===0) this.game.player.addShield(1);
     }
   }
 

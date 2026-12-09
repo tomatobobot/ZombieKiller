@@ -84,11 +84,11 @@ test('choosing disables background controls, then clears the canvas and restores
 test('duplicate notices stay quiet, while rescue and pickup feedback share one compact location and timers freeze',()=>{
   app.startChapter(1);app.toastTimer=0;
   for(const badge of ['流派联动','威胁识别','强化已装配','补给路线','精英路线','遭遇 1/3']) app.ui.showToast(badge,'冗余文字','长篇说明');
-  assert.equal(app.toastTimer,0);assert.equal(app.ui.dom.weaponToast.classList.contains('hidden'),true);
+  assert.equal(app.toastTimer,0);assert.equal(app.ui.toastNotice,null);
   app.ui.showRadio(app.survivors[0],false);assert.equal(app.radioTimer,1.1);
   app.ui.showToast('武器解锁','获得 极寒冰枪','附带减速');
-  assert.equal(app.radioTimer,0);assert.equal(app.ui.dom.radio.classList.contains('hidden'),true);assert.equal(app.toastTimer,1.25);
-  app.ui.showRadio(app.survivors[0],true);assert.equal(app.toastTimer,0);assert.equal(app.ui.dom.weaponToast.classList.contains('hidden'),true);
+  assert.equal(app.radioTimer,0);assert.equal(app.ui.radioNotice,null);assert.equal(app.toastTimer,1.25);
+  app.ui.showRadio(app.survivors[0],true);assert.equal(app.toastTimer,0);assert.equal(app.ui.toastNotice,null);
   const timer=app.radioTimer;app.fsm.changeState('PAUSED');app.fsm.update(5);assert.equal(app.radioTimer,timer);
 });
 

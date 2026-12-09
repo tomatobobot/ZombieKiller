@@ -569,7 +569,7 @@ test('B31–B34: build graph invariants, burn final-tick catalyst, dodge edge/fa
       const fakeGame = {
         player: { z: 0, addShield() {} },
         runGold: 0, skillEnergy: 0, rescuedRoles: [], survivors: [],
-        hud: { spawnFloater() {} }, ui: { syncTopHud() {}, syncSkillUi() {} },
+        hud: { spawnFloater() {} },
         vfx: { burst() {}, spawnFlyingOrb() {} }, currentChapter: { id: 1 }, selectedDifficulty: 'normal',
         expedition: { completed: 0, stages: [1, 2, 3] }, saveData: {}, saveProgress() {}
       };

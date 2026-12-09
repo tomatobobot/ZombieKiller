@@ -23,7 +23,7 @@ class DodgeSystem {
     this.from=p.x;this.to=Math.max(-limit,Math.min(limit,p.x+side*DODGE.distance));
     if(Math.abs(this.to-this.from)<.25) return false;
     this.active=true;this.elapsed=0;this.cooldown=DODGE.cooldown;this.rewarded=false;
-    game.vfx.shockwave(p.x,.09,p.z,'#A3F5FF',1.1,.22);game.ui.syncDodgeUi();return true;
+    game.vfx.shockwave(p.x,.09,p.z,'#A3F5FF',1.1,.22);return true;
   }
   update(dt) {
     if(this.game.fsm.currentStateId!=='PLAYING') return;
@@ -36,7 +36,6 @@ class DodgeSystem {
       p.dodgeX=this.from+(this.to-this.from)*eased;p.targetX=p.dodgeX;
       if(this.elapsed>=DODGE.duration) this.active=false;
     } else p.dodgeX=null;
-    this.game.ui.syncDodgeUi();
   }
   avoidsDamage() {return this.active && this.elapsed<=DODGE.invulnerability;}
   evade() {
@@ -47,7 +46,6 @@ class DodgeSystem {
     const game=this.game,before=game.skillEnergy;
     game.skillEnergy=Math.min(100,before+DODGE.energy);
     const gain=game.skillEnergy-before;
-    game.ui.syncSkillUi();
     game.hud.spawnFloater(game.player.x,game.player.y+2.5,game.player.z,`精准闪避${gain?` +${gain}充能`:''}`,'#A3F5FF',21,1);
   }
   consumeCounter() {

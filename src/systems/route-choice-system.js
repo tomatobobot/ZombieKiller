@@ -68,7 +68,6 @@ class RouteChoiceSystem {
       const gained={units:p.count-count,shield:p.shield-shield,energy:game.skillEnergy-energy};
       this.rewards=rewardBadges(gained,Object.keys(gained).filter(key=>gained[key]>0));
       this.rewardTime=1.4;
-      game.ui.syncTopHud();
     } else {
       this.eliteCount++;
       const ch=game.currentChapter,hp=(ch.hpScale || 1)*.85;
@@ -92,7 +91,7 @@ class RouteChoiceSystem {
     const choice=this.choices.find(c=>c.state==='pending'),p=this.game.player;
     if(!choice || choice.z-p.z>FORK_PREVIEW_RANGE) return null;
     const distance=Math.max(0,choice.z-p.z);
-    return {kind:'branch',routeVisual:'fork',eventProgress:1-distance/FORK_PREVIEW_RANGE,title:'选择路线',
+    return {kind:'branch',routeVisual:'fork',eventProgress:1-distance/FORK_PREVIEW_RANGE,title:'选择路线',distance,
       detail:`${Math.ceil(distance)} 米`,selected:p.x>=0?'supply':'elite',instruction:'向左补给，获得 6 名队员、2 层护盾和 20 充能。向右挑战精英，胜利获得额外强化。'};
   }
 }

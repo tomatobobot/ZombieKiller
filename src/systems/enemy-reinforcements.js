@@ -38,7 +38,7 @@ function finishReinforcementAttack(system,cast) {
         source.heal(source.maxHp*.08);
         game.vfx.spawnLightning(x,1,z,source.x,1,source.z,'#ED7794',.2);
       }
-      if(kind==='disrupt') {game.skillEnergy=Math.max(0,game.skillEnergy-18);game.ui.syncSkillUi();}
+      if(kind==='disrupt') game.skillEnergy=Math.max(0,game.skillEnergy-18);
     }
   }
   if(kind==='ember' && system.hazards.length<4) {

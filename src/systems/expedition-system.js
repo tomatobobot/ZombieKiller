@@ -77,7 +77,7 @@ class ExpeditionSystem {
       }
     }
     this.branches.update(dt);
-    if(game.fsm.currentStateId!=='PLAYING') {this.syncHud();return;}
+    if(game.fsm.currentStateId!=='PLAYING') return;
     const stage=this.stages.find(s=>s.state!=='done');
     if(stage && !this.active && game.player.z>=stage.z-0.1) this.begin(stage);
     if(this.active) {
@@ -100,7 +100,6 @@ class ExpeditionSystem {
       this.events.update(dt,!!(this.active || this.branches.active));
       this.route.update(dt,this.active || this.branches.active);
     }
-    this.syncHud();
   }
 
   updateRaid(dt) {
@@ -137,7 +136,6 @@ class ExpeditionSystem {
     this.pendingChoices=upgradeChoices(this.game.currentChapter.id,stage.index,this.seed,[...this.game.builds.modules]);
     this.game.fsm.changeState('CHOOSING');
     this.game.ui.showUpgrades(this.pendingChoices,stage.name);
-    this.game.ui.syncTopHud();
   }
 
   offerBonus(name) {
@@ -154,24 +152,26 @@ class ExpeditionSystem {
     this.game.fsm.changeState('PLAYING');
     this.game.threeCanvas.focus?.();
     this.game.ui.showToast('强化已装配',UPGRADES[id].name,UPGRADES[id].description);
-    this.game.ui.syncTopHud();this.syncHud();return true;
+    return true;
   }
 
   syncHud() {
+    const {game}=this;
+    const progress=Math.min(100,Math.max(0,game.player.z/game.currentChapter.length*100));
+    const hint=!this.active && ((!this.branches.active && this.events.hint()) || this.branches.hint());
+    if(hint) {game.ui.syncExpedition({...hint,progress,completed:this.completed});return;}
     const stage=this.active || this.stages.find(s=>s.state!=='done');
-    const progress=Math.min(100,Math.max(0,this.game.player.z/this.game.currentChapter.length*100));
-    let detail;
+    let detail,distance;
     if(this.active) {
       const remaining=this.enemies.filter(e=>!e.dead).length;
       if (this.active.kind === 'airraid') detail = `${Math.max(0,Math.ceil(this.active.duration-this.elapsed))}s`;
       else if (this.active.kind === 'hunt') detail = `${remaining} 敌`;
       else detail = `${this.wave}/${this.active.waves} 波 · ${remaining} 敌`;
-    } else detail=`${Math.max(0,Math.ceil((stage?.z ?? this.game.currentChapter.length)-this.game.player.z))}m`;
-    const event=!this.active && !this.branches.active && this.events.hint();
-    if(event) {this.game.ui.syncExpedition({...event,progress,completed:this.completed});return;}
-    const branch=!this.active && this.branches.hint();
-    if(branch) {this.game.ui.syncExpedition({...branch,progress,completed:this.completed});return;}
-    this.game.ui.syncExpedition({title:stage?stage.name:'首领决战',kind:stage?.kind || 'elite',instruction:stage?.instruction,detail,progress,completed:this.completed,upcoming:!this.active});
+    } else {
+      distance=Math.max(0,(stage?.z ?? game.currentChapter.length)-game.player.z);
+      detail=`${Math.ceil(distance)}m`;
+    }
+    game.ui.syncExpedition({title:stage?stage.name:'首领决战',kind:stage?.kind || 'elite',instruction:stage?.instruction,detail,distance,progress,completed:this.completed,upcoming:!this.active});
   }
 }
 

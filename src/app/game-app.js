@@ -201,7 +201,7 @@ class GameApp {
           this.currentChapter = ch;
           this._clearLevelEntities();
           this.world.build(ch);
-          this.player = new PlayerGroupController(this.scene, ch.startUnits, () => {}, this.world.surfaces);
+          this.player = new PlayerGroupController(this.scene, ch.startUnits, null, this.world.surfaces);
           this.ui.showScreen('lobby');
           this.ui.syncStartOverlay();
         },
@@ -411,9 +411,7 @@ class GameApp {
     this.camera.fov = 50;
     this.camera.updateProjectionMatrix();
     this.activeDiff = this._getDiff();
-    this.player = new PlayerGroupController(this.scene, ch.startUnits, (cnt) => {
-      this.ui.dom.squadCount.textContent = cnt.toString();
-    }, this.world.surfaces);
+    this.player = new PlayerGroupController(this.scene, ch.startUnits, null, this.world.surfaces);
     this.player.damageMult = ch.startingDamage || 1;
     if(ch.startingWeapon) this.player.setWeapon(ch.startingWeapon);
 
@@ -433,10 +431,6 @@ class GameApp {
     this.boss.group.position.z = ch.length;
     this.expedition.build(ch);
     this.interactions.syncOpeningVisibility();
-    this.ui.renderSupportRoster();
-
-    this.ui.dom.pauseInfo.textContent = `${ch.name} (${this.activeDiff.name})`;
-    this.ui.syncTopHud();
     this.cameraPos.set(0, 9.5, -10.5);
     this.cameraLook.set(0, 1.0, 10);
     this.camera.position.copy(this.cameraPos);
@@ -450,12 +444,7 @@ class GameApp {
     if (!this.player) return;
     this.runTime += dt;
 
-    if (this.toastTimer > 0) {
-      this.toastTimer -= dt;
-      if (this.toastTimer <= 0) {
-        this.ui.dom.weaponToast.classList.add('hidden');
-      }
-    }
+    this.toastTimer = Math.max(0, this.toastTimer - dt);
 
     const ch = this.currentChapter;
     const halfW = ch.roadWidth / 2;

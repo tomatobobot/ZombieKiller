@@ -299,14 +299,12 @@ class CombatSystem {
       const magnetGoldMult = this.game.player && this.game.player.magnetTimer > 0 ? 2 : 1;
       this.game.runGold += Math.round(enemy.gold * (diff.goldMult || 1) * magnetGoldMult);
       this.game.performance.kill(enemy);
-      this.game.ui.dom.goldCount.textContent = this.game.runGold.toString();
       this.game.hud.addCombo();
       Audio.playEnemyDie();
 
       const skillGain = enemy.isMiniBoss ? 18 : enemy.typeId === 'PanHuEnemy' || enemy.isBomber ? 6 : 4;
       if (this.game.skillEnergy < 100) {
         this.game.skillEnergy = Math.min(100, this.game.skillEnergy + skillGain);
-        this.game.ui.syncSkillUi();
       }
 
       if (enemy.isBomber) {
@@ -326,7 +324,6 @@ class CombatSystem {
         this.game.world.shake(0.45, 0.5);
       } else if (enemy.isMiniBoss) {
         this.game.player.addUnits(5);
-        this.game.ui.syncTopHud();
         this.game.vfx.explode(enemy.x, 0.9, enemy.z, { type: 'boss', radius: 5.0, scale: 1.2 });
         this.game.world.shake(0.32, 0.35);
         this.game.hud.spawnFloater(enemy.x, 2.3, enemy.z, '击败精英 +5人!', '#FFD23F', 22, 1.15);
@@ -348,7 +345,6 @@ class CombatSystem {
   activateSkill() {
     if (this.game.fsm.currentStateId !== 'PLAYING' || !this.game.player || this.game.skillEnergy < 100) return;
     this.game.skillEnergy = 0;
-    this.game.ui.syncSkillUi();
     Audio.playSkill();
     this.game.world.shake(0.42, 0.45);
     this.game.ui.showToast('轨道打击', '全频高能齐射！', '清空前方尸潮并触发连锁电弧');

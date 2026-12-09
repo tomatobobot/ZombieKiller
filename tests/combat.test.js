@@ -37,7 +37,8 @@ test('shooting a crate grants its weapon through interactions and updates the UI
   app.combat.updateBullets(0.05);
   assert.equal(crate.dead, true);
   assert.equal(app.player.weaponId, 'BingNanBingQiang');
-  assert.equal(app.ui.dom.weaponName.textContent, '极寒冰枪');
+  app.ui.interface.render();
+  assert.match(app.ui.dom.topHud.ariaLabel, /极寒冰枪/);
 });
 
 test('a colliding gain gate is consumed only once', () => {

@@ -20,7 +20,6 @@ class RunPerformance {
     const g=this.game;this.elites++;
     g.runGold+=30;g.skillEnergy=Math.min(100,g.skillEnergy+12);g.player.addShield(1);
     g.vfx.spawnFlyingOrb(enemy.x,1,enemy.z,'#ffe29b',()=>({x:g.player.x,y:g.player.y+1,z:g.player.z}));
-    g.ui.syncTopHud();
   }
   snapshot(victory) {
     const g=this.game,killRate=Math.min(1,this.defeated/Math.max(1,this.encountered));

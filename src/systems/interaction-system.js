@@ -66,7 +66,6 @@ class InteractionSystem {
     this.game.vfx.burst(prop.x, prop.y + 0.9, prop.z, spec.color, 16, 7, 1);
     this.game.hud.spawnFloater(prop.x, 2.2, prop.z, spec.reward, spec.color, 20, 1.1);
     this.game.ui.showToast('战术补给', spec.name, spec.reward);
-    this.game.ui.syncTopHud();
     return true;
   }
 
@@ -80,7 +79,6 @@ class InteractionSystem {
       Audio.playGatePositive();
       this.game.vfx.shockwave(p.x, p.y + 0.3, p.z, '#0BF8FE', 2.8, 0.35);
       this.game.hud.spawnFloater(p.x, p.y + 2.4, p.z, '护盾格挡!', '#0BF8FE', 20, 0.85);
-      this.game.ui.syncTopHud();
       return 'shield';
     }
     if (res) {
@@ -88,7 +86,6 @@ class InteractionSystem {
       this.game.world.shake(0.24, 0.24);
       Audio.playGateNegative();
       this.game.hud.spawnFloater(p.x, p.y + 2.3, p.z, labelPrefix ? `${labelPrefix} -${amount}人` : `-${amount} 队员`, '#FF4E4E', 21, 0.9);
-      this.game.ui.syncTopHud();
     }
     return res;
   }
@@ -109,7 +106,6 @@ class InteractionSystem {
       Audio.playWeaponUp();
       g.ui.showToast('火力超载', '全员射速暴涨 +75%！', '额外增援 +5 名队员');
       g.hud.spawnFloater(prop.x, 2.2, prop.z, '狂暴空投 +5人!', '#FFD23F', 22, 1.1);
-      g.ui.syncTopHud();
     } else if (prop.kind === 'empBomb') {
       Audio.playEmp(); g.world.shake(0.36, 0.35);
       g.vfx.explode(prop.x, 0.6, prop.z, { type: 'emp', radius: 13.5, scale: 1.45 });
@@ -136,9 +132,8 @@ class InteractionSystem {
       Audio.playWeaponUp(); g.vfx.burst(prop.x, 1.0, prop.z, '#FFD23F', 22, 9, 1.15);
       g.ui.showToast('黄金宝箱', `+${goldGain} 金币 / +3 队员`, '全员武器伤害永久 +15%');
       g.hud.spawnFloater(prop.x, 2.2, prop.z, `宝箱 +${goldGain}🪙!`, '#FFD23F', 22, 1.15);
-      g.ui.syncTopHud();
     } else if (prop.kind === 'sawBlade') {
-      Audio.playExplosion(); g.runGold += 25; g.ui.dom.goldCount.textContent = g.runGold.toString();
+      Audio.playExplosion(); g.runGold += 25;
       g.vfx.burst(prop.x, 0.8, prop.z, '#FF9E1B', 16, 7, 0.95);
       g.hud.spawnFloater(prop.x, 1.6, prop.z, '摧毁锯齿 +25🪙', '#FFD23F', 17, 0.85);
     } else if (prop.kind === 'iceWall' || prop.kind === 'weaponCrate' || prop.kind === 'rewardBubble') {
@@ -148,7 +143,7 @@ class InteractionSystem {
       g.vfx.spawnFlyingOrb(prop.x, prop.y + (isIce ? 0.9 : 1.0), prop.z, isIce ? '#6EE7FF' : '#0BF8FE', () => this._playerTarget());
       this.grantReward(prop);
     } else if (prop.kind === 'spike') {
-      Audio.playEnemyDie(); g.runGold += 10; g.ui.dom.goldCount.textContent = g.runGold.toString();
+      Audio.playEnemyDie(); g.runGold += 10;
       g.hud.spawnFloater(prop.x, 1.4, prop.z, '清除路障 +10🪙', '#FFD23F', 15, 0.8);
     }
   }
@@ -157,7 +152,7 @@ class InteractionSystem {
     const g = this.game;
     if (prop.rewardType === 'weapon') {
       const wcfg = CONFIG.WEAPONS[prop.weaponId];
-      g.player.setWeapon(prop.weaponId); Audio.playWeaponUp(); g.ui.syncTopHud();
+      g.player.setWeapon(prop.weaponId); Audio.playWeaponUp();
       g.ui.showToast('武器解锁', `获得 ${wcfg.name}`, wcfg.desc);
       g.hud.spawnFloater(prop.x, 2.2, prop.z, `获得 ${wcfg.name}!`, '#0BF8FE', 21, 1.1);
     } else if (prop.rewardType === 'tank') {
@@ -165,7 +160,7 @@ class InteractionSystem {
       g.ui.showToast('重装支援', '装甲坦克出击！', '主炮自动轰炸大范围尸潮');
       g.hud.spawnFloater(prop.x, 2.3, prop.z, '装甲坦克出击!', '#6CFD0F', 22, 1.2);
     } else if (prop.rewardType === 'drone') {
-      g.player.enableDrone(); Audio.playWeaponUp(); g.ui.syncTopHud();
+      g.player.enableDrone(); Audio.playWeaponUp();
       g.ui.showToast('空中支援', '战斗无人机部署！', '自动追踪锁定前方丧尸射击');
       g.hud.spawnFloater(prop.x, 2.3, prop.z, '无人机升空!', '#0BF8FE', 22, 1.15);
     } else if (prop.rewardType === 'fireRate') {
@@ -235,7 +230,6 @@ class InteractionSystem {
       ui.showToast('能量护盾', `获得 ${val} 层护盾`, '可自动抵挡致命伤害与撞击');
       float(`护盾 +${val}层!`, '#0BF8FE', 22, 1.1, 2.5);
     }
-    ui.syncTopHud();
   }
 
   update(dt, halfW, previousX = this.game.player?.x, previousZ = this.game.player?.z) {
@@ -265,7 +259,6 @@ class InteractionSystem {
           g.runGold += 30; g.vfx.burst(d.x, 1.0, d.z, '#FFD23F', 18, 8, 1.0);
           g.hud.spawnFloater(d.x, 2.0, d.z, '铲车撞碎 +30🪙', '#FFD23F', 20, 1.0); Audio.playExplosion();
         } else this.damagePlayer(d.penaltyUnits, '撞门');
-        g.ui.syncTopHud();
         if (pl.count <= 0) return;
       }
     }
@@ -336,7 +329,6 @@ class InteractionSystem {
         if (pl.hasBulldozer) { g.runGold += 15; g.vfx.burst(p.x, 0.8, p.z, '#FFD23F', 12, 6, 0.9); }
         else this.damagePlayer(p.kind === 'spike' ? 3 : 2, '受阻');
       }
-      g.ui.syncTopHud();
     }
 
     for (const e of g.enemies) {

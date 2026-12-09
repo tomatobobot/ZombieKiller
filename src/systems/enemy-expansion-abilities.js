@@ -22,9 +22,9 @@ function applyExpandedHit(game,kind,result) {
   if(result!==true) return;
   if(kind==='hail' || kind==='iceRam' || kind==='icePin') game.player.chillTimer=Math.max(game.player.chillTimer,kind==='icePin'?2.6:1.8);
   if(kind==='arc' || kind==='relayJam') {
-    game.dodge.cooldown=Math.max(game.dodge.cooldown,Math.min(4.5,game.dodge.cooldown+1.2));game.ui.syncDodgeUi();
+    game.dodge.cooldown=Math.max(game.dodge.cooldown,Math.min(4.5,game.dodge.cooldown+1.2));
   }
-  if(kind==='relayJam') {game.skillEnergy=Math.max(0,game.skillEnergy-15);game.ui.syncSkillUi();}
+  if(kind==='relayJam') game.skillEnergy=Math.max(0,game.skillEnergy-15);
   if(kind==='sabotage') game.player.overdriveTimer=Math.max(0,game.player.overdriveTimer-3);
 }
 function updateExpandedField(game,hazard,dt) {

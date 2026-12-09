@@ -23,15 +23,15 @@ function drawBattleInterface(view,interactive) {
   actions.forEach(([id,label,aria],i)=>{view.button(l.actions[i],id,label,{register:interactive,disabled:i===0 && p.formationCooldown>0});if(interactive) view.hits.at(-1).label=aria;});
   if(p.formationCooldown>0) {const r=l.actions[0];ctx.fillStyle='#8dd6e8';ctx.fillRect(r.x+5,r.y+r.h-4,(r.w-10)*(1-p.formationCooldown/FORMATION_COOLDOWN),2);}
   const mission=ui.expeditionView;
-  if(mission && !g.bossEngaged && !ui.dom.expeditionHud.classList.contains('hidden')) {
+  if(mission && ui.expeditionVisible) {
     if(mission.routeVisual) drawRouteIndicator(ctx,g.assets,l.objective,mission);
     else drawMissionCard(ctx,g.assets,l,mission);
   }
   const playing=ui.screen==='playing';
-  const radio=playing && !ui.dom.radio.classList.contains('hidden') && ui.radioView;
-  const toast=playing && !ui.dom.weaponToast.classList.contains('hidden') && ui.toastView;
+  const radio=ui.radioNotice;
+  const toast=ui.toastNotice;
   const noticeReplacesRoster=l.narrow && (radio || toast);
-  if(!noticeReplacesRoster && !ui.dom.supportRoster.classList.contains('hidden')) for(const [i,npc] of g.survivors.entries()) {
+  if(!noticeReplacesRoster && ui.rosterVisible) for(const [i,npc] of g.survivors.entries()) {
     const r={x:l.left+i*34,y:view.height-l.bottom-32,w:29,h:29},rescued=g.rescuedRoles.includes(npc.role);
     ctx.save();ctx.globalAlpha*=rescued?1:.45;panel(ctx,r,'#102a37c9',rescued?'#8fe1c0':'#6d879455',4);portrait(ctx,g.assets,npc.role,{x:r.x+2,y:r.y+2,w:25,h:25});
     if(rescued) text(ctx,'✓',r.x+24,r.y+24,12,'#a9f0c4','center',700);ctx.restore();
@@ -52,7 +52,7 @@ function drawBattleInterface(view,interactive) {
         lines.forEach((line,i)=>text(ctx,line,labelX,labelY+(i-(lines.length-1)/2)*13,11,'#dcf3ed'));
       }
     }
-    const dodgeDisabled=ui.dom.btnDodge.disabled,pct=Math.min(100,Math.max(0,Math.floor(g.skillEnergy)));
+    const dodgeDisabled=ui.dodgeDisabled,pct=Math.min(100,Math.max(0,Math.floor(g.skillEnergy)));
     view.button(l.dock[0],'btnDodge',g.subFsm.currentStateId==='FLYING'?'滑翔中':g.dodge.cooldown>0?`${g.dodge.cooldown.toFixed(1)}秒`:'闪避',{color:'#94deed',disabled:dodgeDisabled});
     if(g.dodge.counterTimer>0) {const r=l.dock[0];ctx.strokeStyle='#ffe29b';ctx.lineWidth=2;ctx.strokeRect(r.x+2,r.y+2,r.w-4,r.h-4);text(ctx,'↗',r.x+r.w-12,r.y+11,14,'#ffe29b','center',700);}
     const bomb=l.dock[1];view.button(bomb,'btnSkill',pct>=100?'轰炸':`${pct}%`,{icon:'battery',color:'#f5d491',disabled:pct<100});

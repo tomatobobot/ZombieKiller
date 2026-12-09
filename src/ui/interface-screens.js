@@ -23,7 +23,7 @@ function drawInterfaceScreen(view) {
     drawQuality(view,r.quality);view.button(r.mute,'btnLobbyMute',Audio.muted?'静音':'音效');return;
   }
   if(ui.screen==='paused') {
-    if(ui.dom.pauseModal.classList.contains('hidden')) return;
+    if(!ui.pauseVisible) return;
     dim(ctx,w,h,.67);const r=l.pause;panel(ctx,r.panel,'#0e2532f5','#79acba66',10);
     text(ctx,'游戏暂停',cx,r.panel.y+23,20,'#e8f5fa','center',700);
     text(ctx,g.currentChapter.name,cx,r.panel.y+44,11,'#a1becd','center');
@@ -31,14 +31,14 @@ function drawInterfaceScreen(view) {
     drawQuality(view,r.quality);return;
   }
   if(ui.screen==='result') {
-    dim(ctx,w,h,.72);const r=l.result,victory=ui.dom.resultBox.classList.contains('victory'),accent=victory?'#b3e6c1':'#f3b3a1';
-    const rating=g.performance.result || g.performance.snapshot(victory);
+    const {victory,rating,kills,maxSquad,gold,time,rescues,nextLabel}=ui.resultView;
+    dim(ctx,w,h,.72);const r=l.result,accent=victory?'#b3e6c1':'#f3b3a1';
     panel(ctx,r.panel,'#102632f5',accent+'88',10);text(ctx,`${victory?'突围成功':'重新集结'} · ${rating.grade}`,cx,r.panel.y+27,23,accent,'center',750);
     const best=g.saveData.bestRatings?.[`${g.currentChapter.id}:${g.selectedDifficulty}`];
     text(ctx,`${g.currentChapter.name}${best===undefined?'':` · 最佳 ${gradeFor(best)}`}`,cx,r.panel.y+50,11,'#9bbaca','center');
-    const values=[['击杀',ui.dom.resKills.textContent],['最大队伍',ui.dom.resMaxSquad.textContent],['金币',ui.dom.resGold.textContent],['用时',ui.dom.resTime.textContent],['救援',ui.dom.resRescues.textContent],['受击 / 击倒率',`${rating.hits} / ${rating.killRate}%`]];
+    const values=[['击杀',kills],['最大队伍',maxSquad],['金币',gold],['用时',time],['救援',rescues],['受击 / 击倒率',`${rating.hits} / ${rating.killRate}%`]];
     values.forEach(([label,value],i)=>{const box=r.metrics[i];text(ctx,label,box.x+8,box.y+10,r.wide?9:11,'#91adbc');text(ctx,value,box.x+8,box.y+29,r.wide?13:15,'#e0f0f5','left',650);});
-    const items=victory?[['btnNextLevel',ui.dom.btnNextLevel.textContent],['btnRetry','再来一局'],['btnResultLobby','返回大厅']]:[['btnRetry','再来一局'],['btnResultLobby','返回大厅']];
+    const items=victory?[['btnNextLevel',nextLabel],['btnRetry','再来一局'],['btnResultLobby','返回大厅']]:[['btnRetry','再来一局'],['btnResultLobby','返回大厅']];
     items.forEach(([id,label],i)=>view.button(r.buttons[i],id,label,{selected:i===0,color:accent}));
   }
 }

@@ -61,7 +61,7 @@ function prepare() {
   if(app.hud.canvas) app.hud.canvas.style.visibility='';
   app.startChapter(Number(selector.value));
   app.fsm.changeState('PAUSED');
-  app.ui.dom.pauseModal.classList.add('hidden');
+  app.ui.setPreviewHidden('pause');
 }
 
 function render() {
@@ -115,7 +115,7 @@ function render() {
   app.world.updateVisibility(app.camera.position.z+10);
   app.world.river?.reflections.invalidate();
   if(app.expedition.events.active) app.expedition.events.view?.sync(app.expedition.events.active);
-  app.renderScene();
+  app.renderScene();app.ui.interface.render();
   const image = app.survivors[0]?.texture.image;
   document.getElementById('asset-state').textContent = `资源 ${app.assets.status} · ${Object.keys(app.assets.loadedKeys).length}/${Object.keys(app.assets.manifest).length} · NPC ${image?.width || 0}×${image?.height || 0}${Object.keys(app.assets.errors).length ? ' · 失败：' + Object.keys(app.assets.errors).join(', ') : ''}`;
 }
@@ -165,7 +165,7 @@ async function auditBossBattles(all=false) {
         app.world.updateVisibility(app.camera.position.z+10);app.renderScene();
       }
     }
-    app.fsm.changeState('PAUSED');app.ui.dom.pauseModal.classList.add('hidden');render();
+    app.fsm.changeState('PAUSED');app.ui.setPreviewHidden('pause');render();
     const passed=maxX-minX>1 && poses.size>=20 && hands.size===2 && app.boss.art.mesh.visible && kinds.size===3 && app.player.count<start && shaderErrors.length===beforeErrors;
     results.push({passed,label:`第${chapter.id}关 ${chapter.biome}:${passed?'通过':'失败'}（左右手${hands.size}/2 / 技能${kinds.size} / 连续动作帧${poses.size} / ${start}→${app.player.count}）`});
     status.textContent=all?`Boss 实战验收 ${results.length}/${chapters.length} · ${results.map(r=>r.label).join('，')}`
@@ -196,7 +196,7 @@ function auditPanelRedraws() {
 // Both paths use identical art, cameras, shader quality and reflection frames.
 async function auditRenderWork() {
   prepare();app.fsm.changeState('PLAYING');app.interactions.update(0,app.currentChapter.roadWidth/2);
-  app.fsm.changeState('PAUSED');app.ui.dom.pauseModal.classList.add('hidden');render();
+  app.fsm.changeState('PAUSED');app.ui.setPreviewHidden('pause');render();
   const results=[],objectPrototype=Object.getPrototypeOf(Object.getPrototypeOf(app.scene));
   const nativeUpdate=objectPrototype.updateMatrix;
   for(const legacy of [true,false]) {
@@ -387,7 +387,7 @@ function previewContact(mode) {
   app.fsm.changeState('PLAYING');
   if(mode==='dodge') app.dodge.trigger(1);
   const before=app.player.count,shield=app.player.shield;
-  app.fsm.update(1/60);app.fsm.changeState('PAUSED');app.ui.dom.pauseModal.classList.add('hidden');render();
+  app.fsm.update(1/60);app.fsm.changeState('PAUSED');app.ui.setPreviewHidden('pause');render();
   status.textContent=`撞击验收（${mode || 'normal'}）：队员 ${before} → ${app.player.count}，护盾 ${shield} → ${app.player.shield}，怪物${enemy.dead?'已被碾压':'仍存活'}；真实战斗循环结算，已关闭测试小队开火`;
 }
 
@@ -398,7 +398,7 @@ function previewTactics(mode) {
   if(mode==='counter') {app.player.shield=0;app.dodge.trigger(1);app.interactions.damagePlayer(1);}
   app.player.update(.3,0,app.currentChapter.roadWidth/2,0);app.player.fireTimer=0;
   app.combat.updateShooting(0);app.combat.updateBullets(.025);
-  app.fsm.changeState('PAUSED');app.ui.dom.pauseModal.classList.add('hidden');app.ui.syncTopHud();render();
+  app.fsm.changeState('PAUSED');app.ui.setPreviewHidden('pause');render();
   status.textContent=`战术实弹定格：${mode==='counter'?'精准闪避反击，下一轮齐射强化／穿透／击退':mode==='triangle'?'三角阵集中破甲':'圆阵扩大两侧火力覆盖'}；枪口、弹体与实际战斗共用`;
 }
 
@@ -447,9 +447,7 @@ document.getElementById('preview-npc').onclick = () => {
   old?.dispose();
   const role = document.getElementById('npc').value;
   const npc = app.rescues.spawn(role, 0, 7);
-  app.ui.renderSupportRoster();
   app.ui.showRadio(npc, false);
-  app.ui.syncTopHud();
   status.textContent = `${npc.spec.name}：${npc.spec.reward}`;
   render();
 };
@@ -471,7 +469,7 @@ function previewEnemy() {
   if (!app) return;
   prepare();
   for (const npc of app.survivors) npc.group.visible = false;
-  app.ui.dom.supportRoster.classList.add('hidden');
+  app.ui.setPreviewHidden('roster');
   const id = document.getElementById('enemy').value;
   const enemy = app.levels.spawnEnemy(id, 0, 10);
   enemy.update(0.01, 0.1, 0, 0, 5, app.vfx);
@@ -501,7 +499,7 @@ function previewMonsterAttack(id,frame=null) {
   app.fsm.changeState('PLAYING');app.enemyAbilities.cast(enemy,attackKind(enemy));
   if(frame!==null && Number.isFinite(Number(frame))) {
     const art=enemy.attackArt;art.age=1;art.frameFloat=Math.max(0,Math.min(11,Number(frame)));art.draw();
-    app.fsm.changeState('PAUSED');app.ui.dom.pauseModal.classList.add('hidden');render();
+    app.fsm.changeState('PAUSED');app.ui.setPreviewHidden('pause');render();
     status.textContent=`怪物攻击定格 · ${enemy.spec.name} · 姿态 ${art.frameFloat.toFixed(2)} · GPU 错误 ${shaderErrors.length}`;
     return;
   }
@@ -538,7 +536,7 @@ async function auditMonsterAttacks() {
       anchored &&= Math.abs(art.view.mesh.position.y-art.view.span/2)<1e-6 && enemy.group.scale.x===enemy.baseScale && enemy.group.scale.y===enemy.baseScale;
       if(i%5===0)render();
     }
-    app.fsm.changeState('PAUSED');app.ui.dom.pauseModal.classList.add('hidden');render();
+    app.fsm.changeState('PAUSED');app.ui.setPreviewHidden('pause');render();
     const passed=began && visible && anchored && poses.size>=(id==='BomberEnemy'?6:12) && (!isRangedAttack(cast.kind) || launched) && shaderErrors.length===before;
     results.push({id,passed,poses:poses.size});
     status.textContent=`怪物动作验收 ${results.length}/29 · ${enemy.spec.name} ${passed?'通过':'失败'} · ${poses.size} 个姿态 · GPU 错误 ${shaderErrors.length}`;
@@ -557,7 +555,6 @@ document.getElementById('enemy-demo').onclick = () => {
   enemy.abilityCooldown = 0.2;
   app.player.addUnits(10);
   app.player.addShield(4);previewEncounterMode=true;
-  app.ui.syncTopHud();
   if (['heal','ward','rally','purify'].includes(enemy.spec.ability)) {
     const ally = app.levels.spawnEnemy('LittleEnemy', 1.8, 24);
     ally.hp *= 0.3;
@@ -566,7 +563,7 @@ document.getElementById('enemy-demo').onclick = () => {
   app.fsm.changeState('PLAYING');
   animateDemo(() => {
     if(enemy.dead || app.player.count<=0 || app.runTime>=20) {
-      if(app.fsm.currentStateId==='PLAYING') {app.fsm.changeState('PAUSED');app.ui.dom.pauseModal.classList.add('hidden');}
+      if(app.fsm.currentStateId==='PLAYING') {app.fsm.changeState('PAUSED');app.ui.setPreviewHidden('pause');}
       return false;
     }
   });
@@ -677,7 +674,7 @@ function previewThreats(snapshot=false) {
   status.textContent='主动进攻训练：观察蓄力动作、飞行弹道和冲锋扬尘，拖动／A D 横移，Shift 闪避；击杀蓄力怪可打断';
   if(snapshot) {
     for(let i=0;i<103;i++) app.fsm.update(1/60);
-    app.fsm.changeState('PAUSED');app.ui.dom.pauseModal.classList.add('hidden');app.ui.dom.expeditionHud.classList.add('hidden');render();
+    app.fsm.changeState('PAUSED');app.ui.setPreviewHidden('pause');app.ui.setPreviewHidden('expedition');render();
     status.textContent+=' · 实战定格';
   }
 }
@@ -694,9 +691,9 @@ function previewRange(snapshot=false) {
   app.fsm.changeState('PLAYING');
   if(snapshot) {
     for(let i=0;i<50;i++)app.fsm.update(1/60);
-    app.fsm.changeState('PAUSED');app.ui.dom.pauseModal.classList.add('hidden');
+    app.fsm.changeState('PAUSED');app.ui.setPreviewHidden('pause');
   }
-  app.ui.syncTopHud();render();
+  render();
   status.textContent=`远距离对射 · 加特林射程 ${app.config.WEAPONS.Gatlin.range} 米 · 喷吐者和炮尸会先预警开火`;
 }
 document.getElementById('preview-upgrade').onclick = previewUpgrade;
@@ -722,7 +719,7 @@ function previewBranch(snapshot=null) {
   if(distance===0) app.expedition.branches.update();
   app.expedition.syncHud();
   if(snapshot) {
-    app.fsm.changeState('PAUSED');app.ui.dom.pauseModal.classList.add('hidden');render();
+    app.fsm.changeState('PAUSED');app.ui.setPreviewHidden('pause');render();
   }
   status.textContent=snapshot==='reward'?'补给奖励图标预览':'路线图标预览：左侧补给箱，右侧精英标记';
 }
@@ -732,14 +729,14 @@ function previewSquad(supports=false) {
   if(!app) return;
   prepare();previewSquadMode=true;
   for(const npc of app.survivors) npc.group.visible=false;
-  app.ui.dom.supportRoster.classList.add('hidden');app.ui.dom.expeditionHud.classList.add('hidden');
+  app.ui.setPreviewHidden('roster');app.ui.setPreviewHidden('expedition');
   app.player.addUnits(4);app.player.setWeapon(document.getElementById('weapon').value);
   if(supports) {app.player.enableTank();app.player.enableDrone();app.player.enableBulldozer();app.player.setSkateboardVisible(true);}
   render();
   animateDemo(dt=>{
     app.runTime+=dt;app.player.update(dt,app.runTime,app.currentChapter.roadWidth/2,10.2,supports?'SLIDING':'GROUND');
   });
-  app.ui.syncTopHud();status.textContent=`玩家动作预览：四帧跑步、${Object.keys(app.config.WEAPONS).length} 种武器独立持枪姿势；切换武器可检查换装过渡`;
+  status.textContent=`玩家动作预览：四帧跑步、${Object.keys(app.config.WEAPONS).length} 种武器独立持枪姿势；切换武器可检查换装过渡`;
 }
 function previewDroneModel(kind,front) {
   const cargo=kind==='cargo';
@@ -793,7 +790,7 @@ function previewRoute(still=false) {
   status.textContent='沿途战斗试玩：已跳过原开局；混合敌群持续补充，途中任务持续前进；清场后可选强化';
   if(still) {
     for(let i=0;i<180 && app.fsm.currentStateId==='PLAYING';i++) {app.fsm.update(1/30);app.world.updateEnvironment(1/30);}
-    app.fsm.changeState('PAUSED');app.ui.dom.pauseModal.classList.add('hidden');render();
+    app.fsm.changeState('PAUSED');app.ui.setPreviewHidden('pause');render();
     status.textContent=`沿途战斗实战快照：${app.expedition.route.wave} 波 / ${app.expedition.route.spawned} 敌人 / 击杀 ${app.kills} · 按 P 继续`;
   }
 }
@@ -816,7 +813,7 @@ function previewRouteEvent(kind,still=false) {
   if(still) {
     const age=Math.max(0,Math.min(6,Number(new URLSearchParams(location.search).get('eventAge')) || 0));
     for(let i=0;i<age*60 && app.fsm.currentStateId==='PLAYING';i++) app.fsm.update(1/60);
-    app.fsm.changeState('PAUSED');app.ui.dom.pauseModal.classList.add('hidden');render();app.ui.interface.dirty=true;app.ui.interface.render();
+    app.fsm.changeState('PAUSED');app.ui.setPreviewHidden('pause');render();
   }
   status.textContent=`途中事件 · 自动开火，拖动换道；P 暂停／继续。奖励直接生效，不弹出选卡。`;
 }
@@ -827,7 +824,7 @@ document.getElementById('preview-supports').onclick=()=>previewSquad(true);
 document.getElementById('route-demo').onclick=()=>previewRoute(false);
 document.getElementById('weapon').onchange=()=>{
   if(previewAimMode) previewAim();
-  else if(previewSquadMode) {app.player.setWeapon(document.getElementById('weapon').value);app.ui.syncTopHud();}
+  else if(previewSquadMode) {app.player.setWeapon(document.getElementById('weapon').value);}
 };
 function previewBossShoulder(play=false) {
   selector.value='11';
@@ -839,10 +836,9 @@ function previewBossShoulder(play=false) {
   app.bosses.weaponNext=false;
   app.bosses.cooldown=1;
   app.world.updateCamera(1);
-  app.ui.syncTopHud();
   if(!play) {
     app.fsm.changeState('PAUSED');
-    app.ui.dom.pauseModal.classList.add('hidden');
+    app.ui.setPreviewHidden('pause');
   }
   render();
   status.textContent=play
@@ -862,7 +858,7 @@ function previewBossMotion(pose) {
       app.fsm.update(1/60);
       if(pose==='slam'?app.boss.art.clip==='slam' && app.boss.art.frameFloat>=app.boss.art.spec.slam.contact && app.boss.art.mode==='release':app.boss.art.clip!=='walk' && app.boss.art.frame===Number(pose)) break;
     }
-    app.fsm.changeState('PAUSED');app.ui.dom.pauseModal.classList.add('hidden');
+    app.fsm.changeState('PAUSED');app.ui.setPreviewHidden('pause');
     app.cameraPos.set(app.boss.x,4.6,app.boss.z-10);app.cameraLook.set(app.boss.x,2.1,app.boss.z);
     const params=new URLSearchParams(location.search),sampled=Number(params.get('motionFrame'));
     if(params.has('motionFrame') && Number.isFinite(sampled)) {
@@ -879,7 +875,7 @@ function previewBoss(play=false,skill=null,weapon=false) {
   for(const enemy of app.enemies) if(enemy!==app.boss) enemy.kill();
   for(const key of ['props','gates','doors','survivors']) for(const entity of app[key]) entity.group.visible=false;
   for(const npc of app.survivors) npc.dispose();
-  app.survivors=[];app.ui.renderSupportRoster();
+  app.survivors=[];
   app.expedition.stages=[];
   app.player.z=0;app.player.addUnits(10);app.player.addShield(8);
   app.boss.z=16;app.boss.group.position.z=16;
@@ -895,9 +891,8 @@ function previewBoss(play=false,skill=null,weapon=false) {
       else {app.bosses.begin(app.boss);app.bosses.update(.65);}
       app.boss.update(0,app.runTime,app.player.x,app.player.z,app.currentChapter.roadWidth/2,app.vfx);
     }
-    app.fsm.changeState('PAUSED');app.ui.dom.pauseModal.classList.add('hidden');app.ui.dom.expeditionHud.classList.add('hidden');render();
+    app.fsm.changeState('PAUSED');app.ui.setPreviewHidden('pause');app.ui.setPreviewHidden('expedition');render();
   }
-  app.ui.syncTopHud();
   status.textContent=`${app.boss.displayName || '大桥巨擘'} · ${app.builds.summary()} · ${play?'拖动 / A D 移动；Shift 或按钮闪避，空格释放技能':app.boss.phaseLabel || '通用首领；可选择海港或冰川查看新首领'}`;
 }
 document.getElementById('preview-boss').onclick=()=>previewBoss(false);
@@ -913,7 +908,7 @@ function previewSkill(snapshot=false) {
   const skill=document.getElementById('skill-effect').value;
   previewBoss(true,skill);app.player.setWeapon(document.getElementById('weapon').value);
   app.player.invulnTimer=90;app.boss.hp=app.boss.maxHp=50000;
-  app.ui.syncTopHud();let clock=0;
+  let clock=0;
   animateDemo(dt=>{
     if(app.fsm.currentStateId!=='PLAYING') return false;
     clock-=dt;
@@ -928,7 +923,7 @@ function previewSkill(snapshot=false) {
     for(let i=0;i<54;i++) app.fsm.update(1/60);
     app.player.fireTimer=0;app.player.droneFireTimer=0;
     app.combat.updateShooting(0);app.combat.updateBullets(.04);app.skillFx.update(.01);
-    app.fsm.changeState('PAUSED');app.ui.dom.pauseModal.classList.add('hidden');render();
+    app.fsm.changeState('PAUSED');app.ui.setPreviewHidden('pause');render();
     status.textContent+=' · 实战定格';
   }
 }
