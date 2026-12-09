@@ -6,6 +6,7 @@ import { CONFIG } from '../src/data/config.js';
 import { Assets } from '../src/assets/asset-store.js';
 import { WATER_LEVEL, WATERWAYS, shoreX, shoreDistance } from '../src/data/waterways.js';
 import { BANK_SECTION } from '../src/world/shoreline.js';
+import {LAVA_MAX_DISPLACEMENT} from '../src/rendering/lava-shader.js';
 
 installBrowser();
 const app = new GameApp({ persist:false, autoStartLoop:false });
@@ -104,7 +105,7 @@ test('river, mirrored banks and lava submit only camera-visible rows of their un
       camera.position.set(0,9.5,z-10);camera.lookAt(0,1,z+10);camera.updateMatrixWorld(true);
       const before=submitted;
       river?.reflections.invalidate();
-      mesh.onBeforeRender(renderer,app.scene,camera);assert.ok(mesh.geometry.drawRange.count>0);measure(mesh,camera,river?.water ? .45 : .053);
+      mesh.onBeforeRender(renderer,app.scene,camera);assert.ok(mesh.geometry.drawRange.count>0);measure(mesh,camera,river ? .45 : LAVA_MAX_DISPLACEMENT);
       for(const bank of banks) {bank.onBeforeRender(renderer,app.scene,camera);measure(bank,camera);}
       assert.ok(submitted>before);
     }

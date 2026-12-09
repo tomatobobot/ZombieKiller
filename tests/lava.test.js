@@ -7,7 +7,7 @@ import {CONFIG} from '../src/data/config.js';
 import {Assets} from '../src/assets/asset-store.js';
 import {WATER_LEVEL,LAVA_CHANNEL,shoreX,shoreDistance} from '../src/data/waterways.js';
 import {LAVA_BANK_SECTION} from '../src/world/lava.js';
-import {lavaHeight} from '../src/rendering/lava-shader.js';
+import {lavaHeight,LAVA_MAX_DISPLACEMENT} from '../src/rendering/lava-shader.js';
 
 installBrowser();const app=new GameApp({persist:false,autoStartLoop:false});after(()=>app.destroy());
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-4,`${a} != ${b}`);
@@ -52,12 +52,61 @@ test('banks, clinkers and viscous surface meet one analytic shoreline without ga
   }
   for(let z=-100;z<500;z+=11) for(let t=0;t<20;t+=.7) {
     const x=shoreX(1,z,lava.profile);near(lavaHeight(x,z,t,0),0);
-    assert.ok(Math.abs(lavaHeight(0,z,t,20))<=.05301);
+    assert.ok(Math.abs(lavaHeight(0,z,t,20))<=LAVA_MAX_DISPLACEMENT+1e-6);
   }
   const rocks=lava.root.children.filter(n=>n.name==='岸边冷却熔渣');
   assert.ok(rocks.length>2 && rocks.every(n=>n.isInstancedMesh && n.count<=8 && n.boundingSphere.radius<68));
   assert.equal(rocks.reduce((sum,chunk)=>sum+chunk.count,0),2*Math.ceil((app.currentChapter.length+340)/16));
   assert.ok(rocks.every(n=>n.geometry===rocks[0].geometry));
+});
+
+test('the hot channel rolls in visible swells while the cooled shoreline stays anchored',()=>{
+  app.startChapter(6);const lava=app.world.lava;
+  const z=20,times=Array.from({length:61},(_,i)=>i*.25);
+  const heights=times.map(t=>lavaHeight(0,z,t,22));
+  assert.ok(Math.max(...heights)-Math.min(...heights)>.2);
+  for(const t of times) {
+    assert.ok(Math.abs(lavaHeight(0,z,t,1))<.01);
+    near(lavaHeight(0,z,t,0),0);
+  }
+  assert.match(lava.surface.material.vertexShader,/vec3 displaced=position\+vec3\(0\.0,0\.0,swell\.x\)/);
+  assert.match(lava.surface.material.fragmentShader,/normal=normalize\(vec3\(-vLavaSlope\.x,1\.0,-vLavaSlope\.y\)\)/);
+  const positions=lava.surface.geometry.attributes.position,version=positions.version;
+  app.world.updateEnvironment(2);
+  assert.equal(positions.version,version,'swell animation does not upload geometry every frame');
+});
+
+test('lava bubbles stay in the visible channels beside the bridge and animate without buffer uploads',()=>{
+  for(const id of [6,998]) {
+    app.startChapter(id);
+    const lava=app.world.lava,chunks=lava.root.children.filter(node=>node.name==='岩浆气泡与熔滴');
+    assert.ok(chunks.length>4);
+    const camera=new THREE.PerspectiveCamera(50,390/844,.5,280);
+    camera.position.set(0,9.5,-10.5);camera.lookAt(0,1,10);camera.updateMatrixWorld();
+    const nearby=new Set();
+    for(const chunk of chunks) {
+      const geometry=chunk.geometry,vents=geometry.getAttribute('vent');
+      assert.equal(geometry.isInstancedBufferGeometry,true);
+      assert.ok(geometry.instanceCount<=6);
+      assert.equal(chunk.material.uniforms.time,lava.uniforms.time);
+      assert.equal(chunk.material.uniforms.flowMap,lava.uniforms.flowMap);
+      for(let i=0;i<vents.count;i++) {
+        const x=vents.getX(i),z=chunk.position.z+vents.getZ(i);
+        assert.ok(Math.abs(x)>app.currentChapter.roadWidth/2+3);
+        assert.ok(shoreDistance(x,z,lava.profile)>3.05);
+        const peak=new THREE.Vector3(x,WATER_LEVEL+1,z).project(camera);
+        if(z<=65 && Math.abs(peak.x)<1 && Math.abs(peak.y)<1) nearby.add(Math.sign(x));
+      }
+    }
+    assert.equal(nearby.size,2,'both sides show a nearby burst from the portrait gameplay camera');
+    const chunk=chunks[0],position=chunk.geometry.getAttribute('position'),vents=chunk.geometry.getAttribute('vent');
+    const versions=[position.version,vents.version];
+    app.world.updateEnvironment(1.25);
+    near(chunk.material.uniforms.time.value,1.25);
+    assert.deepEqual([position.version,vents.version],versions);
+    app.fsm.changeState('PAUSED');app.world.updateEnvironment(1.25);
+    near(chunk.material.uniforms.time.value,1.25);
+  }
 });
 
 test('surface flow and bank heat share one frame-rate-independent clock and freeze during pause and upgrades',()=>{
@@ -87,12 +136,13 @@ test('volcanic landforms remain grounded outside the lava channel when their sce
 
 test('switching maps releases private lava geometry, materials and subscriptions once, preserving source images',()=>{
   app.startChapter(6);const old=app.world.lava;
-  let geometry=0,material=0,rock=0,source=0;
+  let geometry=0,material=0,rock=0,source=0,bubbles=0;
   old.surface.geometry.addEventListener('dispose',()=>geometry++);old.banks[0].material.addEventListener('dispose',()=>material++);
   old.root.children.find(n=>n.name==='岸边冷却熔渣').geometry.addEventListener('dispose',()=>rock++);
+  old.root.children.find(n=>n.name==='岩浆气泡与熔滴').material.addEventListener('dispose',()=>bubbles++);
   const texture=Assets.textures.lava_flow_v1,listener=()=>source++;texture.addEventListener('dispose',listener);
   app.startChapter(1);assert.equal(app.world.lava,null);assert.equal(old.disposed,true);
-  assert.equal(geometry,1);assert.equal(material,1);assert.equal(rock,1);assert.equal(source,0);assert.equal(old.cancelLoads.length,0);
+  assert.equal(geometry,1);assert.equal(material,1);assert.equal(rock,1);assert.equal(bubbles,1);assert.equal(source,0);assert.equal(old.cancelLoads.length,0);
   old.update(1);near(old.time,0);
   app.startChapter(14);assert.equal(app.world.lava.uniforms.flowMap.value,texture);
   texture.removeEventListener('dispose',listener);

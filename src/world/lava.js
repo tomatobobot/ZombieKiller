@@ -2,10 +2,11 @@ import { THREE } from '../engine/three.js';
 import { Assets } from '../assets/asset-store.js';
 import { LAVA_CHANNEL,WATER_LEVEL,shoreX } from '../data/waterways.js';
 import { bankGeometry,channelGeometry } from './shoreline.js';
-import { createLavaMaterial,addLavaBankShading } from '../rendering/lava-shader.js';
+import { createLavaMaterial,addLavaBankShading,LAVA_MAX_DISPLACEMENT } from '../rendering/lava-shader.js';
 import {LAVA_BANK_SECTION} from '../data/bank-profiles.js';
 import {addStaticInstanceChunks} from '../rendering/static-instances.js';
 import {clipStripDraw} from '../rendering/strip-draw-range.js';
+import {addLavaBubbles} from '../rendering/lava-bubbles.js';
 
 class LavaSystem {
   constructor(world,chapter) {
@@ -16,8 +17,9 @@ class LavaSystem {
       shoreProfile:{value:new THREE.Vector4(this.profile.halfWidth,this.profile.bend,this.profile.irregularity,this.profile.phase)}};
     this.surface=new THREE.Mesh(channelGeometry(chapter,this.profile),createLavaMaterial(this.uniforms));
     this.surface.name='缓流结壳岩浆';this.surface.rotation.x=-Math.PI/2;
-    clipStripDraw(this.surface,{surface:true,displacement:.053});
+    clipStripDraw(this.surface,{surface:true,displacement:LAVA_MAX_DISPLACEMENT});
     this.surface.position.set(0,WATER_LEVEL,chapter.length/2+30);this.root.add(this.surface);
+    addLavaBubbles(this.root,chapter,this.profile,this.uniforms);
     const bankMaterial=new THREE.MeshStandardMaterial({color:'#9B918B',roughness:.97,metalness:.02,envMapIntensity:.08,transparent:true,alphaTest:.01});
     bankMaterial.name='冷却玄武岩与接触热光';addLavaBankShading(bankMaterial,this.uniforms);
     this.banks=[];

@@ -307,6 +307,10 @@ async function initialize(game) {
   if(params.has('panelAudit')) {auditPanelRedraws();return;}
   for (const key of ['canyon_horizon_v2','glacier_horizon_v2','desert_horizon_v2','volcanic_horizon_v2','terrain_rock_surfaces_v1','riverbank_gravel_v1','shore_foam_mask_v1','lava_flow_v1','basalt_bank_v1','player_loadouts_a_v2','player_loadouts_b_v2','player_supports_v1']) app.assets.onTextureReady(key, render);
   if (new URLSearchParams(location.search).has('shore')) previewShoreline();
+  if(params.has('lavaTime') && app.world.lava) {
+    app.world.lava.update(Math.max(0,Number(params.get('lavaTime')) || 0));
+    render();
+  }
   if (new URLSearchParams(location.search).has('motion') && (app.world.river || app.world.lava)) playRiverDemo();
   if(['water','buildings','containers','bankProps'].includes(params.get('materials'))) previewMaterials(params.get('materials'));
   const requestedEncounter = new URLSearchParams(location.search).get('encounter');
@@ -572,7 +576,7 @@ function playRiverDemo() {
     }
   });
   document.getElementById('river-demo').textContent = '暂停河流动态';
-  status.textContent = app.world.lava?'熔岩动态：中间缓流、岸边冷却结壳、玄武岩坡和接触热光'
+  status.textContent = app.world.lava?'熔岩动态：气泡鼓起破裂，熔滴回落，岸边结壳保持稳定'
     :`水岸动态：波浪推进、拍岸泡沫和湿润岸坡${app.scenery.weatherSystem.rain?'；雨丝与水面雨纹':''}${app.world.river.boats.length?`；${app.world.river.boats.length} 艘船沿双向航道行驶`:''}`;
 }
 document.getElementById('river-demo').onclick = playRiverDemo;
