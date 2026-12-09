@@ -3,6 +3,7 @@ import {Audio} from '../platform/audio.js';
 import {panel,text,skillImage,frontierImage,portrait} from './canvas-paint.js';
 import {wrapCanvasText} from './upgrade-layout.js';
 import {FORMATION_COOLDOWN} from '../data/formations.js';
+import {drawRouteIndicator} from './route-indicator.js';
 
 function drawBattleInterface(view,interactive) {
   const {ctx,layout:l,game:g,ui}=view,p=g.player;if(!p) return;
@@ -23,25 +24,8 @@ function drawBattleInterface(view,interactive) {
   if(p.formationCooldown>0) {const r=l.actions[0];ctx.fillStyle='#8dd6e8';ctx.fillRect(r.x+5,r.y+r.h-4,(r.w-10)*(1-p.formationCooldown/FORMATION_COOLDOWN),2);}
   const mission=ui.expeditionView;
   if(mission && !g.bossEngaged && !ui.dom.expeditionHud.classList.contains('hidden')) {
-    const compact=l.narrow && mission.upcoming;
-    const r={...l.objective,h:compact?34:mission.kind==='branch'?88:mission.routeEvent?64:50};panel(ctx,r,'#0d2330df','#75b6bf55');
-    const picture=compact?{x:r.x+7,y:r.y+4,w:24,h:24}:{x:r.x+7,y:r.y+8,w:32,h:32};
-    if(Number.isInteger(mission.artCell)) frontierImage(ctx,g.assets,mission.artCell,picture);
-    else skillImage(ctx,g.assets,mission.kind==='hunt' || mission.kind==='branch'?'elite':mission.kind,picture);
-    text(ctx,mission.title,r.x+(compact?36:46),r.y+(compact?15:17),12,'#d9efe9','left',650);
-    const status=compact?mission.detail:mission.routeEvent?(mission.time===null?'✓':`${mission.time}s`):`${mission.completed}/3`;
-    text(ctx,status,r.x+r.w-8,r.y+(compact?15:17),10,'#a9c4d1','right');
-    if(!compact) text(ctx,mission.detail,r.x+46,r.y+35,11,'#a9c4d1');
-    if(mission.routeEvent) {
-      const step=(r.w-48)/Math.max(1,mission.rewards.length);
-      mission.rewards.forEach(([id,value],i)=>{const x=r.x+42+i*step;skillImage(ctx,g.assets,id,{x,y:r.y+41,w:17,h:17});text(ctx,value,x+19,r.y+50,10,'#b2d9ce');});
-    }
-    if(mission.kind==='branch') for(const [i,id,label] of [[0,'recovery','← 补给'],[1,'elite','精英 →']]) {
-      const x=r.x+8+i*(r.w-16)/2,selected=mission.selected===(i?'elite':'supply');
-      if(selected) panel(ctx,{x,y:r.y+47,w:(r.w-20)/2,h:31},'#2b4849','#a7d6c455',4);
-      skillImage(ctx,g.assets,id,{x:x+3,y:r.y+49,w:26,h:26});text(ctx,label,x+34,r.y+62,10,selected?'#d5f5db':'#9bb5c2');
-    }
-    ctx.fillStyle='#2d4b5b';ctx.fillRect(r.x+7,r.y+r.h-5,r.w-14,2);ctx.fillStyle='#7cd6bd';ctx.fillRect(r.x+7,r.y+r.h-5,(r.w-14)*Math.min(1,Math.max(0,mission.routeEvent?mission.eventProgress:mission.progress/100)),2);
+    if(mission.routeVisual) drawRouteIndicator(ctx,g.assets,l.objective,mission);
+    else drawMissionCard(ctx,g.assets,l,mission);
   }
   const playing=ui.screen==='playing';
   const radio=playing && !ui.dom.radio.classList.contains('hidden') && ui.radioView;
@@ -74,5 +58,23 @@ function drawBattleInterface(view,interactive) {
     const bomb=l.dock[1];view.button(bomb,'btnSkill',pct>=100?'轰炸':`${pct}%`,{icon:'battery',color:'#f5d491',disabled:pct<100});
     ctx.fillStyle=pct>=100?'#f5d491':'#7aa4bb';ctx.fillRect(bomb.x+8,bomb.y+bomb.h-5,(bomb.w-16)*pct/100,2);
   }
+}
+
+function drawMissionCard(ctx,assets,layout,mission) {
+  const compact=layout.narrow && mission.upcoming;
+  const r={...layout.objective,h:compact?34:mission.routeEvent?64:50};panel(ctx,r,'#0d2330df','#75b6bf55');
+  const picture=compact?{x:r.x+7,y:r.y+4,w:24,h:24}:{x:r.x+7,y:r.y+8,w:32,h:32};
+  if(Number.isInteger(mission.artCell)) frontierImage(ctx,assets,mission.artCell,picture);
+  else skillImage(ctx,assets,mission.kind==='hunt'?'elite':mission.kind,picture);
+  text(ctx,mission.title,r.x+(compact?36:46),r.y+(compact?15:17),12,'#d9efe9','left',650);
+  const status=compact?mission.detail:mission.routeEvent?(mission.time===null?'✓':`${mission.time}s`):`${mission.completed}/3`;
+  text(ctx,status,r.x+r.w-8,r.y+(compact?15:17),10,'#a9c4d1','right');
+  if(!compact) text(ctx,mission.detail,r.x+46,r.y+35,11,'#a9c4d1');
+  if(mission.routeEvent) {
+    const step=(r.w-48)/Math.max(1,mission.rewards.length);
+    mission.rewards.forEach(([id,value],i)=>{const x=r.x+42+i*step;skillImage(ctx,assets,id,{x,y:r.y+41,w:17,h:17});text(ctx,value,x+19,r.y+50,10,'#b2d9ce');});
+  }
+  ctx.fillStyle='#2d4b5b';ctx.fillRect(r.x+7,r.y+r.h-5,r.w-14,2);
+  ctx.fillStyle='#7cd6bd';ctx.fillRect(r.x+7,r.y+r.h-5,(r.w-14)*Math.min(1,Math.max(0,mission.routeEvent?mission.eventProgress:mission.progress/100)),2);
 }
 export {drawBattleInterface};

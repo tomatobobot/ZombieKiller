@@ -348,7 +348,7 @@ async function initialize(game) {
     document.getElementById('skill-effect').value=params.get('skill');previewSkill(params.has('skillSnapshot'));
   }
   if(params.has('branch')) {
-    document.getElementById('branch-kind').value=params.get('branch')==='elite'?'elite':'supply';previewBranch();
+    document.getElementById('branch-kind').value=params.get('branch')==='elite'?'elite':'supply';previewBranch(params.get('branchSnapshot'));
   }
   if(params.has('threats')) previewThreats(params.has('threatSnapshot'));
   if(params.has('range')) previewRange(params.has('rangeSnapshot'));
@@ -707,7 +707,7 @@ function previewEvolution() {
   app.fsm.changeState('PLAYING');app.expedition.offerBonus('流派进阶');
   status.textContent='进阶二选一各有收益和代价；也可选择第三张生存卡，按 1 / 2 / 3 装配';
 }
-function previewBranch() {
+function previewBranch(snapshot=null) {
   if(!app) return;
   prepare();previewEncounterMode=true;
   const choice=app.expedition.branches.choices[0],side=document.getElementById('branch-kind').value==='elite'?-1:1;
@@ -715,13 +715,19 @@ function previewBranch() {
   for(const enemy of app.enemies) if(!enemy.isBoss) enemy.kill();
   app.player.addUnits(18);app.player.addShield(4);app.player.setWeapon('Gatlin');
   grantSupport(app,UPGRADES[document.getElementById('build').value].effects);
-  app.player.z=choice.z-35;app.player.x=app.player.targetX=side*app.currentChapter.roadWidth/4;
+  const distance=snapshot==='reward'?0:snapshot?18:35;
+  app.player.z=choice.z-distance;app.player.x=app.player.targetX=side*app.currentChapter.roadWidth/4;
   app.cameraPos.set(app.player.x*.48,9.5,app.player.z-10.5);app.cameraLook.set(app.player.x*.35,1,app.player.z+10);
-  app.fsm.changeState('PLAYING');app.expedition.syncHud();
-  status.textContent='向左补给、向右挑战；精英胜利后额外选卡。拖动或 A / D 移动，Shift 或右下按钮闪避';
+  app.fsm.changeState('PLAYING');
+  if(distance===0) app.expedition.branches.update();
+  app.expedition.syncHud();
+  if(snapshot) {
+    app.fsm.changeState('PAUSED');app.ui.dom.pauseModal.classList.add('hidden');render();
+  }
+  status.textContent=snapshot==='reward'?'补给奖励图标预览':'路线图标预览：左侧补给箱，右侧精英标记';
 }
 document.getElementById('preview-evolution').onclick=previewEvolution;
-document.getElementById('preview-branch').onclick=previewBranch;
+document.getElementById('preview-branch').onclick=()=>previewBranch();
 function previewSquad(supports=false) {
   if(!app) return;
   prepare();previewSquadMode=true;

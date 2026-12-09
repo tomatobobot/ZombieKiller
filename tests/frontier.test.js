@@ -145,7 +145,7 @@ test('all three objectives can complete through normal moving, firing simulation
   }
 });
 
-test('solid objectives keep their orientation and an independent health bar and HUD icon',()=>{
+test('solid objectives keep their orientation and show convoy steering guides or the other objective artwork',()=>{
   for(const [kind,cell] of [['convoy',3],['nest',4],['crystals',5]]) {
     const {system,event}=arena(kind);
     const {figure,meter}=system.view.frontier.items[0];
@@ -162,6 +162,16 @@ test('solid objectives keep their orientation and an independent health bar and 
     const view=app.ui.interface,ctx=view.ctx,calls=[];
     view.ctx=new Proxy(ctx,{get(target,key){return key==='drawImage'?(...args)=>calls.push(args):Reflect.get(target,key);}});
     try {view.dirty=true;view.render();} finally {view.ctx=ctx;}
-    assert.ok(calls.some(args=>args[0]===app.assets.textures.frontier_landmarks_v1.image && args[1]===cell%3*512 && args[2]===512));
+    assert.equal(calls.some(args=>args[0]===app.assets.textures.frontier_landmarks_v1.image && args[1]===cell%3*512 && args[2]===512),kind!=='convoy');
+    if(kind==='convoy') {
+      assert.equal(app.ui.expeditionView.routeVisual,'escort');
+      const [left,right]=system.view.frontier.escortRails;
+      assert.ok(left.position.x<event.target.x && right.position.x>event.target.x);
+      app.player.x=event.target.x;system.update(.2);app.expedition.syncHud();
+      assert.equal(app.ui.expeditionView.escorting,true);
+      assert.ok(app.ui.expeditionView.eventProgress>0);
+      app.player.y=3;system.update(.2);app.expedition.syncHud();
+      assert.equal(app.ui.expeditionView.escorting,false);
+    }
   }
 });

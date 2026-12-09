@@ -10,9 +10,12 @@ const ROUTE_EVENTS = {
   bounty: {name:'限时歼灭',icon:'elite',color:'#ffb36b',duration:8,reward:{gold:75,overdrive:6},rewardKeys:['gold','overdrive']}
 };
 const rewardArt={units:'recovery',shield:'armor',energy:'battery',gold:'salvage',overdrive:'assault'};
+function rewardBadges(reward,keys) {
+  return keys.map(key=>[rewardArt[key],key==='overdrive'?`${reward[key]}s`:`+${reward[key]}`]);
+}
 function routeEventReward(kind) {
   const spec=ROUTE_EVENTS[kind];
-  return spec.rewardKeys.map(key=>[rewardArt[key],key==='overdrive'?`${spec.reward[key]}s`:`+${spec.reward[key]}`]);
+  return rewardBadges(spec.reward,spec.rewardKeys);
 }
 
 function routeEventPlan(chapter,stages=[],choices=[],seed=0) {
@@ -43,4 +46,4 @@ function routeEventPlan(chapter,stages=[],choices=[],seed=0) {
   return events;
 }
 
-export { ROUTE_EVENTS, routeEventPlan, routeEventReward };
+export { ROUTE_EVENTS, routeEventPlan, routeEventReward, rewardBadges };

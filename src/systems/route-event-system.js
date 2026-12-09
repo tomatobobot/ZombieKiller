@@ -118,7 +118,7 @@ class RouteEventSystem {
     if(!e && !result) return null;
     const kind=(e || result).kind,spec=ROUTE_EVENTS[kind];
     let detail='✓',eventProgress=1;
-    if(e?.kind==='supply') {eventProgress=1-e.target.hp/e.target.maxHp;detail='射击补给';}
+    if(e?.kind==='supply') {eventProgress=1-e.target.hp/e.target.maxHp;detail='对准准星中的货箱射击';}
     if(e?.kind==='charge') {eventProgress=(e.nodes+e.held/1.4)/2;detail=`站入光区 ${e.nodes}/2`;}
     if(e?.kind==='bounty') {const kills=e.targets.filter(t=>t.combatDefeated).length;eventProgress=kills/e.targets.length;detail=`标记目标 ${kills}/${e.targets.length}`;}
     if(e?.kind==='iceCrossing') {eventProgress=e.passed/e.pads.length;detail=`穿过光带 ${e.passed}/${e.pads.length}`;}
@@ -128,9 +128,13 @@ class RouteEventSystem {
     }
     if(e && FRONTIER_EVENTS.has(e.kind)) {
       eventProgress=frontierProgress(e);
-      detail=e.kind==='convoy'?`${Math.ceil(e.escorted)}/6`:e.kind==='nest'?'击破核心':`${e.broken}/3`;
+      detail=e.kind==='convoy'?(e.escorting?'正在护送':'沿标记靠近维修车'):e.kind==='nest'?'击破核心':`${e.broken}/3`;
     }
-    return {kind:spec.icon,artCell:spec.artCell,title:spec.name,detail,routeEvent:true,eventProgress,time:e?Math.ceil(Math.max(0,spec.duration-e.elapsed)):null,rewards:routeEventReward(kind)};
+    const seconds=e?Math.max(0,spec.duration-e.elapsed):0;
+    const visual=kind==='supply'?'cargo':kind==='convoy'?'escort':null;
+    return {kind:spec.icon,artCell:spec.artCell,title:spec.name,detail,routeEvent:true,eventProgress,
+      time:e?Math.ceil(seconds):null,rewards:routeEventReward(kind),
+      ...(visual && {routeVisual:e?visual:'reward',remaining:seconds/spec.duration,escorting:e?.escorting})};
   }
 }
 export { RouteEventSystem };

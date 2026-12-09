@@ -22,6 +22,8 @@ test('crossing on the left grants supplies once without interrupting travel or r
   app.player.z=c.z;app.player.x=1;b.update();
   assert.equal(c.state,'supply');assert.equal(app.player.count,count+6);assert.equal(app.player.shield,2);assert.equal(app.skillEnergy,20);
   assert.equal(app.expedition.route.restTimer,0);assert.equal(b.supplyCount,1);assert.equal(c.marker.visible,false);
+  assert.deepEqual(b.hint().rewards,[['recovery','+6'],['armor','+2'],['battery','+20']]);
+  b.update(1.5);assert.equal(b.hint(),null);
   b.update();assert.equal(app.player.count,count+6);
   assert.equal(b.choose(c,'elite'),false);assert.equal(b.choose(b.choices[1],'invalid'),false);
 });

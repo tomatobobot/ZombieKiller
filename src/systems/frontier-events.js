@@ -2,12 +2,15 @@ import {ROUTE_BUDGET} from '../data/route-packs.js';
 import {sweptHit} from '../core/swept-hit.js';
 
 const FRONTIER_EVENTS=new Set(['convoy','nest','crystals']);
+const ESCORT_REACH={x:2.6,z:13};
+const inEscortRange=(player,target)=>player.y<1.2 && Math.abs(player.x-target.x)<ESCORT_REACH.x && Math.abs(target.z-player.z)<ESCORT_REACH.z;
 function beginFrontierEvent(game,event) {
   const p=game.player,ch=game.currentChapter;
   const x=game.levels.laneX(ch,event.lane);
   const hp=40*Math.sqrt(ch.hpScale || 1)*(game.activeDiff.propHpMult || 1);
   if(event.kind==='convoy') {
     event.target={x,z:p.z+9,hp:3,maxHp:3};event.escorted=0;event.hitBy=new WeakSet();
+    event.escorting=inEscortRange(p,event.target);
   } else if(event.kind==='nest') {
     event.target={x,z:p.z+54,hp,maxHp:hp};event.spawnClock=.8;event.spawned=0;
   } else {
@@ -26,8 +29,8 @@ function updateFrontierEvent(system,event,dt) {
   const game=system.game,p=game.player,ch=game.currentChapter,t=event.target;
   if(event.kind==='convoy') {
     t.z+=ch.moveSpeed*dt;
-    const nearby=p.y<1.2 && Math.abs(p.x-t.x)<2.6 && Math.abs(t.z-p.z)<13;
-    if(nearby) event.escorted+=dt;
+    event.escorting=inEscortRange(p,t);
+    if(event.escorting) event.escorted+=dt;
     for(const e of game.enemies) if(!e.dead && !e.isBoss && Math.hypot(e.x-t.x,e.z-t.z)<e.radius+1.25 && !event.hitBy.has(e) && e.entryTimer<=0) {
       event.hitBy.add(e);t.hp--;event.hurtAt=event.elapsed;game.vfx.burst(t.x,1,t.z,'#F1A567',5,3,.4);
     }
@@ -71,4 +74,4 @@ function frontierProgress(event) {
   if(event.kind==='nest') return 1-event.target.hp/event.target.maxHp;
   return (event.broken+1-event.target.hp/event.target.maxHp)/3;
 }
-export {FRONTIER_EVENTS,beginFrontierEvent,updateFrontierEvent,hitFrontierObjective,frontierProgress};
+export {FRONTIER_EVENTS,ESCORT_REACH,beginFrontierEvent,updateFrontierEvent,hitFrontierObjective,frontierProgress};

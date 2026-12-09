@@ -150,3 +150,34 @@ test('canvas updates HUD/notifications from gameplay and leaves frozen previews 
     assert.ok(texts.includes('游戏暂停'));
   } finally {view.ctx=ctx;}
 });
+
+test('supply forks and cargo use graphics in the objective panel while retaining accessible instructions',()=>{
+  app.startChapter(1);
+  const {expedition,player,ui}=app,branches=expedition.branches;
+  const choice=branches.choices[0];player.z=choice.z-18;
+  const ctx=view.ctx,texts=[];
+  view.ctx=new Proxy(ctx,{get(t,k){return k==='fillText'?(value,x,y)=>texts.push({value,x,y}):Reflect.get(t,k);}});
+  function verify(expected) {
+    expedition.syncHud();
+    assert.equal(ui.expeditionView.routeVisual,expected);
+    for(const [w,h] of [[390,844],[1280,720]]) {
+      texts.length=0;size(w,h);
+      const r=view.layout.objective;
+      assert.equal(texts.some(({x,y})=>x>=r.x && x<=r.x+r.w && y>=r.y && y<r.y+90),false);
+    }
+  }
+  try {
+    verify('fork');
+    assert.match(ui.dom.expeditionHud.ariaLabel,/向左补给/);
+    assert.equal(choice.marker.children.filter(mesh=>mesh.material.map).length,2);
+    player.z=choice.z;player.x=2;branches.update();
+    verify('reward');
+    const events=expedition.events,event=events.events.find(entry=>entry.kind==='supply');
+    player.z=event.z;assert.equal(events.begin(event),true);
+    verify('cargo');
+    assert.match(ui.dom.expeditionHud.ariaLabel,/货箱射击/);
+    const reticle=events.view.reticle;
+    assert.equal(reticle.material.map.userData.levelOwned,true);
+    assert.ok(reticle.position.y>events.view.cargo.getWorldPosition(reticle.position.clone()).y);
+  } finally {view.ctx=ctx;}
+});

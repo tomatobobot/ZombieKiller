@@ -1,28 +1,42 @@
 import { THREE } from '../engine/three.js';
-import { createCrateLabelTexture } from '../rendering/textures.js';
+import {ROUTE_COLORS,routeSymbolTexture} from '../rendering/route-symbols.js';
 import { grantSupport } from './support-rewards.js';
 import {encounterMembers} from '../data/enemy-encounters.js';
 import {ROUTE_BUDGET} from '../data/route-packs.js';
+import {rewardBadges} from '../data/route-events.js';
+
+const FORK_PREVIEW_RANGE=55;
+const SUPPLY_REWARD={units:6,shield:2,energy:20};
 
 class RouteChoiceSystem {
   constructor(game) {this.game=game;this.clear();}
-  clear() {this.choices=[];this.active=null;this.supplyCount=0;this.eliteCount=0;}
+  clear() {this.choices=[];this.active=null;this.supplyCount=0;this.eliteCount=0;this.rewardTime=0;this.rewards=[];}
   build(chapter) {
     this.clear();
     const root=new THREE.Group();root.name='风险与补给分支';this.game.worldGroup.add(root);
     const extra=chapter.length-chapter.baseLength;
+    const plateGeometry=new THREE.PlaneGeometry(1.32,1.32);
+    const arrow=new THREE.Shape();
+    arrow.moveTo(-.56,.32);arrow.lineTo(0,-.34);arrow.lineTo(.56,.32);
+    arrow.lineTo(.4,.32);arrow.lineTo(0,-.14);arrow.lineTo(-.4,.32);arrow.closePath();
+    const markingGeometry=new THREE.ShapeGeometry(arrow).rotateX(-Math.PI/2);
+    const sides=[[1,'crate',ROUTE_COLORS.supply],[-1,'elite',ROUTE_COLORS.elite]].map(([side,symbol,color])=>({
+      x:side*chapter.roadWidth/4,
+      name:side===1?'补给路线图标':'精英路线图标',
+      plate:new THREE.MeshBasicMaterial({map:routeSymbolTexture(symbol,color,true),side:THREE.DoubleSide,forceSinglePass:true,alphaTest:.04}),
+      marking:new THREE.MeshBasicMaterial({color,transparent:true,opacity:.72,depthWrite:false})
+    }));
     for(const fraction of [.28,.60]) {
       const marker=new THREE.Group(),z=chapter.baseLength-20+extra*fraction;
       marker.position.z=z;root.add(marker);
-      const laneWidth=chapter.roadWidth/2;
-      for(const [side,label,color] of [[1,'补给 +6人 +2盾','#67E1B5'],[-1,'精英胜利 额外强化','#FFB05F']]) {
-        const x=side*chapter.roadWidth/4;
-        const texture=createCrateLabelTexture(label,color);texture.userData.levelOwned=true;
-        const sign=new THREE.Mesh(new THREE.PlaneGeometry(laneWidth*.92,1.05),new THREE.MeshBasicMaterial({map:texture,transparent:true,side:THREE.DoubleSide,forceSinglePass:true,depthWrite:false}));
-        sign.position.set(x,2.5,0);sign.rotation.y=Math.PI;
-        const strip=new THREE.Mesh(new THREE.PlaneGeometry(laneWidth*.92,.3),new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide,forceSinglePass:true}));
-        strip.rotation.x=-Math.PI/2;strip.position.set(x,.08,0);
-        marker.add(sign,strip);
+      for(const {x,name,plate,marking} of sides) {
+        const sign=new THREE.Mesh(plateGeometry,plate);sign.name=name;
+        sign.position.set(x,1.34,0);sign.rotation.y=Math.PI;
+        marker.add(sign);
+        for(const offset of [-7,-3.7,-.8]) {
+          const chevron=new THREE.Mesh(markingGeometry,marking);
+          chevron.name='车道导向箭头';chevron.position.set(x,.035,offset);marker.add(chevron);
+        }
       }
       this.choices.push({z,state:'pending',marker,index:this.choices.length});
     }
@@ -30,6 +44,7 @@ class RouteChoiceSystem {
   update(dt=0) {
     const game=this.game,p=game.player;
     if(game.fsm.currentStateId!=='PLAYING' || !p || p.count<=0) return;
+    this.rewardTime=Math.max(0,this.rewardTime-dt);
     if(this.active) {
       const active=this.active;active.elapsed+=dt;
       if(active.enemies.every(enemy=>enemy.combatDefeated)) {
@@ -48,8 +63,11 @@ class RouteChoiceSystem {
     if(!this.choices.includes(choice) || !['supply','elite'].includes(kind) || choice.state!=='pending' || game.fsm.currentStateId!=='PLAYING' || p.count<=0) return false;
     choice.state=kind;choice.marker.visible=false;
     if(kind==='supply') {
-      this.supplyCount++;grantSupport(game,{units:6,shield:2,energy:20});
-      game.ui.showToast('补给路线','队员 +6 · 护盾 +2','充能 +20 · 继续推进');
+      const count=p.count,shield=p.shield,energy=game.skillEnergy;
+      this.supplyCount++;grantSupport(game,SUPPLY_REWARD);
+      const gained={units:p.count-count,shield:p.shield-shield,energy:game.skillEnergy-energy};
+      this.rewards=rewardBadges(gained,Object.keys(gained).filter(key=>gained[key]>0));
+      this.rewardTime=1.4;
       game.ui.syncTopHud();
     } else {
       this.eliteCount++;
@@ -69,9 +87,13 @@ class RouteChoiceSystem {
   }
   hint() {
     if(this.active) return {kind:'elite',title:'精英挑战',detail:`${this.active.enemies.filter(e=>!e.dead).length} 敌`,instruction:'清除重装与护卫后额外三选一'};
+    if(this.rewardTime>0) return {kind:'recovery',routeVisual:'reward',title:'已领取补给',detail:'补给已加入小队',
+      rewards:this.rewards,routeEvent:true,eventProgress:1,time:null};
     const choice=this.choices.find(c=>c.state==='pending'),p=this.game.player;
-    if(!choice || choice.z-p.z>55) return null;
-    return {kind:'branch',title:'选择路线',detail:`${Math.max(0,Math.ceil(choice.z-p.z))}m`,selected:p.x>=0?'supply':'elite',instruction:'向左：+6队员、+2护盾、+20充能；向右：挑战精英，胜利额外强化'};
+    if(!choice || choice.z-p.z>FORK_PREVIEW_RANGE) return null;
+    const distance=Math.max(0,choice.z-p.z);
+    return {kind:'branch',routeVisual:'fork',eventProgress:1-distance/FORK_PREVIEW_RANGE,title:'选择路线',
+      detail:`${Math.ceil(distance)} 米`,selected:p.x>=0?'supply':'elite',instruction:'向左补给，获得 6 名队员、2 层护盾和 20 充能。向右挑战精英，胜利获得额外强化。'};
   }
 }
 export { RouteChoiceSystem };

@@ -8,6 +8,7 @@ import {ENDGAME_EVENTS} from '../systems/endgame-events.js';
 import {EndgameEventView} from './endgame-event-view.js';
 import {createSupplyCrate,createChargeBeacon,createCargoSling,CARGO_HINGE_Y} from './supply-models.js';
 import {createDroneBody,updateDroneRotors} from './drone-models.js';
+import {ROUTE_COLORS,routeSymbolTexture} from './route-symbols.js';
 
 /** One small scene branch per active event. */
 class RouteEventView {
@@ -30,7 +31,11 @@ class RouteEventView {
       this.shadow=createContactShadow(.92,false);
       this.shadow.material.opacity=.37;
       this.lastElapsed=0;
-      this.root.add(this.shadow,this.rig);
+      this.reticle=new THREE.Mesh(new THREE.PlaneGeometry(2.28,1.68),new THREE.MeshBasicMaterial({
+        map:routeSymbolTexture('target',ROUTE_COLORS.supply),transparent:true,depthWrite:false,toneMapped:false
+      }));
+      this.reticle.name='补给货箱准星';
+      this.root.add(this.shadow,this.rig,this.reticle);
     } else if(event.kind==='charge') {
       this.beacon=createChargeBeacon(surfaces);this.root.add(this.beacon);
       const w=game.currentChapter.roadWidth/game.currentChapter.lanes*.92;
@@ -63,6 +68,10 @@ class RouteEventView {
       updateDroneRotors(this.drone,t-this.lastElapsed,Math.abs(drift));
       this.lastElapsed=t;
       this.shadow.position.set(x,.025,z);
+      this.reticle.quaternion.copy(camera.quaternion);
+      this.cargo.getWorldPosition(this.reticle.position);
+      this.reticle.position.y+=.49;
+      this.reticle.translateZ(.95);
     } else if(event.kind==='charge') {
       const x=game.levels.laneX(game.currentChapter,event.lanes[Math.min(1,event.nodes)]),w=game.currentChapter.roadWidth/game.currentChapter.lanes*.46;
       this.field.position.set(x,.07,p.z+2);
