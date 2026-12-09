@@ -13,7 +13,7 @@ const specialists = {
   neon_cyber:['ShieldEnemy','SummonerEnemy','RunnerEnemy'], lava_foundry:['ChargerEnemy','SpitterEnemy','ShieldEnemy'],
   toxic_swamp:['SpitterEnemy','PlagueMedicEnemy','SummonerEnemy'], orbital_deck:['FrostEnemy','ShieldEnemy','StalkerEnemy']
 };
-function routePack(chapter,index,difficulty) {
+function routePack(chapter,index,difficulty,anchor=0) {
   const pattern=index%PACK_NAMES.length;
   const sector=endgameSector(chapter.id);
   const tour=tourMapsByBiome.get(chapter.biome);
@@ -22,6 +22,9 @@ function routePack(chapter,index,difficulty) {
   const reinforcements=availableEnemyVariants(chapter.id).filter(spec=>spec.reinforcement);
   const ranged=available.filter(id=>isRangedAttack(ENEMIES[id].ability));
   const count=Math.min(14,Math.round((8+Math.min(2,Math.floor(chapter.id/70)))*(difficulty.countMult || 1)));
+  // Front guards cover the later ranged patrol; alternate its lane across rotations.
+  const ambush=anchor>=(chapter.patrol?.ambushStart ?? Infinity) && (pattern===1 || pattern===3);
+  const ambushLane=Math.floor(index/PACK_NAMES.length)%chapter.lanes;
   return {name:PACK_NAMES[pattern],members:Array.from({length:count},(_,i)=>{
     let type='LittleEnemy';
     if(i===0) type='RunnerEnemy';
@@ -43,6 +46,8 @@ function routePack(chapter,index,difficulty) {
       type=sector ? sector.flank[(index+i)%sector.flank.length] : 'RunnerEnemy';
       lane=i===0?0:chapter.lanes-1;
     }
+    if(ambush && i===count-1) {type='SpitterEnemy';lane=ambushLane;}
+    if(ambush && pattern===3 && i===1) {type='ShieldEnemy';lane=ambushLane;}
     return {type,lane,entry:flank?'flank':'front',depth:Math.floor(i/chapter.lanes)*3+(pattern===3 && i>=count-2 ? 7 : 0),elite:pattern===2 && type==='PanHuEnemy' && index%3===2};
   })};
 }

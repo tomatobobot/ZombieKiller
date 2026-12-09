@@ -142,7 +142,7 @@ class CombatSystem {
     // Preserve the cheap straight-shot rejection before calculating contact
     // time. Only genuine intersections enter the shared, reusable hit list.
     for(const g of (this.targets.gates=this.index.gates.linear?this.index.gates.all:this.index.gates.query(fromZ,toZ))) {
-      if(g.consumed || !g.hasScrew || Math.abs(b.y-(g.y+1.1))>1.8) continue;
+      if(!g.canHitScrew || Math.abs(b.y-(g.y+1.1))>1.8) continue;
       if(straight && (Math.abs(b.x-g.x)>g.width*.5 || toZ<g.z-.6 || fromZ>g.z+.6)) continue;
       trace.add('gate',g,g.width*.5,.6);
     }

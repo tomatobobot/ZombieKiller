@@ -20,7 +20,7 @@ const CHAPTER_THEMES = [
 
 const AUTHORED_SPECS = [
   ['四路大桥', 440, 10.2, 2, 9500],
-  ['落日峡谷', 460, 10.8, 3, 13500],
+  ['落日峡谷', 460, 10.8, 3, 21000, { patrol: { start:70, ambushStart:230, supplyInterval:6 } }],
   ['破冰坦克', 480, 10.4, 3, 18000, { skyTop: '#103B4A', skyBottom: '#65C5D8', fogColor: '#3E8E9E' }],
   ['沙海滑翔', 520, 11.6, 4, 24000],
   ['赛博夜都', 540, 10.6, 4, 30000],
@@ -31,12 +31,13 @@ const AUTHORED_SPECS = [
 
 const themesByBiome = new Map([...CHAPTER_THEMES,...FRONTIER_REGIONS,...ENDGAME_MAPS].map(theme=>[theme.biome,theme]));
 
-const CHAPTERS = AUTHORED_SPECS.map(([title, length, moveSpeed, startUnits, bossHp, sky], i) => {
+const CHAPTERS = AUTHORED_SPECS.map(([title, length, moveSpeed, startUnits, bossHp, options], i) => {
   const t = CHAPTER_THEMES[i], b = BIOMES[t.biome];
   return {
     id: i + 1, mode: t.mode, biome: t.biome, name: `第 ${i + 1} 关 · ${title}`,
     lanes: t.lanes, roadWidth: t.roadWidth, length, moveSpeed, startUnits, bossHp,
-    skyTop: sky?.skyTop || b.skyTop, skyBottom: sky?.skyBottom || b.skyBottom, fogColor: sky?.fogColor || b.fogColor
+    ...(options?.patrol ? { patrol: options.patrol } : {}),
+    skyTop: options?.skyTop || b.skyTop, skyBottom: options?.skyBottom || b.skyBottom, fogColor: options?.fogColor || b.fogColor
   };
 });
 

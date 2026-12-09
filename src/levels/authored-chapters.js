@@ -27,25 +27,25 @@ const AUTHORED = {
     ['m', { lane: 0, mul: 0.5 }, 354, 1.65], ['p', 'overdriveBox', 3, 360, { hp: 165, scaled: true }], ['p', 'goldChest', 0, 374, { hp: 195, scaled: true }],
     ['d', 'LaserDoor', 1, 382, 235, 5], ['s', 396, 17, 'LittleEnemy', 1.68, 9], ['r', 410, [0, 1, 2, 3], 'PanHuEnemy', 1.48]
   ] },
-  2: { width: ch => ch.roadWidth * 0.44, items: [
-    ['g', 0, 18, 'addUnit', 2], ['g', 1, 18, 'subUnit', 8, { hasScrew: true, hitsPerStep: 4 }],
-    ['s', 28, 11, 'LittleEnemy', 1.15, 7], ['r', 35, [1], 'PanHuEnemy', 1.05],
+  2: { width: ch => ch.roadWidth * 0.44, gateWidth: 2.3, items: [
+    ['g', 0, 18, 'addUnit', 2], ['g', 1, 18, 'subUnit', 3, { hasScrew: true, hitsPerStep: 4, maxBonus: 2 }],
+    ['s', 32, 11, 'LittleEnemy', 1.15, 7], ['r', 44, [1], 'PanHuEnemy', 1.05],
     ['p', 'weaponCrate', 0, 62, { hp: 170, scaled: true, rewardType: 'weapon', weaponId: 'BingNanBingQiang' }],
     ['d', 'WoodenDoor', 1, 62, 165, 4], ['p', 'spike', 0, 86, { hp: 95, scaled: true }],
-    ['g', 0, 102, 'fireRate', 30], ['g', 1, 102, 'divUnit', 2],
+    ['g', 0, 102, 'fireRate', 24], ['g', 1, 102, 'shield', 1],
     ['r', 124, [0, 1], 'PanHuEnemy', 1.25], ['s', 132, 13, 'LittleEnemy', 1.32, 8],
     ['p', 'weaponCrate', 0, 162, { hp: 210, scaled: true, rewardType: 'weapon', weaponId: 'NengLiangNanHongQiang' }],
     ['p', 'weaponCrate', 1, 162, { hp: 210, scaled: true, rewardType: 'weapon', weaponId: 'NengLiangNanZiQiang' }],
-    ['g', 0, 192, 'subUnit', 10, { hasScrew: true, hitsPerStep: 4 }], ['g', 1, 192, 'damage', 38],
+    ['g', 0, 192, 'subUnit', 6, { hasScrew: true, hitsPerStep: 4, maxBonus: 4 }], ['g', 1, 192, 'damage', 22],
     ['p', 'shieldPickup', { lane: 0, mul: 0.6 }, 208, { rewardValue: 2 }], ['p', 'magnetCore', { lane: 1, mul: 0.6 }, 212],
     ['m', { x: 0 }, 222, 1.55], ['s', 226, 12, 'LittleEnemy', 1.48, 8],
     ['p', 'sawBlade', { x: 0 }, 254, { hp: 150, scaled: true, moveAmp: 2.2, moveSpeed: 2.0 }],
-    ['g', 0, 276, 'divUnit', 2], ['g', 1, 276, 'mulUnit', 2, { moveAmp: 1.3, moveSpeed: 1.4 }],
+    ['g', 0, 276, 'addUnit', 4], ['g', 1, 276, 'damage', 18],
     ['p', 'oilBarrel', { lane: 0, mul: 0.5 }, 308, { hp: 25 }], ['p', 'cryoBarrel', { lane: 1, mul: 0.5 }, 310, { hp: 25 }],
     ['s', 314, 16, 'LittleEnemy', 1.65, 9], ['r', 328, [0, 1], 'PanHuEnemy', 1.45],
     ['p', 'weaponCrate', 0, 356, { hp: 275, scaled: true, rewardType: 'weapon', weaponId: 'Gatlin' }],
     ['d', 'LaserDoor', 1, 356, 245, 5], ['m', { x: 0 }, 378, 1.72],
-    ['g', 0, 400, 'mulUnit', 2], ['g', 1, 400, 'fireRate', 38],
+    ['g', 0, 400, 'addUnit', 6], ['g', 1, 400, 'fireRate', 24],
     ['p', 'airstrikeBeacon', { x: 0 }, 414, { hp: 42 }],
     ['s', 420, 16, 'LittleEnemy', 1.82, 8], ['r', 432, [0, { x: 0 }, 1], 'PanHuEnemy', 1.55]
   ] },
@@ -181,12 +181,12 @@ function resolveX(builder, ch, pos) {
 function populateAuthoredChapter(builder, ch) {
   const spec = AUTHORED[ch.id];
   if (!spec) return false;
-  const width = spec.width(ch), scene = builder.game.scene;
+  const width = spec.width(ch), gateWidth = spec.gateWidth ?? width, scene = builder.game.scene;
   for (const entry of spec.items) {
     const tag = entry[0];
     if (tag === 'g') {
       const [, pos, z, op, value, extra] = entry;
-      const cfg = { x: resolveX(builder, ch, pos), z, width, op, ...(value !== undefined ? { value } : {}), ...extra };
+      const cfg = { x: resolveX(builder, ch, pos), z, width:gateWidth, op, ...(value !== undefined ? { value } : {}), ...extra };
       builder.game.gates.push(new BuffGate(scene, cfg));
     } else if (tag === 'd') {
       const [, kind, pos, z, hp, rewardUnits] = entry;

@@ -29,7 +29,7 @@ class RouteDirector {
       if(enemy.z<=p.z+55) ahead++;
     }
     this.ahead=ahead;this.maxAlive=Math.max(this.maxAlive,living);
-    if(this.restTimer>0 || active && active.kind!=='airraid' || game.bossEngaged || p.z<28 || p.z>ch.length-62) {
+    if(this.restTimer>0 || active && active.kind!=='airraid' || game.bossEngaged || p.z<(ch.patrol?.start ?? 28) || p.z>ch.length-62) {
       this.emptyTime=0;return;
     }
     this.emptyTime=ahead===0 ? this.emptyTime+dt : 0;
@@ -44,7 +44,7 @@ class RouteDirector {
   }
   spawn(anchor,capacity) {
     const game=this.game,ch=game.currentChapter;
-    const plan=routePack(ch,this.wave,game.activeDiff);
+    const plan=routePack(ch,this.wave,game.activeDiff,anchor);
     this.packName=plan.name;
     const hp=(ch.hpScale || 1)*.72;
     for(const member of plan.members.slice(0,capacity)) {
@@ -56,8 +56,9 @@ class RouteDirector {
       this.spawned++;
     }
     this.wave++;
-    if(this.wave%4===0 && game.props.filter(p=>p.routePickup && !p.dead).length<3) {
-      const pickup=game.levels.spawnProp(this.wave%8===0?'shieldPickup':'medKit',game.levels.laneX(ch,(this.wave/4)%ch.lanes),anchor+13);
+    const interval=ch.patrol?.supplyInterval ?? 4,supplyIndex=this.wave/interval;
+    if(this.wave%interval===0 && game.props.filter(p=>p.routePickup && !p.dead).length<3) {
+      const pickup=game.levels.spawnProp(supplyIndex%2===0?'shieldPickup':'medKit',game.levels.laneX(ch,supplyIndex%ch.lanes),anchor+13);
       pickup.routePickup=true;
     }
   }

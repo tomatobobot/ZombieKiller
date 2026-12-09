@@ -24,6 +24,7 @@ class BuffGate {
     this.weaponId = cfg.weaponId || 'NengLiangNanNengLiangQiang';
     this.hasScrew = !!cfg.hasScrew;
     this.hitsPerStep = Number.isFinite(cfg.hitsPerStep) && cfg.hitsPerStep > 0 ? cfg.hitsPerStep : 3;
+    this.maxBonus = cfg.maxBonus ?? Infinity;
     this.hitAccum = 0;
     this.consumed = false;
     this.flashTimer = 0;
@@ -70,8 +71,12 @@ class BuffGate {
     return false;
   }
 
+  get canHitScrew() {
+    return this.hasScrew && !this.consumed && (this.op!=='addUnit' || this.value<this.maxBonus);
+  }
+
   _describe() {
-    const C = CONFIG.COLORS, v = this.value, s = this.hasScrew;
+    const C = CONFIG.COLORS, v = this.value, s = this.canHitScrew;
     const map = {
       addUnit: v >= 0 ? { color: C.BLUE, badge: s ? '螺丝增益门' : '人数增援', label: `+${v}`, sub: '队员数量增加' }
         : { color: C.RED, badge: s ? '射击翻转!' : '人数削减', label: `${v}`, sub: s ? '打爆螺丝转正' : '小心避让' },
@@ -93,10 +98,12 @@ class BuffGate {
   refreshVisual() {
     const info = this._describe();
     const {canvas,ctx}=this.panelImage.prepare();
+    const hasScrew=this.canHitScrew;
+    if(this.screwRoot) this.screwRoot.visible=hasScrew;
     Textures.drawGateTexture(canvas,ctx,{
       ...info,
-      hasScrew: this.hasScrew,
-      screwRatio: this.hasScrew ? this.hitAccum / this.hitsPerStep : 0
+      hasScrew,
+      screwRatio: hasScrew ? this.hitAccum / this.hitsPerStep : 0
     });
     this.texture.needsUpdate = true;
     this.visualDirty=false;
@@ -111,7 +118,7 @@ class BuffGate {
   }
 
   onBulletHit(dmg) {
-    if (!this.hasScrew || this.consumed) return { hit: false, flipped: false };
+    if (!this.canHitScrew) return { hit: false, flipped: false };
     this.flashTimer = 0.08;
     const wasPositive = this.isPositive();
     this.hitAccum += Math.min(1.15, Math.max(0.42, dmg / 26));
@@ -137,7 +144,7 @@ class BuffGate {
       } else if (this.op === 'fireRate') {
         this.value += 8;
       } else if (this.op === 'addUnit') {
-        this.value += 1;
+        this.value = Math.min(this.maxBonus,this.value+1);
       }
     }
 

@@ -10,7 +10,7 @@ import { CONFIG } from '../src/data/config.js';
 
 installBrowser();
 
-// Captured from the original implementation before extracting any modules.
+// Captured before extracting the modules. Chapter 2 records its authored balance revision.
 // Random spawn offsets and cosmetic phases are intentionally excluded.
 const baseline = JSON.parse(fs.readFileSync(new URL('./fixtures/campaign-layouts.json', import.meta.url)));
 const fields = {
@@ -20,7 +20,7 @@ const fields = {
   enemies: ['typeId', 'maxHp', 'speed', 'gold', 'isBoss', 'isMiniBoss']
 };
 
-test('first 100 chapters retain their original combat layouts and stats alongside expanded support content', () => {
+test('first 100 chapters match their authored combat baselines alongside expanded support content', () => {
   assert.equal(baseline.length, 300);
   const app = new GameApp({ persist: false, autoStartLoop: false });
   try {
@@ -36,7 +36,7 @@ test('first 100 chapters retain their original combat layouts and stats alongsid
       assert.deepEqual(counts, combatCounts, `chapter ${expected.chapter}/${expected.difficulty}`);
       // Reinsert the old rescue layout only when hashing the original combat baseline.
       // New role rotation, weapon caches and pickups are validated independently in expansion.test.js.
-      // The authored opening is unchanged; the expedition and final arena extend beyond it.
+      // The expedition and final arena extend beyond the authored opening.
       const chapter = CONFIG.CHAPTERS[expected.chapter - 1];
       const oldSurvivors = app.survivors;
       const oldProps = app.props;
@@ -49,7 +49,7 @@ test('first 100 chapters retain their original combat layouts and stats alongsid
       layout.survivors = legacySurvivors.map(({ role, x, z }) => ({ role, x, z }));
       const hash = createHash('sha256').update(JSON.stringify(layout)).digest('hex');
       legacySurvivors.forEach(npc => npc.dispose());
-      assert.equal(hash, expected.sha256, `original combat layout ${expected.chapter}/${expected.difficulty} changed`);
+      assert.equal(hash, expected.sha256, `combat layout ${expected.chapter}/${expected.difficulty} changed`);
     }
   } finally { app.destroy(); }
 });
