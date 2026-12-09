@@ -216,6 +216,40 @@ async function auditRenderWork() {
   status.textContent=`渲染对照完成 · 同画质/同反射 · 变换 ${before.matrices} → ${after.matrices}/帧 · CPU 提交中位 ${before.cpu} → ${after.cpu}ms · 绘制 ${before.calls} → ${after.calls} 次 · GPU 错误 ${shaderErrors.length}（桌面 CPU 数据，不代表手机帧率）`;
 }
 
+function auditStripSubmission() {
+  prepare();
+  if(!app.world.river && !app.world.lava) {
+    status.textContent='请选择有河流或熔岩的关卡';return;
+  }
+  render();
+  const {renderer}=app,gl=renderer.getContext(),draw=renderer.renderBufferDirect;
+  const results=[];
+  try {
+    for(const drawFull of [true,false]) {
+      let stripTriangles=0;
+      renderer.renderBufferDirect=function(camera,scene,geometry,...args) {
+        if(!geometry.userData.longitudinalRows) return draw.call(this,camera,scene,geometry,...args);
+        const {start,count}=geometry.drawRange;
+        if(drawFull) geometry.setDrawRange(0,geometry.index.count);
+        stripTriangles+=geometry.drawRange.count/3;
+        try {return draw.call(this,camera,scene,geometry,...args);}
+        finally {geometry.setDrawRange(start,count);}
+      };
+      app.world.river?.reflections.invalidate();
+      app.renderScene();
+      const pixels=new Uint8Array(gl.drawingBufferWidth*gl.drawingBufferHeight*4);
+      gl.readPixels(0,0,gl.drawingBufferWidth,gl.drawingBufferHeight,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+      results.push({stripTriangles,triangles:renderer.info.render.triangles,pixels});
+    }
+  } finally {renderer.renderBufferDirect=draw;}
+  const [before,after]=results;
+  let changed=0;
+  for(let i=0;i<before.pixels.length;i+=4) {
+    if(before.pixels[i]!==after.pixels[i] || before.pixels[i+1]!==after.pixels[i+1] || before.pixels[i+2]!==after.pixels[i+2]) changed++;
+  }
+  status.textContent=`第 ${app.currentChapter.id} 关裁剪对照 · 岸坡与液面三角形 ${before.stripTriangles} → ${after.stripTriangles} · 全部通道 ${before.triangles} → ${after.triangles} · 差异像素 ${changed}/${before.pixels.length/4} · GPU 错误 ${shaderErrors.length} · WebGL 状态 ${gl.getError()}`;
+}
+
 async function initialize(game) {
   if (app === game) return;
   app = game;
@@ -263,6 +297,7 @@ async function initialize(game) {
   }
   app.assets.preload().then(render);
   if(params.has('shaderAudit')) {await auditSceneShaders();return;}
+  if(params.get('renderAudit')==='strips') {auditStripSubmission();return;}
   if(params.has('renderAudit')) {await auditRenderWork();return;}
   if(params.has('bossAudit')) {await auditBossBattles(params.get('bossAudit')==='all');return;}
   if(params.has('bossShoulder')) {previewBossShoulder();return;}

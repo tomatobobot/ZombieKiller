@@ -240,10 +240,20 @@ class WorldRenderer {
       const u=face<2?totalLen:roadW,v=face===3?totalLen:.72;
       roadUv.setXY(i,roadUv.getX(i)*u/4,roadUv.getY(i)*v/4);
     }
+    // Five concrete faces share one draw. Keep the asphalt triangles together
+    // without changing the existing vertices, normals or UV layout.
+    const {start:topStart,count:topCount}=roadGeometry.groups[2];
+    const indices=roadGeometry.index.array,concreteCount=indices.length-topCount;
+    const topFace=indices.slice(topStart,topStart+topCount);
+    indices.copyWithin(topStart,topStart+topCount);
+    indices.set(topFace,concreteCount);
+    roadGeometry.clearGroups();
+    roadGeometry.addGroup(0,concreteCount,0);
+    roadGeometry.addGroup(concreteCount,topCount,1);
     const roadEdge=this.surfaces.structure(0,'#aeb5ae');
     const asphalt=createRoadMaterial(this.surfaces,roadTex,biome.id,roadW,look.wet);
     const road = new THREE.Mesh(
-      roadGeometry,[roadEdge,roadEdge,asphalt,roadEdge,roadEdge,roadEdge]
+      roadGeometry,[roadEdge,asphalt]
     );
     road.name='桥面与混凝土桥底';
     road.position.set(0, -0.36, totalLen / 2 - 14);

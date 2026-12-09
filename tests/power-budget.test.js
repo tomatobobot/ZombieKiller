@@ -6,6 +6,7 @@ import {mobileDevice,initialQuality,effectiveQuality,QUALITY_PROFILES} from '../
 import {QualityController} from '../src/platform/quality-controller.js';
 import {ReflectionBudget} from '../src/rendering/reflection-budget.js';
 import {SceneBudget} from '../src/rendering/scene-budget.js';
+import {updateVisibleMatrices} from '../src/rendering/frame-transforms.js';
 import {disposeBranch} from '../src/rendering/dispose.js';
 import {SimpleAudioKit} from '../src/platform/audio.js';
 
@@ -115,12 +116,18 @@ test('static transforms stop recomputing, distant chunks are hidden and excluded
   const root=new THREE.Group();scene.add(root);const geometry=new THREE.BoxGeometry(2,2,2),material=new THREE.MeshBasicMaterial();
   const meshes=[];for(let i=0;i<100;i++) {const mesh=new THREE.Mesh(geometry,material);mesh.position.z=i*32;root.add(mesh);meshes.push(mesh);}
   const moving=new THREE.Mesh(geometry,material);root.add(moving);
+  const building=new THREE.Group(),roof=new THREE.Mesh(geometry,material);
+  roof.position.z=8;building.position.z=632;building.add(roof);root.add(building);
   const budget=new SceneBudget(root,[moving]);budget.update(0,85);
   assert.equal(meshes.filter(m=>m.visible).length,3);assert.equal(meshes[20].visible,false);
+  assert.equal(building.visible,false);
   let updates=0;const update=meshes[0].updateMatrix.bind(meshes[0]);meshes[0].updateMatrix=()=>{updates++;update();};
   moving.position.z=15;scene.updateMatrixWorld();scene.updateMatrixWorld();
   assert.equal(updates,0);assert.equal(moving.matrixWorld.elements[14],15);assert.equal(moving.matrixAutoUpdate,true);
   budget.update(640,85);assert.equal(meshes[0].visible,false);assert.equal(meshes[20].visible,true);assert.equal(moving.visible,true);
+  assert.equal(building.visible,true);assert.equal(roof.matrixWorld.elements[14],640);
+  let visits=0;roof.updateWorldMatrix=()=>{visits++;};updateVisibleMatrices(scene);
+  assert.equal(visits,0,'a visible static group already has valid world matrices');
   disposeBranch(scene);
 });
 

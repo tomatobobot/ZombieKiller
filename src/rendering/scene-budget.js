@@ -1,20 +1,17 @@
 import { THREE } from '../engine/three.js';
+import {freezeWorldBranch} from './frame-transforms.js';
 
 /** Freeze static transforms once and hide whole chunks beyond the fog boundary. */
 class SceneBudget {
   constructor(root,excluded=[]) {
     const skip=new Set(excluded.filter(Boolean));this.items=[];this.lastCell=null;this.lastDistance=0;
     root.updateMatrixWorld(true);root.matrixAutoUpdate=false;
+    const box=new THREE.Box3();
     for(const node of root.children) {
       if(skip.has(node)) continue;
-      node.traverse(child=>{child.updateMatrix();child.matrixAutoUpdate=false;});
-      node.updateMatrixWorld(true);
-      node.traverse(child=>{child.matrixWorldAutoUpdate=false;});
-      if(node.geometry) {
-        if(!node.geometry.boundingBox) node.geometry.computeBoundingBox();
-        const box=new THREE.Box3().copy(node.geometry.boundingBox).applyMatrix4(node.matrixWorld);
-        this.items.push({node,min:box.min.z,max:box.max.z});
-      }
+      freezeWorldBranch(node);
+      box.setFromObject(node);
+      if(node.visible && !box.isEmpty()) this.items.push({node,min:box.min.z,max:box.max.z});
     }
   }
   update(z,distance) {

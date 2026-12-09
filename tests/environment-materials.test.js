@@ -41,9 +41,14 @@ test('late material loading publishes full-resolution tiles and separate linear 
 
 test('the road has asphalt only on its upper face, with correctly scaled concrete sides and underside',()=>{
   app.startChapter(1);const road=app.worldGroup.children.find(n=>n.name==='桥面与混凝土桥底');
-  assert.ok(road);assert.equal(road.material.length,6);
-  assert.notEqual(road.material[2].map,road.material[3].map);
-  for(const face of [0,1,3,4,5]) assert.equal(road.material[face].map.userData.asset,'infrastructure_surfaces_v1');
+  assert.ok(road);assert.equal(road.material.length,2);
+  assert.notEqual(road.material[1].map,road.material[0].map);
+  assert.equal(road.material[0].map.userData.asset,'infrastructure_surfaces_v1');
+  const {groups,index,attributes}=road.geometry;
+  assert.deepEqual(groups.map(g=>g.count),[30,6]);
+  for(const group of groups) for(let i=group.start;i<group.start+group.count;i++) {
+    assert.equal(attributes.normal.getY(index.getX(i))===1,group.materialIndex===1);
+  }
   assert.ok(road.geometry.attributes.uv.getY(13)>100,'the underside does not stretch one concrete tile over the whole bridge');
 });
 

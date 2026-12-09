@@ -4,6 +4,7 @@ import { WATER_LEVEL, channelCenter, shoreX } from '../data/waterways.js';
 import { shorelineGLSL } from '../rendering/shoreline-shader.js';
 import {BANK_SECTION} from '../data/bank-profiles.js';
 import {addStaticInstanceChunks} from '../rendering/static-instances.js';
+import {clipStripDraw} from '../rendering/strip-draw-range.js';
 
 function bankHeightAt(distance,height,z,side,roughness) {
   const foothill=THREE.MathUtils.smoothstep(distance,7,42)*(1.2+Math.sin(z*.027+side*.8)*.8+Math.cos(z*.063)*.25);
@@ -65,7 +66,7 @@ function bankGeometry(side, startZ, endZ, profile, section=BANK_SECTION) {
     tmp.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     tmp.setIndex(new THREE.BufferAttribute(indices, 1));
     tmp.computeVertexNormals();
-    tpl = { positions, uvs, normals: tmp.attributes.normal.array, indices };
+    tpl = { positions, uvs, normals: tmp.attributes.normal.array, indices, steps };
     if (bankTemplateCache.size < 128) bankTemplateCache.set(key, tpl);
   }
   const geometry = new THREE.BufferGeometry();
@@ -73,6 +74,7 @@ function bankGeometry(side, startZ, endZ, profile, section=BANK_SECTION) {
   geometry.setAttribute('uv', new THREE.BufferAttribute(tpl.uvs.slice(), 2));
   geometry.setAttribute('normal', new THREE.BufferAttribute(tpl.normals.slice(), 3));
   geometry.setIndex(new THREE.BufferAttribute(tpl.indices.slice(), 1));
+  geometry.userData.longitudinalRows=tpl.steps;
   return geometry;
 }
 
@@ -111,13 +113,14 @@ function channelGeometry(chapter, profile) {
         }
       }
     }
-    tpl = { positions, normals, indices };
+    tpl = { positions, normals, indices, steps };
     if (channelTemplateCache.size < 128) channelTemplateCache.set(key, tpl);
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.BufferAttribute(tpl.positions.slice(), 3));
   geometry.setAttribute('normal', new THREE.BufferAttribute(tpl.normals.slice(), 3));
   geometry.setIndex(new THREE.BufferAttribute(tpl.indices.slice(), 1));
+  geometry.userData.longitudinalRows=tpl.steps;
   return geometry;
 }
 
@@ -168,6 +171,7 @@ class Shoreline {
     for (const side of [-1,1]) {
       const bank = new THREE.Mesh(bankGeometry(side,-140,chapter.length+200,profile),material);
       bank.name = '河岸'; bank.receiveShadow = true;
+      clipStripDraw(bank);
       bank.userData.side = side;
       root.add(bank); this.banks.push(bank);
     }

@@ -5,6 +5,7 @@ import { bankGeometry,channelGeometry } from './shoreline.js';
 import { createLavaMaterial,addLavaBankShading } from '../rendering/lava-shader.js';
 import {LAVA_BANK_SECTION} from '../data/bank-profiles.js';
 import {addStaticInstanceChunks} from '../rendering/static-instances.js';
+import {clipStripDraw} from '../rendering/strip-draw-range.js';
 
 class LavaSystem {
   constructor(world,chapter) {
@@ -15,12 +16,14 @@ class LavaSystem {
       shoreProfile:{value:new THREE.Vector4(this.profile.halfWidth,this.profile.bend,this.profile.irregularity,this.profile.phase)}};
     this.surface=new THREE.Mesh(channelGeometry(chapter,this.profile),createLavaMaterial(this.uniforms));
     this.surface.name='缓流结壳岩浆';this.surface.rotation.x=-Math.PI/2;
+    clipStripDraw(this.surface,{surface:true,displacement:.053});
     this.surface.position.set(0,WATER_LEVEL,chapter.length/2+30);this.root.add(this.surface);
     const bankMaterial=new THREE.MeshStandardMaterial({color:'#9B918B',roughness:.97,metalness:.02,envMapIntensity:.08,transparent:true,alphaTest:.01});
     bankMaterial.name='冷却玄武岩与接触热光';addLavaBankShading(bankMaterial,this.uniforms);
     this.banks=[];
     for(const side of [-1,1]) {
       const bank=new THREE.Mesh(bankGeometry(side,-140,chapter.length+200,this.profile,LAVA_BANK_SECTION),bankMaterial);
+      clipStripDraw(bank);
       bank.name='熔岩冷却岸坡';bank.userData.side=side;bank.receiveShadow=true;this.root.add(bank);this.banks.push(bank);
     }
     const geometry=new THREE.SphereGeometry(1,9,6),p=geometry.attributes.position;

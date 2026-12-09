@@ -65,6 +65,54 @@ test('bank and water meshes meet the same analytic waterline without inverted or
   }
 });
 
+test('river, mirrored banks and lava submit only camera-visible rows of their unchanged geometry',()=>{
+  const camera=new THREE.PerspectiveCamera(50,390/844,.5,280);
+  const frustum=new THREE.Frustum(),projection=new THREE.Matrix4(),box=new THREE.Box3(),vertex=new THREE.Vector3();
+  let submitted=0,full=0,reflections=0;
+  const measure=(mesh,view,displacement=0)=>{
+    const g=mesh.geometry,{start,count}=g.drawRange;
+    const rows=g.userData.longitudinalRows,perRow=g.index.count/rows,position=g.getAttribute('position');
+    const stride=position.count/(rows+1);
+    projection.multiplyMatrices(view.projectionMatrix,view.matrixWorldInverse).multiply(mesh.matrixWorld);
+    frustum.setFromProjectionMatrix(projection);
+    assert.ok(start>=0 && count>=0 && start+count<=g.index.count);
+    assert.equal(start%perRow,0);assert.equal(count%perRow,0);
+    for(let row=0;row<rows;row++) {
+      if(row*perRow>=start && row*perRow<start+count) continue;
+      box.makeEmpty();
+      for(let i=row*stride;i<(row+2)*stride;i++) box.expandByPoint(vertex.fromBufferAttribute(position,i));
+      box.min.z-=displacement;box.max.z+=displacement;
+      assert.equal(frustum.intersectsBox(box),false,`${mesh.name}, row ${row}`);
+    }
+    submitted+=count/3;full+=g.index.count/3;
+    mesh.onAfterRender();assert.deepEqual(g.drawRange,{start:0,count:g.index.count});
+  };
+  const renderer={xr:{enabled:false},shadowMap:{autoUpdate:true},autoClear:true,
+    getRenderTarget:()=>null,setRenderTarget(){},state:{buffers:{depth:{setMask(){}}}},
+    render(scene,mirror){
+      reflections++;
+      for(const bank of app.world.river.shoreline.banks) {
+        bank.onBeforeRender(renderer,scene,mirror);measure(bank,mirror);
+      }
+    }
+  };
+  for(const chapter of [7,687,998]) {
+    app.startChapter(chapter);app.scene.updateMatrixWorld(true);
+    const river=app.world.river,lava=app.world.lava;
+    const mesh=river?.water || lava.surface,banks=river?.shoreline.banks || lava.banks;
+    for(const z of [0,app.currentChapter.length*.65]) {
+      camera.position.set(0,9.5,z-10);camera.lookAt(0,1,z+10);camera.updateMatrixWorld(true);
+      const before=submitted;
+      river?.reflections.invalidate();
+      mesh.onBeforeRender(renderer,app.scene,camera);assert.ok(mesh.geometry.drawRange.count>0);measure(mesh,camera,river?.water ? .45 : .053);
+      for(const bank of banks) {bank.onBeforeRender(renderer,app.scene,camera);measure(bank,camera);}
+      assert.ok(submitted>before);
+    }
+  }
+  assert.equal(reflections,4);
+  assert.ok(submitted<full*.4,`${full} → ${submitted} triangles in identical views`);
+});
+
 test('wet-bank shading and shore waves share one clock and freeze during pause and upgrade choices', () => {
   app.startChapter(2);const river=app.world.river;
   const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'#include <map_fragment>\n#include <roughnessmap_fragment>'};

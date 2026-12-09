@@ -7,6 +7,7 @@ import { WATER_LEVEL, WATERWAYS } from '../data/waterways.js';
 import { Shoreline, channelGeometry } from './shoreline.js';
 import { WorldSurfaceLibrary } from '../rendering/world-surface-library.js';
 import { ReflectionBudget } from '../rendering/reflection-budget.js';
+import {clipStripDraw} from '../rendering/strip-draw-range.js';
 
 const HARBOR_FLEET=['cargo','rescue','sail','fishing','tug','ferry','tanker','yacht','fishing','rescue','ferry','tug'];
 const SHIPYARD_FLEET=['tug','cargo','rescue','tanker','fishing','tug'];
@@ -45,6 +46,7 @@ class RiverSystem {
     this.water.material.fog = true;
     this.water.userData.dispose = () => this.water.getRenderTarget().dispose();
     this.reflections=new ReflectionBudget(this.water,()=>this.time,quality?.reflectionFPS || 15);
+    clipStripDraw(this.water,{surface:true,displacement:.45});
     this.root.add(this.water);
 
     this.shoreline = new Shoreline(this.root,chapter,this.profile,uniforms);
