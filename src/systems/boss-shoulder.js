@@ -26,6 +26,7 @@ class BossShoulder {
   }
 
   get exposed() {return this.remaining > 0 && this.integrity > 0;}
+  get exposure() {return this.remaining / SHOULDER_EXPOSURE;}
   get broken() {return this.integrity === 0;}
   get x() {return this.boss.x + SHOULDER_OFFSET;}
 

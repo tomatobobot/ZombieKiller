@@ -6,6 +6,7 @@ class RouteDirector {
   clear() {
     this.nextZ=0;this.wave=0;this.cooldown=0;this.emptyTime=0;this.ahead=0;
     this.spawned=0;this.maxAlive=0;this.packName='';this.restTimer=0;
+    this.airdropSpoils=null;
   }
   build() {this.clear();this.nextZ=64;}
   cleanupSupplies() {
@@ -45,16 +46,33 @@ class RouteDirector {
   spawn(anchor,capacity) {
     const game=this.game,ch=game.currentChapter;
     const plan=routePack(ch,this.wave,game.activeDiff,anchor);
+    const spoils=this.airdropSpoils;
+    if(spoils && capacity>0) {
+      // The infected field a ranged escort in the stolen crate's lane in the next patrol.
+      const slot=Math.min(plan.members.length,capacity)-1;
+      plan.members[slot]={type:'SpitterEnemy',lane:spoils.lane,entry:'front',depth:12,elite:false};
+      this.airdropSpoils=null;
+    }
     this.packName=plan.name;
     const hp=(ch.hpScale || 1)*.72;
+    const spawned=[];
     for(const member of plan.members.slice(0,capacity)) {
       const x=game.levels.laneX(ch,member.lane),z=member.entry==='flank'?Math.min(anchor+member.depth,game.player.z+24+member.depth):anchor+member.depth;
       const enemy=member.elite ? game.levels.spawnMiniBoss(x,z,hp*.8)
         : game.levels.spawnEnemy(member.type,x,z,hp*game.activeDiff.hpMult,game.activeDiff.speedMult);
       enemy.expedition=true;enemy.routeEnemy=true;enemy.spawnFade=0;
       if(member.entry==='flank') {enemy.flankEntry=true;game.enemyAbilities.armEntry(enemy);}
+      spawned.push(enemy);
       this.spawned++;
     }
+    if(ch.patrol?.ambushStart) spawned.forEach((enemy,i)=>{
+      const caster=spawned[plan.members[i].screens];
+      if(caster) {
+        enemy.screening=caster;
+        enemy.z=caster.z-3.4;
+        enemy.group.position.z=enemy.z;
+      }
+    });
     this.wave++;
     const interval=ch.patrol?.supplyInterval ?? 4,supplyIndex=this.wave/interval;
     if(this.wave%interval===0 && game.props.filter(p=>p.routePickup && !p.dead).length<3) {
@@ -62,5 +80,6 @@ class RouteDirector {
       pickup.routePickup=true;
     }
   }
+  reinforceAfterLoot(lane) {this.airdropSpoils={lane};}
 }
 export { RouteDirector };

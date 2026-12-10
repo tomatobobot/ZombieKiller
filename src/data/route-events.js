@@ -1,5 +1,6 @@
 const AIRDROP = {
   releaseTime:1, landingTime:2.15,
+  contamination:{start:2.7,end:4.35,color:'#D1E36B'},
   payloads:[
     {color:'#99EDC6',reward:{units:3,shield:2},rewardKeys:['units','shield']},
     {color:'#8DE7FF',reward:{energy:25,overdrive:4},rewardKeys:['energy','overdrive']}

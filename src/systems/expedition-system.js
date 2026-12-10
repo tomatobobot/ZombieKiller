@@ -6,15 +6,25 @@ import { RouteEventSystem } from './route-event-system.js';
 import { grantSupport } from './support-rewards.js';
 import {encounterMembers} from '../data/enemy-encounters.js';
 import {ROUTE_BUDGET} from '../data/route-packs.js';
+import {createLaneWarning} from '../rendering/lane-warning.js';
+import {disposeBranch} from '../rendering/dispose.js';
+import {Audio} from '../platform/audio.js';
 
 class ExpeditionSystem {
   constructor(game) { this.game = game; this.route=new RouteDirector(game); this.branches=new RouteChoiceSystem(game); this.events=new RouteEventSystem(game); this.clear(); }
 
   clear() {
     this.stages = []; this.active = null; this.pendingChoices = [];
-    this.elapsed = 0; this.wave = 0; this.enemies = []; this.strikes = [];
+    this.elapsed = 0; this.wave = 0; this.enemies = []; this.clearStrikes();
     this.completed = 0; this.missed=0;this.selected = []; this.bonusSelected=[]; this.rewardContext=null; this.route.clear(); this.branches.clear();
     this.events.clear();this.hit = false; this.raidClock = 0; this.raidCount = 0;
+  }
+
+  clearStrikes() {
+    for(const strike of this.strikes || []) if(strike.marker) {
+      strike.marker.removeFromParent();disposeBranch(strike.marker);
+    }
+    this.strikes=[];
   }
 
   build(chapter) {
@@ -106,19 +116,33 @@ class ExpeditionSystem {
     const {game}=this;
     this.raidClock-=dt;
     if(this.raidCount<4 && this.raidClock<=0) {
-      const ch=game.currentChapter, lane=(ch.id+this.raidCount)%ch.lanes;
-      const x=game.levels.laneX(ch,lane), z=game.player.z+ch.moveSpeed*1.4;
-      this.strikes.push({x,z,timer:1.4});this.raidClock=2.1;this.raidCount++;
-      game.vfx.spawnAirstrikeTelegraph(x,z,1.4);
+      const ch=game.currentChapter,p=game.player,laneW=ch.roadWidth/ch.lanes;
+      const lane=this.active.fissures?Math.max(0,Math.min(ch.lanes-1,Math.floor((ch.roadWidth/2-p.x)/laneW))):(ch.id+this.raidCount)%ch.lanes;
+      const x=game.levels.laneX(ch,lane),z=p.z+(p.forwardSpeed || ch.moveSpeed)*1.4;
+      const strike={x,z,timer:1.4};
+      if(this.active.fissures) {
+        strike.zone={x,z,width:laneW,length:8};
+        strike.marker=createLaneWarning(strike.zone,this.active.color);game.worldGroup.add(strike.marker);
+        Audio.playBossWindup('fissure');
+      } else game.vfx.spawnAirstrikeTelegraph(x,z,1.4);
+      this.strikes.push(strike);this.raidClock=2.1;this.raidCount++;
     }
     for(let i=this.strikes.length-1;i>=0;i--) {
       const strike=this.strikes[i];strike.timer-=dt;
-      if(strike.timer>0) continue;
+      if(strike.timer>0) {
+        if(strike.marker) strike.marker.children[0].material.opacity=.035+.13*(1-strike.timer/1.4);
+        continue;
+      }
       this.strikes.splice(i,1);
-      game.vfx.explode(strike.x,0.1,strike.z,{type:'fire',radius:1.8,scale:0.7});
-      if(game.player.y<1.2 && Math.hypot(game.player.x-strike.x,game.player.z-strike.z)<1.8) {
-        const result=game.interactions.damagePlayer(2,'空袭');
+      const {zone,marker}=strike,p=game.player;
+      if(marker) {marker.removeFromParent();disposeBranch(marker);}
+      game.vfx.explode(strike.x,0.1,strike.z,{type:zone?'cryo':'fire',radius:1.8,scale:0.7});
+      const inside=zone?Math.abs(p.x-zone.x)<zone.width/2 && Math.abs(p.z-zone.z)<zone.length/2
+        :Math.hypot(p.x-strike.x,p.z-strike.z)<1.8;
+      if(p.y<1.2 && inside) {
+        const result=game.interactions.damagePlayer(2,zone?'冰桥裂隙':'空袭');
         if(result===true || result==='shield') this.hit=true;
+        if(zone && result===true) p.chillTimer=Math.max(p.chillTimer,2);
       }
     }
   }
@@ -127,7 +151,7 @@ class ExpeditionSystem {
     const stage=this.active;
     if(!stage || stage.state!=='active') return;
     stage.state='done';stage.success=success;stage.marker.visible=false;
-    this.active=null;this.strikes=[];
+    this.active=null;this.clearStrikes();
     if(!success) {this.missed++;return;}
     this.completed++;
     this.game.runGold+=50+(stage.kind==='airraid'&&!this.hit?40:0);

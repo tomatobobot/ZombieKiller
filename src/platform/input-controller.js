@@ -37,7 +37,7 @@ class InputController {
     const shell = this.shell = document.getElementById('game-shell');
 
     this.events.listen(shell, 'pointerdown', (e) => {
-      if (e.button > 0) return;
+      if (e.button > 0 || this.game.ui.screen==='campaign') return;
       if (e.target.closest('button') || e.target.closest('select') || e.target.closest('.start-bottom') || e.target.closest('.modal-box')) return;
       Audio.unlock();
       if (this.game.fsm.currentStateId === 'LOBBY') {
@@ -85,6 +85,7 @@ class InputController {
         return;
       }
       if(this.game.ui.interface.handleKey(e)) return;
+      if(this.game.ui.screen==='campaign') return;
       if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat && this.game.fsm.currentStateId === 'LOBBY') {
         e.preventDefault();
         Audio.unlock();

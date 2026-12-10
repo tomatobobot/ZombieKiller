@@ -38,7 +38,7 @@ function drawRouteIndicator(ctx,assets,area,mission) {
   }
   if(kind==='airdrop') {
     drawRouteSymbol(ctx,mission.landed?'crate':'drop',r.x+18,mid-2,22,supply);
-    if(mission.arrow) drawRouteSymbol(ctx,mission.arrow>0?'left':'right',r.x+41,mid-2,15,supply);
+    if(mission.arrow) drawRouteSymbol(ctx,mission.arrow>0?'left':'right',r.x+41,mid-2,15,mission.danger?elite:supply);
     mission.rewards.forEach(([id],i)=>skillImage(ctx,assets,id,{x:r.x+54+i*22,y:mid-12,w:20,h:20}));
     drawRouteSymbol(ctx,'elite',r.x+r.w-19,mid-2,19,elite);
     meter(ctx,r.x+9,r.y+31,r.w-18,mission.eventProgress,elite);

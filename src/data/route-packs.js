@@ -47,8 +47,12 @@ function routePack(chapter,index,difficulty,anchor=0) {
       lane=i===0?0:chapter.lanes-1;
     }
     if(ambush && i===count-1) {type='SpitterEnemy';lane=ambushLane;}
-    if(ambush && pattern===3 && i===1) {type='ShieldEnemy';lane=ambushLane;}
-    return {type,lane,entry:flank?'flank':'front',depth:Math.floor(i/chapter.lanes)*3+(pattern===3 && i>=count-2 ? 7 : 0),elite:pattern===2 && type==='PanHuEnemy' && index%3===2};
+    if(ambush && i===1) {type='ShieldEnemy';lane=ambushLane;}
+    if(ambush && i===0) lane=chapter.lanes-1-ambushLane;
+    const depth=Math.floor(i/chapter.lanes)*3+(pattern===3 && i>=count-2 ? 7 : 0);
+    return {type,lane,entry:flank && !(ambush && i===1)?'flank':'front',depth,
+      elite:pattern===2 && type==='PanHuEnemy' && index%3===2,
+      ...(ambush && i===1 && {screens:count-1})};
   })};
 }
 export { ROUTE_BUDGET, PACK_NAMES, routePack };

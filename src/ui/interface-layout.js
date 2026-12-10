@@ -20,14 +20,19 @@ function interfaceLayout(width,height,safe={}) {
   const lobby={titleY:Math.min(height*.25,startY-76),start:rect(centerX-Math.min(240,right-left)/2,startY,Math.min(240,right-left),52),
     difficulty:Array.from({length:3},(_,i)=>rect(settingsX+i*settingsWidth/3,settingsY,settingsWidth/3-5,44)),
     quality:Array.from({length:4},(_,i)=>rect(settingsX+i*settingsWidth/4,settingsY+56,settingsWidth/4-5,44)),
-    mute:rect(right-44,top,44,44)};
+    mute:rect(right-44,top,44,44),replay:rect(left,top,88,44)};
+  const campaignWidth=Math.min(560,right-left),campaignX=centerX-campaignWidth/2;
+  const campaignY=centerY-110,cellW=(campaignWidth-24)/5;
+  const campaign={panel:rect(campaignX,campaignY,campaignWidth,220),
+    cells:Array.from({length:10},(_,i)=>rect(campaignX+12+(i%5)*cellW,campaignY+54+Math.floor(i/5)*54,cellW-5,48)),
+    back:rect(campaignX+12,campaignY+168,88,44)};
   const pw=Math.min(400,right-left),ph=Math.min(short?280:340,height-top-bottom-16),px=centerX-pw/2,py=centerY-ph/2;
   const pause={panel:rect(px,py,pw,ph),buttons:Array.from({length:3},(_,i)=>rect(px+18,py+58+i*50,pw-36,44)),
     quality:Array.from({length:4},(_,i)=>rect(px+18+i*(pw-36)/4,py+ph-52,(pw-36)/4-5,44))};
   const wideResult=short,rw=Math.min(wideResult?620:420,right-left),rh=Math.min(wideResult?238:400,height-top-bottom-16),rx=centerX-rw/2,ry=centerY-rh/2;
   const result={panel:rect(rx,ry,rw,rh),wide:wideResult,metrics:Array.from({length:6},(_,i)=>wideResult?rect(rx+16+i*(rw-32)/6,ry+78,(rw-32)/6-6,66):rect(rx+16+(i%2)*(rw-32)/2,ry+64+Math.floor(i/2)*44,(rw-32)/2-6,40)),
     buttons:Array.from({length:3},(_,i)=>wideResult?rect(rx+16+i*(rw-32)/3,ry+rh-60,(rw-32)/3-8,44):rect(rx+16,ry+rh-156+i*50,rw-32,44))};
-  return {width,height,left,right,top,bottom,centerX,narrow,short,hudBottom,stats,actions,objective,dock,lobby,pause,result};
+  return {width,height,left,right,top,bottom,centerX,narrow,short,hudBottom,stats,actions,objective,dock,lobby,campaign,pause,result};
 }
 function interfaceHit(hits,x,y) {
   for(let i=hits.length-1;i>=0;i--) {const r=hits[i];if(x>=r.x && x<=r.x+r.w && y>=r.y && y<=r.y+r.h) return r;}

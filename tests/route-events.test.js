@@ -229,10 +229,32 @@ test('ignored airdrops are stolen by real moving monsters, healing and speeding 
   assert.equal(event.state,'stolen');assert.equal(system.completed,0);
   assert.ok(player.z>z+25);assert.ok(raider.hp>before);assert.ok(raider.hasteTimer>=4.9);
   assert.ok(other.hasteTimer>=4.9);assert.equal(raider.airdropTarget,null);assert.equal(other.airdropTarget,null);
+  const route=app.expedition.route;
+  assert.equal(route.airdropSpoils.lane,event.lane);
+  const beforePack=app.enemies.length;
+  route.spawn(player.z+50,3);
+  assert.equal(route.airdropSpoils,null);
+  assert.equal(app.enemies.length-beforePack,3);
+  assert.equal(app.enemies.at(-1).typeId,'SpitterEnemy');
+  assert.equal(app.enemies.at(-1).x,app.levels.laneX(app.currentChapter,event.lane));
   app.ui.interface.render();
   assert.equal(app.ui.expeditionView.routeVisual,'stolen');
   assert.match(app.ui.dom.expeditionHud.ariaLabel,/怪物已抢走空投/);
   assert.equal(app.fsm.currentStateId,'PLAYING');
+});
+
+test('chapter seven lets a squad go around the gas or cross it with a timed dodge',()=>{
+  const {system,event,player}=airdropRun(7,false),zone=event.contamination;
+  assert.ok(zone);assert.ok(system.view.objective.contamination.visible);
+  player.z=zone.z;event.lastPlayer.z=zone.z;player.shield=0;
+  const units=player.count;
+  system.update(AIRDROP.contamination.start-event.elapsed+.01);
+  assert.equal(player.count,units,'a different lane avoids the strip');
+  player.x=zone.x;
+  assert.equal(app.dodge.trigger(),true);system.update(.05);
+  assert.equal(player.count,units);assert.equal(event.hazardContact,'dodge');
+  app.dodge.active=false;system.update(.05);
+  assert.equal(player.count,units,'the strip resolves only once against this squad');
 });
 
 test('airdrop contention pauses with the game and can be interrupted by killing the raider before it claims',()=>{

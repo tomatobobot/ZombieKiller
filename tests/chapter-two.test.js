@@ -52,6 +52,21 @@ test('later canyon patrols alternate the covered lane within the original wave b
   assert.deepEqual(lanes,[0,1]);
 });
 
+test('canyon shield escorts track the caster until the squad breaks their armor',()=>{
+  app.startChapter(2);
+  const route=app.expedition.route,p=app.player,ch=app.currentChapter;
+  p.z=274;route.wave=3;route.spawn(314,8);
+  const guard=app.enemies.find(e=>e.expedition && e.screening);
+  assert.ok(guard);const caster=guard.screening;
+  assert.equal(caster.typeId,'SpitterEnemy');assert.ok(guard.z<caster.z);
+  const x=guard.x;caster.x=x-.8;
+  guard.update(.1,.1,x+2,p.z,ch.roadWidth/2,null);
+  assert.ok(guard.x<x,'moves with the caster even while the squad aims from the opposite side');
+  guard.armor=0;const exposedX=guard.x;
+  guard.update(.1,.2,x+2,p.z,ch.roadWidth/2,null);
+  assert.ok(guard.x>exposedX,'the unarmored guard resumes pursuing the squad');
+});
+
 test('active steering and skill use beat the canyon with less attrition than holding the supply lane',()=>{
   const random=Math.random;
   function run(active) {

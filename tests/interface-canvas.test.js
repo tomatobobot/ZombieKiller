@@ -36,8 +36,8 @@ test('entry HTML contains canvases and a startup fallback rather than game HUD/m
 test('desktop, portrait and short landscape keep settings and menu hit areas visible and separate',()=>{
   for(const [w,h,safe] of [[320,568,{}],[390,844,{top:59,bottom:34}],[800,600,{}],[1440,900,{}],[568,320,{}],[844,390,{left:52,right:16,bottom:21}]]) {
     const l=interfaceLayout(w,h,safe);
-    const screens=[l.actions,l.dock,[l.lobby.start,l.lobby.mute,...l.lobby.difficulty,...l.lobby.quality],
-      [...l.pause.buttons,...l.pause.quality],l.result.buttons];
+    const screens=[l.actions,l.dock,[l.lobby.start,l.lobby.mute,l.lobby.replay,...l.lobby.difficulty,...l.lobby.quality],
+      [l.campaign.back,...l.campaign.cells],[...l.pause.buttons,...l.pause.quality],l.result.buttons];
     for(const group of screens) for(const [i,r] of group.entries()) {
       assert.ok(r.x>=(safe.left || 0) && r.y>=(safe.top || 0) && r.x+r.w<=w-(safe.right || 0) && r.y+r.h<=h-(safe.bottom || 0),`${w}x${h} ${JSON.stringify(r)}`);
       assert.ok(r.w>=44 && r.h>=44);
@@ -171,6 +171,39 @@ test('keyboard menu focus uses real actions; final result navigation wraps to 1 
   key('KeyP');key('Tab');assert.equal(view.focused,'btnResume');key('Enter');assert.equal(app.fsm.currentStateId,'PLAYING');
   app.startChapter(app.config.TOTAL_CHAPTERS);app.fsm.changeState('VICTORY');tap('btnNextLevel');assert.equal(app.currentChapter.id,1);
   app.fsm.changeState('DEFEAT');tap('btnRetry');assert.equal(app.currentChapter.id,1);assert.equal(app.fsm.currentStateId,'PLAYING');
+});
+
+test('the Canvas replay map opens cleared sectors and chapters without changing the campaign destination',()=>{
+  const original=app.saveData;
+  app.saveData={...original,currentLevel:112,cleared:[2,111],bestRatings:{'111:normal':94}};
+  app.selectedDifficulty='normal';app.fsm.changeState('LOBBY');size();
+  try {
+    tap('btnCampaign');assert.equal(app.ui.screen,'campaign');
+    assert.equal(hit('campaign-cell-9').disabled,true);
+    tap('campaign-cell-9');assert.equal(app.ui.campaign.sector,null);
+    tap('campaign-cell-1');assert.equal(app.ui.campaign.sector,100);
+    tap('campaign-cell-1');assert.equal(app.ui.campaign.group,110);
+    assert.equal(hit('campaign-cell-0').label,'111 · S');
+    tap('campaign-cell-1');assert.equal(app.fsm.currentStateId,'LOBBY','a locked chapter cannot launch');
+    key('Escape');assert.equal(app.ui.campaign.group,null);
+    tap('campaign-cell-1');tap('campaign-cell-0');
+    assert.equal(app.currentChapter.id,111);assert.equal(app.fsm.currentStateId,'PLAYING');
+    assert.equal(app.saveData.currentLevel,112);
+  } finally {app.saveData=original;app.fsm.changeState('LOBBY');}
+});
+
+test('defeat records cumulative actual squad losses by source and the number of perfect dodges',()=>{
+  app.startChapter(2);size();const p=app.player;
+  p.addUnits(10);p.shield=0;
+  app.interactions.damagePlayer(2,'腐蚀毒液');p.invulnTimer=0;
+  app.interactions.damagePlayer(1,'撞击');p.invulnTimer=0;
+  app.interactions.damagePlayer(2,'腐蚀毒液');
+  p.invulnTimer=0;assert.equal(app.dodge.trigger(),true);
+  assert.equal(app.interactions.damagePlayer(10,'首领攻击'),'dodge');
+  app.fsm.changeState('DEFEAT');view.render();
+  assert.deepEqual(app.ui.resultView.rating.mainLoss,{source:'腐蚀毒液',units:4});
+  assert.equal(app.ui.resultView.rating.perfectDodges,1);
+  assert.match(app.ui.dom.resultBox.ariaLabel,/主要减员 腐蚀毒液 4 人/);
 });
 
 test('canvas updates HUD/notifications from gameplay and leaves frozen previews free of pause overlays',()=>{

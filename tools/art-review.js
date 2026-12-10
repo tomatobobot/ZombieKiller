@@ -228,6 +228,43 @@ async function auditRenderWork() {
   status.textContent=`渲染对照完成 · 同画质/同反射 · 变换 ${before.matrices} → ${after.matrices}/帧 · CPU 提交中位 ${before.cpu} → ${after.cpu}ms · 绘制 ${before.calls} → ${after.calls} 次 · GPU 错误 ${shaderErrors.length}（桌面 CPU 数据，不代表手机帧率）`;
 }
 
+async function auditRenderPasses() {
+  prepare();previewEncounterMode=true;
+  app.player.addUnits(10);app.player.addShield(5);
+  app.fsm.changeState('PLAYING');
+  for(let i=0;i<120 && app.fsm.currentStateId==='PLAYING';i++) app.fsm.update(1/60);
+  app.fsm.changeState('PAUSED');app.ui.setPreviewHidden('pause');render();
+  const {renderer}=app,reflection=app.world.river?.reflections,shadow=renderer.shadowMap;
+  const hook=reflection?.water.onBeforeRender;
+  const modes=[{label:'全部重绘',reflection:true,shadow:true,times:[],calls:0}];
+  if(reflection) modes.push({label:'复用水面反射',reflection:false,shadow:true,times:[],calls:0});
+  if(shadow.enabled) modes.push({label:'复用阴影贴图',reflection:true,shadow:false,times:[],calls:0});
+  for(let i=0;i<42;i++) {
+    // Rotate measurement order and restore all renderer switches before yielding.
+    for(let offset=0;offset<modes.length;offset++) {
+      const sample=modes[(offset+i)%modes.length];
+      const autoUpdate=shadow.autoUpdate,needsUpdate=shadow.needsUpdate;
+      try {
+        if(reflection) reflection.water.onBeforeRender=sample.reflection?hook:()=>{};
+        if(sample.reflection) reflection?.invalidate();
+        shadow.autoUpdate=sample.shadow;shadow.needsUpdate=sample.shadow;
+        const start=performance.now();app.renderScene();
+        if(i>=12) {sample.times.push(performance.now()-start);sample.calls+=renderer.info.render.calls;}
+      } finally {
+        if(reflection) reflection.water.onBeforeRender=hook;
+        shadow.autoUpdate=autoUpdate;shadow.needsUpdate=needsUpdate;
+      }
+    }
+    if(i%6===0) status.textContent=`同画质渲染通道对照 ${i+1}/42`;
+    await new Promise(requestAnimationFrame);
+  }
+  render();
+  status.textContent=`第 ${app.currentChapter.id} 关 · 同镜头、同分辨率 · ${modes.map(({label,times,calls})=>{
+    times.sort((a,b)=>a-b);
+    return `${label} ${Math.round(calls/times.length)} 次绘制 / CPU P95 ${times[Math.ceil(times.length*.95)-1].toFixed(1)}ms`;
+  }).join(' · ')} · GPU 错误 ${shaderErrors.length}`;
+}
+
 function auditStripSubmission() {
   prepare();
   if(!app.world.river && !app.world.lava) {
@@ -310,6 +347,7 @@ async function initialize(game) {
   app.assets.preload().then(render);
   if(params.has('shaderAudit')) {await auditSceneShaders();return;}
   if(params.get('renderAudit')==='strips') {auditStripSubmission();return;}
+  if(params.get('renderAudit')==='passes') {await auditRenderPasses();return;}
   if(params.has('renderAudit')) {await auditRenderWork();return;}
   if(params.has('bossAudit')) {await auditBossBattles(params.get('bossAudit')==='all');return;}
   if(params.has('bossShoulder')) {previewBossShoulder();return;}
@@ -372,6 +410,11 @@ async function initialize(game) {
   }
   const uiScreen=params.get('ui');
   if(uiScreen==='lobby') app.fsm.changeState('LOBBY');
+  else if(uiScreen==='campaign') {
+    app.saveData.cleared=[2,7,11,111,112];
+    app.saveData.bestRatings={'2:normal':83,'7:normal':92,'11:normal':88};
+    app.fsm.changeState('LOBBY');app.ui.openCampaign();render();
+  }
   else if(uiScreen==='pause') {app.ui.showScreen('paused');}
   else if(uiScreen==='victory' || uiScreen==='defeat') {
     app.kills=38;app.runGold=260;app.runTime=138.4;app.fsm.changeState(uiScreen==='victory'?'VICTORY':'DEFEAT');

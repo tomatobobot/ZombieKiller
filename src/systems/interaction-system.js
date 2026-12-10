@@ -82,7 +82,7 @@ class InteractionSystem {
       return 'shield';
     }
     if (res) {
-      this.game.performance.hurt(before - p.count);
+      this.game.performance.hurt(before - p.count,labelPrefix);
       this.game.world.shake(0.24, 0.24);
       Audio.playGateNegative();
       this.game.hud.spawnFloater(p.x, p.y + 2.3, p.z, labelPrefix ? `${labelPrefix} -${amount}人` : `-${amount} 队员`, '#FF4E4E', 21, 0.9);

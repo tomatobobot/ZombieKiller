@@ -106,3 +106,24 @@ test('shoulder state resets at restart and the pilot only appears on chapter 11'
   assert.equal(fresh.exposed,false);
   assert.equal(arena(3).shoulder,undefined);
 });
+
+test('chapter eleven previews the ice lane rule and its boss opens a second marked fissure when the shoulder breaks',()=>{
+  app.startChapter(11);
+  const expedition=app.expedition,lesson=expedition.stages.at(-1),p=app.player;
+  assert.equal(lesson.fissures,true);
+  p.z=lesson.z;expedition.begin(lesson);expedition.updateRaid(.01);
+  const warning=expedition.strikes[0];assert.ok(warning.marker && warning.zone);
+  p.z=warning.z;p.x=warning.x+warning.zone.width;const start=p.count;
+  expedition.updateRaid(1.5);
+  assert.equal(p.count,start);assert.equal(warning.marker.parent,null);
+
+  const boss=arena(),system=app.bosses;
+  boss.shoulder.integrity=0;system.attackIndex=1;system.begin(boss);
+  const {phase}=system;assert.equal(phase.kind,'fissure');assert.equal(phase.zones.length,2);
+  assert.ok(phase.duration>1.35);
+  const inside=phase.zones[1];app.player.x=inside.x;app.player.z=inside.z;
+  system.updateCombat(phase.duration+.01,app.player.z);
+  const before=app.player.count;
+  system.updateCombat(.017,app.player.z);
+  assert.ok(app.player.count<before);assert.ok(system.chill>0);
+});

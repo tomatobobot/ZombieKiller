@@ -129,11 +129,12 @@ class RouteEventSystem {
       const payload=(e || result).payload, stolen=result?.state==='stolen';
       const landed=e && e.elapsed>=AIRDROP.landingTime;
       const dx=e?e.target.x-this.game.player.x:0;
-      const detail=e?(landed?'靠近空投箱拾取，清除开箱的怪物':'无人机正在送达，注意争夺的怪物')
+      const danger=e?.contamination && e.elapsed<AIRDROP.contamination.end;
+      const detail=e?(danger?'空投车道有毒雾，走相邻车道绕行或闪避穿过':landed?'靠近空投箱拾取，清除开箱的怪物':'无人机正在送达，注意争夺的怪物')
         :stolen?'怪物已抢走空投，附近怪物获得治疗和加速':'空投已回收';
       return {kind:spec.icon,title:spec.name,detail,routeEvent:true,
         routeVisual:e?'airdrop':stolen?'stolen':'reward',eventProgress:e?e.secured/e.claimTime:1,
-        landed, arrow:e && Math.abs(dx)>e.pickupWidth?Math.sign(dx):0,
+        landed,danger,arrow:e && Math.abs(dx)>e.pickupWidth?Math.sign(dx):0,
         time:e?Math.ceil(spec.duration-e.elapsed):null,rewards:routeEventReward(kind,payload)};
     }
     let detail='✓',eventProgress=1;

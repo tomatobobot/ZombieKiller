@@ -6,6 +6,7 @@ import { createSupplyCrate, CARGO_HINGE_Y } from './supply-models.js';
 import { createContactShadow } from './entity-resources.js';
 import { ROUTE_COLORS, routeSymbolTexture } from './route-symbols.js';
 import { makeParachute, makeCargoLines, attachCargoLines, updateParachuteLines } from './airdrop-parachute.js';
+import { createLaneWarning } from './lane-warning.js';
 
 const SLING_LENGTH=CARGO_HINGE_Y-.6, HOOK_Y=-.23;
 const GRAVITY=9.81, INFLATE_AFTER=.34, TERMINAL_SPEED=2.55, DRAG_RESPONSE=.19;
@@ -67,6 +68,11 @@ class AirdropEventView {
     this.releaseZ=-airTravel(FALL_TIME,this.releaseVZ,this.windZ);
     this.shadow=createContactShadow(.88,false);this.shadow.position.y=.03;
     this.marker=makeLandingGuide(event.payload.color);
+    if(event.contamination) {
+      const zone=event.contamination;
+      this.contamination=createLaneWarning({...zone,x:zone.x-event.target.x,z:zone.z-event.target.z},AIRDROP.contamination.color);
+      root.add(this.contamination);
+    }
     this.marks=[];
     if(event.raiders.length) {
       const geometry=new THREE.PlaneGeometry(.58,.58),material=new THREE.MeshBasicMaterial({
@@ -112,6 +118,11 @@ class AirdropEventView {
     this.shadow.scale.set(1.98+.9*penumbra,1.28+.72*penumbra,1);
     this.shadow.material.opacity=.49-.37*penumbra;
     this.marker.material.opacity=.68*(1-.56*smooth(clamp01(groundTime/.32)));
+    if(this.contamination) {
+      const {start,end}=AIRDROP.contamination;
+      this.contamination.visible=elapsed<end;
+      this.contamination.children[0].material.opacity=elapsed<start?.045+.09*elapsed/start:.28;
+    }
     for(const [i,enemy] of event.raiders.entries()) {
       const mark=this.marks[i];mark.visible=!enemy.dead;
       if(mark.visible) {

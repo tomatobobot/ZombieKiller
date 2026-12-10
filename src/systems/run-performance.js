@@ -6,12 +6,17 @@ class RunPerformance {
   clear() {
     this.observed=new WeakSet();this.rewarded=new WeakSet();this.encountered=0;this.defeated=0;
     this.hits=0;this.lost=0;this.blocks=0;this.elites=0;this.result=null;
+    this.damageSources=new Map();
   }
   observe(enemy) {
     if(enemy.isBoss || this.observed.has(enemy)) return;
     this.observed.add(enemy);this.encountered++;
   }
-  hurt(lost) {if(lost>0) {this.hits++;this.lost+=lost;}}
+  hurt(lost,source='障碍撞击') {
+    if(lost<=0) return;
+    this.hits++;this.lost+=lost;
+    this.damageSources.set(source,(this.damageSources.get(source) || 0)+lost);
+  }
   kill(enemy) {
     if(this.rewarded.has(enemy)) return;
     this.rewarded.add(enemy);this.observe(enemy);
@@ -26,7 +31,10 @@ class RunPerformance {
     const rescueRate=g.rescuedRoles.length/Math.max(1,g.survivors.length);
     const missions=g.expedition.completed/Math.max(1,g.expedition.stages.length);
     const score=Math.min(100,Math.round(killRate*45+rescueRate*25+Math.max(0,1-this.hits/10)*20+missions*10));
-    return {score,grade:victory?gradeFor(score):'D',hits:this.hits,lost:this.lost,killRate:Math.round(killRate*100),elites:this.elites};
+    let mainLoss=null;
+    for(const [source,units] of this.damageSources) if(!mainLoss || units>mainLoss.units) mainLoss={source,units};
+    return {score,grade:victory?gradeFor(score):'D',hits:this.hits,lost:this.lost,killRate:Math.round(killRate*100),elites:this.elites,
+      mainLoss,perfectDodges:g.dodge?.perfectCount ?? 0};
   }
   finish(victory) {
     this.result=this.snapshot(victory);

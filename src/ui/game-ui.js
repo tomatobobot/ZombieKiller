@@ -5,6 +5,7 @@ import { UpgradeCanvas } from './upgrade-picker.js';
 import { InterfaceCanvas } from './interface-canvas.js';
 import { mountInterfaceAccessibility } from './interface-accessibility.js';
 import { noticeVisual } from './combat-feedback.js';
+import { replayPage } from './campaign-replay.js';
 
 const DOM_IDS = {
   shell:'game-shell', topHud:'top-hud', expeditionHud:'expedition-hud',
@@ -15,6 +16,7 @@ const DOM_IDS = {
   weaponToast:'weapon-toast',
   startOverlay:'start-overlay', startStageBadge:'start-stage-badge', difficultyPills:'difficulty-pills',
   btnStartSelected:'btn-start-selected', btnLobbyMute:'btn-lobby-mute',
+  btnCampaign:'btn-campaign', btnCampaignBack:'btn-campaign-back', campaignReplay:'campaign-replay',
   pauseModal:'pause-modal', pauseInfo:'pause-level-info', btnResume:'btn-resume',
   btnRestartPaused:'btn-restart-paused', btnLobbyPaused:'btn-lobby-paused',
   resultModal:'result-modal', resultBox:'result-box', resultBadge:'result-badge',
@@ -50,6 +52,13 @@ class GameUI {
     this.events.listen(this.dom.btnMute, 'click', () => toggleMute());
     this.events.listen(this.dom.btnLobbyMute, 'click', toggleMute);
     this.events.listen(this.dom.btnFormation, 'click', () => this.game.player?.toggleFormation());
+    this.events.listen(this.dom.btnCampaign,'click',()=>this.openCampaign());
+    this.events.listen(this.dom.btnCampaignBack,'click',()=>this.campaignBack());
+    this.campaignControls=Array.from({length:10},(_,i)=>{
+      const node=document.getElementById(`campaign-cell-${i}`);
+      this.events.listen(node,'click',()=>this.enterCampaignCell(i));
+      return node;
+    });
     const startSelected = e => { e.stopPropagation(); Audio.unlock(); this.game.startChapter(this.game.selectedChapterId); };
     this.events.listen(this.dom.btnStartSelected, 'click', startSelected);
     this.events.listen(this.dom.startOverlay, 'pointerdown', e => {
@@ -69,8 +78,40 @@ class GameUI {
     this.events.listen(this.dom.btnDodge, 'click', e => { e.stopPropagation(); this.game.dodge.trigger(); });
   }
 
+  openCampaign(sector=null,group=null) {
+    if(this.game.fsm.currentStateId!=='LOBBY') return;
+    this.campaign=replayPage(this.game,sector,group);
+    for(const [i,node] of this.campaignControls.entries()) {
+      const entry=this.campaign.entries[i];
+      this.publishAccessibility(node,'visible',Boolean(entry));
+      this.publishAccessibility(node,'disabled',!entry?.available);
+      this.publishAccessibility(node,'ariaLabel',entry?.aria ?? '');
+    }
+    this.showScreen('campaign');
+  }
+
+  campaignBack() {
+    if(this.screen!=='campaign') return;
+    const {sector,group}=this.campaign;
+    if(group!==null) this.openCampaign(sector);
+    else if(sector!==null) this.openCampaign();
+    else this.showScreen('lobby');
+  }
+
+  enterCampaignCell(i) {
+    if(this.screen!=='campaign') return;
+    const {sector,group,entries}=this.campaign,entry=entries[i];
+    if(!entry?.available) return;
+    if(sector===null) this.openCampaign(entry.first-1);
+    else if(group===null) this.openCampaign(sector,entry.first-1);
+    else if(this.game.saveData.cleared.includes(entry.first)) {
+      Audio.unlock();this.game.startChapter(entry.first);
+    }
+  }
+
   showScreen(screen) {
     this.screen = screen; this.interface.resetInput();
+    if(screen!=='campaign') this.campaign=null;
     this.previewHidden.clear();
     this.interface.canvas.inert = screen === 'choosing';
     this.dom.shell.classList.toggle('choosing', screen === 'choosing');
@@ -78,7 +119,8 @@ class GameUI {
     if (screen !== 'choosing') this.upgradePicker.hide();
     this.dom.upgradeModal.classList.toggle('hidden', screen !== 'choosing');
     this.dom.startOverlay.classList.toggle('hidden', screen !== 'lobby');
-    this.dom.topHud.classList.toggle('hidden', screen === 'lobby');
+    this.dom.campaignReplay.classList.toggle('hidden',screen!=='campaign');
+    this.dom.topHud.classList.toggle('hidden', screen === 'lobby' || screen==='campaign');
     this.dom.resultModal.classList.toggle('hidden', screen !== 'result');
     if (this.dom.skillDock) this.dom.skillDock.classList.toggle('hidden', screen !== 'playing');
     if (screen !== 'playing') this.toastView=null;
@@ -108,7 +150,7 @@ class GameUI {
     return !this.game.bossEngaged && !this.previewHidden.has('expedition')
       && (this.screen==='playing' || this.screen==='paused' || this.screen==='choosing');
   }
-  get rosterVisible() {return this.screen!=='lobby' && !this.previewHidden.has('roster');}
+  get rosterVisible() {return this.screen!=='lobby' && this.screen!=='campaign' && !this.previewHidden.has('roster');}
   get pauseVisible() {return this.screen==='paused' && !this.previewHidden.has('pause');}
   get radioNotice() {return this.screen==='playing' && this.game.radioTimer>0 ? this.radioView : null;}
   get toastNotice() {return this.screen==='playing' && this.game.toastTimer>0 ? this.toastView : null;}
@@ -156,7 +198,8 @@ class GameUI {
     this.dom.resultBox.classList.toggle('defeat', !isVictory);
     this.dom.resultBadge.textContent = isVictory ? 'VICTORY' : 'DEFEAT';
     this.dom.resultTitle.textContent = `${isVictory ? '胜利通关！' : '落地成盒'} · ${rating.grade}`;
-    this.dom.resultBox.ariaLabel = `评级 ${rating.grade}，击倒率 ${rating.killRate}%，受击 ${rating.hits} 次`;
+    const loss=rating.mainLoss?`，主要减员 ${rating.mainLoss.source} ${rating.mainLoss.units} 人`:'';
+    this.dom.resultBox.ariaLabel = `评级 ${rating.grade}，击倒率 ${rating.killRate}%，受击 ${rating.hits} 次，精准闪避 ${rating.perfectDodges} 次${loss}`;
     this.dom.resultSubtitle.textContent = isVictory
       ? `${this.game.currentChapter.name} 挑战成功！完成 ${this.game.expedition.completed}/3 项任务`
       : '小队全员阵亡，重新集结火力再战一次吧！';
@@ -208,7 +251,7 @@ class GameUI {
     }
     const audio=Audio.muted?'取消静音':'静音';
     publish(dom.btnMute,'ariaLabel',audio);publish(dom.btnLobbyMute,'ariaLabel',audio);
-    if(!p || this.screen==='lobby') return;
+    if(!p || this.screen==='lobby' || this.screen==='campaign') return;
     const weapon=CONFIG.WEAPONS[p.weaponId] || CONFIG.WEAPONS.PuTongiNanAK;
     const stats=`第 ${g.currentChapter.id} 关，${diff.name}，队员 ${p.count}，金币 ${g.runGold}，${weapon.name}，护盾 ${p.shield}，无人机 ${p.droneCount}，救援 ${g.rescuedRoles.length}/${g.survivors.length}`;
     publish(dom.topHud,'ariaLabel',stats);

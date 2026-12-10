@@ -27,9 +27,14 @@ function expeditionChapter(base) {
 function encounterPlan(chapter, seed = chapter.id - 1) {
   const extra = chapter.length - chapter.baseLength;
   const order = seed % 2 ? ['holdout', 'hunt', 'airraid'] : ['holdout', 'airraid', 'hunt'];
+  const rotated=order.map((_,index)=>order[(index+Math.floor(seed/2))%order.length]);
+  // The glacier teaches lane warnings immediately before the boss uses them.
+  if(chapter.id===11) rotated.push(...rotated.splice(rotated.indexOf('airraid'),1));
   return [0.12,0.43,0.74].map((fraction,index) => {
-    const kind = order[(index + Math.floor(seed / 2)) % order.length];
-    return { ...ENCOUNTERS[kind], kind, index, z: chapter.baseLength - 20 + extra * fraction, state: 'pending' };
+    const kind=rotated[index];
+    const ice=chapter.id===11 && kind==='airraid';
+    return { ...ENCOUNTERS[kind], kind, index, z: chapter.baseLength - 20 + extra * fraction, state: 'pending',
+      ...(ice && {fissures:true,name:'冰桥裂隙',color:'#B8F4FF',instruction:'换到未亮起的车道，避开冻结裂隙'}) };
   });
 }
 

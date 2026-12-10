@@ -1,3 +1,4 @@
+import {createLaneWarning} from '../rendering/lane-warning.js';
 import { THREE } from '../engine/three.js';
 import { Audio } from '../platform/audio.js';
 import {BOSS_THEMES,BOSS_COMBAT,BOSS_DAMAGE} from '../data/bosses.js';
@@ -48,23 +49,7 @@ class BossSystem {
     return game.interactions.damagePlayer(Math.max(minimum,Math.ceil(game.player.count*fraction*difficulty*rage)),label);
   }
   marker(zone,color) {
-    const group=new THREE.Group();
-    const fill=new THREE.Mesh(new THREE.PlaneGeometry(zone.width,zone.length),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.025,side:THREE.DoubleSide,forceSinglePass:true,depthWrite:false,depthTest:true,toneMapped:false}));
-    fill.renderOrder=10;
-    fill.rotation.x=-Math.PI/2;
-    const edge=new THREE.LineSegments(new THREE.EdgesGeometry(fill.geometry),new THREE.LineBasicMaterial({color,transparent:true,opacity:.55,depthTest:true,depthWrite:false,toneMapped:false}));
-    edge.renderOrder=11;
-    edge.rotation.copy(fill.rotation);group.add(fill,edge);
-    const borderMat=new THREE.MeshBasicMaterial({color,transparent:true,opacity:.55,side:THREE.DoubleSide,forceSinglePass:true,depthWrite:false,toneMapped:false});
-    for(const side of [-1,1]) {
-      const rail=new THREE.Mesh(new THREE.PlaneGeometry(.07,zone.length),borderMat);
-      rail.rotation.x=-Math.PI/2;rail.position.set(side*zone.width/2,.01,0);rail.renderOrder=11;
-      const cap=new THREE.Mesh(new THREE.PlaneGeometry(zone.width,.07),borderMat);
-      cap.rotation.x=-Math.PI/2;cap.position.set(0,.01,side*zone.length/2);cap.renderOrder=11;
-      group.add(rail,cap);
-    }
-    group.position.set(zone.x,.085,zone.z);this.root.add(group);
-    return group;
+    const group=createLaneWarning(zone,color);this.root.add(group);return group;
   }
   remove(node) {this.root?.remove(node);disposeBranch(node);}
   contains(zone) {
@@ -91,14 +76,16 @@ class BossSystem {
     }
     const laneW=ch.roadWidth/ch.lanes;
     const lane=THREE.MathUtils.clamp(Math.floor((p.x+ch.roadWidth/2)/laneW),0,ch.lanes-1);
+    const kind=boss.theme==='harbor' ? attack===0?'cannon':'chain' : attack===0?'charge':'fissure';
     const lanes=[lane];
-    if(boss.hp/boss.maxHp<.5 && attack===1 && ch.lanes>=3) lanes.push((lane+1)%ch.lanes);
+    const fractured=kind==='fissure' && boss.shoulder?.broken && ch.lanes>=3;
+    if(fractured) lanes.push(lane<(ch.lanes-1)/2?lane+1:lane-1);
+    else if(boss.hp/boss.maxHp<.5 && attack===1 && ch.lanes>=3) lanes.push((lane+1)%ch.lanes);
     const minZ=p.z-7, maxZ=boss.z+5;
     let zones=lanes.map(i=>bossLaneZone(ch,i,(minZ+maxZ)/2,maxZ-minZ));
     if(boss.theme==='harbor' && attack===1) zones=[{x:(p.x>=0?1:-1)*ch.roadWidth/4,z:(minZ+maxZ)/2,width:ch.roadWidth/2-.35,length:maxZ-minZ}];
-    const kind=boss.theme==='harbor' ? attack===0?'cannon':'chain' : attack===0?'charge':'fissure';
     if(kind==='charge' && boss.shoulder) zones[0]=boss.shoulder.narrowCharge(zones[0],p.x);
-    const duration=kind==='charge'?1.5:1.35;
+    const duration=kind==='charge'?1.5:fractured?1.6:1.35;
     const target=kind==='charge'?{
       x:zones[0].x,
       z:leadTargetZ(game,boss,duration+GLACIER_DASH_DURATION)+boss.radius*.8
@@ -115,7 +102,7 @@ class BossSystem {
         return {projectile,x:zone.x,z:impactZ,startX:origin.x,startY:origin.y,startZ:origin.z,endY:.1,arcHeight:3,boss:true};});
     }
     this.phase.sweep=createBossSweepView(game,boss,this.phase);if(this.phase.sweep) this.root.add(this.phase.sweep);
-    boss.phaseLabel=`${theme.attacks[attack]} · ${kind==='chain'?'移向另一侧':'离开亮起的区域'}`;
+    boss.phaseLabel=fractured?'双道冰裂 · 离开亮起的车道':`${theme.attacks[attack]} · ${kind==='chain'?'移向另一侧':'离开亮起的区域'}`;
   }
   impact(boss,phase) {
     const game=this.game;

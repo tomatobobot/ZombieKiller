@@ -151,6 +151,8 @@ class HudCanvas {
       ctx.fillRect(left, y + barH + 5, width, 4);
       ctx.fillStyle = '#B8F7FF';
       ctx.fillRect(left, y + barH + 5, width * boss.shoulder.integrity / boss.shoulder.maxIntegrity, 4);
+      ctx.fillStyle = '#EECD8C';
+      ctx.fillRect(left, y + barH + 11, width * boss.shoulder.exposure, 2);
     }
     const bossImg = Assets && Assets.bossImg;
     if (bossImg && bossImg.complete && bossImg.naturalWidth > 0) {

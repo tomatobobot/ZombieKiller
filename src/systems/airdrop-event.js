@@ -10,6 +10,7 @@ function beginAirdrop(game,event) {
   const {player,currentChapter:ch,activeDiff:diff}=game;
   const x=game.levels.laneX(ch,event.lane),z=player.z+(player.forwardSpeed || ch.moveSpeed)*3.85;
   const target=event.target={x,z};
+  if(ch.id===7) event.contamination={x,z:z-6,width:ch.roadWidth/ch.lanes*.88,length:6.8};
   event.payload=AIRDROP.payloads[(ch.id+event.index+game.expedition.seed)%AIRDROP.payloads.length];
   event.secured=0;
   event.claimTime=CLAIM_SECONDS[diff.id];
@@ -41,6 +42,12 @@ function beginAirdrop(game,event) {
 
 function updateAirdrop(system,event,dt) {
   const {game}=system,{player}=game,{target,lastPlayer}=event;
+  const zone=event.contamination,{start,end}=AIRDROP.contamination;
+  if(zone && !event.hazardContact && event.elapsed>=start && event.elapsed<end && player.y<1.2
+    && sweptHit(lastPlayer.x,lastPlayer.z,player.x,player.z,zone.x,zone.z,zone.width/2,zone.length/2)) {
+    event.hazardContact=game.interactions.damagePlayer(2,'空投区毒雾');
+    if(player.count<=0) {system.finish(false);return;}
+  }
   const landed=event.elapsed>=AIRDROP.landingTime;
   if(landed) {
     if(!event.touchedDown) {
@@ -69,6 +76,7 @@ function updateAirdrop(system,event,dt) {
         enemy.hasteTimer=Math.max(5,enemy.hasteTimer);
         game.vfx.burst(enemy.x,.8,enemy.z,'#FFC286',6,3,.45);
       }
+      if(zone) game.expedition.route.reinforceAfterLoot(event.lane);
       system.finish(false,true);return;
     }
   }

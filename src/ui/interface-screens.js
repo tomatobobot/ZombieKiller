@@ -20,7 +20,21 @@ function drawInterfaceScreen(view) {
     view.button(r.start,'btnStartSelected','出发',{selected:true,color:'#9ae5d6'});
     text(ctx,w<600?'左右拖动移动':'拖动 / A D 移动 · Shift 闪避',cx,r.start.y+r.start.h+18,11,'#a5bdcc','center');
     Object.values(CONFIG.DIFFICULTIES).forEach((diff,i)=>view.button(r.difficulty[i],`difficulty-${diff.id}`,diff.name,{color:diff.color,selected:g.selectedDifficulty===diff.id,run:()=>view.difficulty(diff.id)}));
-    drawQuality(view,r.quality);view.button(r.mute,'btnLobbyMute',Audio.muted?'静音':'音效');return;
+    drawQuality(view,r.quality);view.button(r.mute,'btnLobbyMute',Audio.muted?'静音':'音效');
+    view.button(r.replay,'btnCampaign','战区回放');return;
+  }
+  if(ui.screen==='campaign') {
+    const {panel:box,cells,back}=l.campaign,{title,entries,hasCleared}=ui.campaign;
+    dim(ctx,w,h,.65);panel(ctx,box,'#102632f5','#739EAC88',10);
+    text(ctx,title,cx,box.y+26,20,'#E6F6FA','center',700);
+    entries.forEach((entry,i)=>{
+      if(entry) view.button(cells[i],`campaign-cell-${i}`,entry.label,{
+        disabled:!entry.available,node:ui.campaignControls[i],run:()=>ui.enterCampaignCell(i)
+      });
+    });
+    view.button(back,'btnCampaignBack','返回');
+    if(!hasCleared) text(ctx,'通过首关后可重玩',cx+30,back.y+back.h/2,11,'#A9C5D0','center');
+    return;
   }
   if(ui.screen==='paused') {
     if(!ui.pauseVisible) return;
@@ -38,6 +52,9 @@ function drawInterfaceScreen(view) {
     text(ctx,`${g.currentChapter.name}${best===undefined?'':` · 最佳 ${gradeFor(best)}`}`,cx,r.panel.y+50,11,'#9bbaca','center');
     const values=[['击杀',kills],['最大队伍',maxSquad],['金币',gold],['用时',time],['救援',rescues],['受击 / 击倒率',`${rating.hits} / ${rating.killRate}%`]];
     values.forEach(([label,value],i)=>{const box=r.metrics[i];text(ctx,label,box.x+8,box.y+10,r.wide?9:11,'#91adbc');text(ctx,value,box.x+8,box.y+29,r.wide?13:15,'#e0f0f5','left',650);});
+    const loss=rating.mainLoss;
+    const summary=loss?`主要减员 ${loss.source} · ${loss.units} 人`:'本局无减员';
+    text(ctx,`${summary}   精准闪避 ${rating.perfectDodges} 次`,cx,r.panel.y+(r.wide?159:215),11,'#B9D6DE','center');
     const items=victory?[['btnNextLevel',nextLabel],['btnRetry','再来一局'],['btnResultLobby','返回大厅']]:[['btnRetry','再来一局'],['btnResultLobby','返回大厅']];
     items.forEach(([id,label],i)=>view.button(r.buttons[i],id,label,{selected:i===0,color:accent}));
   }

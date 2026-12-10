@@ -68,6 +68,9 @@ class InterfaceCanvas {
   handleKey(e) {
     if(this.ui.screen==='choosing') return false;
     this.render();const code=e.code || e.key;
+    if(code==='Escape' && this.ui.screen==='campaign') {
+      e.preventDefault();if(!e.repeat) this.ui.campaignBack();return true;
+    }
     const focusable=this.hits.filter(h=>!h.disabled);
     if(code==='Tab' || (this.ui.screen!=='playing' && ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(code))) {
       if(!focusable.length) return false;e.preventDefault();
@@ -99,12 +102,12 @@ class InterfaceCanvas {
   key() {
     const {game:g,ui}=this,p=g.player,m=ui.expeditionVisible?ui.expeditionView:null;
     const mission=m?.routeVisual
-      ? [m.title,m.routeVisual,m.selected,Math.floor((m.remaining ?? 0)*24),Math.floor((m.eventProgress ?? 0)*30),m.escorting,m.landed,m.arrow,m.rewards,m.time]
+      ? [m.title,m.routeVisual,m.selected,Math.floor((m.remaining ?? 0)*24),Math.floor((m.eventProgress ?? 0)*30),m.escorting,m.landed,m.arrow,m.danger,m.rewards,m.time]
       : m && [m.title,m.detail,Math.floor(m.progress),m.completed,m.kind,m.artCell,m.upcoming,m.routeEvent,m.time,Math.floor(m.eventProgress*30)];
     return JSON.stringify([ui.screen,g.selectedChapterId,g.selectedDifficulty,g.currentChapter.id,g.activeDiff?.id,Audio.muted,
       p?.count,p?.shield,p?.droneCount,p?.weaponId,p?.formationMode,Math.ceil((p?.formationCooldown || 0)*10),g.dodge.counterTimer>0,g.runGold,Math.floor(g.skillEnergy),Math.ceil(g.dodge.cooldown*10),g.subFsm.currentStateId,ui.dodgeDisabled,
       mission,g.rescuedRoles,g.survivors.map(n=>n.role),ui.radioNotice,ui.toastNotice,ui.rosterVisible,ui.pauseVisible,
-      g.quality.mode,g.quality.level,ui.screen==='result'?ui.resultView:null]);
+      g.quality.mode,g.quality.level,ui.screen==='result'?ui.resultView:null,ui.campaign?.title]);
   }
   render() {
     if(this.ui.expeditionVisible && this.game.player) this.game.expedition.syncHud();
@@ -115,7 +118,7 @@ class InterfaceCanvas {
     const ctx=this.ctx;ctx.setTransform(this.dpr,0,0,this.dpr,0,0);ctx.clearRect(0,0,this.width,this.height);
     if(!this.ui.screen) return;
     const pausedPreview=this.ui.screen==='paused' && !this.ui.pauseVisible;
-    if(this.ui.screen!=='lobby') {
+    if(this.ui.screen!=='lobby' && this.ui.screen!=='campaign') {
       ctx.save();if(this.ui.screen!=='playing' && !pausedPreview) ctx.globalAlpha=.25;
       drawBattleInterface(this,this.ui.screen==='playing');ctx.restore();
     }
