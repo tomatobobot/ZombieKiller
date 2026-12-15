@@ -17,7 +17,9 @@ function encounterMembers(chapter,wave,count,eliteIndex=-1) {
     if(!elite && i===(eliteIndex===0?1:0) && attackers.length) {type=pick(attackers);role='flank';}
     if(!elite && i===count-1 && ranged.length) {type=pick(ranged);role='ranged';}
     if(!elite && i===count-2 && support.length) {type=pick(support);role='support';}
-    return {type,role,elite,index:i,distance:role==='ranged' || role==='support'?29+(i%2)*2:role==='flank'?24:21+(i%3)*2};
+    // Give the main wave a running approach even when rounds are already in flight.
+    const distance=role==='ranged' || role==='support'?40+(i%2)*2:role==='flank'?24:34+(i%3)*2;
+    return {type,role,elite,index:i,distance};
   });
 }
 export {encounterMembers};

@@ -2,6 +2,22 @@ import { BUILD_CARDS, BUILD_PAIRS, FIRE_WEAPONS } from '../data/builds.js';
 import { SHOT_STYLES, shotStyle } from '../data/skill-effects.js';
 import { WEAPONS } from '../data/weapons.js';
 
+// Each common zombie absorbs an initial burst at full damage. Beyond 12 m
+// only the excess falls off. Use simulation time so pellets, splash, and
+// chained hits share the same allowance regardless of frame rate.
+function rangedDamage(game,enemy,bullet,damage) {
+  if(bullet.counter || damage<=0 || enemy.typeId!=='LittleEnemy' || enemy.isMiniBoss) return damage;
+  const gap=enemy.z-Math.max(game.player.z,bullet.originZ ?? game.player.z)-12;
+  if(gap<=0) return damage;
+  const capacity=enemy.maxHp*.32;
+  const elapsed=game.runTime-(enemy.lastVolleyAt ?? game.runTime);
+  const available=Math.min(capacity,(enemy.volleyRemaining ?? capacity)+elapsed*enemy.maxHp*.34);
+  const direct=Math.min(available,damage);
+  enemy.volleyRemaining=available-direct;
+  enemy.lastVolleyAt=game.runTime;
+  return direct+(damage-direct)/(1+(gap/5)**4);
+}
+
 class BuildSystem {
   constructor(game) { this.game=game; this.clear(); }
 
@@ -52,12 +68,13 @@ class BuildSystem {
   hit(enemy,bullet,scale=1,secondary=false) {
     if(enemy.dead) return;
     this.game.skillFx.impact(enemy,bullet);
+    const damage=rangedDamage(this.game,enemy,bullet,bullet.dmg*scale);
     const cold=(this.effects.get(enemy)?.cold || 0)>0 || enemy.slowTimer>0 && enemy.slowFactor<=0.6;
     if(bullet.fire) {
       const status=this.status(enemy);
-      status.burn=this.has('deepEmbers')?4:2.5;status.dps=Math.max(status.dps,bullet.dmg*scale*0.36*(this.has('deepEmbers')?1.7:1));
+      status.burn=this.has('deepEmbers')?4:2.5;status.dps=Math.max(status.dps,damage*0.36*(this.has('deepEmbers')?1.7:1));
     }
-    this.game.combat.damageEnemy(enemy,bullet.dmg*scale,
+    this.game.combat.damageEnemy(enemy,damage,
       bullet.cold?Math.min(bullet.slowFactor ?? 1,0.6):bullet.slowFactor,
       bullet.cold?Math.max(bullet.slowDuration || 0,2):bullet.slowDuration,bullet.armorPierce || 0);
     if(bullet.knockback && !secondary && !enemy.dead && !enemy.isBoss && !enemy.movementLocked) {
@@ -65,7 +82,7 @@ class BuildSystem {
       this.game.combat.index.enemies.relocate(enemy);
     }
     if(!secondary && bullet.electric && cold && this.has('stormLink') && (enemy.comboReadyAt || 0)<=this.game.runTime) {
-      if(this.enqueue('shock',enemy,bullet.dmg*0.6)) {
+      if(this.enqueue('shock',enemy,damage*0.6)) {
         enemy.comboReadyAt=this.game.runTime+(this.has('thunderhead')?1.1:.7);
         this.procs.shock++;this.announce('shock','霜电连锁','#9DF4FF');
       }

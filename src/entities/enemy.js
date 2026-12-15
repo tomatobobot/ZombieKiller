@@ -177,7 +177,7 @@ class EnemyEntity {
       dmg -= absorbed;
     }
     this.hp -= dmg;
-    this.hurtFlashTimer = 0.09;
+    if (this.typeId!=='LittleEnemy' || dmg>=1) this.hurtFlashTimer = 0.09;
     if (slowDuration > 0 && slowFactor < 1) {
       this.slowFactor = Math.min(this.slowFactor, slowFactor);
       this.slowTimer = Math.max(this.slowTimer, slowDuration);

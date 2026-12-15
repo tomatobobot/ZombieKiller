@@ -221,11 +221,16 @@ class CombatSystem {
         this.game.builds.hit(e,b);
 
         if (b.splashRadius > 0) {
-          this.game.vfx.explode(b.x, 0.5, b.z, {
-            type: 'rocket',
-            radius: b.splashRadius,
-            scale: b.isTankShell ? 0.95 : 0.72
-          });
+          // Dense volleys can obscure the approaching group. Combine only the
+          // visual blasts, keeping the individual splash hits below.
+          if (e.typeId!=='LittleEnemy' || e.dead || !(e.nextBlastAt>this.game.runTime)) {
+            e.nextBlastAt=this.game.runTime+.12;
+            this.game.vfx.explode(b.x, 0.5, b.z, {
+              type: 'rocket',
+              radius: b.splashRadius,
+              scale: b.isTankShell ? 0.95 : 0.72
+            });
+          }
           const sr = b.splashRadius, bx = b.x, bz = b.z;
           this.index.enemies.forEachInRange(bz - sr, bz + sr, other => {
             if (other === e || other.dead) return;
@@ -277,6 +282,7 @@ class CombatSystem {
     const armor = enemy.armor;
     const killed = enemy.takeDamage(dmg, slowFactor, slowDuration,armorPierce);
     if (armor > 0 && enemy.armor <= 0) this.game.hud.spawnFloater(enemy.x, enemy.spriteH + 0.6, enemy.z, '护甲击破!', '#6FADDF', 19, 0.9);
+    if (!killed && enemy.typeId==='LittleEnemy' && dmg>0 && dmg<1) return;
     this.game.vfx.burst(enemy.x, 0.9, enemy.z, slowDuration > 0 ? '#6EE7FF' : '#8BFF6B', killed ? 12 : 3, 5.5, enemy.isBoss ? 1.2 : 0.75);
     if (Math.random() < 0.32 || killed || enemy.isBoss) {
       this.game.hud.spawnFloater(

@@ -73,7 +73,7 @@ class BulletPool {
     const b = this.pool.acquire();
     b.x = opts.x;
     b.y = opts.y;
-    b.z = opts.z;
+    b.originZ = b.z = opts.z;
     b.prevZ = opts.z;
     b.prevX = opts.x;
     b.vx = opts.vx ?? 0;
