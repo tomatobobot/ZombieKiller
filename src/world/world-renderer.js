@@ -261,6 +261,7 @@ class WorldRenderer {
     roadGeometry.addGroup(concreteCount,topCount,1);
     const roadEdge=this.surfaces.structure(0,'#aeb5ae');
     const asphalt=createRoadMaterial(this.surfaces,roadTex,biome.id,roadW,look.wet,{color:biome.lampColor,strength:lighting.lampStrength},chapter.lanes);
+    this.roadOpening=asphalt.userData.opening;
     const road = new THREE.Mesh(
       roadGeometry,[roadEdge,asphalt]
     );

@@ -68,6 +68,8 @@ function routeEventPlan(chapter,stages=[],choices=[],seed=0) {
       slot.kind='airdrop';slot.z=z;
     }
   }
+  // Leave the clear stretch between the first two sets of gates for the rail crossing.
+  if(chapter.id===1 && events[1]) events[1].z=257;
   return events;
 }
 

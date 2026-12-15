@@ -24,6 +24,12 @@ test('all campaign chapters have their full rescue roster reachable and clear of
     assert.deepEqual(app.survivors.map(n => n.role), chapterRoles(ch), `chapter ${ch.id}`);
     assert.equal(new Set(app.survivors.map(n => n.role)).size, app.survivors.length);
     const blockers = [...app.gates, ...app.doors, ...app.props];
+    const crossing=app.expedition.crossing.plan;
+    assert.ok(crossing && crossing.deckZ+9<ch.length,'crossing before expedition '+ch.id);
+    for(const item of [...blockers,...app.survivors]) {
+      assert.ok(Math.abs(item.z-crossing.z)>10);
+      assert.ok(item.z<crossing.padZ-5 || item.z>crossing.deckZ+9);
+    }
     for (const npc of app.survivors) {
       assert.ok(Math.abs(npc.x) < ch.roadWidth / 2 - 0.6);
       assert.ok(npc.z >= 10 && npc.z < ch.length - 40);

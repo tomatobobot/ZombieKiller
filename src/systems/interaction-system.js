@@ -82,6 +82,7 @@ class InteractionSystem {
       return 'shield';
     }
     if (res) {
+      this.game.dodge.breakStreak();
       this.game.performance.hurt(before - p.count,labelPrefix);
       this.game.world.shake(0.24, 0.24);
       Audio.playGateNegative();

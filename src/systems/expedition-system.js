@@ -2,6 +2,7 @@ import { THREE } from '../engine/three.js';
 import { ENCOUNTERS, UPGRADES, encounterPlan, upgradeChoices } from '../data/expeditions.js';
 import { BUILD_CORES } from '../data/builds.js';
 import { RouteChoiceSystem } from './route-choice-system.js';
+import {CrossingSystem} from './crossing-system.js';
 import { RouteDirector } from './route-director.js';
 import { RouteEventSystem } from './route-event-system.js';
 import { grantSupport } from './support-rewards.js';
@@ -12,9 +13,10 @@ import {disposeBranch} from '../rendering/dispose.js';
 import {Audio} from '../platform/audio.js';
 
 class ExpeditionSystem {
-  constructor(game) { this.game = game; this.route=new RouteDirector(game); this.branches=new RouteChoiceSystem(game); this.events=new RouteEventSystem(game); this.clear(); }
+  constructor(game) { this.game = game; this.crossing=new CrossingSystem(game); this.route=new RouteDirector(game); this.branches=new RouteChoiceSystem(game); this.events=new RouteEventSystem(game); this.clear(); }
 
   clear() {
+    this.crossing.clear();
     this.openingCore=null;
     this.stages = []; this.active = null; this.pendingChoices = [];
     this.elapsed = 0; this.wave = 0; this.enemies = []; this.clearStrikes();
@@ -39,6 +41,7 @@ class ExpeditionSystem {
     this.route.build(chapter);
     this.branches.build(chapter);
     this.events.build(chapter,this.stages,this.branches.choices,this.seed);
+    this.crossing.build(chapter,this.events.events,this.seed);
     const root = new THREE.Group(); root.name = '远征任务点';
     this.game.worldGroup.add(root);
     for (const stage of this.stages) {

@@ -577,6 +577,8 @@ class GameApp {
     // 5. 更新门、障碍、奖励球、敌人
     this.interactions.update(dt, halfW, previousX, previousZ);
     if(this._endIfDefeated()) return;
+    this.expedition.crossing.update(previousX,previousZ);
+    if(this._endIfDefeated()) return;
     this.bosses.update(dt, previousZ);
     if(this._endIfDefeated()) return;
     this.rescues.update(dt);
@@ -632,7 +634,8 @@ class GameApp {
     this._frameId=requestAnimationFrame(this._loop);
     const beforeState=this.fsm.currentStateId,profile=this.quality.profile;
     const fps=beforeState==='LOBBY'?profile.idleFPS:beforeState==='PLAYING'?profile.fps:30;
-    const dt=this.frameClock.tick(now,fps);if(dt===null) return;
+    const frameDt=this.frameClock.tick(now,fps);if(frameDt===null) return;
+    const dt=beforeState==='PLAYING' && this.dodge.slowTime>0 ? frameDt*.58 : frameDt;
     this.renderStats.frames++;
     if(beforeState==='LOADING' || beforeState==='LOAD_FAILED') {
       this.ui.interface.render();
@@ -694,7 +697,7 @@ class GameApp {
 
     this.ui.interface.render();
     this.ui.upgradePicker.render(dt);
-    this.quality.sample(dt,(performance.now()-workStarted)/1000);
+    this.quality.sample(frameDt,(performance.now()-workStarted)/1000);
   }
 
   saveProgress() {
