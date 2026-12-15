@@ -3,7 +3,8 @@ import { Assets } from '../assets/asset-store.js';
 
 /** Generated tiles are shared across chapters. Only this library owns their GPU lifetime. */
 class WorldSurfaceLibrary {
-  constructor({assets=Assets}={}) {
+  constructor({assets=Assets,geometryOwner=null}={}) {
+    this.geometryOwner=geometryOwner;
     this.assets=assets;this.tiles=new Map();this.materials=new Map();this.geometries=new Map();this.cancelLoads=[];this.disposed=false;
   }
   tile(asset,cell=0,data=false,usage='') {
@@ -39,6 +40,7 @@ class WorldSurfaceLibrary {
     this.materials.set(name,material);return material;
   }
   geometry(name,create) {
+    if(this.geometryOwner) return this.geometryOwner.geometry(name,create);
     if(!this.geometries.has(name)) {
       const geometry=create();
       geometry.userData.shared=true;

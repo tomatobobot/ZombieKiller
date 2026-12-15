@@ -1174,6 +1174,101 @@
       "tool": "Built-in image_gen",
       "prompt": "Use case: stylized-concept. Asset type: wide distant deep space environment panorama for an original 3D survival game. Output wide landscape, ideal 3:1. Photoreal hard science fiction view from orbit near a faded blue-grey gas giant: distant cold star field, narrow elliptic blue planet limb and subtle dusty ring arc low off to one side, two distant modular research installations with dim pinlights, credible thin radiator panels, restrained cyan and blue-purple bounce light. Keep a deep dark unobstructed center opening at eye level for the separately rendered floating gameplay bridge. The features are all enormous but distant, positioned to either side in asymmetrical balance. Upper half mainly blue-black space, lower far horizon thin atmospheric scattering, no star or building patterns repeated. Cohesive contrast, no chunky icons, no retro pixel-art, no giant moon centered, no cockpit, no road, no foreground platform, no people, no writing, no logo or border.",
       "notes": "Dedicated 2172×724 distant panorama. Runtime terrain, structures and weather are separate scene layers."
+    },
+    {
+      "file": "passage_rail_v1.png",
+      "grid": {
+        "columns": 2,
+        "rows": 2
+      },
+      "cells": [
+        "Train body",
+        "Windshield",
+        "Track bed",
+        "Station"
+      ],
+      "prompt": "Use case: stylized-concept. A production game texture atlas for an original realistic Three.js mobile runner. ONE SQUARE PNG image, 2 by 2 seamless contact sheet, exactly FOUR equal square cells touching at x=50%, y=50%. NO gutters, borders, margin, typography, letters, logos, numbers, signage or watermarks anywhere. Every cell fills its quadrant completely, nothing crossing the central axes. Sharp photorealistic physically plausible surface detail, believable wear, restrained palette, ambient occlusion. Orthographic, camera square-on to the subject, no skew. These are UV game texture swatches meant to wrap 3D models. No poster, no UI, no perspective views of whole vehicles, no people. Railway atlas. TOP LEFT: Close crop of pearl white streamlined train aluminium skin filling square, fine realistic small maintenance hatches, subtle seams, subtle blue lower pinstripe, satin paint and minute screws, metal skin only. TOP RIGHT: One deep navy slightly curved laminated panoramic windshield glass fills whole tile reflecting bright clouds and blue sky in its upper part with very subtle fine embedded glass heater wires, no surrounding landscape. BOTTOM LEFT: Ballasted train track bed seen vertically from above, five evenly spaced horizontal weathered concrete sleeper ties with metal fastenings in charcoal stone ballast, no longitudinal rails as those are added by the game. BOTTOM RIGHT: edge-to-edge front elevation of realistic modern railway station concourse architecture, daylight, glass walled with a broad projecting curved silver canopy, steel trusses, dark platform arched openings along bottom, slim band of sky above. No labels."
+    },
+    {
+      "file": "passage_factory_v1.png",
+      "grid": {
+        "columns": 2,
+        "rows": 2
+      },
+      "cells": [
+        "Press casing",
+        "Gear",
+        "Hydraulic piston",
+        "Factory"
+      ],
+      "prompt": "Use case: stylized-concept. A production game texture atlas for an original realistic Three.js mobile runner. ONE SQUARE PNG image, 2 by 2 seamless contact sheet, exactly FOUR equal square cells touching at x=50%, y=50%. NO gutters, borders, margin, typography, letters, logos, numbers, signage or watermarks anywhere. Every cell fills its quadrant completely, nothing crossing the central axes. Sharp photorealistic physically plausible surface detail, believable wear, restrained palette, ambient occlusion. Orthographic, camera square-on to the subject, no skew. These are UV game texture swatches meant to wrap 3D models. No poster, no UI, no perspective views of whole vehicles, no people. Industrial mechanical press atlas. TOP LEFT: close-up flush heavy warm yellow painted industrial steel panels with bolts, edge chipping, grease streaks, tiny rust and scrapes, smooth yellow center. TOP RIGHT: single large detailed circular silver toothed spur gear with a steel hub and openings seen straight-on, completely inside the square and dominating it with a small black margin, mounted in very dark steel, authentic worn steel, round symmetrical. BOTTOM LEFT: close-up seamless polished bright silver steel of a hydraulic piston, vertical burnished striations and sliding highlights, subtle vertical hydraulic oil staining, two fine horizontal seal bands at bottom. BOTTOM RIGHT: full-frame exterior straight-on facade of an old tall factory hall, intense detail, rusty structural columns, small gridded upper clerestory windows, pipes, rolling steel loading doors below, amber light behind some panes. No sky, no markings."
+    },
+    {
+      "file": "passage_airport_v1.png",
+      "grid": {
+        "columns": 2,
+        "rows": 2
+      },
+      "cells": [
+        "Airliner livery",
+        "Terminal",
+        "Control tower",
+        "Ground vehicle"
+      ],
+      "prompt": "Use case: stylized-concept. A production game texture atlas for an original realistic Three.js mobile runner. ONE SQUARE PNG image, 2 by 2 seamless contact sheet, exactly FOUR equal square cells touching at x=50%, y=50%. NO gutters, borders, margin, typography, letters, logos, numbers, signage or watermarks anywhere. Every cell fills its quadrant completely, nothing crossing the central axes. Sharp photorealistic physically plausible surface detail, believable wear, restrained palette, ambient occlusion. Orthographic, camera square-on to the subject, no skew. These are UV game texture swatches meant to wrap 3D models. No poster, no UI, no perspective views of whole vehicles, no people. Airport atlas. TOP LEFT: close up of a pearl white airliner fuselage paint, very fine curved panel lines and rivets, one sweeping subtle teal and cobalt wave livery stripe sweeping horizontally across bottom 20 percent of the square, no windows or door or logos. TOP RIGHT: edge-to-edge international airport terminal exterior elevation. Modern blue glass curtain wall terminal with horizontal mullions, silver undulating roof and projecting white canopies at lower level, warm interior. BOTTOM LEFT: air traffic control tower cab facade close-up, bright sky reflections on wide band of deep blue tinted panoramic windows with vertical mullions, topped by white and red safety checkered cornice, concrete below fills bottom third of tile, no sky. BOTTOM RIGHT: close-up of an airport ground service tug side bodywork full-frame, warm safety yellow enamel metal surface, corner fasteners, black vent slots and horizontal red and white retroreflective strip along bottom edge, realistic scratches. No text."
+    },
+    {
+      "file": "passage_deck_v1.png",
+      "grid": {
+        "columns": 2,
+        "rows": 2
+      },
+      "cells": [
+        "Cracked asphalt",
+        "Exposed reinforcement",
+        "Steel tread",
+        "Hazard stripes"
+      ],
+      "prompt": "Use case: stylized-concept. A production game texture atlas for an original realistic Three.js mobile runner. ONE SQUARE PNG image, 2 by 2 seamless contact sheet, exactly FOUR equal square cells touching at x=50%, y=50%. NO gutters, borders, margin, typography, letters, logos, numbers, signage or watermarks anywhere. Every cell fills its quadrant completely, nothing crossing the central axes. Sharp photorealistic physically plausible surface detail, believable wear, restrained palette, ambient occlusion. Orthographic, camera square-on to the subject, no skew. These are UV game texture swatches meant to wrap 3D models. No poster, no UI, no perspective views of whole vehicles, no people. Bridge deck maintenance textures. TOP LEFT: dark charcoal cracked asphalt with small chipped aggregate and fine branching fissures, subtle road wear, overhead, seamless, no paint markings. TOP RIGHT: damaged exposed cross section of a crumbling pale grey concrete slab with rusty steel rebar showing through, a few horizontal lengths of corroded reinforcement revealed by a broken trough in concrete across the middle. BOTTOM LEFT: steel diamond tread plate, silver blue-gray, fine repeating raised lozenge pattern with dirty edges, lightly worn. BOTTOM RIGHT: industrial yellow and near-black diagonal 45 degree safety stripes filling square, scuffed, scraped worn painted metal, four yellow stripes crossing the cell. No markings or arrows."
+    },
+    {
+      "file": "passage_ocean_v1.png",
+      "grid": {
+        "columns": 1,
+        "rows": 1
+      },
+      "cells": [
+        "Underwater panorama"
+      ],
+      "prompt": "Use case: stylized-concept. Wide landscape two-to-one underwater background plate for the sides of a glass ocean tunnel in an original 3D runner. Beautiful photoreal underwater environment viewed horizontally, immersive bright aquamarine upper layer fading to deep cobalt blue, dappled sunlight shafts filtering from the rippled surface near the very top, suspended sparkling plankton. Powerful sense of depth, richly detailed rocks and colorful staghorn and fan coral reefs of orange, blue and violet rise from the bottom quarter, distant hazy silhouettes of rocky underwater pinnacles. Open luminous middle water with subtle underwater caustic patterns. Balanced composition with continuous wide horizon, level camera. Only ocean. No fish, whales, animals, structures, divers, windows, tunnel, boats, typography, logos or frames. Full bleed opaque landscape."
+    },
+    {
+      "file": "passage_marine_v1.png",
+      "grid": {
+        "columns": 2,
+        "rows": 2
+      },
+      "cells": [
+        "Whale",
+        "Shoal",
+        "Coral",
+        "Fracture"
+      ],
+      "prompt": "Use case: stylized-concept. ORIGINAL premium realistic underwater game sprite atlas, a single SQUARE RGBA PNG with real alpha, 2 by 2 exactly equal SQUARE cells in a strict grid at the image center, isolated cutouts floating on a completely TRANSPARENT canvas. One separate sprite centered inside each quadrant with 9 percent empty padding on every side of its own square. TOP LEFT: a graceful blue humpback whale swimming to the right in full side view, head to right, entire whale from nose to tail, turquoise dappled sunlight on back. TOP RIGHT: a small coherent school of nine silvery yellow-finned fusilier fish swimming to the right, realistic shiny scales, each fish separate. BOTTOM LEFT: a beautiful colorful coral outcrop, orange gorgonian fan coral, branching pink staghorn, purple sponges growing on a small textured dark reef rock. BOTTOM RIGHT: one sharp branching white stress fracture in clear glass radiating outward, thin icy white and cyan angular crack lines only on alpha, no backing pane. No lettering, water backdrop, frames, shadows, borders, lines dividing cells, floor, glow or checker pattern. Actual transparency. No clipping. Balanced naturalistic high-end photorealistic textures."
+    },
+    {
+      "file": "passage_fx_v1.png",
+      "grid": {
+        "columns": 2,
+        "rows": 2
+      },
+      "cells": [
+        "Water splash",
+        "Concrete dust",
+        "Metal sparks",
+        "Glass fragments"
+      ],
+      "prompt": "Use case: stylized-concept. A game VFX sprite atlas for original realistic 3D game, single SQUARE RGBA PNG with actual transparent alpha, precise 2x2 grid, exactly FOUR isolated effects with soft transparency. Entirely transparent negative space. Each effect centered inside its own quadrant with generous fully transparent 10% margins around all four sides, especially next to center axes. TOP LEFT: vibrant luminous turquoise white water burst, semicircle of splashing foam, frozen water droplets. TOP RIGHT: light tan gray cement dust puff, a soft cloud of debris with tiny chips. BOTTOM LEFT: energetic spray of brilliant yellow-orange individual metal grinding sparks and slender glowing streaks fanning outward from center. BOTTOM RIGHT: a small burst of several flying angular clear blue glass shards with bright white edges and turquoise reflections. Photoreal detailed high speed photography look. All four sprites independent, complete, floating. No background, ground plane, people, words, typography, borders, grid lines or silhouette clipping. Do not paint a checkerboard."
     }
   ]
 }

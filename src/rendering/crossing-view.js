@@ -1,7 +1,9 @@
 import {THREE} from '../engine/three.js';
 import {disposeBranch} from './dispose.js';
 import {obstacleAt,DECK_LENGTH} from '../data/crossings.js';
-import {assembly,box,trainParts,railParts,railTrack,pressParts,factoryParts,tunnelParts,tractorParts,jetParts,runwayParts} from './crossing-models.js';
+import {assembly,skin,box,trainParts,railParts,railTrack,pressParts,factoryParts,tunnelParts,tractorParts,jetParts,runwayParts} from './crossing-models.js';
+import {CrossingArt} from './crossing-art.js';
+import {WorldSurfaceLibrary} from './world-surface-library.js';
 import {mergeColoredParts} from './landmark-geometry.js';
 
 const smooth=THREE.MathUtils.smoothstep;
@@ -31,16 +33,17 @@ function stripes(width,z,length,arrows=false) {
 function pitParts(width) {
   const parts=[];
   for(const side of [-1,1]) {
-    parts.push(box([.18,1.15,DECK_LENGTH],[side*(width/2+.09),-.57,0],'#333D45'),
-      box([width,1.15,.18],[0,-.57,side*(DECK_LENGTH/2+.09)],'#262F36'));
-    for(let i=0;i<9;i++) parts.push(box([.2,.08,.38],[side*(width/2+.09),.025,i*.7-2.8],
-      i%2?'#F4A825':'#282D33'));
+    parts.push(skin(box([.18,1.15,DECK_LENGTH],[side*(width/2+.09),-.57,0]),1,'uv',3),
+      skin(box([width,1.15,.18],[0,-.57,side*(DECK_LENGTH/2+.09)]),1),
+      skin(box([width+.36,.035,1.2],[0,.024,side*(DECK_LENGTH/2+.6)]),0),
+      skin(box([.2,.08,DECK_LENGTH],[side*(width/2+.09),.025,0]),3,'uv',1,5));
   }
   return parts;
 }
 function deckParts(width) {
   const parts=[box([width,.39,DECK_LENGTH],[0,-.195,DECK_LENGTH/2],'#405162')];
-  for(let i=0;i<9;i++) parts.push(box([width-.36,.045,.47],[0,0,.41+i*.7],'#6C8191'));
+  parts.push(skin(box([width-.36,.045,DECK_LENGTH-.16],[0,0,DECK_LENGTH/2]),2,'uv',2,5));
+  for(let i=1;i<5;i++) parts.push(box([width-.36,.055,.055],[0,0,i*DECK_LENGTH/5],'#405162'));
   for(const side of [-1,1]) {
     parts.push(box([.17,.09,DECK_LENGTH],[side*(width/2-.09),0,DECK_LENGTH/2],'#FFC04C'));
   }
@@ -87,15 +90,19 @@ class CrossingView {
   constructor(game,plan) {
     this.plan=plan;
     const {width,x,z,deckX,deckZ,padZ,kind}=plan;
-    const surfaces=game.world.surfaces;
+    // Keep reusable rigid geometry across retries, but release cropped tiles
+    // and their materials as soon as the player leaves this short encounter.
+    const world=game.world.surfaces;
+    const surfaces=new WorldSurfaceLibrary({assets:world.assets,geometryOwner:world});
     this.root=new THREE.Group();
+    this.root.userData.dispose=()=>surfaces.dispose();
     this.root.name='passage:'+kind;
     this.root.visible=false;
     game.worldGroup.add(this.root);
     this.opening=game.world.roadOpening;
-    this.deck=assembly(surfaces,'deck:'+width,()=>deckParts(width*.94));
+    this.deck=assembly(surfaces,'deck:'+width,()=>deckParts(width*.94),'deck');
     this.deck.position.set(deckX,.026,deckZ-DECK_LENGTH/2);
-    const pit=assembly(surfaces,'pit:'+width,()=>pitParts(width*.94));
+    const pit=assembly(surfaces,'pit:'+width,()=>pitParts(width*.94),'deck');
     pit.position.set(deckX,0,deckZ);this.root.add(pit);
     this.pad=light(stripes(width*.8,0,2.7,true),mint);
     this.pad.position.set(x,.15,padZ);
@@ -110,36 +117,34 @@ class CrossingView {
     this.field=field(markWidth,8,red);
     this.field.position.set(x,.142,z);
     this.root.add(this.warning,this.field);
-    const scenery={rail:railParts,press:factoryParts,tunnel:tunnelParts,runway:runwayParts};
-    const frame=assembly(surfaces,kind+':frame',scenery[kind]);
+    const [scenery,atlas]={rail:[railParts,'rail'],press:[factoryParts,'factory'],
+      tunnel:[tunnelParts],runway:[runwayParts,'airport']}[kind];
+    const frame=assembly(surfaces,kind+':frame',scenery,atlas);
     frame.position.set(0,0,z);
     this.root.add(frame);
     if(kind==='rail') {
-      this.obstacle=assembly(surfaces,'express',trainParts);
+      this.obstacle=assembly(surfaces,'express',trainParts,atlas);
       const lamps=light([-1,1].map(side=>box([.34,.115,.08],[side*.5,1.08,-9.61],'#FFFFFF')),'#FFF4BC');
       this.obstacle.add(lamps);
       const edge=game.currentChapter.roadWidth/2+.62;
-      const signals=[];
-      for(const side of [-1,1]) {
-        signals.push(box([.16,3.6,.16],[side*edge,1.56,0],'#445466'),
-          box([.78,.91,.31],[side*edge,3.5,0],'#182333'));
-      }
-      const posts=assembly(surfaces,'rail:signal:'+edge,()=>signals);
+      const posts=assembly(surfaces,'rail:signal:'+edge,()=>[-1,1].flatMap(side=>[
+        box([.16,3.6,.16],[side*edge,1.56,0],'#445466'),
+        box([.78,.91,.31],[side*edge,3.5,0],'#182333')]));
       posts.position.z=z;
       this.lights=light([-1,1].map(side=>({geometry:new THREE.CircleGeometry(.26,14).rotateY(Math.PI),
         position:[side*edge,3.5,-.17],color:'#FFFFFF'})),red);
       this.lights.position.z=z;
       this.root.add(posts,this.lights);
       // Move only the rails and sleepers; the gantries span the entire roadway.
-      const track=assembly(surfaces,'express:track',railTrack);
+      const track=assembly(surfaces,'express:track',railTrack,atlas);
       track.position.set(x,0,z);
       this.root.add(track);
     } else if(kind==='press') {
-      this.obstacle=assembly(surfaces,'press:ram',pressParts);
+      this.obstacle=assembly(surfaces,'press:ram',pressParts,atlas);
       this.obstacle.scale.x=Math.min(1,width/2.68);
     } else if(kind==='runway') {
-      this.obstacle=assembly(surfaces,'runway:tractor',tractorParts);
-      this.airliner=assembly(surfaces,'runway:jet',jetParts);
+      this.obstacle=assembly(surfaces,'runway:tractor',tractorParts,atlas);
+      this.airliner=assembly(surfaces,'runway:jet',jetParts,atlas);
       this.root.add(this.airliner);
     } else {
       this.obstacle=createSurge();
@@ -150,6 +155,7 @@ class CrossingView {
     }
     this.obstacle.castShadow=true;
     this.root.add(this.obstacle);
+    this.art=new CrossingArt(surfaces,this.root,plan);
   }
 
   sync(playerZ,time,locked) {
@@ -188,6 +194,7 @@ class CrossingView {
     this.rim.material.opacity=locked?.77:.53+pulse*.4;
     const drop=locked?0:1-smooth(remaining,4.8,10);
     this.deck.rotation.x=drop*.66;
+    this.art.sync(d,time,drop,moving);
     this.opening.set(deckX,deckZ,width*.47,DECK_LENGTH*.5);
   }
 
