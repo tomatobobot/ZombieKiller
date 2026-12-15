@@ -5,6 +5,11 @@ const asset = (file, metadata = {}) => ({
 });
 
 const ASSET_MANIFEST = {
+  prop_crate:asset('prop_crate.png',{grid:{columns:1,rows:1}}),
+  road_props_v1:asset('road_props_v1.png',{grid:{columns:3,rows:3}}),
+  loot_props_v1:asset('loot_props_v1.png',{grid:{columns:3,rows:3}}),
+  support_props_v1:asset('support_props_v1.png',{grid:{columns:3,rows:3}}),
+  barrier_props_v1:asset('barrier_props_v1.png',{grid:{columns:2,rows:2}}),
   npc_attacks_core_v1:asset('npc_attacks_core_v1.png',{grid:{columns:12,rows:3},fractionalCells:true,minCellSize:100}),
   npc_attacks_raiders_v1:asset('npc_attacks_raiders_v1.png',{grid:{columns:12,rows:4},fractionalCells:true,minCellSize:100}),
   npc_attacks_casters_v1:asset('npc_attacks_casters_v1.png',{grid:{columns:12,rows:4},fractionalCells:true,minCellSize:100}),

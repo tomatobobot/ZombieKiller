@@ -96,7 +96,9 @@ scripts/            开发服务、检查和生产构建脚本
 
 水岸使用统一岸线形状：连续砾石岸坡从浅水延伸到陆地，近岸波峰带着泡沫向岸边推进、上涌并消散；浪高、泡沫和湿润带共用时钟。近岸可见水底砾石，水色随深浅变化，并在水线布置湿石。海港保留宽航道，峡谷、冰川、沙海改为各自配色的曲折河道；山脚落在干岸上，底部渐隐和压暗过渡到地面。船只包括沿海货船、港口拖轮、双层渡轮、拖网渔船、海事救援艇、远航帆船、液货油轮和休闲游艇，共 8 种、12 艘，沿双向航道移动。船体采用曲面三维模型，配有栏杆、缆索、轮胎护舷、救生圈、吊机、帆具或储罐等不同细节，并使用生成的高清船漆、柚木甲板和舷窗材质。船头和尾流始终沿实际速度方向，俯仰与横摇取样自水面波浪；镜头只控制可见度。大厅会持续播放，暂停战斗会冻结环境。远船渐隐，避免浓雾将其变成纯色剪影；自动画质默认手机和桌面均为高档，只有明确报告内存不超过 2GB 的设备从低档开始，并可手动切换；倒影分辨率与更新频率随画质变化。
 
-资源路径、默认比例和图集信息集中在 [manifest.js](src/assets/manifest.js)。八种远景、沿途景物、幸存者与防化自爆尸的原始 PNG、图集顺序和完整生图/透明背景编辑提示词保留在 [generated-art.json](assets/generated-art.json)。新增 15 个角色使用内置 image_gen 生成的 [specialists_sheet_v1.png](assets/specialists_sheet_v1.png)，道具采用 Three.js 几何模型。
+资源路径、默认比例和图集信息集中在 [manifest.js](src/assets/manifest.js)。八种远景、沿途景物、幸存者与防化自爆尸的原始 PNG、图集顺序和完整生图/透明背景编辑提示词保留在 [generated-art.json](assets/generated-art.json)。新增 15 个角色使用内置 image_gen 生成的 [specialists_sheet_v1.png](assets/specialists_sheet_v1.png)。
+
+25 种道具的图片范围和场景尺寸见 [prop-art.js](src/rendering/prop-art.js)。道路机关、拾取物和支援道具分别使用三张透明图集，武器箱复用 [prop_crate.png](assets/prop_crate.png)。木门、激光门和增减益门使用 [barrier_props_v1.png](assets/barrier_props_v1.png)，数值与血条按当前状态绘制。四张新图集的完整提示词已收录在 [generated-art.json](assets/generated-art.json)。
 
 新增怪物图集 [zombie_variants_v1.png](assets/zombie_variants_v1.png) 与无船港口背景 [harbor_horizon_v2.png](assets/harbor_horizon_v2.png) 同样由内置 image_gen 生成，提示词记录在同一元数据文件中。河流着色器、素材摆放和航行动画由项目代码实现。
 

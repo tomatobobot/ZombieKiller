@@ -6,6 +6,7 @@ import {BOSS_THEMES} from '../data/bosses.js';
 import {crossingKind,crossingAtlas} from '../data/crossings.js';
 import {authoredEnemyTypes} from '../levels/authored-chapters.js';
 import {enemyVarietyWaves} from '../levels/enemy-variety.js';
+import {SUPPORT_ITEMS} from '../data/support-items.js';
 
 // The lobby already builds the selected map. Include its actors and crossing
 // in that same progress bar without creating combat entities or rolling RNG.
@@ -39,6 +40,12 @@ class SceneAssets {
   }
   build(game,target,prepare) {
     this.store.collect(this.keys,prepare);
+    // Props are built after leaving the lobby. Reserve their art in the same load.
+    for(const key of ['road_props_v1','loot_props_v1','prop_crate','barrier_props_v1']) {
+      if(!this.store.loadedKeys[key]) this.keys.add(key);
+    }
+    const supports=Object.values(SUPPORT_ITEMS).some(item=>item.unlock<=game.currentChapter.id);
+    if(supports && !this.store.loadedKeys.support_props_v1) this.keys.add('support_props_v1');
     for(const key of game.sharedArt) this.schedule(key,1);
     if(target==='LOBBY') {
       for(const key of chapterArt(game.currentChapter)) {
@@ -49,6 +56,9 @@ class SceneAssets {
       // changes and endless routes. Only textures with a fallback may be late.
       const {boss,enemies,survivors,props,gates,expedition}=game;
       const crossing=expedition.crossing.plan;
+      // Before support pickups unlock, only a distant optional charge event uses this sheet.
+      const charge=expedition.events.events.find(event=>event.kind==='charge');
+      if(!supports && charge) this.schedule('support_props_v1',charge.z-128);
       if(crossing) this.schedule('passage_fx_v1',crossing.z-128);
       for(const clip of Object.values(boss.art?.spec ?? {})) this.schedule(clip.key,boss.z-110);
       this.schedule('zombie_boss',boss.z-110);

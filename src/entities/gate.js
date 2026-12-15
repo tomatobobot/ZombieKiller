@@ -103,6 +103,7 @@ class BuffGate {
     if(this.screwRoot) this.screwRoot.visible=hasScrew;
     Textures.drawGateTexture(canvas,ctx,{
       ...info,
+      negative: !this.isPositive(),
       hasScrew,
       screwRatio: hasScrew ? this.hitAccum / this.hitsPerStep : 0
     });

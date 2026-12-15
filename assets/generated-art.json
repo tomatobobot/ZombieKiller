@@ -1269,6 +1269,77 @@
         "Glass fragments"
       ],
       "prompt": "Use case: stylized-concept. A game VFX sprite atlas for original realistic 3D game, single SQUARE RGBA PNG with actual transparent alpha, precise 2x2 grid, exactly FOUR isolated effects with soft transparency. Entirely transparent negative space. Each effect centered inside its own quadrant with generous fully transparent 10% margins around all four sides, especially next to center axes. TOP LEFT: vibrant luminous turquoise white water burst, semicircle of splashing foam, frozen water droplets. TOP RIGHT: light tan gray cement dust puff, a soft cloud of debris with tiny chips. BOTTOM LEFT: energetic spray of brilliant yellow-orange individual metal grinding sparks and slender glowing streaks fanning outward from center. BOTTOM RIGHT: a small burst of several flying angular clear blue glass shards with bright white edges and turquoise reflections. Photoreal detailed high speed photography look. All four sprites independent, complete, floating. No background, ground plane, people, words, typography, borders, grid lines or silhouette clipping. Do not paint a checkerboard."
+    },
+    {
+      "file": "road_props_v1.png",
+      "grid": {
+        "columns": 3,
+        "rows": 3
+      },
+      "cells": [
+        "oilBarrel",
+        "cryoBarrel",
+        "iceWall",
+        "spike",
+        "sawBlade",
+        "sawRail",
+        "speedPad",
+        "jumpRamp",
+        "roadBullet"
+      ],
+      "prompt": "Use case: stylized-concept. Production-ready atlas of 9 ORIGINAL photorealistic lit 3D prop sprites for a modern post-disaster bridge survival runner game. One SQUARE high-resolution RGBA PNG, precisely 3 columns x 3 rows of equal square cells, reading order left to right. Transparent background with genuine alpha. Exactly ONE complete isolated object centered at the center of EACH cell. Keep every object fully inside its own equal square, about 78 percent of each square's width OR height; ample perfectly transparent gutters. No frames, no panels, no scenery, no ground or cast shadows, no external glow or smoke, no checkerboard, no words, lettering, digits, logos or watermarks. Consistent orthographic game camera centered on the front of each object, viewed from slightly above (25 degrees elevation), subtle view of right side, solid believable depth. Premium cinematic PBR game asset renders with bright natural studio key light from upper left, crisp edge lights on weathered metal, dark rubber and brushed titanium details, high contrast bright saturated color coding, large simple forms clearly legible at tiny scale. No cute cartoon style. ROW 1: left a red and charcoal steel fuel drum with two ribs, bold yellow diamond with black flame pictogram; center a frosty blue steel coolant barrel with a large white snowflake emblem and ice rim; right a solid cluster of translucent jagged blue ice crystals forming a chunky glacial barricade on the ground. ROW 2: left low wide road hazard strip with four upright silver pyramidal spikes on black steel base with yellow warning chevrons; center a single PERFECT ROUND circular industrial saw disc with bright red hub and fine silver teeth, face on with NO perspective; right a single horizontal elongated linear steel guide rail in a dark recessed industrial channel, exposed rails and end brackets, view directly from top. ROW 3: left a square road boost plate, straight TOP DOWN plan view, dark ribbed steel and THREE large glowing turquoise UPWARD chevrons with cyan side strips; center a square road jump ramp with orange and black safety edges, ridged dark gray traction surface and a broad bright golden UP arrow, straight top down PLAN view with NO perspective; right a shiny golden power pickup made of three short thick golden cylindrical energy cells bound together by a dark band, canister shape, bright orange stripe."
+    },
+    {
+      "file": "loot_props_v1.png",
+      "grid": {
+        "columns": 3,
+        "rows": 3
+      },
+      "cells": [
+        "overdriveBox",
+        "rewardBubble",
+        "shieldPickup",
+        "airstrikeBeacon",
+        "empBomb",
+        "medKit",
+        "magnetCore",
+        "goldChest",
+        "cargo"
+      ],
+      "prompt": "Use case: stylized-concept. Production-ready atlas of 9 ORIGINAL photorealistic lit 3D prop sprites for a modern post-disaster bridge survival runner game. One SQUARE high-resolution RGBA PNG, precisely 3 columns x 3 rows of equal square cells, reading order left to right. Transparent background with genuine alpha. Exactly ONE complete isolated object centered at the center of EACH cell. Keep every object fully inside its own equal square, about 78 percent of each square's width OR height; ample perfectly transparent gutters. No frames, no panels, no scenery, no ground or cast shadows, no external glow or smoke, no checkerboard, no words, lettering, digits, logos or watermarks. Consistent orthographic game camera centered on the front of each object, viewed from slightly above (25 degrees elevation), subtle view of right side, solid believable depth. Premium cinematic PBR game asset renders with bright natural studio key light from upper left, crisp edge lights on weathered metal, dark rubber and brushed titanium details, high contrast bright saturated color coding, large simple forms clearly legible at tiny scale. No cute cartoon style. ROW 1: left a rugged burnt-orange industrial overdrive supply crate with reinforced charcoal corners, black latch, bold luminous yellow lightning bolt emblem on its face; center a floating circular transparent blue glass reward orb enclosing a polished gold diamond, one thin lime-green orbital ring; right a large vivid electric cyan blue shield shaped pickup with layered polished titanium edges and glowing concentric shield symbol. ROW 2: left a bright red emergency rotating beacon under a red glass dome on a circular black rugged base with yellow hazard stripes; center fictional purple electromagnetic power orb surrounded by two tilted glowing cyan metal gimbal rings on a mechanical base; right a white hard-shell medical case with top handle and a single large GREEN plus symbol on front, dark protective corners. ROW 3: left a bright magenta metallic U-shaped horseshoe magnet with shining silver tips pointing up and small golden spark in gap; center a rich antique gold treasure chest with dark bronze reinforcing bands, central lock, coins peeking through a slightly open lid; right a closed rugged teal green supply drop crate with cream webbing straps and reinforced gray metal corners, rectangular and solid, no parachute."
+    },
+    {
+      "file": "support_props_v1.png",
+      "grid": {
+        "columns": 3,
+        "rows": 3
+      },
+      "cells": [
+        "energyCell",
+        "reinforcementRadio",
+        "armorPlate",
+        "damageChip",
+        "rapidFireModule",
+        "droneBeacon",
+        "cryoCapsule",
+        "supplyCache",
+        "chargeBeacon"
+      ],
+      "prompt": "Use case: stylized-concept. Production-ready atlas of 9 ORIGINAL photorealistic lit 3D prop sprites for a modern post-disaster bridge survival runner game. One SQUARE high-resolution RGBA PNG, precisely 3 columns x 3 rows of equal square cells, reading order left to right. Transparent background with genuine alpha. Exactly ONE complete isolated object centered at the center of EACH cell. Keep every object fully inside its own equal square, about 78 percent of each square's width OR height; ample perfectly transparent gutters. No frames, no panels, no scenery, no ground or cast shadows, no external glow or smoke, no checkerboard, no words, lettering, digits, logos or watermarks. Consistent orthographic game camera centered on the front of each object, viewed from slightly above (25 degrees elevation), subtle view of right side, solid believable depth. Premium cinematic PBR game asset renders with bright natural studio key light from upper left, crisp edge lights on weathered metal, dark rubber and brushed titanium details, high contrast bright saturated color coding, large simple forms clearly legible at tiny scale. No cute cartoon style. ROW 1: left a stout upright futuristic power battery with purple glowing glass core between dark titanium endcaps and bold white lightning pictogram; center a short rugged olive green field radio transceiver with a vivid green display, speaker grille, knob and short thin antenna, no text; right a broad blue composite armor chest plate with overlapping steel blue scales and cyan edges, no arms or body. ROW 2: left a square orange glowing microprocessor power chip with exposed gold pins on all four sides, slightly tilted toward viewer; center a compact yellow and black high-speed boost module with three parallel glowing gold tubes and a simple bold double chevron emblem; right a turquoise teal drone beacon radio station, a low rectangular teal transponder with a short antenna and a tiny quadcopter silhouette pictogram on its front. ROW 3: left a frosted cylindrical cryogenic capsule with bright icy aqua glass core, white snowflake and silver end caps; center a squat rugged ochre yellow field supply case with chunky steel clasps, tan utility pouches, folded dark canvas and webbing straps; right a vertical mint-green glowing recharge tower beacon, narrow stacked rings framing a tall luminous green cylinder ending in a bright tip mounted on a broad round silver mechanical base."
+    },
+    {
+      "file": "barrier_props_v1.png",
+      "grid": {
+        "columns": 2,
+        "rows": 2
+      },
+      "cells": [
+        "WoodenDoor",
+        "LaserDoor",
+        "positiveGate",
+        "negativeGate"
+      ],
+      "prompt": "Use case: stylized-concept. A SQUARE 2x2 texture atlas for a realistic survival runner game, four completely separate square flat industrial panel surfaces. EXACT edge to edge UV material textures, each quadrant full bleed with no gutter. Center lines at exactly 50 percent. Orthographic flat front elevation, absolutely NO perspective. Subtle bevels and high definition photorealistic worn metallic details, crisp focus, dark recesses, believable materials. NO text, digits, symbols, labels, logos, center emblems, screens with data, UI or background. TOP LEFT quarter: a sturdy breakable wooden barricade made from thick horizontal warm brown wood planks, exposed grain and knots, iron bolts, vertical weathered iron straps close to the left and right edges. TOP RIGHT quarter: a crimson red laser barrier, parallel evenly spaced thin horizontal bright red laser beams across a dark garnet clear energy sheet, red emitter lights on industrial grey metal rails at left and right edges. BOTTOM LEFT quarter: a flat science fiction armored gate panel in perfectly neutral GRAYSCALE silver, thin beveled steel frame around the outermost 7 percent, subtle edge glow strips, wide empty smooth medium gray glass blank center with subtle dark hexagonal honeycomb micro pattern covering 85% of the image. BOTTOM RIGHT quarter: a matching armored danger gate panel, thin dark gunmetal frame with red caution corner stripes around the outer 7 percent, subtle edge glow strips, wide empty smooth crimson red glass blank center with very subtle dark hexagonal honeycomb pattern. Bottom two quadrants must be blank easy to overlay game numbers onto. Straight square edges, use every pixel. No external space. All four square tiles match lighting, high contrast game materials."
     }
   ]
 }

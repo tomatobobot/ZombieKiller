@@ -1,4 +1,12 @@
-import { roundRect, hexToRgba } from './canvas-utils.js';
+import { roundRect } from './canvas-utils.js';
+import { Assets } from '../assets/asset-store.js';
+
+function paintPanel(ctx, cell, w, h) {
+  const image = Assets.textures.barrier_props_v1?.image;
+  if (!image) return;
+  const sw = image.width/2, sh = image.height/2;
+  ctx.drawImage(image, cell%2*sw+2, Math.floor(cell/2)*sh+2, sw-4, sh-4, 0, 0, w, h);
+}
 
 function drawGateTexture(canvas, ctx, opts) {
   const w = canvas.width;
@@ -12,28 +20,16 @@ function drawGateTexture(canvas, ctx, opts) {
   const hasScrew = !!opts.hasScrew;
   const screwRatio = Math.max(0, Math.min(1, opts.screwRatio || 0));
 
-  const grad = ctx.createLinearGradient(0, 0, 0, h);
-  grad.addColorStop(0, hexToRgba(color, 0.88));
-  grad.addColorStop(0.48, hexToRgba(color, 0.48));
-  grad.addColorStop(1, hexToRgba(color, 0.92));
-
-  roundRect(ctx, 14, 14, w - 28, h - 28, 34);
-  ctx.fillStyle = grad;
-  ctx.fill();
-
-  ctx.lineWidth = 10;
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.94)';
-  ctx.stroke();
-
   ctx.save();
-  roundRect(ctx, 18, 18, w - 36, h - 36, 30);
+  roundRect(ctx, 8, 8, w-16, h-16, 20);
   ctx.clip();
-  const shine = ctx.createLinearGradient(0, 0, w, h * 0.7);
-  shine.addColorStop(0, 'rgba(255,255,255,0.3)');
-  shine.addColorStop(0.4, 'rgba(255,255,255,0.06)');
-  shine.addColorStop(0.7, 'rgba(255,255,255,0)');
-  ctx.fillStyle = shine;
-  ctx.fillRect(0, 0, w, h);
+  paintPanel(ctx, opts.negative ? 3 : 2, w, h);
+  if (!opts.negative) {
+    // The neutral metal panel takes the existing reward color on every flip.
+    ctx.globalCompositeOperation = 'overlay';
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, w, h);
+  }
   ctx.restore();
 
   roundRect(ctx, w * 0.16, 30, w * 0.68, 54, 27);
@@ -86,49 +82,7 @@ function createDoorTexture(canvas, ctx, kind, hp, maxHp) {
   const h = canvas.height;
   ctx.clearRect(0, 0, w, h);
 
-  if (kind === 'LaserDoor') {
-    const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, 'rgba(255, 50, 88, 0.65)');
-    g.addColorStop(0.5, 'rgba(255, 20, 60, 0.34)');
-    g.addColorStop(1, 'rgba(255, 50, 88, 0.65)');
-    ctx.fillStyle = g;
-    roundRect(ctx, 12, 12, w - 24, h - 24, 24);
-    ctx.fill();
-
-    ctx.strokeStyle = '#FF6685';
-    ctx.lineWidth = 10;
-    ctx.stroke();
-
-    ctx.strokeStyle = 'rgba(255, 190, 205, 0.85)';
-    ctx.lineWidth = 7;
-    for (let y = 64; y < h - 52; y += 64) {
-      ctx.beginPath();
-      ctx.moveTo(28, y);
-      ctx.lineTo(w - 28, y);
-      ctx.stroke();
-    }
-  } else {
-    const g = ctx.createLinearGradient(0, 0, 0, h);
-    g.addColorStop(0, '#B0723B');
-    g.addColorStop(0.5, '#8F5829');
-    g.addColorStop(1, '#6E4019');
-    ctx.fillStyle = g;
-    roundRect(ctx, 12, 12, w - 24, h - 24, 22);
-    ctx.fill();
-
-    ctx.strokeStyle = '#532E10';
-    ctx.lineWidth = 12;
-    ctx.stroke();
-
-    ctx.strokeStyle = 'rgba(54, 28, 8, 0.65)';
-    ctx.lineWidth = 6;
-    for (let y = 84; y < h - 32; y += 84) {
-      ctx.beginPath();
-      ctx.moveTo(24, y);
-      ctx.lineTo(w - 24, y);
-      ctx.stroke();
-    }
-  }
+  paintPanel(ctx, kind === 'LaserDoor' ? 1 : 0, w, h);
 
   roundRect(ctx, w * 0.22, h * 0.34, w * 0.56, h * 0.32, 24);
   ctx.fillStyle = 'rgba(10, 16, 30, 0.88)';

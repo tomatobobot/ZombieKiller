@@ -49,7 +49,7 @@ DOM 引用归 `GameUI.dom` 管理。实体类负责自身状态和显示对象�
 | 关卡几何体、材质、天空和决战台贴图 | 关卡切换时由 `disposeBranch()` 释放 |
 | 河流反射目标、船体、尾流 | 河流归 `WorldRenderer.river` 所有；反射、私有材质和尾流按关释放，船型库的共享几何体/模板材质在应用销毁时释放 |
 | 怪物技能预警与投射物 | `EnemyAbilitySystem.clear()` 在切关/重开时取消，命中或打断时立即释放 |
-| 私有动画纹理、道具贴图和标签 | 标记 `userData.levelOwned`，实体销毁时释放 |
+| 私有动画纹理和独立标签 | 标记 `userData.levelOwned`，实体销毁时释放 |
 | 资源加载订阅 | 保留 `onTextureReady()` 返回的取消函数，销毁实体时取消 |
 | DOM / 窗口事件 | 使用 `EventScope`，界面重新生成或应用销毁时清理 |
 
@@ -59,7 +59,7 @@ DOM 引用归 `GameUI.dom` 管理。实体类负责自身状态和显示对象�
 
 图集使用前先检查格数、行列顺序及透明通道。角色在源图到达前使用透明占位纹理；替换大图统一调用 `bindTextureImage()`，先释放占位图的 GPU 分配，避免 r187 在延迟加载时出现角色透明的问题。
 
-新增角色使用 `specialists_sheet_v1.png` 的 5×3 独立人物图集，保留原始 RGBA 像素；源图边长带像素舍入，因此声明 `fractionalCells` 并使用归一化 UV。原三种角色继续使用四帧动作。头像与世界角色共用 `survivorArt()` 元数据，支援栏按本关 3～5 人动态生成。新道具由 `rendering/support-item-models.js` 创建不同几何轮廓、光环与拾取标签。
+新增角色使用 `specialists_sheet_v1.png` 的 5×3 独立人物图集，保留原始 RGBA 像素；源图边长带像素舍入，因此声明 `fractionalCells` 并使用归一化 UV。原三种角色继续使用四帧动作。头像与世界角色共用 `survivorArt()` 元数据，支援栏按本关 3～5 人动态生成。道具使用 `rendering/prop-art.js` 定义的图片区域。场景直接共享 `AssetStore` 的原图纹理，通过 `WorldSurfaceLibrary` 缓存每种道具的 UV 几何体，销毁单个道具时保留共享资源。门板底图由 `gate-textures.js` 读取，命中后按帧合并数值更新。第 9 关起支援图集随所选章节加载，前 8 关仅在出现充能事件时后台预取。
 
 新增怪物共用 `zombie_variants_v1.png` 的 8×4 图集，每行两个角色、每个角色连续四帧。`createSheetCloneTexture()` 支持列、行和帧组起点，避免动画越入其他怪物。`harbor_horizon_v2.png` 只含无船港口背景，替换海港旧图格；水面上的可见船舶用模型独立渲染。
 
@@ -91,7 +91,7 @@ DOM 引用归 `GameUI.dom` 管理。实体类负责自身状态和显示对象�
 | NPC 名称、图集行与无线电文案 | `src/data/survivors.js` |
 | 新补给名称、解锁关卡与奖励 | `src/data/support-items.js` |
 | NPC / 新补给共有奖励机制 | `src/systems/support-rewards.js` |
-| 新补给摆放与模型 | `src/levels/support-pickups.js`、`src/rendering/support-item-models.js` |
+| 新补给摆放与贴图 | `src/levels/support-pickups.js`、`src/rendering/prop-art.js` |
 | 子弹碰撞与技能 | `src/systems/combat-system.js` |
 | 道具碰撞、破坏与奖励 | `src/systems/interaction-system.js` |
 | HUD、弹窗和控件事件 | `src/ui/game-ui.js`、`src/ui/hud-canvas.js` |
