@@ -161,7 +161,6 @@ class GameApp {
     this._loop = this._loop.bind(this);
     this._disposed = false;
     this._cancelAssetErrors=this.assets.onFailure(()=>this._handleAssetFailure());
-    this.assets.whenReady().then(()=>{if(!this.assets.ready) this._handleAssetFailure();});
     this._frameId = autoStartLoop ? requestAnimationFrame(this._loop) : null;
     if(document.addEventListener) this.input.events.listen(document,'visibilitychange',()=>this._handleVisibility());
     this.input.events.listen(globalThis,'pagehide',()=>this._handleVisibility(true));
@@ -184,24 +183,53 @@ class GameApp {
   }
 
   _handleAssetFailure() {
-    if(this._disposed) return;
-    this.fsm.changeState('PAUSED');
+    if(this._disposed || this.fsm.currentStateId==='LOAD_FAILED') return;
+    this.fsm.changeState('LOAD_FAILED');
     const banner=document.getElementById('three-error-banner');
     banner.querySelector('h2').textContent='游戏资源加载失败';
     banner.querySelector('p').textContent='请检查网络连接和资源文件是否完整，然后刷新重试。';
     banner.classList.remove('hidden');
   }
 
+  async _waitForScene(target) {
+    if(Object.keys(this.assets.errors).length) return this._handleAssetFailure();
+    const loading=this.loading={target,revision:this.assets.revision};
+    this.fsm.changeState('LOADING');
+    this.ui.interface.render();
+    // Texture subscribers can enqueue more work as each image arrives.
+    do {
+      await this.assets.whenReady();
+      if(this._disposed || this.loading!==loading) return;
+    } while(this.assets.pending.size);
+    if(!this.assets.ready) return this._handleAssetFailure();
+
+    this.ui.interface.render();
+    this.frameClock.reset(performance.now());
+    this._simulationTime=0;
+    const pause=target==='PLAYING' && (document.hidden || this._suspended);
+    this.fsm.changeState(pause?'PAUSED':target,{prepared:true});
+  }
+
   _initStateMachines() {
     this.fsm
+      .addState('LOADING', {
+        onEnter: () => this.ui.showScreen('loading'),
+        onExit: () => {this.loading=null;}
+      })
+      .addState('LOAD_FAILED', {
+        onEnter: () => {this.input.resetMovement();this.ui.showScreen('failed');}
+      })
       .addState('LOBBY', {
-        onEnter: () => {
-          this.selectedChapterId = this.saveData.currentLevel || 1;
-          const ch = CONFIG.CHAPTERS[this.selectedChapterId - 1] || CONFIG.CHAPTERS[0];
-          this.currentChapter = ch;
-          this._clearLevelEntities();
-          this.world.build(ch);
-          this.player = new PlayerGroupController(this.scene, ch.startUnits, null, this.world.surfaces);
+        onEnter: ({prepared=false}={}) => {
+          if(!prepared) {
+            this.selectedChapterId = this.saveData.currentLevel || 1;
+            const ch = CONFIG.CHAPTERS[this.selectedChapterId - 1] || CONFIG.CHAPTERS[0];
+            this.currentChapter = ch;
+            this._clearLevelEntities();
+            this.world.build(ch);
+            this.player = new PlayerGroupController(this.scene, ch.startUnits, null, this.world.surfaces);
+            if(!this.assets.ready) return this._waitForScene('LOBBY');
+          }
           this.ui.showScreen('lobby');
           this.ui.syncStartOverlay();
         },
@@ -341,6 +369,7 @@ class GameApp {
   requestRender() {this._sceneDirty=true;this._hudDirty=true;}
 
   _handleVisibility(hidden=document.hidden) {
+    this._suspended=hidden;
     if(hidden) {
       if(this._frameId!==null) cancelAnimationFrame(this._frameId);this._frameId=null;
       if(this.fsm.currentStateId==='PLAYING') this.fsm.changeState('PAUSED');
@@ -390,6 +419,7 @@ class GameApp {
   }
 
   startChapter(chapterId) {
+    if(this._disposed || this.fsm.currentStateId==='LOAD_FAILED') return;
     this.input.resetMovement();
     const base = CONFIG.CHAPTERS.find((c) => c.id === chapterId) || CONFIG.CHAPTERS[0];
     const ch = expeditionChapter(base);
@@ -436,8 +466,9 @@ class GameApp {
     this.camera.position.copy(this.cameraPos);
     this.camera.lookAt(this.cameraLook);
 
-    this.fsm.changeState('PLAYING');
     this.expedition.syncHud();
+    if(!this.assets.ready) return this._waitForScene('PLAYING');
+    this.fsm.changeState('PLAYING');
   }
 
   _updatePlaying(dt) {
@@ -549,6 +580,10 @@ class GameApp {
     const fps=beforeState==='LOBBY'?profile.idleFPS:beforeState==='PLAYING'?profile.fps:30;
     const dt=this.frameClock.tick(now,fps);if(dt===null) return;
     this.renderStats.frames++;
+    if(beforeState==='LOADING' || beforeState==='LOAD_FAILED') {
+      this.ui.interface.render();
+      return;
+    }
     const workStarted=performance.now();this._lastTime=now;
     const animated=beforeState==='PLAYING' || beforeState==='LOBBY';
 

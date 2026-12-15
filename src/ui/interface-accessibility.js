@@ -18,6 +18,8 @@ function mountInterfaceAccessibility() {
     }
     node('span',`quality-${suffix}-detail`,parent);
   };
+  const progress=node('progress','scene-progress');
+  progress.className='hidden';progress.max=100;progress.ariaLabel='场景资源加载进度';
   const top=group('top-hud','战斗状态');
   buttons(top,[['btn-formation','切换阵形'],['btn-mute','音效'],['btn-pause','暂停'],['btn-home','返回大厅']]);
   group('expedition-hud','任务进度');

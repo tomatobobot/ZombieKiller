@@ -7,9 +7,37 @@ const qualityModes=[['auto','自动'],['low','低画质'],['medium','中画质']
 function drawQuality(view,rects) {
   for(const [i,[mode,label]] of qualityModes.entries()) view.button(rects[i],`quality-${mode}`,mode==='auto'?`自动·${view.game.quality.profile.name}`:label,{selected:view.game.quality.mode===mode,run:()=>view.game.quality.setMode(mode)});
 }
+function drawLoading({ctx,layout:l,width,height,game,ui}) {
+  const w=Math.min(360,l.right-l.left),x=l.centerX-w/2,y=(l.top+height-l.bottom)/2+38;
+  const percent=ui.loadingPercent;
+  const sky=ctx.createLinearGradient(0,0,0,height);
+  sky.addColorStop(0,'#081424');sky.addColorStop(.54,'#143546');sky.addColorStop(1,'#07131f');
+  ctx.fillStyle=sky;ctx.fillRect(0,0,width,height);
+  text(ctx,'桥梁突围',l.centerX,y-123,32,'#f0f8fc','center',750);
+  text(ctx,game.currentChapter.name,l.centerX,y-87,14,'#b7d5e7','center');
+
+  // The progress track forms the deck of a cable-stayed bridge.
+  ctx.strokeStyle='#477689';ctx.lineWidth=1;ctx.beginPath();
+  for(const tower of [x+w*.25,x+w*.75]) {
+    for(let i=-4;i<=4;i++) {
+      ctx.moveTo(tower,y-48);ctx.lineTo(tower+i*w*.055,y);
+    }
+  }
+  ctx.stroke();
+  for(const tower of [x+w*.25,x+w*.75]) {
+    ctx.fillStyle='#79acba';ctx.fillRect(tower-2,y-51,4,51);
+    ctx.fillStyle='#ffe29b';ctx.fillRect(tower-2,y-55,4,4);
+  }
+  ctx.fillStyle='#345969';ctx.fillRect(x,y,w,8);
+  ctx.fillStyle='#85e6d1';ctx.fillRect(x,y,w*percent/100,8);
+  const label=game.loading.target==='LOBBY'?'正在加载游戏资源':'正在加载关卡地图';
+  text(ctx,percent===100?'加载完成':label,x,y+31,13,'#b7d5e7');
+  text(ctx,`${percent}%`,x+w,y+31,16,'#9ae5d6','right',700);
+}
 function drawInterfaceScreen(view) {
   const {ctx,layout:l,game:g,ui}=view,w=view.width,h=view.height;
   const cx=l.centerX;
+  if(ui.screen==='loading') return drawLoading(view);
   if(ui.screen==='choosing') return;
   if(ui.screen==='lobby') {
     dim(ctx,w,h,.55);const r=l.lobby,ch=CONFIG.CHAPTERS[g.selectedChapterId-1] || CONFIG.CHAPTERS[0];

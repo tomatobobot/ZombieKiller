@@ -101,6 +101,7 @@ class InterfaceCanvas {
   }
   key() {
     const {game:g,ui}=this,p=g.player,m=ui.expeditionVisible?ui.expeditionView:null;
+    if(ui.screen==='loading') return `loading:${g.currentChapter.id}:${g.loading.target}:${ui.loadingPercent}`;
     const mission=m?.routeVisual
       ? [m.title,m.routeVisual,m.selected,Math.floor((m.remaining ?? 0)*24),Math.floor((m.eventProgress ?? 0)*30),m.escorting,m.landed,m.arrow,m.danger,m.rewards,m.time]
       : m && [m.title,m.detail,Math.floor(m.progress),m.completed,m.kind,m.artCell,m.upcoming,m.routeEvent,m.time,Math.floor(m.eventProgress*30)];
@@ -118,7 +119,7 @@ class InterfaceCanvas {
     const ctx=this.ctx;ctx.setTransform(this.dpr,0,0,this.dpr,0,0);ctx.clearRect(0,0,this.width,this.height);
     if(!this.ui.screen) return;
     const pausedPreview=this.ui.screen==='paused' && !this.ui.pauseVisible;
-    if(this.ui.screen!=='lobby' && this.ui.screen!=='campaign') {
+    if(this.ui.battleScreen) {
       ctx.save();if(this.ui.screen!=='playing' && !pausedPreview) ctx.globalAlpha=.25;
       drawBattleInterface(this,this.ui.screen==='playing');ctx.restore();
     }

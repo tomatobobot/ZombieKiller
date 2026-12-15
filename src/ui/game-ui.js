@@ -8,7 +8,7 @@ import { noticeVisual } from './combat-feedback.js';
 import { replayPage } from './campaign-replay.js';
 
 const DOM_IDS = {
-  shell:'game-shell', topHud:'top-hud', expeditionHud:'expedition-hud',
+  shell:'game-shell', topHud:'top-hud', expeditionHud:'expedition-hud', sceneProgress:'scene-progress',
   upgradeModal:'upgrade-modal', upgradeChoices:'upgrade-choices', upgradeSubtitle:'upgrade-subtitle',
   radio:'rescue-radio', supportRoster:'support-roster', resRescues:'res-rescues',
   skillDock:'skill-dock', btnSkill:'btn-skill', btnDodge:'btn-dodge',
@@ -59,7 +59,11 @@ class GameUI {
       this.events.listen(node,'click',()=>this.enterCampaignCell(i));
       return node;
     });
-    const startSelected = e => { e.stopPropagation(); Audio.unlock(); this.game.startChapter(this.game.selectedChapterId); };
+    const startSelected = e => {
+      e.stopPropagation();
+      if(this.screen!=='lobby') return;
+      Audio.unlock();this.game.startChapter(this.game.selectedChapterId);
+    };
     this.events.listen(this.dom.btnStartSelected, 'click', startSelected);
     this.events.listen(this.dom.startOverlay, 'pointerdown', e => {
       if (this.game.fsm.currentStateId !== 'LOBBY' || e.target.closest('button') || e.target.closest('select') || e.target.closest('.start-bottom')) return;
@@ -120,7 +124,8 @@ class GameUI {
     this.dom.upgradeModal.classList.toggle('hidden', screen !== 'choosing');
     this.dom.startOverlay.classList.toggle('hidden', screen !== 'lobby');
     this.dom.campaignReplay.classList.toggle('hidden',screen!=='campaign');
-    this.dom.topHud.classList.toggle('hidden', screen === 'lobby' || screen==='campaign');
+    this.dom.sceneProgress.classList.toggle('hidden', screen !== 'loading');
+    this.dom.topHud.classList.toggle('hidden', !this.battleScreen);
     this.dom.resultModal.classList.toggle('hidden', screen !== 'result');
     if (this.dom.skillDock) this.dom.skillDock.classList.toggle('hidden', screen !== 'playing');
     if (screen !== 'playing') this.toastView=null;
@@ -150,7 +155,13 @@ class GameUI {
     return !this.game.bossEngaged && !this.previewHidden.has('expedition')
       && (this.screen==='playing' || this.screen==='paused' || this.screen==='choosing');
   }
-  get rosterVisible() {return this.screen!=='lobby' && this.screen!=='campaign' && !this.previewHidden.has('roster');}
+  get battleScreen() {return ['playing','paused','choosing','result'].includes(this.screen);}
+  get rosterVisible() {return this.battleScreen && !this.previewHidden.has('roster');}
+  get loadingPercent() {
+    const {assets,loading}=this.game;
+    const completed=assets.revision-loading.revision;
+    return Math.floor(100*completed/Math.max(1,completed+assets.pending.size));
+  }
   get pauseVisible() {return this.screen==='paused' && !this.previewHidden.has('pause');}
   get radioNotice() {return this.screen==='playing' && this.game.radioTimer>0 ? this.radioView : null;}
   get toastNotice() {return this.screen==='playing' && this.game.toastTimer>0 ? this.toastView : null;}
@@ -251,7 +262,8 @@ class GameUI {
     }
     const audio=Audio.muted?'取消静音':'静音';
     publish(dom.btnMute,'ariaLabel',audio);publish(dom.btnLobbyMute,'ariaLabel',audio);
-    if(!p || this.screen==='lobby' || this.screen==='campaign') return;
+    if(this.screen==='loading') publish(dom.sceneProgress,'value',this.loadingPercent);
+    if(!p || !this.battleScreen) return;
     const weapon=CONFIG.WEAPONS[p.weaponId] || CONFIG.WEAPONS.PuTongiNanAK;
     const stats=`第 ${g.currentChapter.id} 关，${diff.name}，队员 ${p.count}，金币 ${g.runGold}，${weapon.name}，护盾 ${p.shield}，无人机 ${p.droneCount}，救援 ${g.rescuedRoles.length}/${g.survivors.length}`;
     publish(dom.topHud,'ariaLabel',stats);
