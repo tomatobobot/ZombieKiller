@@ -1,6 +1,6 @@
 import {THREE} from '../engine/three.js';
 import {disposeBranch} from './dispose.js';
-import {obstacleAt,DECK_LENGTH} from '../data/crossings.js';
+import {obstacleAt,DECK_LENGTH,crossingAtlas} from '../data/crossings.js';
 import {assembly,skin,box,trainParts,railParts,railTrack,pressParts,factoryParts,tunnelParts,tractorParts,jetParts,runwayParts} from './crossing-models.js';
 import {CrossingArt} from './crossing-art.js';
 import {WorldSurfaceLibrary} from './world-surface-library.js';
@@ -117,8 +117,8 @@ class CrossingView {
     this.field=field(markWidth,8,red);
     this.field.position.set(x,.142,z);
     this.root.add(this.warning,this.field);
-    const [scenery,atlas]={rail:[railParts,'rail'],press:[factoryParts,'factory'],
-      tunnel:[tunnelParts],runway:[runwayParts,'airport']}[kind];
+    const atlas=crossingAtlas[kind];
+    const scenery={rail:railParts,press:factoryParts,tunnel:tunnelParts,runway:runwayParts}[kind];
     const frame=assembly(surfaces,kind+':frame',scenery,atlas);
     frame.position.set(0,0,z);
     this.root.add(frame);

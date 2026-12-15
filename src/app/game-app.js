@@ -531,8 +531,6 @@ class GameApp {
 
   _updatePlaying(dt) {
     if (!this.player) return;
-    const waiting=this.sceneAssets.due(this.player.z+1);
-    if(waiting) {this._waitForScene('PLAYING',waiting);return;}
     const ch = this.currentChapter;
     const halfW = ch.roadWidth / 2;
 

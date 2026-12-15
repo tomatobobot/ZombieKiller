@@ -1,6 +1,6 @@
 import { availableEnemyVariants } from '../data/enemies.js';
 
-function populateEnemyVariety(builder, chapter) {
+function* enemyVarietyWaves(chapter) {
   const available = availableEnemyVariants(chapter.id);
   const introduction = available.find(spec => spec.unlock === chapter.id);
   const waves = Math.min(4, 1 + Math.floor(chapter.id / 15));
@@ -10,9 +10,15 @@ function populateEnemyVariety(builder, chapter) {
       const spec = wave === 0 && index === 0 && introduction ? introduction
         : available[(chapter.id - 1 + wave * 3 + index) % available.length];
       const lane = (chapter.id + wave + index * 2) % chapter.lanes;
-      builder.spawnWaveRow(z + index * 4, [builder.laneX(chapter, lane)], spec.id, (chapter.hpScale || 1) * 0.85);
+      yield {z:z+index*4,lane,type:spec.id};
     }
   }
 }
 
-export { populateEnemyVariety };
+function populateEnemyVariety(builder,chapter) {
+  for(const {z,lane,type} of enemyVarietyWaves(chapter)) {
+    builder.spawnWaveRow(z,[builder.laneX(chapter,lane)],type,(chapter.hpScale || 1)*.85);
+  }
+}
+
+export { populateEnemyVariety,enemyVarietyWaves };

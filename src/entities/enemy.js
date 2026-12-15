@@ -1,6 +1,7 @@
 import {orientFootprint} from '../rendering/character-light.js';
 import { Assets } from '../assets/asset-store.js';
 import { CONFIG } from '../data/config.js';
+import {enemySheetKey} from '../data/enemies.js';
 import { THREE } from '../engine/three.js';
 import { disposeBranch } from '../rendering/dispose.js';
 import { createSheetCloneTexture, createContactShadow } from '../rendering/entity-resources.js';
@@ -86,7 +87,7 @@ class EnemyEntity {
     this.group.position.set(this.x, 0, this.z);
     this.group.scale.setScalar(this.baseScale);
 
-    const sheetKey = artOverride || spec.atlas?.key || (this.isBoss ? 'zombie_boss_sheet' : this.isBomber ? 'zombie_bomber_sheet_v1' : typeId === 'PanHuEnemy' ? 'zombie_brute_sheet' : 'zombie_normal_sheet');
+    const sheetKey = artOverride || enemySheetKey(typeId);
     const meta = spec.atlas || Assets.sheetMeta[sheetKey] || { frames: 4, aspect: 0.85 };
     this.frames = meta.frames || 4;
     this.atlasColumns = meta.columns || this.frames;

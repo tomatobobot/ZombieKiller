@@ -6,6 +6,8 @@ import { CONFIG } from '../src/data/config.js';
 import { roles, chapterRoles, survivorArt } from '../src/data/survivors.js';
 import { SUPPORT_ITEMS } from '../src/data/support-items.js';
 import { Assets } from '../src/assets/asset-store.js';
+import {chapterArt} from '../src/assets/scene-assets.js';
+import {PLAYER_LOADOUTS} from '../src/data/player-art.js';
 import { normalizeSave, SaveStore } from '../src/platform/save-store.js';
 
 installBrowser();
@@ -37,6 +39,18 @@ test('all 1000 chapters generate in three difficulties with bounded enemies, val
     for (const chapter of CONFIG.CHAPTERS) {
       app.startChapter(chapter.id);
       assert.equal(app.currentChapter.id, chapter.id);
+      // The selected chapter must be playable immediately after the lobby
+      // reaches 100%, with no speculative preloads from a different route.
+      const required=new Set(app.enemies.map(enemy=>enemy.sheetKey));
+      for(const npc of app.survivors) required.add(npc.art.asset);
+      if(chapter.startingWeapon) required.add(PLAYER_LOADOUTS[chapter.startingWeapon].key);
+      app.expedition.crossing.view?.root.traverse(node=>{
+        for(const material of [node.material].flat()) {
+          const key=material?.map?.userData.asset;
+          if(key && key!=='passage_fx_v1') required.add(key);
+        }
+      });
+      assert.deepEqual(chapterArt(chapter),required,`lobby art for chapter ${chapter.id}/${difficulty}`);
       assert.equal(app.enemies.filter(enemy => enemy.isBoss).length, 1);
       assert.ok(app.boss.maxHp > 0 && Number.isFinite(app.boss.maxHp));
       assert.ok(app.enemies.length < 850, `chapter ${chapter.id}/${difficulty}: ${app.enemies.length} enemies`);

@@ -7,6 +7,12 @@ const routes={
   storm_coast:['tunnel','rail'],neon_cyber:['rail','runway'],glacier_bastion:['tunnel','runway']
 };
 
+function crossingKind({biome,id},seed=0,endless=false) {
+  const pool=routes[biome] ?? ['rail','press'];
+  return pool[(Math.floor((id-1)/8)+(endless?seed:0))%pool.length];
+}
+const crossingAtlas={rail:'rail',press:'factory',runway:'airport'};
+
 function obstacleAt({x,z,kind},playerZ) {
   if(kind==='rail') return {x,z:z+10+(z-playerZ)*2.55,width:2.48,length:20};
   if(kind==='runway') return {x:x+(z-playerZ)*Math.sign(x)*.94,z,width:4,length:2.18};
@@ -17,8 +23,7 @@ function obstacleAt({x,z,kind},playerZ) {
 // fork or pickup to fit a hazard. The nominal pace sets distances, not a timer.
 function crossingPlan(chapter,events,objects,seed=0,endless=false) {
   const {id,moveSpeed:speed,lanes,roadWidth,baseLength}=chapter;
-  const pool=routes[chapter.biome] ?? ['rail','press'];
-  const kind=pool[(Math.floor((id-1)/8)+(endless?seed:0))%pool.length];
+  const kind=crossingKind(chapter,seed,endless);
   const width=roadWidth/lanes;
   const side=(id+seed)%2?1:-1;
   const inner=lanes%2?0:side*width/2;
@@ -52,4 +57,4 @@ function crossingPlan(chapter,events,objects,seed=0,endless=false) {
   return {kind,width,x:lane,z,deckX:lanes===3?0:-lane,deckZ:deck,padZ:deck-padGap,lead:speed*2.05};
 }
 
-export {crossingPlan,obstacleAt,DECK_LENGTH};
+export {crossingPlan,crossingKind,crossingAtlas,obstacleAt,DECK_LENGTH};

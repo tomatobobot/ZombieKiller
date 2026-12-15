@@ -95,4 +95,9 @@ function availableEnemyVariants(chapterId) {
   return Object.values(ENEMIES).filter(spec=>spec.variant && spec.unlock<=chapterId && (!spec.through || chapterId<=spec.through));
 }
 
-export { ENEMIES,availableEnemyVariants };
+function enemySheetKey(typeId) {
+  return ENEMIES[typeId]?.atlas?.key || (typeId==='BOSSEnemy'?'zombie_boss_sheet':
+    typeId==='BomberEnemy'?'zombie_bomber_sheet_v1':typeId==='PanHuEnemy'?'zombie_brute_sheet':'zombie_normal_sheet');
+}
+
+export { ENEMIES,availableEnemyVariants,enemySheetKey };

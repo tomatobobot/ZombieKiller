@@ -211,4 +211,15 @@ function populateAuthoredChapter(builder, ch) {
   return true;
 }
 
-export { populateAuthoredChapter };
+function authoredEnemyTypes(id) {
+  const spec=AUTHORED[id];
+  if(!spec) return null;
+  const types=new Set();
+  for(const entry of spec.items) {
+    if(entry[0]==='r' || entry[0]==='s') types.add(entry[3]);
+    if(entry[0]==='m') types.add('PanHuEnemy');
+  }
+  return types;
+}
+
+export { populateAuthoredChapter,authoredEnemyTypes };
