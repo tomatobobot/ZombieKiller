@@ -1,5 +1,6 @@
 import { THREE } from '../engine/three.js';
 import { ENCOUNTERS, UPGRADES, encounterPlan, upgradeChoices } from '../data/expeditions.js';
+import { BUILD_CORES } from '../data/builds.js';
 import { RouteChoiceSystem } from './route-choice-system.js';
 import { RouteDirector } from './route-director.js';
 import { RouteEventSystem } from './route-event-system.js';
@@ -14,6 +15,7 @@ class ExpeditionSystem {
   constructor(game) { this.game = game; this.route=new RouteDirector(game); this.branches=new RouteChoiceSystem(game); this.events=new RouteEventSystem(game); this.clear(); }
 
   clear() {
+    this.openingCore=null;
     this.stages = []; this.active = null; this.pendingChoices = [];
     this.elapsed = 0; this.wave = 0; this.enemies = []; this.clearStrikes();
     this.completed = 0; this.missed=0;this.selected = []; this.bonusSelected=[]; this.rewardContext=null; this.route.clear(); this.branches.clear();
@@ -30,6 +32,9 @@ class ExpeditionSystem {
   build(chapter) {
     this.clear();
     this.seed = Math.floor(Math.random() * 6);
+    if(this.game.endless || (chapter.id===1 && this.game.activeDiff.id==='normal')) {
+      this.openingCore=BUILD_CORES[this.seed%BUILD_CORES.length];
+    }
     this.stages = encounterPlan(chapter, this.seed);
     this.route.build(chapter);
     this.branches.build(chapter);
@@ -79,6 +84,13 @@ class ExpeditionSystem {
   update(dt) {
     const {game}=this;
     if(game.fsm.currentStateId!=='PLAYING' || !game.player || game.player.count<=0) return;
+    if(this.openingCore && game.runTime>=12) {
+      const core=this.openingCore;this.openingCore=null;
+      if(grantSupport(game,UPGRADES[core].effects)) {
+        game.player.triggerLevelUpRing('#9ae5d6');
+        Audio.playWeaponUp();
+      }
+    }
     for(let i=game.enemies.length-1;i>=0;i--) {
       const enemy=game.enemies[i];
       if(enemy.expedition && (enemy.dead || enemy.z<game.player.z-12)) {

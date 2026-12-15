@@ -34,12 +34,15 @@ class RouteDirector {
       this.emptyTime=0;return;
     }
     this.emptyTime=ahead===0 ? this.emptyTime+dt : 0;
-    const target=p.z<ch.baseLength-64 ? 8 : ROUTE_BUDGET.targetAhead;
+    const opening=ch.id===1 && game.activeDiff.id==='normal' && p.z<105;
+    const target=opening?Math.min(8,Math.ceil(p.count/3)):p.z<ch.baseLength-64 ? 8 : ROUTE_BUDGET.targetAhead;
     if(this.cooldown>0 || living>=ROUTE_BUDGET.maxAlive || ahead>=target) return;
     if(this.nextZ>p.z+ROUTE_BUDGET.lookAhead && this.emptyTime<.8) return;
     const anchor=Math.min(ch.length-32,Math.max(p.z+ROUTE_BUDGET.arrivalDistance,Math.min(this.nextZ,p.z+ROUTE_BUDGET.lookAhead)));
     if(anchor<p.z+30) return;
-    this.spawn(anchor,ROUTE_BUDGET.maxAlive-living);
+    const capacity=ROUTE_BUDGET.maxAlive-living;
+    if(opening) this.spawn(p.z+36,Math.min(target-ahead,capacity));
+    else this.spawn(anchor,capacity);
     this.nextZ=anchor+ROUTE_BUDGET.spacing+(this.wave%3)*3;
     this.cooldown=ROUTE_BUDGET.minimumInterval;this.emptyTime=0;
   }

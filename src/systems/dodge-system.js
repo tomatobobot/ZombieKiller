@@ -14,7 +14,7 @@ class DodgeSystem {
   setDirection(direction) {if(direction) {this.lastDirection=Math.sign(direction);this.lastIntentAt=this.game.runTime;}}
   trigger(direction) {
     const game=this.game,p=game.player;
-    if(game.fsm.currentStateId!=='PLAYING' || !p || p.count<=0 || this.cooldown>0 || this.active || game.subFsm.currentStateId==='FLYING') return false;
+    if(game.fsm.currentStateId!=='PLAYING' || game.countdown>0 || !p || p.count<=0 || this.cooldown>0 || this.active || game.subFsm.currentStateId==='FLYING') return false;
     const input=(game.keys.left?1:0)-(game.keys.right?1:0);
     const drag=Math.abs(p.targetX-p.x)>.15 ? Math.sign(p.targetX-p.x) : 0;
     const recent=game.runTime-this.lastIntentAt<.5 ? this.lastDirection : 0;

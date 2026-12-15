@@ -34,7 +34,7 @@ class InterfaceCanvas {
       e.preventDefault();e.stopPropagation();
       if(this.pressed || e.button>0) return;
       Audio.unlock();this.canvas.focus?.({preventScroll:true});this.focused=null;
-      this.pressed={id:hit.id,pointerId:e.pointerId,x:p.x,y:p.y,generation:this.generation,cancelled:false};
+      this.pressed={id:hit.id,started:performance.now(),pointerId:e.pointerId,x:p.x,y:p.y,generation:this.generation,cancelled:false};
       if(Number.isFinite(e.pointerId)) this.canvas.setPointerCapture?.(e.pointerId);this.dirty=true;
     });
     this.events.listen(this.canvas,'pointermove',e=>{
@@ -52,9 +52,12 @@ class InterfaceCanvas {
     });
     this.events.listen(this.canvas,'pointerup',e=>{
       const press=this.pressed;if(!press || press.pointerId!==e.pointerId) return;
-      e.preventDefault();e.stopPropagation();this.pressed=null;this.dirty=true;
+      e.preventDefault();e.stopPropagation();const endless=this.holdProgress===1;this.pressed=null;this.dirty=true;
       const p=this.point(e),hit=interfaceHit(this.hits,p.x,p.y);
-      if(!press.cancelled && press.generation===this.generation && Math.hypot(p.x-press.x,p.y-press.y)<=12 && hit?.id===press.id) this.activate(hit);
+      if(!press.cancelled && press.generation===this.generation && Math.hypot(p.x-press.x,p.y-press.y)<=12 && hit?.id===press.id) {
+        if(endless) this.game.startEndless();
+        else this.activate(hit);
+      }
     });
     const cancel=e=>{if(this.pressed?.pointerId===e.pointerId) {this.pressed=null;this.dirty=true;}};
     this.events.listen(this.canvas,'pointercancel',cancel);this.events.listen(this.canvas,'lostpointercapture',cancel);
@@ -63,6 +66,11 @@ class InterfaceCanvas {
     });
     this.events.listen(this.canvas,'focusin',e=>{const hit=this.hits.find(h=>h.node===e.target);if(hit) {this.focused=hit.id;this.dirty=true;}});
     this.events.listen(globalThis,'blur',()=>this.resetInput());
+  }
+  get holdProgress() {
+    const p=this.pressed;
+    if(this.ui.screen!=='lobby' || p?.id!=='btnStartSelected' || p.cancelled) return 0;
+    return Math.min(1,Math.max(0,(performance.now()-p.started)/750));
   }
   activate(hit) {if(!hit || hit.disabled) return false;this.dirty=true;hit.run();return true;}
   handleKey(e) {
@@ -105,7 +113,7 @@ class InterfaceCanvas {
     const mission=m?.routeVisual
       ? [m.title,m.routeVisual,m.selected,Math.floor((m.remaining ?? 0)*24),Math.floor((m.eventProgress ?? 0)*30),m.escorting,m.landed,m.arrow,m.danger,m.rewards,m.time]
       : m && [m.title,m.detail,Math.floor(m.progress),m.completed,m.kind,m.artCell,m.upcoming,m.routeEvent,m.time,Math.floor(m.eventProgress*30)];
-    return JSON.stringify([ui.screen,g.selectedChapterId,g.selectedDifficulty,g.currentChapter.id,g.activeDiff?.id,Audio.muted,
+    return JSON.stringify([ui.screen,Math.floor(this.holdProgress*60),g.endless?.distance(g),g.selectedChapterId,g.selectedDifficulty,g.currentChapter.id,g.activeDiff?.id,Audio.muted,
       p?.count,p?.shield,p?.droneCount,p?.weaponId,p?.formationMode,Math.ceil((p?.formationCooldown || 0)*10),g.dodge.counterTimer>0,g.runGold,Math.floor(g.skillEnergy),Math.ceil(g.dodge.cooldown*10),g.subFsm.currentStateId,ui.dodgeDisabled,
       mission,g.rescuedRoles,g.survivors.map(n=>n.role),ui.radioNotice,ui.toastNotice,ui.rosterVisible,ui.pauseVisible,
       g.quality.mode,g.quality.level,ui.screen==='result'?ui.resultView:null,ui.campaign?.title]);

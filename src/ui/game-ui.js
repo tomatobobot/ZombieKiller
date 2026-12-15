@@ -62,17 +62,17 @@ class GameUI {
     const startSelected = e => {
       e.stopPropagation();
       if(this.screen!=='lobby') return;
-      Audio.unlock();this.game.startChapter(this.game.selectedChapterId);
+      Audio.unlock();this.game.depart();
     };
     this.events.listen(this.dom.btnStartSelected, 'click', startSelected);
     this.events.listen(this.dom.startOverlay, 'pointerdown', e => {
       if (this.game.fsm.currentStateId !== 'LOBBY' || e.target.closest('button') || e.target.closest('select') || e.target.closest('.start-bottom')) return;
-      Audio.unlock(); this.game.startChapter(this.game.selectedChapterId);
+      Audio.unlock(); this.game.depart();
     });
     this.events.listen(this.dom.btnPause, 'click', () => { if (this.game.fsm.currentStateId === 'PLAYING') this.game.fsm.changeState('PAUSED'); });
     this.events.listen(this.dom.btnResume, 'click', () => { if (this.game.fsm.currentStateId === 'PAUSED') this.game.fsm.changeState('PLAYING'); });
     for (const btn of [this.dom.btnRestartPaused, this.dom.btnRetry]) {
-      this.events.listen(btn, 'click', () => this.game.startChapter(this.game.currentChapter.id));
+      this.events.listen(btn, 'click', () => this.game.restart());
     }
     for (const btn of [this.dom.btnHome, this.dom.btnLobbyPaused, this.dom.btnResultLobby]) {
       this.events.listen(btn, 'click', () => this.game.fsm.changeState('LOBBY'));
@@ -167,7 +167,7 @@ class GameUI {
   get toastNotice() {return this.screen==='playing' && this.game.toastTimer>0 ? this.toastView : null;}
   get dodgeDisabled() {
     const {dodge,subFsm,player}=this.game;
-    return this.screen!=='playing' || !player?.count || subFsm.currentStateId==='FLYING' || dodge.cooldown>0 || dodge.active;
+    return this.screen!=='playing' || this.game.countdown>0 || !player?.count || subFsm.currentStateId==='FLYING' || dodge.cooldown>0 || dodge.active;
   }
   setPreviewHidden(panel,hidden=true) {
     if(hidden) this.previewHidden.add(panel);else this.previewHidden.delete(panel);
@@ -197,11 +197,12 @@ class GameUI {
 
   showResult(isVictory) {
     const rating = this.game.performance.result || this.game.performance.snapshot(isVictory);
-    const {player,currentChapter,runGold,runTime,rescuedRoles,survivors,kills}=this.game;
+    const {player,currentChapter,runGold,runTime,rescuedRoles,survivors,kills,endless}=this.game;
     const result=this.resultView={
-      victory:isVictory,rating,kills,maxSquad:player?.maxReachedCount ?? 0,
-      gold:isVictory?runGold:Math.floor(runGold*.5),time:`${runTime.toFixed(1)}s`,
-      rescues:`${rescuedRoles.length} / ${survivors.length}`,
+      victory:isVictory,rating,kills:kills+(endless?.kills || 0),maxSquad:Math.max(player?.maxReachedCount || 0,endless?.maxSquad || 0),
+      gold:(endless?.gold || 0)+(isVictory?runGold:Math.floor(runGold*.5)),time:`${(runTime+(endless?.seconds || 0)).toFixed(1)}s`,
+      rescues:`${rescuedRoles.length+(endless?.rescues || 0)} / ${survivors.length+(endless?.survivors || 0)}`,
+      distance:endless && `∞ ${endless.distance(this.game)} m · 最佳 ${this.game.saveData.endlessBest?.[this.game.selectedDifficulty] || 0} m`,
       nextLabel:currentChapter.id<CONFIG.CHAPTERS.length?'下一关':'重玩第 1 关'
     };
     this.showScreen('result');
@@ -214,6 +215,7 @@ class GameUI {
     this.dom.resultSubtitle.textContent = isVictory
       ? `${this.game.currentChapter.name} 挑战成功！完成 ${this.game.expedition.completed}/3 项任务`
       : '小队全员阵亡，重新集结火力再战一次吧！';
+    if(endless) this.dom.resultSubtitle.textContent=result.distance;
     this.dom.resKills.textContent = String(result.kills);
     this.dom.resMaxSquad.textContent = String(result.maxSquad);
     this.dom.resGold.textContent = String(result.gold);
@@ -265,7 +267,8 @@ class GameUI {
     if(this.screen==='loading') publish(dom.sceneProgress,'value',this.loadingPercent);
     if(!p || !this.battleScreen) return;
     const weapon=CONFIG.WEAPONS[p.weaponId] || CONFIG.WEAPONS.PuTongiNanAK;
-    const stats=`第 ${g.currentChapter.id} 关，${diff.name}，队员 ${p.count}，金币 ${g.runGold}，${weapon.name}，护盾 ${p.shield}，无人机 ${p.droneCount}，救援 ${g.rescuedRoles.length}/${g.survivors.length}`;
+    const stage=g.endless?`∞ ${g.endless.distance(g)} m`:`第 ${g.currentChapter.id} 关`;
+    const stats=`${stage}，${diff.name}，队员 ${p.count}，金币 ${g.runGold}，${weapon.name}，护盾 ${p.shield}，无人机 ${p.droneCount}，救援 ${g.rescuedRoles.length}/${g.survivors.length}`;
     publish(dom.topHud,'ariaLabel',stats);
     if(this.rosterVisible) {
       const roster=g.survivors.map(npc=>`${npc.spec.name}${g.rescuedRoles.includes(npc.role)?'已归队':'待救援'}，${npc.spec.reward}`).join('。');

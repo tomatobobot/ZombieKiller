@@ -27,6 +27,7 @@ class BuffGate {
     this.maxBonus = cfg.maxBonus ?? Infinity;
     this.hitAccum = 0;
     this.consumed = false;
+    this.passed = false;
     this.flashTimer = 0;
 
     this.panelImage=new PanelTexture(4);
@@ -72,7 +73,7 @@ class BuffGate {
   }
 
   get canHitScrew() {
-    return this.hasScrew && !this.consumed && (this.op!=='addUnit' || this.value<this.maxBonus);
+    return this.hasScrew && !this.consumed && !this.passed && (this.op!=='addUnit' || this.value<this.maxBonus);
   }
 
   _describe() {

@@ -6,10 +6,10 @@
       "gates": 9,
       "doors": 4,
       "props": 13,
-      "enemies": 82,
+      "enemies": 70,
       "survivors": 3
     },
-    "sha256": "1362904e9d9706c00ed1ce11af16178753839c57890e7d4eae6efd9a1947d7a2"
+    "sha256": "6fae9b875a7f51be17ea76509588d1c709fcceba3bf56f5a7ef42c000bbe5997"
   },
   {
     "chapter": 2,

@@ -41,7 +41,7 @@ class InputController {
       if (e.target.closest('button') || e.target.closest('select') || e.target.closest('.start-bottom') || e.target.closest('.modal-box')) return;
       Audio.unlock();
       if (this.game.fsm.currentStateId === 'LOBBY') {
-        this.game.startChapter(this.game.selectedChapterId);
+        this.game.depart();
         return;
       }
       if (this.game.fsm.currentStateId !== 'PLAYING') return;
@@ -84,12 +84,15 @@ class InputController {
         this.game.ui.upgradePicker.handleKey(e);
         return;
       }
+      if(e.shiftKey && e.code==='Enter' && !e.repeat && this.game.ui.screen==='lobby') {
+        e.preventDefault();Audio.unlock();this.game.startEndless();return;
+      }
       if(this.game.ui.interface.handleKey(e)) return;
       if(this.game.ui.screen==='campaign') return;
       if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat && this.game.fsm.currentStateId === 'LOBBY') {
         e.preventDefault();
         Audio.unlock();
-        this.game.startChapter(this.game.selectedChapterId);
+        this.game.depart();
         return;
       }
       const side = MOVE_KEYS.get(e.code);
@@ -118,7 +121,7 @@ class InputController {
         else if (this.game.fsm.currentStateId === 'PAUSED') this.game.fsm.changeState('PLAYING');
       }
       if (e.code === 'KeyR' && !e.repeat && (this.game.fsm.currentStateId === 'PLAYING' || this.game.fsm.currentStateId === 'DEFEAT' || this.game.fsm.currentStateId === 'VICTORY')) {
-        this.game.startChapter(this.game.currentChapter.id);
+        this.game.restart();
       }
       if (e.code === 'KeyM' && !e.repeat) Audio.toggleMute();
     });

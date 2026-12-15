@@ -45,7 +45,19 @@ function drawInterfaceScreen(view) {
     text(ctx,`第 ${ch.id} / ${CONFIG.TOTAL_CHAPTERS} 关 · ${ch.name.replace(/^第\s*\d+\s*关\s*·\s*/,'')}`,cx,r.titleY+40,13,'#b7d5e7','center');
     const best=g.saveData.bestRatings?.[`${ch.id}:${g.selectedDifficulty}`];
     if(best!==undefined) text(ctx,`最佳 ${gradeFor(best)}`,cx,r.titleY+61,10,'#ffe29b','center');
-    view.button(r.start,'btnStartSelected','出发',{selected:true,color:'#9ae5d6'});
+    const hold=view.holdProgress;
+    view.button(r.start,'btnStartSelected',hold===1?'∞':'出发',{selected:true,color:'#9ae5d6'});
+    // The same start target fills on hold. No additional hit region or menu.
+    const x=r.start.x+r.start.w-26,y=r.start.y+r.start.h/2;
+    ctx.save();
+    ctx.lineWidth=2;ctx.strokeStyle='#507887';ctx.beginPath();ctx.arc(x,y,14,0,Math.PI*2);ctx.stroke();
+    ctx.strokeStyle='#95f6d6';ctx.beginPath();ctx.arc(x,y,14,-Math.PI/2,(hold*2-.5)*Math.PI);ctx.stroke();
+    text(ctx,'∞',x,y,18,hold===1?'#fff1ac':'#9ae5d6','center');
+    for(let i=0;i<3;i++) {
+      ctx.fillStyle=i<g.veterans?'#ffe29b':'#507887';
+      ctx.fillRect(r.start.x+16+i*7,y-5,4,10);
+    }
+    ctx.restore();
     text(ctx,w<600?'左右拖动移动':'拖动 / A D 移动 · Shift 闪避',cx,r.start.y+r.start.h+18,11,'#a5bdcc','center');
     Object.values(CONFIG.DIFFICULTIES).forEach((diff,i)=>view.button(r.difficulty[i],`difficulty-${diff.id}`,diff.name,{color:diff.color,selected:g.selectedDifficulty===diff.id,run:()=>view.difficulty(diff.id)}));
     drawQuality(view,r.quality);view.button(r.mute,'btnLobbyMute',Audio.muted?'静音':'音效');
@@ -77,7 +89,8 @@ function drawInterfaceScreen(view) {
     dim(ctx,w,h,.72);const r=l.result,accent=victory?'#b3e6c1':'#f3b3a1';
     panel(ctx,r.panel,'#102632f5',accent+'88',10);text(ctx,`${victory?'突围成功':'重新集结'} · ${rating.grade}`,cx,r.panel.y+27,23,accent,'center',750);
     const best=g.saveData.bestRatings?.[`${g.currentChapter.id}:${g.selectedDifficulty}`];
-    text(ctx,`${g.currentChapter.name}${best===undefined?'':` · 最佳 ${gradeFor(best)}`}`,cx,r.panel.y+50,11,'#9bbaca','center');
+    const subtitle=ui.resultView.distance || `${g.currentChapter.name}${best===undefined?'':` · 最佳 ${gradeFor(best)}`}`;
+    text(ctx,subtitle,cx,r.panel.y+50,11,'#9bbaca','center');
     const values=[['击杀',kills],['最大队伍',maxSquad],['金币',gold],['用时',time],['救援',rescues],['受击 / 击倒率',`${rating.hits} / ${rating.killRate}%`]];
     values.forEach(([label,value],i)=>{const box=r.metrics[i];text(ctx,label,box.x+8,box.y+10,r.wide?9:11,'#91adbc');text(ctx,value,box.x+8,box.y+29,r.wide?13:15,'#e0f0f5','left',650);});
     const loss=rating.mainLoss;

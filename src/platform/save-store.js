@@ -19,8 +19,14 @@ function normalizeSave(value) {
     const match=/^([1-9]\d*):(normal|hard|nightmare)$/.exec(key);
     if(match && Number(match[1])<=CONFIG.CHAPTERS.length && typeof score === 'number' && Number.isFinite(score) && score>=0 && score<=100) bestRatings[key]=Math.round(score) || 0;
   }
+  const endlessBest={};
+  for(const id of Object.keys(CONFIG.DIFFICULTIES)) {
+    const meters=data.endlessBest?.[id];
+    if(Number.isSafeInteger(meters) && meters>0) endlessBest[id]=meters;
+  }
   return {
     cleared,
+    ...(Object.keys(endlessBest).length?{endlessBest}:{}),
     totalGold: Number.isFinite(gold) ? Math.max(0, Math.floor(gold)) || 0 : 0,
     difficulty: Object.hasOwn(CONFIG.DIFFICULTIES, data.difficulty) ? data.difficulty : 'normal',
     currentLevel: Number.isFinite(resumeLevel) ? Math.max(1, Math.min(CONFIG.CHAPTERS.length, Math.floor(resumeLevel))) : 1,

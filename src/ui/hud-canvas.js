@@ -64,6 +64,8 @@ class HudCanvas {
 
     if (this.comboTimer > 0) { this.comboTimer -= dt; if (this.comboTimer <= 0) this.comboCount = 0; }
     if (state.camera && state.player) {
+      if(state.gate || state.guide) this._drawLaneGuide(ctx,state);
+      if(state.countdown>0) this._drawStartLights(ctx,state.countdown);
       const pt = this.projectToScreen(state.player.x, state.player.y + 1.95, state.player.z, state.camera);
       if (pt) this._drawSquadPill(ctx, pt.x, pt.y, state.player.count);
     }
@@ -88,6 +90,52 @@ class HudCanvas {
     if (this.comboCount >= 3) this._drawCombo(ctx, this.comboCount, this.comboTimer / 2.0);
     if (state.elapsed < 2 && !this.dragHintShown) this._drawDragHint(ctx, state.elapsed, state.radioActive);
     else this.dragHintShown = true;
+  }
+
+  _drawStartLights(ctx,remaining) {
+    const cx=this.width/2,y=this.height*.67;
+    ctx.save();
+    roundRect(ctx,cx-48,y-15,96,30,15);
+    ctx.fillStyle='#061627df';ctx.fill();
+    for(let i=0;i<3;i++) {
+      ctx.fillStyle=remaining<=2-i?'#344956':remaining<=1?'#88f6c8':'#ffcf78';
+      ctx.beginPath();ctx.arc(cx+(1-i)*26,y,7,0,Math.PI*2);ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  _drawLaneGuide(ctx,{gate,guide,camera,player,elapsed,countdown}) {
+    ctx.save();
+    ctx.lineJoin='round';ctx.lineCap='round';
+    if(gate) {
+      const left=this.projectToScreen(gate.x+gate.width/2,gate.y+gate.height,gate.z,camera);
+      const right=this.projectToScreen(gate.x-gate.width/2,gate.y+gate.height,gate.z,camera);
+      if(left && right) {
+        const edge=Math.min(20,Math.abs(right.x-left.x)*.22);
+        ctx.beginPath();
+        for(const [point,sign] of [[left,1],[right,-1]]) {
+          ctx.moveTo(point.x,point.y+edge);ctx.lineTo(point.x,point.y);ctx.lineTo(point.x+sign*edge,point.y);
+        }
+        ctx.lineWidth=6;ctx.strokeStyle='#071826b0';ctx.stroke();
+        ctx.lineWidth=3;ctx.strokeStyle=gate.isPositive()?'#9affcc':'#ff7667';ctx.stroke();
+      }
+    }
+    if(guide) {
+      const phase=(elapsed-(countdown || 0))*5;
+      for(let i=0;i<3;i++) {
+        const z=guide.z-2-i*1.6;
+        if(z<player.z+1.5) continue;
+        const tip=this.projectToScreen(guide.x,.12,z,camera);
+        const a=this.projectToScreen(guide.x-.55,.12,z-.85,camera);
+        const b=this.projectToScreen(guide.x+.55,.12,z-.85,camera);
+        if(!tip || !a || !b) continue;
+        ctx.globalAlpha=.73+.25*Math.sin(phase+i*1.5);
+        ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(tip.x,tip.y);ctx.lineTo(b.x,b.y);
+        ctx.strokeStyle='#063133';ctx.lineWidth=6;ctx.stroke();
+        ctx.strokeStyle='#91ffcf';ctx.lineWidth=3;ctx.stroke();
+      }
+    }
+    ctx.restore();
   }
 
   _drawSquadPill(ctx, x, y, count) {

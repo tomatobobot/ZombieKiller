@@ -175,7 +175,8 @@ class InteractionSystem {
 
   applyGate(g) {
     const p = this.game.player, { vfx, hud, ui } = this.game;
-    if (g.consumed || !p || p.count <= 0) return;
+    if (g.consumed || g.passed || !p || p.count <= 0) return;
+    const before=p.count;
     g.consume();
     const float = (text, color, size = 22, dur = 1.0, dy = 2.4) => hud.spawnFloater(p.x, p.y + dy, p.z, text, color, size, dur);
 
@@ -230,6 +231,37 @@ class InteractionSystem {
       ui.showToast('能量护盾', `获得 ${val} 层护盾`, '可自动抵挡致命伤害与撞击');
       float(`护盾 +${val}层!`, '#0BF8FE', 22, 1.1, 2.5);
     }
+    if(p.count<before) this.game.performance.hurt(before-p.count,g.op==='divUnit'?'折半门':'减员门');
+  }
+
+  // Preview and crossing share one footprint. Favor the positive gate at
+  // a lane seam, retaining authored order for coincident objects.
+  updateGates(dt,halfW) {
+    const {gates,player,runTime}=this.game;
+    let selected=null,nearest=Infinity;
+    const reach=player.getRadius()*.4;
+    for(const gate of gates) {
+      if(gate.consumed || gate.passed) continue;
+      gate.group.visible=sceneryVisible(gate,player.z);
+      if(!gate.group.visible) continue;
+      gate.update(dt,runTime,halfW);
+      const dz=gate.z-player.z,dx=Math.abs(player.x-gate.x);
+      if(dz<-.75 || dz>32 || Math.abs(player.y-gate.y)>1.8 || dx>gate.width*.5+reach) continue;
+      if(selected && gate.z>selected.z) continue;
+      if(selected && gate.z===selected.z) {
+        const tie=Math.abs(dx-nearest)<1e-6;
+        if(tie ? gate.x===selected.x || !gate.isPositive() || selected.isPositive() : dx>nearest) continue;
+      }
+      selected=gate;nearest=dx;
+    }
+    this.selectedGate=selected;
+    if(!selected || selected.z-player.z>.75) return;
+    this.applyGate(selected);
+    this.selectedGate=null;
+    // Growing or changing lanes during the crossing cannot trigger a second gate.
+    for(const gate of gates) if(gate!==selected && gate.z===selected.z && gate.y===selected.y) {
+      gate.passed=true;gate.group.visible=false;
+    }
   }
 
   update(dt, halfW, previousX = this.game.player?.x, previousZ = this.game.player?.z) {
@@ -237,16 +269,8 @@ class InteractionSystem {
     if (g.fsm.currentStateId !== 'PLAYING' || !pl || pl.count <= 0) return;
     const px = pl.x, py = pl.y, pz = pl.z, pRadius = pl.getRadius();
 
-    for (const gate of g.gates) {
-      if (gate.consumed) continue;
-      gate.group.visible = sceneryVisible(gate,pz);
-      if (!gate.group.visible) continue;
-      gate.update(dt, g.runTime, halfW);
-      if (Math.abs(py - gate.y) <= 1.8 && Math.abs(pz - gate.z) <= 0.75 && Math.abs(px - gate.x) <= gate.width * 0.5 + pRadius * 0.4) {
-        this.applyGate(gate);
-        if (pl.count <= 0) return;
-      }
-    }
+    this.updateGates(dt,halfW);
+    if(pl.count<=0) return;
 
     for (const d of g.doors) {
       if (d.dead) continue;

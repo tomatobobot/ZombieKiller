@@ -34,7 +34,7 @@ class RunPerformance {
     let mainLoss=null;
     for(const [source,units] of this.damageSources) if(!mainLoss || units>mainLoss.units) mainLoss={source,units};
     return {score,grade:victory?gradeFor(score):'D',hits:this.hits,lost:this.lost,killRate:Math.round(killRate*100),elites:this.elites,
-      mainLoss,perfectDodges:g.dodge?.perfectCount ?? 0};
+      mainLoss,perfectDodges:(g.dodge?.perfectCount ?? 0)+(g.endless?.perfectDodges || 0)};
   }
   finish(victory) {
     this.result=this.snapshot(victory);

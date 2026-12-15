@@ -136,7 +136,9 @@ test('area attacks remain consequential for large squads, while shields, pause, 
 test('a prepared chapter 17 squad loses substantially more troops standing still than avoiding actual warnings, while active play stays within 2–3 minutes',()=>{
   const samples=[];
   for(const active of [false,true]) {
-    app.selectedDifficulty='normal';app.startChapter(17);app.player.addUnits(18);app.player.addShield(8);app.player.setWeapon('Gatlin');
+    // Use equal reserves across runs. Single-gate rows no longer stack rewards,
+    // so the stationary squad needs enough bodies to measure 50+ losses.
+    app.selectedDifficulty='normal';app.startChapter(17);app.player.addUnits(40-app.player.count);app.player.addShield(8);app.player.setWeapon('Gatlin');
     let frames=0;
     while(frames++<6500 && !['VICTORY','DEFEAT'].includes(app.fsm.currentStateId)) {
       if(app.fsm.currentStateId==='CHOOSING') {app.expedition.choose(app.expedition.pendingChoices[0]);continue;}

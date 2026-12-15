@@ -182,11 +182,13 @@ function populateAuthoredChapter(builder, ch) {
   const spec = AUTHORED[ch.id];
   if (!spec) return false;
   const width = spec.width(ch), gateWidth = spec.gateWidth ?? width, scene = builder.game.scene;
+  const tutorial=ch.id===1 && builder.game.activeDiff.id==='normal';
   for (const entry of spec.items) {
     const tag = entry[0];
     if (tag === 'g') {
       const [, pos, z, op, value, extra] = entry;
       const cfg = { x: resolveX(builder, ch, pos), z, width:gateWidth, op, ...(value !== undefined ? { value } : {}), ...extra };
+      if(tutorial && z===18 && op==='subUnit') cfg.value=pos===0?3:2;
       builder.game.gates.push(new BuffGate(scene, cfg));
     } else if (tag === 'd') {
       const [, kind, pos, z, hp, rewardUnits] = entry;
@@ -197,7 +199,8 @@ function populateAuthoredChapter(builder, ch) {
       if (cfg.scaled) { cfg.hp = builder.propHp(cfg.hp); delete cfg.scaled; }
       builder.addProp(cfg);
     } else if (tag === 's') {
-      builder.spawnSwarm(entry[1], entry[2], ch.roadWidth, entry[3], entry[4], entry[5]);
+      const [,z,count,type,hpScale,depth]=entry;
+      builder.spawnSwarm(z,tutorial && z<105?Math.ceil(count*.5):count,ch.roadWidth,type,hpScale,depth);
     } else if (tag === 'r') {
       builder.spawnWaveRow(entry[1], entry[2].map(p => resolveX(builder, ch, p)), entry[3], entry[4]);
     } else if (tag === 'm') {
