@@ -2,10 +2,6 @@ import { THREE } from '../engine/three.js';
 import { ASSET_MANIFEST,ASSET_CIPHER_KEY } from './manifest.js';
 import { ProtectedTextureLoader } from './protected-texture-loader.js';
 
-// Canvas-only UI has no texture subscribers. Everything else is requested by
-// the scene/entity which actually uses it, rather than by the whole campaign.
-const UI_ASSETS=['skill_icons_v1','zombie_boss','player_supports_v1'];
-
 /** Deduplicated, bounded loading of shared source textures. Full preload is an
  * explicit inspection/export operation; normal gameplay requests dependencies.
  */
@@ -22,13 +18,24 @@ class AssetStore {
       if(spec.sheet) this.sheetMeta[key]={...spec.sheet};
     }
   }
+  // Scene construction is synchronous. Collect subscriptions before assigning
+  // priorities so a distant actor created first cannot jump ahead of the map.
+  collect(keys,build) {
+    const previous=this.collecting;
+    this.collecting=keys;
+    try {return build();} finally {this.collecting=previous;}
+  }
+  note(key) {
+    if(!this.loadedKeys[key]) this.collecting?.add(key);
+  }
   onTextureReady(key,callback) {
     if(!Object.hasOwn(this.manifest,key)) throw new Error(`Unknown asset: ${key}`);
     if(this.loadedKeys[key]) {callback(this.textures[key]);return ()=>{};}
+    this.note(key);
     if(this.errors[key]) return ()=>{};
     if(!this.listeners.has(key)) this.listeners.set(key,new Set());
     const callbacks=this.listeners.get(key);callbacks.add(callback);
-    if(this.autoLoad) this.load(key,true);
+    if(this.autoLoad && !this.collecting) this.load(key,true);
     return ()=>{callbacks.delete(callback);if(!callbacks.size && this.listeners.get(key)===callbacks) this.listeners.delete(key);};
   }
   onFailure(callback) {this.failureListeners.add(callback);return ()=>this.failureListeners.delete(callback);}
@@ -36,18 +43,31 @@ class AssetStore {
     this.ready=this.requested.size>0 && !this.pending.size && !Object.keys(this.errors).length;
     this.status=this.pending.size?'loading':this.ready?'ready':this.requested.size?'error':'idle';
   }
-  load(key,priority=false) {
+  cancelQueued(owner) {
+    this.queue=this.queue.filter(job=>{
+      if(job.owner!==owner) return true;
+      this.pending.delete(job.key);this.promises.delete(job.key);this.requested.delete(job.key);
+      job.resolve({key:job.key,status:'cancelled'});
+      return false;
+    });
+    this._status();
+  }
+  load(key,priority=false,owner=null) {
     if(!Object.hasOwn(this.manifest,key)) throw new Error(`Unknown asset: ${key}`);
     if(this.promises.has(key)) {
       if(priority) {
         const queued=this.queue.findIndex(job=>job.key===key);
-        if(queued>0) this.queue.unshift(this.queue.splice(queued,1)[0]);
+        if(queued>=0) {
+          this.queue[queued].owner=null;
+          if(queued>0) this.queue.unshift(this.queue.splice(queued,1)[0]);
+          this._pump();
+        }
       }
       return this.promises.get(key);
     }
     let resolve;const promise=new Promise(done=>{resolve=done;});
     this.promises.set(key,promise);this.pending.set(key,promise);this.requested.add(key);
-    const job={key,spec:this.manifest[key],resolve};
+    const job={key,spec:this.manifest[key],resolve,owner};
     if(priority) this.queue.unshift(job);else this.queue.push(job);
     this._status();this._pump();return promise;
   }
@@ -56,6 +76,8 @@ class AssetStore {
     this.pumping=true;
     try {
       while(this.running<this.limit && this.queue.length) {
+        // Reserve a slot for an immediate request, e.g. after a chapter switch.
+        if(this.queue[0].owner && this.running>=Math.max(1,this.limit-1)) break;
         const job=this.queue.shift();this.running++;
         try {
           const loader=job.spec.sealed
@@ -68,7 +90,12 @@ class AssetStore {
   }
   _settle(job,texture,error) {
     if(job.settled) return;job.settled=true;
-    const {key}=job;this.running--;this.pending.delete(key);this.revision++;
+    const {key}=job;this.running--;
+    if(error && job.owner && !job.owner.disposed && !job.retried) {
+      this.queue.push({...job,retried:true,settled:false});
+      this._pump();return;
+    }
+    this.pending.delete(key);this.revision++;
     const callbacks=this.listeners.get(key);this.listeners.delete(key);
     const result=error?{key,status:'rejected',reason:error}:{key,status:'fulfilled'};
     if(error) this.errors[key]=error;
@@ -105,5 +132,4 @@ class AssetStore {
 }
 
 const Assets=new AssetStore({autoLoad:true});
-const preloadGameAssets=()=>Assets.preload(UI_ASSETS);
-export {AssetStore,Assets,preloadGameAssets};
+export {AssetStore,Assets};

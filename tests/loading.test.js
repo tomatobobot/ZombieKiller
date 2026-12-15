@@ -17,14 +17,20 @@ test('characters created while assets load receive textures after repeated resta
   const removedNpc = app.survivors[0];
   const removedBank = app.world.river.shoreline.banks[0];
   app.startChapter(2);
-  app.startChapter(65);
+  const ready=app.startChapter(65);
   assert.equal(removedNpc.disposed, true);
   let placeholderReleased = 0;
   for (const npc of app.survivors) npc.texture.addEventListener('dispose', () => placeholderReleased++);
-  for (const { url, done } of pending) {
-    const png = fs.readFileSync(fileURLToPath(url));
-    done(new THREE.Texture({ width: png.readUInt32BE(16), height: png.readUInt32BE(20) }));
+  function drain() {
+    while(pending.length) {
+      const {url,done}=pending.shift();
+      const png = fs.readFileSync(fileURLToPath(url));
+      done(new THREE.Texture({ width: png.readUInt32BE(16), height: png.readUInt32BE(20) }));
+    }
   }
+  drain();
+  await ready;
+  drain(); // later actors and effects begin only after the opening is ready
   await Assets.whenReady();
   for (const npc of app.survivors) assert.equal(npc.texture.image, Assets.textures[npc.art.asset].image);
   for (const enemy of app.enemies) assert.ok(enemy.sheetTex.image.width > 1);

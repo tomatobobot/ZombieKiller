@@ -69,13 +69,13 @@ class CrossingArt {
     }
   }
   sync(d,time,drop,obstacle) {
-    this.dust.visible=drop>0 && drop<1;
+    this.dust.visible=this.dust.material.map.userData.ready && drop>0 && drop<1;
     this.dust.material.opacity=.72*Math.sin(drop*Math.PI);
     this.dust.position.y=.32+drop*.78;
     if(this.gears) {
       this.gears[0].rotation.z=time*.9;
       this.gears[1].rotation.z=-time*.9;
-      this.sparks.visible=d<4.6 && d>1.6;
+      this.sparks.visible=this.sparks.material.map.userData.ready && d<4.6 && d>1.6;
       this.sparks.material.opacity=Math.max(0,1-Math.abs(d-3.1)/1.5);
       this.sparks.position.y=.39+obstacle.position.y;
     }
@@ -84,9 +84,9 @@ class CrossingArt {
       this.whale.position.y=4.6+.31*Math.sin(time*.55);
       this.fish.position.z=this.z+6+THREE.MathUtils.clamp(d*.26,-7,7);
       this.fish.position.y=3.9+.48*Math.sin(time*1.3);
-      this.splash.visible=obstacle.visible;
+      this.splash.visible=this.splash.material.map.userData.ready && obstacle.visible;
       this.splash.material.opacity=obstacle.scale.y;
-      this.shards.visible=d>3 && d<12;
+      this.shards.visible=this.shards.material.map.userData.ready && d>3 && d<12;
       this.shards.material.opacity=Math.max(0,1-Math.abs(d-7.5)/4.5);
       this.shards.position.y=2.65-.029*(12-d)**2;
     }

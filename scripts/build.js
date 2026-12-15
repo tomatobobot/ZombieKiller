@@ -12,6 +12,7 @@ import { minify as minifyHTML } from 'html-minifier-terser';
 import { ASSET_MANIFEST } from '../src/assets/manifest.js';
 import { obfuscation, htmlMinification } from './build-config.js';
 import { sealResource } from './protect-resources.js';
+import { encodeTexture } from './encode-texture.js';
 
 const root = path.resolve(fileURLToPath(new URL('../', import.meta.url)));
 const fingerprint = data => createHash('sha256').update(data).digest('hex').slice(0, 12);
@@ -64,16 +65,20 @@ async function buildProject({ outputDir = path.join(root, 'dist'),includeReview=
   }
 
   try {
-    // Ship authenticated ciphertext only. Original pixels/alpha are recovered
-    // once at load time, never re-encoded or processed in the render loop.
-    await Promise.all(Object.entries(ASSET_MANIFEST).map(async ([key, { url, ...metadata }]) => {
-      const png = await readFile(fileURLToPath(url));
-      const sealed = sealResource(png, resourceKey);
-      const name = `assets/${generatedName('resource', 'bin', sealed.bytes)}`;
-      await emit(name, sealed.bytes);
-      totals.images += png.length;
-      assets[key] = { url: `./${name}`, sealed: { id: sealed.id }, ...metadata };
-    }));
+    // The art inspection build retains pixel-exact source PNGs. Bound the
+    // number of simultaneous conversions to avoid decoding all atlases at once.
+    const entries=Object.entries(ASSET_MANIFEST);
+    for(let i=0;i<entries.length;i+=4) {
+      await Promise.all(entries.slice(i,i+4).map(async ([key, { url, ...metadata }]) => {
+        const png = await readFile(fileURLToPath(url));
+        const image = includeReview ? png : await encodeTexture(key,png);
+        const sealed = sealResource(image, resourceKey);
+        const name = `assets/${generatedName('resource', 'bin', sealed.bytes)}`;
+        await emit(name, sealed.bytes);
+        totals.images += image.length;
+        assets[key] = { url: `./${name}`, sealed: { id: sealed.id }, ...metadata };
+      }));
+    }
 
     // Bundle the npm ESM engine once; game and tools share its exported boundary.
     const vendorBuild = await build({

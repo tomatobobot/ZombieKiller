@@ -20,7 +20,8 @@
   "devDependencies": {
     "esbuild": "0.28.2",
     "html-minifier-terser": "7.2.0",
-    "javascript-obfuscator": "5.9.1"
+    "javascript-obfuscator": "5.9.1",
+    "sharp": "0.34.5"
   },
   "overrides": {
     "@vercel/cli-config": {

@@ -1,9 +1,9 @@
 import {THREE} from '../engine/three.js';
-import {hexBytes,decryptResource,MAX_RESOURCE_SIZE,RESOURCE_HEADER_SIZE} from './resource-format.js';
+import {hexBytes,decryptResource,imageType,MAX_RESOURCE_SIZE,RESOURCE_HEADER_SIZE} from './resource-format.js';
 
-function decodePNG(bytes) {
+function decodeImage(bytes) {
   return new Promise((resolve,reject)=>{
-    const image=new Image(),url=URL.createObjectURL(new Blob([bytes],{type:'image/png'}));
+    const image=new Image(),url=URL.createObjectURL(new Blob([bytes],{type:imageType(bytes)}));
     const finish=()=>{URL.revokeObjectURL(url);image.onload=image.onerror=null;};
     image.onload=()=>{finish();resolve(image);};
     image.onerror=()=>{finish();reject(new Error('Image decoding failed'));};
@@ -12,7 +12,7 @@ function decodePNG(bytes) {
 }
 
 class ProtectedTextureLoader {
-  constructor({key,concurrency=3,fetcher=(...args)=>fetch(...args),subtle=globalThis.crypto?.subtle,decode=decodePNG}={}) {
+  constructor({key,concurrency=3,fetcher=(...args)=>fetch(...args),subtle=globalThis.crypto?.subtle,decode=decodeImage}={}) {
     this.key=key;this.subtle=subtle;this.fetcher=fetcher;this.decode=decode;
     this.limit=Math.max(1,Math.min(6,Math.floor(concurrency)||3));this.running=0;this.queue=[];this.importedKey=null;
   }
@@ -39,8 +39,8 @@ class ProtectedTextureLoader {
     const max=MAX_RESOURCE_SIZE+RESOURCE_HEADER_SIZE+16;
     if(Number(response.headers.get('content-length'))>max) throw new Error('Protected resource is too large');
     const bytes=await response.arrayBuffer();
-    const png=await decryptResource(bytes,key,spec.sealed.id,this.subtle);
-    texture.image=await this.decode(png);texture.needsUpdate=true;
+    const image=await decryptResource(bytes,key,spec.sealed.id,this.subtle);
+    texture.image=await this.decode(image);texture.needsUpdate=true;
   }
 }
 export {ProtectedTextureLoader};

@@ -1,4 +1,5 @@
-import { Assets, preloadGameAssets } from '../assets/asset-store.js';
+import { Assets } from '../assets/asset-store.js';
+import { SceneAssets } from '../assets/scene-assets.js';
 import { FSM } from '../core/runtime.js';
 import { CONFIG } from '../data/config.js';
 import { THREE } from '../engine/three.js';
@@ -31,7 +32,6 @@ import { GameUI } from '../ui/game-ui.js';
 import { HudCanvas } from '../ui/hud-canvas.js';
 import { WorldRenderer } from '../world/world-renderer.js';
 import {BOSS_COMBAT} from '../data/bosses.js';
-import {PLAYER_LOADOUTS} from '../data/player-art.js';
 
 class GameApp {
   constructor({ storage, persist = true, autoStartLoop = true, quality } = {}) {
@@ -114,7 +114,8 @@ class GameApp {
     this.worldGroup = new THREE.Group();
     this.scene.add(this.worldGroup);
 
-    this.skillFxArt=new SkillFxArt();
+    this.sharedArt=new Set(['skill_icons_v1']);
+    this.skillFxArt=this.assets.collect(this.sharedArt,()=>new SkillFxArt());
     this.effectBatches=new EffectBatches(this.scene);
     this.bullets = new BulletPool(this.scene,this.skillFxArt,this.effectBatches);
     this.vfx = new VFXSystem(this.scene,this.effectBatches);
@@ -151,7 +152,6 @@ class GameApp {
     this.input.bind();
     this._handleResize();
 
-    preloadGameAssets();
     this.ui.renderDifficultyPills();
     this.ui.syncStartOverlay();
     this.fsm.changeState('LOBBY');
@@ -162,7 +162,6 @@ class GameApp {
     this.renderStats={frames:0,sceneFrames:0,simulationSteps:0};
     this._loop = this._loop.bind(this);
     this._disposed = false;
-    this._cancelAssetErrors=this.assets.onFailure(()=>this._handleAssetFailure());
     this._frameId = autoStartLoop ? requestAnimationFrame(this._loop) : null;
     if(document.addEventListener) this.input.events.listen(document,'visibilitychange',()=>this._handleVisibility());
     this.input.events.listen(globalThis,'pagehide',()=>this._handleVisibility(true));
@@ -193,19 +192,31 @@ class GameApp {
     banner.classList.remove('hidden');
   }
 
-  async _waitForScene(target) {
-    if(Object.keys(this.assets.errors).length) return this._handleAssetFailure();
-    const loading=this.loading={target,revision:this.assets.revision};
+  _prepareScene(target,prepare) {
+    this.sceneAssets=new SceneAssets(this.assets);
+    const keys=this.sceneAssets.build(this,target,prepare);
+    if(keys.length) return this._waitForScene(target,keys);
+    this.sceneAssets.startBackground();
+    if(target==='PLAYING') this.fsm.changeState(target);
+  }
+
+  async _waitForScene(target,keys) {
+    const loading=this.loading={target,keys};
     this.fsm.changeState('LOADING');
     this.ui.interface.render();
-    // Texture subscribers can enqueue more work as each image arrives.
-    do {
-      await this.assets.whenReady();
-      if(this._disposed || this.loading!==loading) return;
-    } while(this.assets.pending.size);
-    if(!this.assets.ready) return this._handleAssetFailure();
+    try {
+      await Promise.all(keys.map(async key=>{
+        const result=await this.assets.load(key,true);
+        if(result.status!=='fulfilled') throw result.reason || new Error('Cancelled scene load');
+      }));
+    } catch {
+      if(this.loading===loading) this._handleAssetFailure();
+      return;
+    }
+    if(this._disposed || this.loading!==loading) return;
 
     this.ui.interface.render();
+    this.sceneAssets.startBackground();
     this.frameClock.reset(performance.now());
     this._simulationTime=0;
     const pause=target==='PLAYING' && (document.hidden || this._suspended);
@@ -230,9 +241,11 @@ class GameApp {
             const ch = CONFIG.CHAPTERS[this.selectedChapterId - 1] || CONFIG.CHAPTERS[0];
             this.currentChapter = ch;
             this._clearLevelEntities();
-            this.world.build(ch);
-            this.player = new PlayerGroupController(this.scene, ch.startUnits+this.veterans, null, this.world.surfaces);
-            if(!this.assets.ready) return this._waitForScene('LOBBY');
+            const waiting=this._prepareScene('LOBBY',()=>{
+              this.world.build(ch);
+              this.player = new PlayerGroupController(this.scene, ch.startUnits+this.veterans, null, this.world.surfaces);
+            });
+            if(waiting) return waiting;
           }
           this.ui.showScreen('lobby');
           this.ui.syncStartOverlay();
@@ -390,6 +403,7 @@ class GameApp {
   }
 
   _clearLevelEntities() {
+    this.sceneAssets?.dispose();
     this.guideTargets=[];
     this.interactions.selectedGate=null;
     this.combat.clear();
@@ -462,6 +476,10 @@ class GameApp {
     this.currentChapter = ch;
 
     this._clearLevelEntities();
+    return this._prepareScene('PLAYING',()=>this._buildChapter(base,ch,endless));
+  }
+
+  _buildChapter(base,ch,endless) {
     this.world.build(ch);
 
     this.runTime = 0;
@@ -494,13 +512,7 @@ class GameApp {
     // 1~8 关精编，其余关卡确定性递进；救援和补给随后按解锁配置生成。
     this.levels.populate(base);
     for(const enemy of this.enemies) this.performance.observe(enemy);
-    for(const enemy of this.enemies)if(enemy.z-this.player.z<=110)enemy.preloadAttackArt();
     this.rescues.populate(base);
-    // Warm the art of actual pickups before the squad can reach them. A late
-    // weapon switch still keeps the previous generated figure until ready.
-    const weaponArt=new Set([...this.props,...this.gates].map(item=>PLAYER_LOADOUTS[item.weaponId]?.key).filter(Boolean));
-    for(const npc of this.survivors) {const key=PLAYER_LOADOUTS[npc.spec.effects.weapon]?.key;if(key) weaponArt.add(key);}
-    this.assets.preload([...weaponArt]);
     this.boss.z = ch.length;
     this.boss.group.position.z = ch.length;
     this.expedition.build(ch);
@@ -515,12 +527,12 @@ class GameApp {
     this.camera.lookAt(this.cameraLook);
 
     this.expedition.syncHud();
-    if(!this.assets.ready) return this._waitForScene('PLAYING');
-    this.fsm.changeState('PLAYING');
   }
 
   _updatePlaying(dt) {
     if (!this.player) return;
+    const waiting=this.sceneAssets.due(this.player.z+1);
+    if(waiting) {this._waitForScene('PLAYING',waiting);return;}
     const ch = this.currentChapter;
     const halfW = ch.roadWidth / 2;
 
@@ -722,7 +734,6 @@ class GameApp {
   destroy() {
     if (this._disposed) return;
     this._disposed = true;
-    this._cancelAssetErrors?.();
     if (this._frameId !== null) cancelAnimationFrame(this._frameId);
     this.input.resetMovement();
     this.input.events.dispose();

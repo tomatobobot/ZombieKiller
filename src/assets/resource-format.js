@@ -29,8 +29,15 @@ async function decryptResource(payload,key,id,subtle=globalThis.crypto?.subtle) 
     await new Promise(resolve=>setTimeout(resolve,0));
     plain=gcm(key,iv,aad).decrypt(ciphertext);
   }
-  const png=plain instanceof Uint8Array?plain:new Uint8Array(plain),signature=[137,80,78,71,13,10,26,10];
-  if(png.length<33 || !signature.every((byte,index)=>png[index]===byte)) throw new Error('Invalid decoded image');
-  return png;
+  const image=plain instanceof Uint8Array?plain:new Uint8Array(plain);
+  imageType(image);
+  return image;
 }
-export {RESOURCE_MAGIC,RESOURCE_HEADER_SIZE,MAX_RESOURCE_SIZE,hexBytes,resourceAAD,decryptResource};
+function imageType(bytes) {
+  if(bytes.length>=33 && [137,80,78,71,13,10,26,10].every((byte,i)=>bytes[i]===byte)) return 'image/png';
+  if(bytes.length>=20 && String.fromCharCode(...bytes.subarray(0,4))==='RIFF'
+    && String.fromCharCode(...bytes.subarray(8,15))==='WEBPVP8' && [32,76,88].includes(bytes[15])
+    && new DataView(bytes.buffer,bytes.byteOffset,bytes.length).getUint32(4,true)===bytes.length-8) return 'image/webp';
+  throw new Error('Invalid decoded image');
+}
+export {RESOURCE_MAGIC,RESOURCE_HEADER_SIZE,MAX_RESOURCE_SIZE,hexBytes,resourceAAD,decryptResource,imageType};

@@ -53,7 +53,7 @@ DOM 引用归 `GameUI.dom` 管理。实体类负责自身状态和显示对象�
 | 资源加载订阅 | 保留 `onTextureReady()` 返回的取消函数，销毁实体时取消 |
 | DOM / 窗口事件 | 使用 `EventScope`，界面重新生成或应用销毁时清理 |
 
-所有源图片通过 `assets/manifest.js` 和 `AssetStore` 加载。URL 相对于清单模块解析，适配子目录托管和 `dist/` 预览。运行时 `onTextureReady()` 首次订阅即请求对应资源，统一队列最多三路并发，当前显示订阅优先于预取；Canvas 专用 UI 另行请求三张必需图。本关武器箱、武器门和救援奖励会提前预取实际使用的武器图集。访问过的源图跨关缓存，尚未进入的地图不随启动加载；目前不淘汰已访问的源图。
+所有源图片通过 `assets/manifest.js` 和 `AssetStore` 加载。URL 相对于清单模块解析，适配子目录托管和 `dist/` 预览。构建场景时，`assets/scene-assets.js` 收集纹理订阅，先请求地图、玩家和开场角色。游戏只等待当前阶段的必需键，`AssetStore.whenReady()` 留给需要等待全部已请求资源的检查工具。后台队列按首次露面位置排序，默认使用三个并发槽中的两个。路段和后续角色在可见前检查必需纹理。可选动作、特效和可拾取装备不阻塞开局。切关时取消旧场景尚未发出的后台请求。已解码源图跨关复用，路段切片与材质在离开路段后释放。
 
 `load(key)` 复用每个资源的 Promise，`preload(keys)` 显式预取子集，空参 `preload()` 才请求全部 60 张并复用全量 Promise，供美术验收与导出使用。`whenReady()` 等待所有已请求依赖及发布回调新增的依赖；`ready/status` 表示已请求集合的状态。失败记录在 `errors`，Promise 仍正常结算，`GameApp` 通过可取消的 `onFailure()` 订阅统一暂停并显示错误，刷新重试。武器图集迟到时保留上一张人物图，资源到达后才交叉淡入。
 
@@ -113,11 +113,11 @@ DOM 引用归 `GameUI.dom` 管理。实体类负责自身状态和显示对象�
 
 源码仍使用原生 ES 模块，开发服务直接提供源码；`index.html` 的 import map 将 `three` 映射到 `node_modules/three/build/three.module.js`，将 `three/addons/` 映射到安装包的 `examples/jsm/`，Node 测试直接解析 npm 包。首次开发也需执行 `npm ci`。只有 `npm run build` 生成的发布文件会被合并、压缩和混淆。
 
-`scripts/build.js` 先将运行时 PNG 按内容哈希复制到临时目录，再从 npm 包打包独立的 Three.js ESM 压缩模块，以及游戏和验收工具的两个混淆包。构建插件将引擎引用指向同一个打包模块，并替换资源清单，将资源 URL 相对于最终游戏包解析。发布 HTML 移除开发 import map，发布文件包含引擎代码与许可证，可独立部署。
+`scripts/build.js` 先将运行时图片编码、加密并按密文哈希写入临时目录，再从 npm 包打包独立的 Three.js ESM 压缩模块，以及游戏和验收工具的两个混淆包。构建插件将引擎引用指向同一个打包模块，并替换资源清单，将资源 URL 相对于最终游戏包解析。发布 HTML 移除开发 import map，发布文件包含引擎代码与许可证，可独立部署。
 
 混淆参数由 `scripts/build-config.js` 管理。DOM、Three.js 和验收页通过属性名交互，因此不重命名对象属性；标识符与字符串仍会混淆。固定随机种子支持重复构建相同内容哈希。控制流平坦化、垃圾代码注入、反调试与自保护均关闭，避免额外影响游戏更新和诊断。
 
-HTML/CSS 压缩后引用最终哈希文件名。JS/HTML/CSS 生成 gzip 与 Brotli 文件，预览服务通过 `scripts/http-compression.js` 协商编码，并保留原始 MIME 类型；不支持压缩编码时使用普通压缩混淆文件。PNG 已是压缩格式，发布时保留其原始字节与透明通道。
+HTML/CSS 压缩后引用最终哈希文件名。JS/HTML/CSS 生成 gzip 与 Brotli 文件，预览服务通过 `scripts/http-compression.js` 协商编码，并保留原始 MIME 类型；不支持压缩编码时使用普通压缩混淆文件。`scripts/encode-texture.js` 在发布构建时比较 WebP 与源 PNG 大小，保留较小版本，保持图集像素尺寸及透明通道。验收构建保留 PNG 原始字节。
 
 发布目录不复制 `src/`、测试、文档、`node_modules/`、source map 或 `generated-art.json`。编译及资源处理成功后才替换原来的 `dist/`。首次使用构建工具需运行 `npm ci`，CI 使用相同锁文件。
 

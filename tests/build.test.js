@@ -7,6 +7,7 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 import { createHash,webcrypto } from 'node:crypto';
 import { gunzipSync, brotliDecompressSync } from 'node:zlib';
 import { build } from 'esbuild';
+import sharp from 'sharp';
 import { buildProject } from '../scripts/build.js';
 import { ASSET_MANIFEST } from '../src/assets/manifest.js';
 import { installBrowser, THREE } from './helpers/browser.js';
@@ -81,6 +82,26 @@ test('compressed text round trips and protected resources recover exact original
     assert.deepEqual(Buffer.from(png), await fs.readFile(fileURLToPath(ASSET_MANIFEST[key].url)), key);
     const httpPNG=await decryptResource(encrypted,hexBytes(result.resourceKey,32),spec.sealed.id,null);
     assert.deepEqual(Buffer.from(httpPNG),Buffer.from(png),`HTTP/native mismatch: ${key}`);
+  }
+});
+
+test('release textures shrink while retaining dimensions, alpha and shader data',async()=>{
+  const key=await webcrypto.subtle.importKey('raw',hexBytes(release.resourceKey,32),{name:'AES-GCM'},false,['decrypt']);
+  assert.ok(release.totals.images<result.totals.images*.6);
+  for(const [name,spec] of Object.entries(release.assets)) {
+    const original=await fs.readFile(fileURLToPath(ASSET_MANIFEST[name].url));
+    const encrypted=await fs.readFile(path.resolve(release.outputDir,spec.url));
+    const image=await decryptResource(encrypted,key,spec.sealed.id,webcrypto.subtle);
+    assert.ok(image.length<=original.length,name);
+    const a=sharp(original),b=sharp(image),info=await b.metadata();
+    assert.equal(info.width,original.readUInt32BE(16),name);
+    assert.equal(info.height,original.readUInt32BE(20),name);
+    if(/_height_|_mask_/.test(name)) {
+      assert.deepEqual(await a.raw().toBuffer(),await b.raw().toBuffer(),name);
+    } else if((await a.metadata()).hasAlpha) {
+      const alpha=img=>img.ensureAlpha().extractChannel('alpha').raw().toBuffer();
+      assert.deepEqual(await alpha(a),await alpha(b),name);
+    }
   }
 });
 
@@ -192,8 +213,10 @@ test('default release loads only its boot dependencies without Web Crypto and om
   const check=()=>setImmediate(()=>{if(booted && pending===0) completed();});
   globalThis.fetch=async url=>{pending++;requested.add(await fs.realpath(fileURLToPath(url)));return new Response(await fs.readFile(fileURLToPath(url)));};
   const timer=setTimeout(()=>rejected(new Error('Boot resources did not settle')),10000);
-  globalThis.Image=class {set src(url){fetcher(url).then(response=>response.arrayBuffer()).then(bytes=>{
-    const png=Buffer.from(bytes);this.width=png.readUInt32BE(16);this.height=png.readUInt32BE(20);this.onload?.();
+  globalThis.Image=class {set src(url){fetcher(url).then(async response=>{
+    const info=await sharp(await response.arrayBuffer()).metadata();
+    assert.equal(response.headers.get('content-type'),'image/'+info.format);
+    this.width=info.width;this.height=info.height;this.onload?.();
     decoded++;pending--;check();
   }).catch(rejected);}};
   try {

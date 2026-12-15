@@ -1,4 +1,5 @@
 import {test} from 'node:test';
+import {setImmediate} from 'node:timers/promises';
 import assert from 'node:assert/strict';
 import {installBrowser} from './helpers/browser.js';
 import {Assets} from '../src/assets/asset-store.js';
@@ -18,10 +19,15 @@ test('crossings wait for their own artwork and use all 25 tiles across four enco
     else return load.call(this,url,...args);
   };
   t.after(()=>loader.load=load);
-  const ready=game.startChapter(1);
-  assert.equal(game.fsm.currentStateId,'LOADING');
+  await game.startChapter(1);
+  assert.equal(game.fsm.currentStateId,'PLAYING');
   assert.deepEqual(requested().sort(),['passage_deck_v1','passage_fx_v1','passage_rail_v1']);
-  deliver();await ready;
+  game.player.z=game.expedition.crossing.plan.z-128;
+  game._updatePlaying(1/60);
+  assert.equal(game.fsm.currentStateId,'LOADING');
+  assert.equal(game.runTime,0);
+  assert.deepEqual(game.loading.keys,['passage_rail_v1']);
+  deliver();await setImmediate();
   assert.equal(game.fsm.currentStateId,'PLAYING');
   const used=new Set();
   for(const id of [1,2,3,4]) {

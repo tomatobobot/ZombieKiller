@@ -38,7 +38,8 @@ const server = http.createServer(async (request, response) => {
       'Content-Length': representation.size,
       ...(representation.encoding ? { 'Content-Encoding': representation.encoding } : {}),
       Vary: 'Accept-Encoding',
-      'Cache-Control': 'no-store',
+      'Cache-Control': /\/resource\.[a-f0-9]{12}\.bin$/.test(filename)
+        ? 'public, max-age=31536000, immutable' : 'no-store',
       'X-Content-Type-Options': 'nosniff',
       'Cross-Origin-Resource-Policy':'same-origin'
     });

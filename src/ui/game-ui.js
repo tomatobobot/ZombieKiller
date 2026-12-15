@@ -159,8 +159,8 @@ class GameUI {
   get rosterVisible() {return this.battleScreen && !this.previewHidden.has('roster');}
   get loadingPercent() {
     const {assets,loading}=this.game;
-    const completed=assets.revision-loading.revision;
-    return Math.floor(100*completed/Math.max(1,completed+assets.pending.size));
+    const completed=loading.keys.reduce((n,key)=>n+Number(!!assets.loadedKeys[key]),0);
+    return Math.floor(100*completed/loading.keys.length);
   }
   get pauseVisible() {return this.screen==='paused' && !this.previewHidden.has('pause');}
   get radioNotice() {return this.screen==='playing' && this.game.radioTimer>0 ? this.radioView : null;}

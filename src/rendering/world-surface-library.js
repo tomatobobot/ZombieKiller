@@ -10,7 +10,10 @@ class WorldSurfaceLibrary {
   tile(asset,cell=0,data=false,usage='') {
     if(this.disposed) throw new Error('World surface library has been disposed');
     const id=`${asset}:${cell}:${data}${usage?`:${usage}`:''}`;
-    if(this.tiles.has(id)) return this.tiles.get(id);
+    if(this.tiles.has(id)) {
+      this.assets.note?.(asset);
+      return this.tiles.get(id);
+    }
     const canvas=document.createElement('canvas');canvas.width=canvas.height=1;
     const ctx=canvas.getContext('2d');ctx.fillStyle='#808080';ctx.fillRect(0,0,1,1);
     const texture=new THREE.CanvasTexture(canvas);

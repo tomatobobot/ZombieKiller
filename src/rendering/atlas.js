@@ -86,6 +86,7 @@ function pruneHorizons() {
 function horizonEntry(biome) {
   const existing=horizons.get(biome);
   if(existing) {
+    Assets.note(existing.texture.name);
     horizons.delete(biome);
     horizons.set(biome,existing);
     return existing;

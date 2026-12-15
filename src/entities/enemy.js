@@ -95,6 +95,7 @@ class EnemyEntity {
     this.spriteH = spec.spriteH || (this.isBoss ? 4.45 : typeId === 'PanHuEnemy' ? 2.28 : this.isBomber ? 1.92 : 1.72);
     const spriteW = this.spriteH * meta.aspect;
 
+    this.sheetKey=sheetKey;
     this.sheetTex = createSheetCloneTexture(sheetKey, this.frames, spec.atlas);
     this.setFrame(this.lastFrameIdx % this.frames);
 
@@ -246,9 +247,8 @@ class EnemyEntity {
       this.group.position.set(this.x,0,this.z);this.group.rotation.y=0;
       return;
     }
-    this.preloadAttackArt();
-
     const distZ = this.z - playerZ;
+    if(distZ<=110) this.preloadAttackArt();
     const activeMove = distZ < enemyAwakeDistance(this) && distZ > -4;
     this.recoveryTimer=Math.max(0,this.recoveryTimer-dt);
 
