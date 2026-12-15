@@ -156,3 +156,80 @@ test('a prepared chapter 17 squad loses substantially more troops standing still
   assert.ok(samples[0].started>=30);assert.ok(samples[0].lost>=50);
   assert.ok(samples[1].lost<samples[0].lost*.4);assert.equal(samples[1].state,'VICTORY');assert.ok(samples[1].time>=120 && samples[1].time<=180);
 });
+
+test('ordinary flankers can intercept a running squad through automatic fire, with a fixed and avoidable aim',()=>{
+  for(const mode of ['straight','steer','shield','interrupt','boost']) {
+    arena(1);
+    app.countdown=0;
+    const p=app.player;
+    p.addUnits(16-p.count);
+    if(mode==='shield') p.shield=1;
+    if(mode==='boost') p.boostTimer=3;
+    const enemy=app.levels.spawnEnemy('LittleEnemy',4,mode==='boost'?26:22);
+    let attack;
+    for(let frame=0;frame<108;frame++) {
+      app.fsm.update(1/60);
+      if(!attack && enemy.casting) {
+        attack=app.enemyAbilities.pending.find(c=>c.source===enemy);
+        assert.equal(attack.kind,'intercept');
+        assert.ok(attack.z>p.z && attack.z<=enemy.z);
+        assert.ok(Math.hypot(enemy.x-attack.x,enemy.z-attack.z)<=ENEMY_ATTACKS.intercept.range);
+        assert.ok(attack.total>=.62);
+        if(mode==='steer') p.targetX=-3;
+        if(mode==='interrupt') enemy.kill();
+      }
+    }
+    assert.ok(attack,mode);
+    assert.equal(attack.x,0);
+    const hit=mode==='straight' || mode==='boost';
+    assert.equal(p.count,hit?15:16,mode);
+    assert.equal(p.shield,0);
+    assert.equal(app.enemyAbilities.stats.landed,hit || mode==='shield'?1:0,mode);
+    if(mode==='interrupt') assert.equal(app.enemyAbilities.stats.interrupted,1);
+  }
+});
+
+test('ordinary interceptions are staggered, pause with the game and respect a perfect dodge through recovery',()=>{
+  arena();
+  const p=app.player;
+  p.forwardSpeed=11;
+  for(const x of [1,-1,2,-2]) app.levels.spawnEnemy('LittleEnemy',x,13).abilityCooldown=0;
+  tick(.01);tick(.4);
+  assert.equal(app.enemyAbilities.pending.length,1);
+  const [cast]=app.enemyAbilities.pending,timer=cast.timer;
+  app.fsm.changeState('PAUSED');tick(1);
+  assert.equal(cast.timer,timer);
+  app.fsm.changeState('PLAYING');
+  for(const e of app.enemies) if(e!==cast.source) e.kill();
+  tick(timer+.001);
+  assert.equal(cast.phase,'dash');
+  const before=p.count;
+  p.z=cast.z;
+  assert.ok(app.dodge.trigger(-1));
+  tick(cast.total+.001);
+  assert.equal(app.dodge.perfectCount,1);
+  app.dodge.update(.3);
+  app.interactions.update(.3,6);
+  assert.equal(p.count,before);
+  assert.ok(cast.source.contactCooldown>0);
+});
+
+test('a second flanker waits after interruption and a narrow road limits the reach of the lunge',()=>{
+  arena(2);
+  const p=app.player,system=app.enemyAbilities;
+  p.forwardSpeed=10;
+  const far=app.levels.spawnEnemy('LittleEnemy',0,14.2);
+  assert.equal(system.cast(far,'intercept'),false);
+  const first=app.levels.spawnEnemy('LittleEnemy',2,12);
+  const next=app.levels.spawnEnemy('LittleEnemy',-2,12);
+  assert.ok(system.cast(first,'intercept'));
+  first.kill();
+  tick(.5);
+  assert.equal(system.pending.length,0);
+  assert.equal(system.cast(next,'intercept'),false);
+  tick(ENEMY_ATTACKS.intercept.cooldown);
+  assert.equal(system.pending.length,1);
+  assert.equal(system.pending[0].source,next);
+  arena(2);
+  assert.equal(system.nextInterceptAt,0);
+});

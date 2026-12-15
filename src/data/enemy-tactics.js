@@ -6,6 +6,7 @@ const ENEMY_PRESSURE = {
 const ENEMY_ENGAGEMENT={near:78,far:84,visibleAhead:85,longShotFrom:48,longShotSpeed:80,longShotExtraMax:.45};
 const ENEMY_ATTACKS = {
   swipe:{range:4.6,windup:.78,radius:1.35,cooldown:2,squadFraction:.035},
+  intercept:{range:5,windup:.78,dash:.26,radius:1.05,cooldown:2.6,squadFraction:.035},
   pounce:{range:22,windup:.9,radius:1.05,cooldown:4.2,dash:.38,squadFraction:.065},
   rush:{range:27,windup:1.05,radius:1.35,cooldown:4.8,dash:.5,squadFraction:.11},
   slam:{range:8.5,windup:1,radius:2.15,cooldown:3.8,squadFraction:.11},
@@ -36,7 +37,7 @@ const ENEMY_ATTACKS = {
   relayJam:{range:72,windup:1.45,radius:1.35,cooldown:6,squadFraction:.045,projectile:true,damage:1,arcHeight:1.3,label:'轨道干扰'},
   siegeShell:{range:82,windup:1.75,radius:1.8,cooldown:6.2,squadFraction:.075,projectile:true,damage:3,arcHeight:6,label:'轨道炮击'}
 };
-function attackKind(enemy) {
+function attackKind(enemy,player) {
   if(enemy.isBoss) return null;
   const kind=enemy.spec.ability;
   if(Object.hasOwn(ENEMY_ATTACKS,kind)) return kind;
@@ -44,6 +45,7 @@ function attackKind(enemy) {
   if(kind==='charge') return 'rush';
   if(kind==='runner' || kind==='weave' || kind==='split') return 'pounce';
   if(enemy.isMiniBoss || enemy.typeId==='PanHuEnemy') return 'slam';
+  if(enemy.typeId==='LittleEnemy' && player?.forwardSpeed>0 && enemy.z-player.z>ENEMY_ATTACKS.swipe.range) return 'intercept';
   return 'swipe';
 }
 const isChannel=kind=>kind==='heal' || kind==='summon' || !!ENEMY_ATTACKS[kind]?.channel;

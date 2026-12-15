@@ -16,7 +16,8 @@ function segmentDistance(px,pz,ax,az,bx,bz) {
 class EnemyAbilitySystem {
   constructor(game) {
     this.game=game;this.pending=[];this.hazards=[];this.entries=[];this.announcedTypes=new Set();
-    this.nextAttackAt=0;this.stats={started:0,landed:0,dodged:0,interrupted:0,squadLost:0,byKind:{}};
+    this.nextAttackAt=0;this.nextInterceptAt=0;
+    this.stats={started:0,landed:0,dodged:0,interrupted:0,squadLost:0,byKind:{}};
     this.handledDeaths=new WeakSet();
     this.root=new THREE.Group();this.root.name='怪物弹道与残留效果';game.scene.add(this.root);
   }
@@ -56,6 +57,11 @@ class EnemyAbilitySystem {
     if(isChannel(kind) || kind==='detonate') {x=enemy.x;z=enemy.z;}
     else if(!rangedAttack(kind) && !spec.dash) z=THREE.MathUtils.clamp(z,enemy.z-3,enemy.z+3);
     const limit=game.currentChapter.roadWidth/2-Math.max(.7,enemy.radius);x=THREE.MathUtils.clamp(x,-limit,limit);
+    if(kind==='intercept') {
+      // The horde shares a cooldown, including when the first attacker is interrupted.
+      const reach=Math.min(spec.range,game.currentChapter.roadWidth/2);
+      if(game.runTime<this.nextInterceptAt || enemy.z<z || Math.hypot(enemy.x-x,enemy.z-z)>reach) return false;
+    }
     if(!isChannel(kind) && !this.leavesEscape(x,z,spec.radius,total+(spec.dash || 0))) return false;
     const color=isChannel(kind) || rangedAttack(kind)?enemy.spec.accentColor:'#FF7345';
     let projectile=null;
@@ -68,6 +74,7 @@ class EnemyAbilitySystem {
     const cast={source:enemy,kind,x,z,startX:enemy.x,startZ:enemy.z,timer:total,total,projectile,dustTimer:0,phase:'windup',lockedBefore:enemy.movementLocked,
       launchDelay,flightTime:total-launchDelay,arcHeight:spec.arcHeight,launched:false};
     this.pending.push(cast);enemy.casting=true;
+    if(kind==='intercept') this.nextInterceptAt=game.runTime+spec.cooldown*this.pressure.cooldown;
     enemy.attackState=rangedAttack(kind)?'aim':isChannel(kind)?'channel':'windup';enemy.attackProgress=0;
     enemy.movementLocked=true;
     enemy.attackArt ||= new EnemyAttackArt(enemy,game);enemy.attackArt.begin(cast);
@@ -176,7 +183,9 @@ class EnemyAbilitySystem {
         source.group.position.set(source.x,0,source.z);
         cast.dustTimer-=dt;
         if(cast.dustTimer<=0) {game.vfx.dustPuff(source.x,source.z,.85);cast.dustTimer=.1;}
-        if(!cast.hit && p.y<1.3 && segmentDistance(p.x,p.z,previousX,previousZ,source.x,source.z)<spec.radius+p.getRadius()*.18) {
+        const blocked=cast.kind==='intercept' && (p.hasBulldozer || source.contactCooldown>0);
+        if(!blocked && !cast.hit && p.y<1.3
+          && segmentDistance(p.x,p.z,previousX,previousZ,source.x,source.z)<spec.radius+p.getRadius()*.18) {
           const hit=this.damage(cast,cast.kind==='rush'?3:source.spec.contactDamage || 1);
           if(cast.kind==='iceRam') applyExpandedHit(game,cast.kind,hit);
           cast.hit=true;
@@ -186,8 +195,11 @@ class EnemyAbilitySystem {
       if(spec.dash && cast.phase==='windup') {
         cast.phase='dash';cast.timer=cast.total=spec.dash;source.attackState='dash';source.chargeState='dash';continue;
       }
-      if(cast.phase==='dash') leaveAttackField(this,cast);
-      else this.finish(cast);
+      if(cast.phase==='dash') {
+        // Recovery must not turn the same lunge into a second body hit.
+        if(cast.kind==='intercept') source.contactCooldown=.9;
+        leaveAttackField(this,cast);
+      } else this.finish(cast);
       this.release(cast,false,dt);this.pending.splice(i,1);
     }
     const nearby=this._nearby ||= [];nearby.length=0;
@@ -202,10 +214,15 @@ class EnemyAbilitySystem {
         || enemy.group.visible===false || enemy.spawnFade!==undefined && enemy.spawnFade<.9) continue;
       enemy.abilityCooldown=Math.max(0,enemy.abilityCooldown-dt);
       if(enemy.airdropTarget || enemy.casting || enemy.attackArt?.active || enemy.recoveryTimer>0 || enemy.abilityCooldown>0) continue;
-      const kind=attackKind(enemy),spec=ENEMY_ATTACKS[kind];
+      const kind=attackKind(enemy,p),spec=ENEMY_ATTACKS[kind];
       if(!spec) continue;
       const dx=enemy.x-p.x,dz=enemy.z-p.z,d2=dx*dx+dz*dz;
-      if(d2>spec.range*spec.range) continue;
+      // For a running squad the reach is measured from the predicted meeting
+      // point in cast(), not the squad's current position.
+      if(kind==='intercept') {
+        if(game.runTime<this.nextInterceptAt || dz<0 || dz>p.forwardSpeed*(spec.windup+spec.dash)+spec.range || Math.abs(dx)>spec.range
+          || enemy.contactCooldown>0 || p.hasBulldozer || p.y>=1.3) continue;
+      } else if(d2>spec.range*spec.range) continue;
       if(kind==='summon' && (enemy.summons>=6 || game.enemies.length>880)) continue;
       if(kind==='heal' && !nearby.some(ally=>ally.hp<ally.maxHp && (ally.x-enemy.x)**2+(ally.z-enemy.z)**2<100)) continue;
       if(kind==='ward' && !wardTargets(game,enemy,nearby).length) {enemy.abilityCooldown=.5;continue;}
@@ -225,7 +242,7 @@ class EnemyAbilitySystem {
     for(const cast of this.pending) {cast.source.attackArt?.cancel();this.release(cast);}
     for(const enemy of this.game.enemies)enemy.attackArt?.cancel();
     for(const entry of this.entries) entry.enemy.entryTimer=0;
-    this.pending.length=0;this.hazards.length=0;this.entries.length=0;this.nextAttackAt=0;this.announcedTypes.clear();
+    this.pending.length=0;this.hazards.length=0;this.entries.length=0;this.nextAttackAt=0;this.nextInterceptAt=0;this.announcedTypes.clear();
     this.handledDeaths=new WeakSet();
     this.stats={started:0,landed:0,dodged:0,interrupted:0,squadLost:0,byKind:{}};disposeBranch(this.root);
   }
