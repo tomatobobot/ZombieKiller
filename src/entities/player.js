@@ -1,3 +1,4 @@
+import {orientFootprint} from '../rendering/character-light.js';
 import { CONFIG } from '../data/config.js';
 import { THREE } from '../engine/three.js';
 import { disposeBranch } from '../rendering/dispose.js';
@@ -420,6 +421,7 @@ class PlayerGroupController {
     const popMult = this.heroUpPopTimer > 0 ? 1 + Math.sin((this.heroUpPopTimer / 0.35) * Math.PI) * 0.05 : 1;
     const recoilZ = this.recoilTimer > 0 ? -(this.recoilTimer / 0.065) * 0.06 : 0;
     const flashRed = this.hurtFlashTimer > 0;
+    const light=this.scene.userData?.characterLight;
     const groundShadowSize=.83+this.y*.13,groundShadowFade=1/(1+this.y*.63);
 
     for (let i = 0; i < this.visualUnits.length; i++) {
@@ -431,14 +433,15 @@ class PlayerGroupController {
       const d = u.userData;
       const phase = this.runDist * .55 + d.phase;
       const frame = isRunning ? Math.floor(phase) % 4 : 1;
-      updateSoldierArt(u,dt,frame,flashRed);
+      updateSoldierArt(u,dt,frame,flashRed,light);
       d.bodyGroup.position.y = isSurfing ? -.03 : Math.sin(time*2.8+d.phase)*.009;
       d.bodyGroup.position.z = recoilZ*.35;
       d.bodyGroup.rotation.set(0,0,0);
       d.muzzleSprite.material.opacity=d.isShooting?Math.max(0,this.muzzleFlashTimer/.06)*.85:0;
       const shadowSize=groundShadowSize-Math.abs(Math.sin(phase))*.05*this.runBlend;
       d.shadow.position.y=(.024-this.y)/u.scale.y;
-      d.shadow.scale.set(shadowSize,shadowSize*.89,1);
+      if(light) orientFootprint(d.shadow,light,shadowSize);
+      else d.shadow.scale.set(shadowSize,shadowSize*.89,1);
       d.shadow.material.opacity*=groundShadowFade;
     }
 

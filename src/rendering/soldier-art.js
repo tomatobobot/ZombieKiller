@@ -51,7 +51,7 @@ function setSoldierWeapon(unit,weaponId) {
   setSoldierFrame(figure,0);
   figure.position.set(0,.76,-.004);figure.rotation.y=Math.PI;
   unit.userData.bodyGroup.add(figure);
-  Object.assign(art,{weaponId,spec,texture,material,figure,blend:0});
+  Object.assign(art,{weaponId,spec,texture,material,figure,blend:0,tint:null});
   syncSoldierMuzzle(unit);
   return true;
 }
@@ -64,15 +64,16 @@ function createSoldierMesh(weaponId) {
   setSoldierWeapon(root,weaponId);
   return root;
 }
-function updateSoldierArt(unit,dt,frame,flashRed=false) {
+function updateSoldierArt(unit,dt,frame,flashRed=false,light) {
   const data=unit.userData,art=data.art;
   if(Assets.loadedKeys[art.spec.key]) art.blend=Math.min(1,art.blend+Math.max(0,dt)/.2);
   data.arrival=Math.min(1,data.arrival+Math.max(0,dt)/.24);
   setSoldierFrame(art.figure,frame);
   art.material.opacity=art.blend*data.arrival;
-  const tint=flashRed?'#FFAAAA':'#FFFFFF';
+  const tint=flashRed?'#FFAAAA':light?.tint ?? '#FFFFFF';
   if(art.tint!==tint) {art.tint=tint;art.material.color.set(tint);}
   if(art.previous) {
+    art.previous.material.color.copy(art.material.color);
     art.previous.material.opacity=1-art.blend;
     setSoldierFrame(art.previous,frame);
     if(art.blend===1) retirePrevious(art);

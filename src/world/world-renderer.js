@@ -1,6 +1,6 @@
 import { CONFIG } from '../data/config.js';
 import { THREE } from '../engine/three.js';
-import { acquireHorizon,panoramaSettings } from '../rendering/atlas.js';
+import { applyHorizonMist,acquireHorizon,panoramaSettings } from '../rendering/atlas.js';
 import { disposeBranch } from '../rendering/dispose.js';
 import * as Textures from '../rendering/textures.js';
 import { ScenerySystem } from './scenery.js';
@@ -19,9 +19,10 @@ import {frontierMap} from '../data/frontier-regions.js';
 import {environmentLook,rainyEnvironment,sceneLighting} from '../data/environment-look.js';
 import {BRIDGE_START,FIRST_LAMP,LAMP_SPACING} from '../data/bridge-layout.js';
 import {sceneWeather} from '../data/scene-weather.js';
+import {characterLight} from '../rendering/character-light.js';
 import {createRoadMaterial} from '../rendering/road-material.js';
 import {surfaceMode} from '../data/surface-modes.js';
-import {bindMaterialEnvironment} from '../rendering/material-environment.js';
+import {bakeEnvironment,bindMaterialEnvironment} from '../rendering/material-environment.js';
 import {rubbleGeometry} from '../rendering/landmark-geometry.js';
 import {addWaterfront} from './waterfront.js';
 import {createTreatmentSilo} from './treatment-silo.js';
@@ -47,30 +48,17 @@ class WorldRenderer {
     this.sunUp=new THREE.Vector3();
   }
 
-  setupEnvironment() {
+  setupEnvironment(skyTop,fogColor) {
     if (!THREE.PMREMGenerator) return;
-    const pmrem = new THREE.PMREMGenerator(this.game.renderer);
-    const envScene = new THREE.Scene();
-    const sky = new THREE.Mesh(
-      new THREE.SphereGeometry(20, 16, 12),
-      new THREE.MeshBasicMaterial({
-        map: Textures.createSkyTexture('#3869A8', '#89C4F4', '#E8F4FF'),
-        side: THREE.BackSide
-      })
-    );
-    const sunBulb = new THREE.Mesh(
-      new THREE.SphereGeometry(2.5, 10, 10),
-      new THREE.MeshBasicMaterial({ color: '#FFF6D6' })
-    );
-    sunBulb.position.set(10, 14, -8);
-    envScene.add(sky, sunBulb);
-
-    const rt = pmrem.fromScene(envScene, 0.04);
-    this.game.scene.environment = rt.texture;
-    this.game.environmentTarget = rt;
-    sky.material.map.userData.levelOwned = true;
-    disposeBranch(envScene);
-    pmrem.dispose();
+    const {renderer,sunLight,scene,environmentTarget}=this.game;
+    const key=[skyTop,fogColor,this.look.sky,this.look.ground,this.look.sun,this.look.overcast,
+      sunLight.color.getHex(),...this.sunDirection.toArray()].join(':');
+    if(key===this.environmentKey) return;
+    const target=bakeEnvironment(renderer,skyTop,fogColor,this.look,sunLight,this.sunDirection);
+    this.environmentKey=key;
+    this.game.environmentTarget=target;
+    scene.environment=target.texture;
+    environmentTarget?.dispose();
   }
 
   setupLights() {
@@ -143,6 +131,8 @@ class WorldRenderer {
     this.sunRight.crossVectors(_upY,this.sunDirection).normalize();
     this.sunUp.crossVectors(this.sunDirection,this.sunRight);
     this.updateSun(0);
+    this.setupEnvironment(skyTop,fogColor);
+    this.game.scene.userData.characterLight=characterLight(look,sun,this.sunDirection);
     const mode=surfaceMode(biome);
     this.gridScrollSpeed=biome.scrollSpeed ?? .14;
 
@@ -203,6 +193,7 @@ class WorldRenderer {
     );
     skyHorizon.userData.dispose=horizon.release;
     skyHorizon.position.set(0,backdrop?.y ?? frontier?.horizonY ?? (hasTerrain?0:5),0);
+    if(mode!=='space' && biome.id!=='crystal_cavern') applyHorizonMist(skyHorizon,fogColor,look.overcast);
     this.game.skyGroup.add(skyHorizon);
 
     const sunDisc = new THREE.Sprite(
@@ -269,7 +260,7 @@ class WorldRenderer {
     roadGeometry.addGroup(0,concreteCount,0);
     roadGeometry.addGroup(concreteCount,topCount,1);
     const roadEdge=this.surfaces.structure(0,'#aeb5ae');
-    const asphalt=createRoadMaterial(this.surfaces,roadTex,biome.id,roadW,look.wet,{color:biome.lampColor,strength:lighting.lampStrength});
+    const asphalt=createRoadMaterial(this.surfaces,roadTex,biome.id,roadW,look.wet,{color:biome.lampColor,strength:lighting.lampStrength},chapter.lanes);
     const road = new THREE.Mesh(
       roadGeometry,[roadEdge,asphalt]
     );
@@ -283,7 +274,17 @@ class WorldRenderer {
     const guideMat = new THREE.MeshBasicMaterial({ color: biome.guideColor });
     const curbGeo = new THREE.BoxGeometry(0.42, 0.46, totalLen);
     const railCylGeo = new THREE.CylinderGeometry(0.08, 0.08, totalLen, 10);
+    // Keep the brushed metal at a constant physical scale on long bridges.
+    const curbUv=curbGeo.attributes.uv;
+    for(let i=0;i<curbUv.count;i++) {
+      const face=Math.floor(i/4);
+      curbUv.setXY(i,curbUv.getX(i)*(face<2?totalLen:.42)/2,curbUv.getY(i)*(face===2 || face===3?totalLen:.46)/2);
+    }
+    const tubeUv=railCylGeo.attributes.uv;
+    const tubeWallVertices=(railCylGeo.parameters.radialSegments+1)*2;
+    for(let i=0;i<tubeWallVertices;i++) tubeUv.setY(i,tubeUv.getY(i)*totalLen/2);
     railCylGeo.rotateX(Math.PI / 2);
+    const bracketGeo=sharedWorldGeo('railBracket',()=>new THREE.BoxGeometry(.12,.35,.14));
 
     for (const side of [-1, 1]) {
       const curb = new THREE.Mesh(curbGeo, railMat);
@@ -293,6 +294,12 @@ class WorldRenderer {
       const guide = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, totalLen), guideMat);
       guide.position.set(side * (roadW / 2 + 0.02), 0.44, totalLen/2+BRIDGE_START);
       this.game.worldGroup.add(curb, topRail, guide);
+      for(let z=FIRST_LAMP-LAMP_SPACING/2;z<bridgeEnd;z+=LAMP_SPACING/4) {
+        if((z-FIRST_LAMP)%LAMP_SPACING===0) continue;
+        const bracket=new THREE.Mesh(bracketGeo,railMat);
+        bracket.position.set(topRail.position.x,.595,z);
+        this.game.worldGroup.add(bracket);
+      }
     }
 
     // 主题化路灯、桥墩、跨桥门架与沿线地标
@@ -405,7 +412,7 @@ class WorldRenderer {
       if (!frontier && !hasTerrain && Math.random() > 0.28) {
         const side = Math.random() > 0.5 ? 1 : -1;
         const distX = biome.id==='toxic_swamp'?shoreX(side,z,WATERWAYS.toxic_swamp)+side*(7+Math.random()*15)
-          :side * (biome.id === 'harbor' ? 79 + Math.random() * 26 : roadW / 2 + 14 + Math.random() * 18);
+          :side * (biome.id === 'harbor' ? 86 + Math.random() * 23 : roadW / 2 + 14 + Math.random() * 18);
         if (biome.id === 'toxic_swamp') {
           const sh = 12 + Math.random() * 14;
           bioSilo ||= createTreatmentSilo(this.surfaces);

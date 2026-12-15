@@ -98,7 +98,7 @@ class RiverSystem {
       for (const material of boat.materials) material.opacity = visibility;
       boat.contact.material.opacity = 0.18 * visibility;
       boat.wake.visible = boat.group.visible;
-      boat.wake.material.opacity=(.12+.30*boat.wakeStrength)*visibility;
+      boat.wake.material.opacity=(.12+.30*boat.wakeStrength)*visibility*THREE.MathUtils.smoothstep(boat.wakeFlow.value,0,.65);
     }
   }
   setQuality(profile) {

@@ -10,11 +10,29 @@ const mountainHorizons = { sunset_canyon: 'canyon_horizon_v2', arctic_glacier: '
 const frontierHorizons=Object.fromEntries(FRONTIER_MAPS.map(r=>[r.biome,r.horizon]));
 const gradedHorizons=new Set(['mirror_reservoir','blacksand_shipyard','rainforest_citadel','overgrown_city']);
 const panoramaSettings={
-  harbor:{asset:'harbor_horizon_v2',arc:1.02,height:118,y:29,fade:[.52,.8]},
+  harbor:{asset:'harbor_horizon_v2',arc:1.02,height:118,y:48,fade:[.915,1]},
   neon_cyber:{asset:'neon_city_horizon_v2',arc:.88,height:146,y:23,fade:[.57,.9]},
   toxic_swamp:{asset:'toxic_lowlands_horizon_v2',arc:.9,height:130,y:-2,fade:[.36,.59],opacity:.67},
   orbital_deck:{asset:'orbital_station_horizon_v2',arc:.9,height:146,y:23,fade:[.9,1]}
 };
+
+// Blend towards the scene fog at world height zero. The panorama stays
+// outside normal distance fog so mountains and towers retain their silhouette.
+function applyHorizonMist(mesh,fogColor,overcast) {
+  const height=mesh.geometry.parameters.height;
+  const horizon=.5-mesh.position.y/height;
+  mesh.material.onBeforeCompile=shader=>{
+    shader.uniforms.mistColor={value:new THREE.Color(fogColor)};
+    shader.uniforms.mistBand={value:new THREE.Vector3(horizon,height,overcast?.54:.33)};
+    shader.fragmentShader='uniform vec3 mistColor,mistBand;\n'+shader.fragmentShader;
+    shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+      float elevation=(vMapUv.y-mistBand.x)*mistBand.y;
+      float mist=mix(mistBand.z*(1.0-smoothstep(0.0,36.0,elevation)),1.0,
+        1.0-smoothstep(-4.0,3.0,elevation));
+      diffuseColor.rgb=mix(diffuseColor.rgb,mistColor,mist);`);
+  };
+  mesh.material.customProgramCacheKey=()=> 'panorama-mist-v1';
+}
 
 function panoramaTexture(key,groundFade) {
   const canvas = document.createElement('canvas');
@@ -99,4 +117,4 @@ function acquireHorizon(biome) {
   }};
 }
 
-export {acquireHorizon,horizonTexture,mountainHorizons,themeOrder,panoramaSettings};
+export {applyHorizonMist,acquireHorizon,horizonTexture,mountainHorizons,themeOrder,panoramaSettings};

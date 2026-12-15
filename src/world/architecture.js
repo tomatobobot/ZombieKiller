@@ -1,4 +1,6 @@
 import { THREE } from '../engine/three.js';
+import {WATERWAYS,shoreX} from '../data/waterways.js';
+import {bankHeight} from './shoreline.js';
 
 const facadeOrder={harbor:[0,1,3],neon_cyber:[0,2,0],toxic_swamp:[2,3],orbital_deck:[2,0]};
 function texturedBox(width,height,depth,material,x,y,z,meters=4) {
@@ -19,6 +21,19 @@ function addBuilding(root,library,{biome,x,z,width,height}) {
   root.add(body);
   const roof=library.structure(3),concrete=library.structure(0);
   const top=ground+height;
+  if(biome==='harbor') {
+    // Cover the buried lower storey with a level plinth reaching into the slope.
+    const half=width*.5+1.15,profile=WATERWAYS.harbor,side=Math.sign(x);
+    let low=ground,high=ground;
+    for(const dx of [-half,0,half]) for(const dz of [-half,0,half]) {
+      const y=bankHeight(side*(x+dx-shoreX(side,z+dz,profile)),z+dz,side,profile);
+      low=Math.min(low,y-.38);
+      high=Math.max(high,y+.48);
+    }
+    const podium=texturedBox(half*2,high-low,half*2,concrete,x,(high+low)/2,z);
+    podium.name='滨水建筑挡土基座';
+    root.add(podium);
+  }
   if(biome==='neon_cyber') {
     const apron=texturedBox(width+3.4,.62,width+2.8,concrete,x,ground+.28,z,5);
     const pedestal=texturedBox(width+.95,1.48,width+.86,roof,x,ground+.91,z);

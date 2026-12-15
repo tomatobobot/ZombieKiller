@@ -4,7 +4,7 @@ import { TOUR_BIOMES } from './tour-maps.js';
 
 const FIELDS = ['id','name','surface','roadBase','roadMid','roadEdgeA','roadEdgeB','roadStripe','laneColor','chevronColor','railColor','guideColor','lampColor','postColor','sunColor','skyTop','skyBottom','fogColor','scrollSpeed'];
 const ROWS = [
-  ['harbor','海港大桥','water','#1D273B','#2E3B55','#E63946','#F1FAEE','#F7C948','rgba(235, 245, 255, 0.72)','rgba(135, 215, 255, 0.2)','#AEBBD1','#0BF8FE','#8BF7FF','#4E6284','#FFF5E0','#163561','#7BB6E8','#4E82B4',0.14],
+  ['harbor','海港大桥','water','#1D273B','#2E3B55','#E63946','#F1FAEE','#F7C948','rgba(235, 245, 255, 0.72)','rgba(135, 215, 255, 0.2)','#AEBBD1','#0BF8FE','#8BF7FF','#4E6284','#FFF5E0','#163561','#7BB6E8','#718DA8',0.14],
   ['sunset_canyon','落日峡谷','canyon','#2E2320','#463530','#FF7B00','#FFE4A3','#FFB703','rgba(255, 232, 195, 0.72)','rgba(255, 178, 82, 0.24)','#A88267','#FF9E1B','#FFD23F','#784E3B','#FFD6A5','#3B1E1A','#E0864B','#8E4D36',0.04],
   ['arctic_glacier','极地冰川','ice','#1A354D','#2A4E6D','#0BF8FE','#E2FCFF','#70E4FF','rgba(220, 252, 255, 0.78)','rgba(110, 231, 255, 0.28)','#CFE8F7','#6EE7FF','#B8F7FF','#6992B5','#E8FAFF','#071F33','#7AD8F7','#367EA3',0.06],
   ['neon_cyber','赛博夜都','cyber','#14122B','#211D42','#FF2A85','#0BF8FE','#B85CFF','rgba(11, 248, 254, 0.72)','rgba(255, 72, 196, 0.28)','#4B4480','#FF2A85','#0BF8FE','#2B2554','#E4C8FF','#0B102E','#4C2885','#2E1C5B',0.22],

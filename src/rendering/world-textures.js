@@ -140,12 +140,6 @@ function createRoadTexture(lanes, biomeId) {
     }
   }
 
-  // 横向桥面伸缩缝
-  ctx.fillStyle = 'rgba(10, 16, 28, 0.36)';
-  for (let y = 0; y < size; y += 256) {
-    ctx.fillRect(0, y, size, 5);
-  }
-
   // 柔和纵向公路纹理
   ctx.fillStyle = 'rgba(255, 255, 255, 0.025)';
   for (let i = 0; i < 120; i++) {

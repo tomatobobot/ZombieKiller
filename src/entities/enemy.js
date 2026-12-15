@@ -1,3 +1,4 @@
+import {orientFootprint} from '../rendering/character-light.js';
 import { Assets } from '../assets/asset-store.js';
 import { CONFIG } from '../data/config.js';
 import { THREE } from '../engine/three.js';
@@ -111,6 +112,10 @@ class EnemyEntity {
     this.spriteMesh.rotation.y = Math.PI;
 
     this.shadow = createContactShadow(this.isBoss ? 1.85 : typeId === 'PanHuEnemy' ? 1.05 : 0.72);
+    this.shadowSize=this.shadow.scale.x;
+    this.light=scene.userData?.characterLight;
+    if(this.light) this.spriteMat.color.copy(this.light.tint);
+    orientFootprint(this.shadow,this.light,this.shadowSize);
     this.group.add(this.shadow, this.spriteMesh);
 
     if (this.isBomber) {
@@ -227,7 +232,7 @@ class EnemyEntity {
     }
     if (this._tintHex !== tintHex) {
       this._tintHex = tintHex;
-      this.spriteMat.color.set(tintHex);
+      this.spriteMat.color.set(tintHex==='#FFFFFF' && this.light?this.light.tint:tintHex);
     }
     if (this.volatileOrb) {
       const vp = 0.88 + Math.sin(time * 12 + this.phase) * 0.22;
@@ -314,6 +319,7 @@ class EnemyEntity {
     }
     this.group.position.set(this.x, 0, this.z);
     this.group.rotation.y = this.yaw;
+    orientFootprint(this.shadow,this.light,this.shadowSize,this.yaw);
 
   }
 

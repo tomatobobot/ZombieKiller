@@ -107,7 +107,6 @@ class GameApp {
     this.dodge = new DodgeSystem(this);
     this.performance=new RunPerformance(this);
 
-    this.world.setupEnvironment();
     this.world.setupLights();
     this.quality.apply();
 

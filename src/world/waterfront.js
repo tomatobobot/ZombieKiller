@@ -117,7 +117,74 @@ function addShipyardDocks(root,chapter,surfaces) {
   }
 }
 
+// Local +X points inland. The projecting boom reaches over the outer berth,
+// leaving the moving fleet in the clear. One shared mesh per terminal.
+function harborTerminal() {
+  const steel='#62727A',paint='#C87942',concrete='#91958F';
+  const parts=[
+    box([15,1.2,31],[0,.6,0],concrete),
+    box([17,1.95,33],[16,.225,0],concrete),
+    box([8,4.85,24],[18,3.64,0],'#B8B5A8'),
+    box([8.65,.34,24.6],[18,6.23,0],steel),
+    box([2.6,.74,3.5],[18,6.72,5],steel),
+    box([.54,.31,31],[-7.3,1.29,0],'#BFB5A0'),
+    box([22,.74,1.7],[-4.9,12,0],paint),
+    box([3.5,1.95,2],[3.9,13.3,0],steel),
+    box([2.4,1.5,1.85],[-6,11,0],'#D0CAB8'),
+    box([1.55,.64,1.94],[-6.32,11.15,0],'#354951')
+  ];
+  for(const z of [-9,-3,3,9]) {
+    parts.push(box([.18,3.56,4.1],[13.96,3,z],'#536875'));
+    parts.push(box([.85,.18,4.6],[13.68,4.89,z],concrete));
+    parts.push(box([.2,.54,4.1],[13.95,5.5,z],'#8BA7AB'));
+  }
+  for(const z of [-12,-6,0,6,12]) {
+    parts.push(box([.63,2.5,.63],[-7.58,.12,z],'#303D40'));
+    for(const x of [-6.3,.3]) parts.push(box([.94,3,.94],[x,-1.42,z],steel));
+  }
+  for(const side of [-1,1]) {
+    const z=side*2.5;
+    for(const x of [-4.8,2.5]) {
+      parts.push(box([.78,9.5,.78],[x,5.95,z],paint));
+      parts.push(box([1.45,.9,1.2],[x,1.65,z],steel));
+    }
+    parts.push(box([9,.83,.93],[-1,10.8,z],paint));
+    parts.push(box([.96,.96,6.2],[-1+side*3.48,11.5,0],steel));
+    parts.push(box([.48,6.7,.48],[-2,15.6,side*.62],paint));
+    for(const end of [-15.4,5.3]) {
+      const dx=end+2;
+      parts.push({geometry:new THREE.BoxGeometry(Math.hypot(dx,6.4),.13,.13).rotateZ(Math.atan2(-6.4,dx)),
+        position:[-2+dx/2,15.5,side*.62],color:steel});
+    }
+    parts.push(box([.09,4,.09],[-12,9.65,side*.55],steel));
+  }
+  parts.push(box([1.8,.32,3.1],[-12,7.55,0],paint));
+  const cargo=['#9D5640','#487078','#BA995D','#6B8075'];
+  for(let i=0;i<4;i++) for(let j=0;j<1+i%3;j++) {
+    const x=i<2?-3.6:2.8,z=i%2?9.6:-9.6;
+    parts.push(box([2.42,2.4,6],[x,2.42+j*2.46,z],cargo[(i+j)%4]));
+  }
+  return mergeColoredParts(parts,15);
+}
+
+function addHarborTerminals(root,chapter,surfaces) {
+  const geometry=surfaces.geometry('harborTerminal',harborTerminal);
+  const material=surfaces.material('岸桥与货运栈台',{
+    map:surfaces.tile('infrastructure_surfaces_v1',1),vertexColors:true,roughness:.72,metalness:.18
+  });
+  for(let i=0,z=69;z<chapter.length+40;z+=108,i++) {
+    const side=i%2?-1:1;
+    const mesh=new THREE.Mesh(geometry,material);
+    mesh.name='港口装卸桥';
+    mesh.position.set(shoreX(side,z,WATERWAYS.harbor)-side*5,WATER_LEVEL+.13,z);
+    mesh.rotation.y=side>0?0:Math.PI;
+    mesh.receiveShadow=true;
+    root.add(mesh);
+  }
+}
+
 function addWaterfront(root,chapter,surfaces) {
+  if(chapter.biome==='harbor') addHarborTerminals(root,chapter,surfaces);
   if(chapter.biome==='mirror_reservoir') addReservoirDam(root,chapter,surfaces);
   if(chapter.biome==='blacksand_shipyard') addShipyardDocks(root,chapter,surfaces);
 }

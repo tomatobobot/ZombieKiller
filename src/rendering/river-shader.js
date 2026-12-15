@@ -175,6 +175,13 @@ const riverShader = {
         float downstream=smoothstep(.4,1.2,pier.y)*(1.0-smoothstep(1.2,7.2,pier.y));
         float spread=.46+max(0.0,pier.y)*.13;
         float wake=exp(-abs(pier.x)/spread)*downstream*(1.0-smoothstep(2.8,3.5,abs(pier.x)));
+        if(detailLayers>1.5) {
+          float phase=pier.y*3.0-time*currentSpeed*3.5;
+          float curl=pier.x+.18*sin(phase);
+          float ridge=abs(abs(curl)-.62-.19*pier.y);
+          wake+=downstream*(1.0-smoothstep(.0,.30,ridge))*(.48+.29*cos(phase+curl));
+          pierContact*=1.0-.30*clamp(pier.y,-1.0,1.0);
+        }
         if(pierContact>0.0 || wake>0.0) {
           float pierLace=foamReady>0.0?texture2D(foamMap,pier*.42-vec2(0.0,time*currentSpeed*.13)).r:0.0;
           foam=max(foam,(pierContact*.57+wake*.27)*mix(.6,pierLace,foamReady));

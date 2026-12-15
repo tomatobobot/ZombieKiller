@@ -62,11 +62,14 @@ class WorldSurfaceLibrary {
           vConcreteWorld=(modelMatrix*concreteLocal).xyz;`);
         shader.fragmentShader='varying vec3 vConcreteWorld;\n'+shader.fragmentShader;
         shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
-          float wetConcrete=1.0-smoothstep(-6.45,-5.65,vConcreteWorld.y);
+          float tideMark=vConcreteWorld.y+.085*sin(vConcreteWorld.x*12.0+vConcreteWorld.z*8.0);
+          float wetConcrete=1.0-smoothstep(-6.45,-5.65,tideMark);
+          float silt=1.0-smoothstep(.035,.15,abs(tideMark+6.18));
+          diffuseColor.rgb*=mix(vec3(1.0),vec3(.62,.65,.49),silt);
           diffuseColor.rgb*=mix(vec3(1.0),vec3(0.44,0.51,0.43),wetConcrete);`);
         shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor*=mix(1.0,0.68,wetConcrete);');
       };
-      material.customProgramCacheKey=()=> 'wet-bridge-concrete-v1';
+      material.customProgramCacheKey=()=> 'wet-bridge-concrete-v2';
     }
     return material;
   }
