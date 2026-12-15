@@ -49,26 +49,55 @@ test('weapon lead respects the real arena deceleration instead of overshooting a
   assert.equal(app.player.count,count-4);
 });
 
-test('all eleven themes naturally alternate generated weapon projectiles with both theme skills in the real loop',()=>{
+test('every theme fires promptly on approach and rotates through both skills in the real loop',()=>{
   for(const biome of Object.keys(BOSS_THEMES)) {
     const boss=arena(biome,70,20);boss.hp=boss.maxHp=1e6;app.player.invulnTimer=60;
-    let volleys=0,previous=null;const skills=new Set();
+    let volleys=0,previous=null,firstRelease=null,followUp=null;const skills=new Set();
     for(let i=0;i<30*28;i++) {
       app.fsm.update(1/30);const phase=app.bosses.phase;
       assert.equal(app.fsm.currentStateId,'PLAYING');
       if(phase && phase!==previous) {
+        if(volleys===1) followUp ??=app.runTime;
         if(phase.kind==='weapon') {
           volleys++;assert.equal(phase.spec,BOSS_WEAPONS[biome]);assert.ok(phase.shots.length<=2);
           for(const shot of phase.shots) assert.equal(shot.projectile.userData.figure.geometry,app.bossFxArt.geometries[BOSS_WEAPONS[biome].cell]);
         }
         else skills.add(phase.kind);
       }
+      if(phase?.kind==='weapon' && phase.fired) firstRelease ??=app.runTime;
       previous=phase;
     }
+    assert.ok(firstRelease>0 && firstRelease<.9,`${biome}: first release`);
+    assert.ok(followUp>firstRelease && followUp<2.65,`${biome}: opening follow-up`);
     assert.ok(volleys>=2,`${biome}: weapon must recur`);
     assert.ok(skills.size>=2,`${biome}: both skills must run without manually calling begin()`);
     assert.equal(app.bossEngaged,true);
   }
+});
+
+test('close-range volleys chain into skills faster after enrage without cutting the dodge window',()=>{
+  function cycle(enraged) {
+    const boss=arena('harbor');
+    if(enraged) boss.hp=boss.maxHp*.4;
+    app.player.fireTimer=app.player.invulnTimer=10;
+    const starts=[];let previous=null;
+    for(let i=0;i<60*6 && starts.length<3;i++) {
+      app.fsm.update(1/60);
+      const phase=app.bosses.phase;
+      if(phase && phase!==previous) starts.push({time:app.runTime,phase});
+      previous=phase;
+    }
+    assert.deepEqual(starts.map(s=>s.phase.kind),['weapon','cannon','weapon']);
+    const [first,skill,next]=starts;
+    assert.equal(first.phase.shots.length,enraged?2:1);
+    assert.ok(first.phase.shots.every(shot=>shot.landed));
+    assert.ok(first.phase.duration>=1.15 && skill.phase.duration>=1.35);
+    assert.ok(boss.vulnerableTimer>0,'the counterattack bonus continues into the next windup');
+    return {follow:skill.time-first.time,round:next.time-first.time};
+  }
+  const normal=cycle(false),rage=cycle(true);
+  assert.ok(normal.round<3.75);
+  assert.ok(rage.follow<normal.follow && rage.round<normal.round-.35);
 });
 
 test('weapon aim stays fixed; standing still takes meaningful damage while moving, flight, shields and precise dodges work',()=>{

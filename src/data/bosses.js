@@ -17,8 +17,10 @@ const BOSS_THEMES = {
   orbital_deck:{name:'轨道执刑者',color:'#A2BAFF',attacks:['陨星锁定','引力陷阱'],patterns:['meteor','gravity']},
   orbital_blockade:{name:'封锁指挥官',color:'#FFBE87',attacks:['封锁射线','引力陷阱'],patterns:['laser','gravity']}
 };
-const BOSS_COMBAT={range:84,opening:.35,windup:.7,recovery:1.05,weaponRecovery:.48,projectileSpeed:34,
-  enragedRecovery:.7,enragedWeaponRecovery:.35,fieldWindupOverlap:.33,
+// Leave room for the staggered second shot in the enraged volley, and
+// finish residual fields before the next weapon releases.
+const BOSS_COMBAT={range:84,opening:.12,windup:.7,recovery:.7,weaponRecovery:.4,projectileSpeed:58,
+  enragedRecovery:.32,enragedWeaponRecovery:.12,fieldWindupOverlap:.55,
   arenaEntry:13.5,standOff:11.5,settleRate:1.4};
 const BOSS_DAMAGE={skill:.11,weapon:.08,field:.055,enragedMultiplier:1.1};
 // Reuse the generated skill atlas, with a different weapon family for each theme.
