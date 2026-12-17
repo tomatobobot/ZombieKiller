@@ -1,4 +1,5 @@
-import {sweptHitTime,sweptHit} from '../core/swept-hit.js';
+import {BODY_RADIUS as body,formationHitTime} from './formation-contact.js';
+import {sweptHit} from '../core/swept-hit.js';
 import {obstacleAt} from '../data/crossings.js';
 import {Audio} from '../platform/audio.js';
 
@@ -27,12 +28,7 @@ function trainContact(train,p,previousX,previousZ) {
   const dx=previousX-train.x,dz=previousZ-train.from;
   const x=p.x-train.x,z=p.z-train.to;
   // The leading edge of either formation can reach the nose before its center.
-  const body=.26;
-  let first=Infinity;
-  for(const {position:u} of p.visualUnits) {
-    first=Math.min(first,sweptHitTime(dx+u.x,dz+u.z,x+u.x,z+u.z,0,0,
-      train.halfWidth+body,train.halfLength+body));
-  }
+  const first=formationHitTime(p,dx,dz,x,z,train.halfWidth,train.halfLength);
   if(!Number.isFinite(first)) return null;
   const offset=dx+(x-dx)*first;
   const frontal=Math.abs(offset)<=train.halfWidth && dz<=-train.halfLength+body;

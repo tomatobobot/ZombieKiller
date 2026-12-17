@@ -1,3 +1,4 @@
+import {contactDistanceSquared} from '../core/swept-hit.js';
 import {ROUTE_BUDGET} from '../data/route-packs.js';
 import { THREE } from '../engine/three.js';
 import { disposeBranch } from '../rendering/dispose.js';
@@ -7,12 +8,6 @@ import {supportTargets,finishExpandedAttack,applyExpandedHit,updateExpandedField
 import {createEnemyProjectile,updateEnemyProjectile} from '../rendering/enemy-projectile.js';
 import {createEnemyField,updateEnemyField} from '../rendering/enemy-field.js';
 import {EnemyAttackArt} from '../rendering/enemy-attack-art.js';
-
-function segmentDistance(px,pz,ax,az,bx,bz) {
-  const dx=bx-ax,dz=bz-az,length=dx*dx+dz*dz;
-  const t=length ? THREE.MathUtils.clamp(((px-ax)*dx+(pz-az)*dz)/length,0,1) : 0;
-  return Math.hypot(px-ax-dx*t,pz-az-dz*t);
-}
 
 class EnemyAbilitySystem {
   constructor(game) {
@@ -143,7 +138,7 @@ class EnemyAbilitySystem {
     if(interrupted) this.stats.interrupted++;
     for(const mesh of [cast.projectile?.userData.trail,cast.projectile]) this.remove(mesh);
   }
-  update(dt) {
+  update(dt,playerFromX=this.game.player?.x,playerFromZ=this.game.player?.z) {
     const game=this.game,p=game.player;
     if(game.fsm.currentStateId!=='PLAYING' || !p || p.count<=0) return;
     for(let i=this.entries.length-1;i>=0;i--) {
@@ -189,10 +184,11 @@ class EnemyAbilitySystem {
         if(cast.dustTimer<=0) {game.vfx.dustPuff(source.x,source.z,.85);cast.dustTimer=.1;}
         const blocked=cast.kind==='intercept' && (p.hasBulldozer || source.contactCooldown>0);
         if(!blocked && !cast.hit && p.y<1.3
-          && segmentDistance(p.x,p.z,previousX,previousZ,source.x,source.z)<spec.radius+p.getRadius()*.18) {
+          && contactDistanceSquared(playerFromX-previousX,playerFromZ-previousZ,p.x-source.x,p.z-source.z)
+            <(spec.radius+p.getRadius()*.18)**2) {
           const hit=this.damage(cast,cast.kind==='rush'?3:source.spec.contactDamage || 1);
           if(cast.kind==='iceRam') applyExpandedHit(game,cast.kind,hit);
-          cast.hit=true;
+          cast.hit=Boolean(hit);
         }
       }
       if(cast.timer>0) continue;
@@ -201,7 +197,7 @@ class EnemyAbilitySystem {
       }
       if(cast.phase==='dash') {
         // Recovery must not turn the same lunge into a second body hit.
-        if(cast.kind==='intercept') source.contactCooldown=.9;
+        if(cast.hit || cast.kind==='intercept') source.contactCooldown=.9;
         leaveAttackField(this,cast);
       } else this.finish(cast);
       this.release(cast,false,dt);this.pending.splice(i,1);

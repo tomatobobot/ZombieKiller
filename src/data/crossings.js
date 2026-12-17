@@ -15,7 +15,12 @@ const crossingAtlas={rail:'rail',press:'factory',runway:'airport'};
 
 function obstacleAt({x,z,kind},playerZ) {
   if(kind==='rail') return {x,z:z+10+(z-playerZ)*2.55,width:2.48,length:20};
-  if(kind==='runway') return {x:x+(z-playerZ)*Math.sign(x)*.94,z,width:4,length:2.18};
+  if(kind==='runway') {
+    // Brake through the crossing so even the last row of a full triangle can
+    // clear the opposite edge. Resume normal speed outside the contact zone.
+    const d=z-playerZ,near=Math.max(-5,Math.min(5,d));
+    return {x:x+Math.sign(x)*(near*.2+(d-near)*.94),z,width:4,length:2.18};
+  }
   return {x,z,width:2.65,length:kind==='press'?4.85:2.8};
 }
 

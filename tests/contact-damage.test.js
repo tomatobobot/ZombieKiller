@@ -2,6 +2,7 @@ import {test,after} from 'node:test';
 import assert from 'node:assert/strict';
 import {installBrowser} from './helpers/browser.js';
 import {GameApp} from '../src/app/game-app.js';
+import {DoorEntity} from '../src/entities/door.js';
 import {ENEMIES} from '../src/data/enemies.js';
 
 installBrowser();const app=new GameApp({persist:false,autoStartLoop:false});after(()=>app.destroy());
@@ -16,6 +17,57 @@ function enemy(type='LittleEnemy',x=0,z=0) {
   const e=app.levels.spawnEnemy(type,x,z);e.movementLocked=true;e.abilityCooldown=100;return e;
 }
 function step(dt) {app.player.update(dt,app.runTime,6,0);app.interactions.update(dt,6);}
+
+test('solid doors, spikes, crates and barrels catch a crossing even when the entire path falls between frames',()=>{
+  for(const [kind,loss] of [['WoodenDoor',4],['LaserDoor',4],['spike',3],['iceWall',2],['oilBarrel',2],
+    ['cryoBarrel',2],['weaponCrate',1],['overdriveBox',1],['goldChest',1]]) {
+    arena(28);const p=app.player;p.formationMode='triangle';p._layoutUnits(true);
+    const x=2.4;
+    if(kind.endsWith('Door')) app.doors.push(new DoorEntity(app.scene,{kind,x,z:5,penaltyUnits:4}));
+    else app.levels.spawnProp(kind,x,5);
+    p.z=10;app.interactions.update(.016,6,0,0);
+    assert.equal(p.count,28-loss,kind);
+    p.invulnTimer=0;app.interactions.update(.016,6,0,0);
+    assert.equal(p.count,28-loss,kind);
+  }
+});
+
+test('chapter 4 paired spikes leave the center lane open to the feet of a full triangle',()=>{
+  for(const x of [0,.4]) {
+    app.startChapter(4);
+    const p=app.player;
+    for(const e of app.enemies) e.kill();
+    // Isolate the spike beds from the destructible weapon crate at z=64.
+    for(const prop of app.props) if(prop.kind!=='spike') prop.kill();
+    p.addUnits(28-p.count);p.formationMode='triangle';p._layoutUnits(true);
+    p.x=p.targetX=x;p.shield=0;p.z=50;
+    const spikes=app.props.filter(a=>a.kind==='spike' && a.z===58);
+    assert.equal(spikes.length,2);
+    for(let i=0;i<100;i++) {
+      const from=p.z;p.z+=.15;
+      app.interactions.update(1/60,4.8,x,from);
+    }
+    assert.equal(p.count,x===0?28:25);
+    assert.equal(spikes.filter(a=>a.dead).length,x===0?0:1);
+  }
+});
+
+test('a moving blade sweeps its disc, leaving an actual miss and an airborne squad safe',()=>{
+  for(const [mode,loss] of [['hit',3],['miss',0],['flight',0],['shield',0],['bulldozer',0]]) {
+    arena(4);const p=app.player;
+    p._layoutUnits(true);
+    const blade=app.levels.addProp({kind:'sawBlade',x:0,z:mode==='miss'?2.5:0,movePhase:Math.PI/2,moveAmp:3});
+    blade.x=-3;
+    if(mode==='flight') p.y=2;
+    if(mode==='shield') p.shield=1;
+    if(mode==='bulldozer') p.enableBulldozer();
+    app.interactions.update(.016,6);
+    assert.equal(p.count,4-loss,mode);
+    assert.equal(blade.dead,!['miss','flight'].includes(mode),mode);
+    assert.equal(p.shield,0);
+    if(mode==='shield') assert.match(app.hud.floaters.at(-1).text,/锯齿切割 护盾 −1/);
+  }
+});
 
 test('all ordinary monster types inflict configured contact damage, including stationary enemies, without awarding a kill',()=>{
   for(const type of Object.keys(ENEMIES).filter(type=>type!=='BOSSEnemy')) {

@@ -1,4 +1,5 @@
 import {crossingPlan,obstacleAt,DECK_LENGTH} from '../data/crossings.js';
+import {formationHitTime} from './formation-contact.js';
 import {sweptHit} from '../core/swept-hit.js';
 import {CrossingView} from '../rendering/crossing-view.js';
 import {trainSweep,trainContact,trainImpact} from './train-impact.js';
@@ -13,6 +14,7 @@ class CrossingSystem {
     this.locked=false;
     this.hitObstacle=false;
     this.hitDeck=false;
+    this.protectedAt='';
     this.warned=false;
     this.hint='';
     this.finished=false;
@@ -22,6 +24,14 @@ class CrossingSystem {
     const g=this.game;
     this.plan=crossingPlan(chapter,events,[...g.gates,...g.doors,...g.props,...g.survivors],seed,!!g.endless);
     if(this.plan) this.view=new CrossingView(g,this.plan);
+  }
+  strike(label,damage) {
+    const g=this.game,p=g.player;
+    if(p.invulnTimer>0 && this.protectedAt===label) return false;
+    const result=g.interactions.damagePlayer(damage,label,{obstacle:true});
+    if(!result) this.protectedAt=label;
+    if(result===true && label==='涌水') p.chillTimer=Math.max(p.chillTimer,1.5);
+    return Boolean(result);
   }
   // All moving obstacles are evaluated in the same coordinates as their meshes.
   // Sweep in relative space so a boost, dash or mobile frame skip cannot tunnel.
@@ -46,13 +56,20 @@ class CrossingSystem {
         this.hitObstacle=true;
         trainImpact(g,train,hit);
       }
-    } else if(onGround && !this.hitObstacle && previousZ<=c.z+8 && p.z>=c.z-5) {
-      const before=obstacleAt(c,previousZ),now=obstacleAt(c,p.z);
-      if(sweptHit(previousX-before.x,previousZ-before.z,p.x-now.x,p.z-now.z,0,0,now.width/2,now.length/2)) {
-        this.hitObstacle=true;
-        if(c.kind==='press') g.interactions.damagePlayer(Math.max(2,Math.ceil(p.count*.15)),'冲压机');
-        else if(c.kind==='runway') g.interactions.damagePlayer(Math.max(2,Math.ceil(p.count*.10)),'牵引车');
-        else if(g.interactions.damagePlayer(1,'涌水')===true) p.chillTimer=Math.max(p.chillTimer,1.5);
+    } else if(onGround && !this.hitObstacle && previousZ<=c.z+6 && p.z>=c.z-5) {
+      // Only the central, constant-speed part of the tractor path can reach
+      // the squad. Clip long frames at the bends before sweeping.
+      const from=c.kind==='runway'?Math.max(previousZ,c.z-5):previousZ;
+      const to=c.kind==='runway'?Math.min(p.z,c.z+5):p.z;
+      const slope=p.z===previousZ?0:(p.x-previousX)/(p.z-previousZ);
+      const before=obstacleAt(c,from),now=obstacleAt(c,to);
+      const ax=previousX+(from-previousZ)*slope-before.x,bx=p.x+(to-p.z)*slope-now.x;
+      const t=from<=to?formationHitTime(p,ax,from-before.z,bx,to-now.z,now.width/2,now.length/2):Infinity;
+      if(Number.isFinite(t)) {
+        const graze=Math.abs(ax+(bx-ax)*t)>now.width/2;
+        if(c.kind==='press') this.hitObstacle=this.strike('冲压机',graze?1:Math.max(2,Math.ceil(p.count*.15)));
+        else if(c.kind==='runway') this.hitObstacle=this.strike('牵引车',graze?1:Math.max(2,Math.ceil(p.count*.10)));
+        else this.hitObstacle=this.strike('涌水',1);
       }
     }
     if(p.count<=0) return;
@@ -63,10 +80,16 @@ class CrossingSystem {
       g.vfx.shockwave(c.x,.15,c.padZ,'#73FFCE',2,.34);
       Audio.playGatePositive();
     }
-    if(onGround && !this.locked && !this.hitDeck &&
-      sweptHit(previousX,previousZ,p.x,p.z,c.deckX,c.deckZ,c.width*.47,DECK_LENGTH*.5)) {
-      this.hitDeck=true;
-      g.interactions.damagePlayer(Math.ceil(p.count*.1),'断桥');
+    if(onGround && !this.locked && !this.hitDeck && p.z>=c.deckZ-6 && previousZ<=c.deckZ+7) {
+      // Only feet inside the opening count. Leave a small lip at both sides
+      // so an outer soldier standing on the rim cannot pull the squad in.
+      const ax=previousX-c.deckX,bx=p.x-c.deckX;
+      const az=previousZ-c.deckZ,bz=p.z-c.deckZ;
+      const center=sweptHit(ax,az,bx,bz,0,0,c.width*.47,DECK_LENGTH*.5);
+      const edge=formationHitTime(p,ax,az,bx,bz,c.width*.47-.36,DECK_LENGTH*.5,0);
+      if(center || Number.isFinite(edge)) {
+        this.hitDeck=this.strike('断桥',center?Math.ceil(p.count*.1):1);
+      }
     }
     this.hint='';
     if(c.kind==='rail' && !this.hitObstacle && distance<=c.lead && distance> -6) {

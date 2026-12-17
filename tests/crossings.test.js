@@ -2,7 +2,7 @@ import {test,after} from 'node:test';
 import assert from 'node:assert/strict';
 import {installBrowser} from './helpers/browser.js';
 import {GameApp} from '../src/app/game-app.js';
-import {DECK_LENGTH} from '../src/data/crossings.js';
+import {DECK_LENGTH,crossingKind} from '../src/data/crossings.js';
 import {DODGE} from '../src/systems/dodge-system.js';
 
 const PASSAGES=['rail','press','tunnel','runway'];
@@ -156,6 +156,69 @@ test('other crossings distinguish the press, cold surge, tractor, and open deck'
     if(id===3) assert.equal(p.chillTimer,1.5);
     p.invulnTimer=0;move(system,c.deckX,c.deckZ,c.deckZ-5);
     assert.equal(game.performance.damageSources.get('断桥'),Math.ceil((40-loss)/10));
+  }
+});
+
+test('a single flank can graze a machine, water jet or open deck without taking a direct hit',()=>{
+  for(const id of [2,3,4]) for(const mode of ['circle','triangle']) {
+    const {p,c,system}=begin(id);
+    p.addUnits(28-p.count);p.formationMode=mode;p._layoutUnits(true);
+    const x=c.x-Math.sign(c.x)*(id===4?3.2:1.8);
+    move(system,x,c.z+5,c.z-6);
+    assert.equal(p.count,27,c.kind+' '+mode);
+    assert.equal(p.chillTimer,id===3?1.5:0);
+    assert.ok(system.hitObstacle);
+    p.invulnTimer=0;
+    const side=c.deckX===0?1:-Math.sign(c.deckX);
+    move(system,c.deckX+side*(c.width*.47+.75),c.deckZ+7,c.deckZ-6);
+    assert.equal(system.hitDeck,true);assert.equal(p.count,26);
+    p.invulnTimer=0;move(system,c.deckX,c.deckZ);
+    assert.equal(p.count,26);
+  }
+});
+
+test('temporary protection cannot consume a persistent obstacle or deck, and a block ends contact',()=>{
+  for(const id of [2,3,4]) {
+    const {p,c,system}=begin(id);
+    p.invulnTimer=.12;p.shield=1;
+    move(system,c.x,c.z);move(system,c.x,c.z+.05);
+    assert.equal(system.hitObstacle,false);assert.equal(p.shield,1);
+    assert.equal(game.hud.floaters.filter(f=>f.text.includes('受击保护')).length,1);
+    p.invulnTimer=0;move(system,c.x,c.z+.1);
+    assert.equal(system.hitObstacle,true);assert.equal(p.shield,0);
+    assert.match(game.hud.floaters.at(-1).text,/护盾 −1/);
+    p.invulnTimer=0;move(system,c.x,c.z+.2);
+    assert.equal(p.chillTimer,0);assert.equal(p.count,8);
+    p.invulnTimer=.1;move(system,c.deckX,c.deckZ);
+    assert.equal(system.hitDeck,false);
+    p.invulnTimer=0;move(system,c.deckX,c.deckZ+.1);
+    assert.equal(p.count,7);assert.equal(system.hitDeck,true);
+  }
+});
+
+test('every campaign road layout retains a safe edge for both full formations',()=>{
+  const layouts=new Map();
+  for(const chapter of game.config.CHAPTERS) {
+    const kind=crossingKind(chapter);
+    layouts.set([kind,chapter.lanes,chapter.roadWidth].join('/'),{kind,chapter});
+  }
+  const {p,system}=begin(4);
+  p.addUnits(100-p.count);
+  for(const mode of ['circle','triangle']) {
+    p.formationMode=mode;p._layoutUnits(true);
+    for(const {kind,chapter} of layouts.values()) for(const side of [-1,1]) {
+      const width=chapter.roadWidth/chapter.lanes;
+      const x=side*width*(chapter.lanes===3?1:.5);
+      const deckX=chapter.lanes===3?0:-x;
+      const limit=p.steeringLimit(chapter.roadWidth/2);
+      system.plan={kind,width,x,deckX,z:200,padZ:235,deckZ:250,lead:22};
+      system.hitObstacle=system.hitDeck=system.locked=false;
+      move(system,-side*limit,207,194);
+      assert.equal(system.hitObstacle,false,[chapter.id,kind,side,mode].join(' '));
+      move(system,side*limit,257,244);
+      assert.equal(system.hitDeck,false,[chapter.id,kind,side,mode].join(' '));
+      assert.equal(p.count,100);
+    }
   }
 });
 

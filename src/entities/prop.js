@@ -53,11 +53,11 @@ class BreakableProp {
     this.group.position.set(this.x, this.y, this.z);
     this.supportSpec = SUPPORT_ITEMS[this.kind];
     this.art = createPropArt(surfaces, this.kind);
+    this.halfWidth = this.art.geometry.parameters.width / 2;
     this.mainMat = this.art.material;
     this.group.add(this.art);
     if (this.kind !== 'speedPad') {
-      const width = this.art.geometry.parameters.width;
-      this.shadow = createContactShadow(Math.max(.44, width * .54));
+      this.shadow = createContactShadow(Math.max(.44, this.halfWidth * 1.08));
       this.group.add(this.shadow);
     }
 

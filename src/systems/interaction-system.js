@@ -1,3 +1,5 @@
+import {contactDistanceSquared} from '../core/swept-hit.js';
+import {BODY_RADIUS,formationHitTime,formationHitsDisc} from './formation-contact.js';
 import {trainSweep,crushEnemy} from './train-impact.js';
 import { CONFIG } from '../data/config.js';
 import { THREE } from '../engine/three.js';
@@ -6,14 +8,7 @@ import { SUPPORT_ITEMS } from '../data/support-items.js';
 import { grantSupport } from './support-rewards.js';
 import { ENEMY_ENGAGEMENT } from '../data/enemy-tactics.js';
 
-// Closest approach in relative player/enemy motion, without temporary vectors.
-function contactDistanceSquared(ax, az, bx, bz) {
-  const dx = bx - ax, dz = bz - az, length = dx * dx + dz * dz;
-  const t = length ? Math.max(0, Math.min(1, -(ax * dx + az * dz) / length)) : 0;
-  const x = ax + dx * t, z = az + dz * t;
-  return x * x + z * z;
-}
-
+const ROAD_HAZARDS=new Set(['spike','sawBlade','iceWall','oilBarrel','cryoBarrel','weaponCrate','overdriveBox','goldChest']);
 const MAGNET_KINDS = new Set(['roadBullet', 'shieldPickup', 'medKit', 'magnetCore', 'rewardBubble']);
 const sceneryVisible=(entity,z)=>Math.abs(entity.z-z)<90;
 const enemyVisible=(enemy,z)=>enemy.z>=z-12 && enemy.z<=z+ENEMY_ENGAGEMENT.visibleAhead;
@@ -70,7 +65,7 @@ class InteractionSystem {
     return true;
   }
 
-  damagePlayer(amount, labelPrefix, {rail=false}={}) {
+  damagePlayer(amount, labelPrefix, {rail=false,obstacle=false}={}) {
     const p = this.game.player;
     if (!p || p.count <= 0) return false;
     if (this.game.dodge.avoidsDamage() && (rail || p.invulnTimer <= 0)) {
@@ -81,6 +76,7 @@ class InteractionSystem {
         g.skillEnergy+=extra;
         g.hud.spawnFloater(p.x,3.25,p.z,perfect?'高铁精准闪避'+(extra?' +'+extra+'充能':''):'高铁闪避','#95faff',19,.8);
       }
+      if(obstacle && !this.game.dodge.inPerfectWindow) this.game.hud.spawnFloater(p.x,2.4,p.z,labelPrefix+' · 闪避','#95faff',18,.7);
       return 'dodge';
     }
     const before=p.count,shield=p.shield,res=p.takeDamage(amount,{rail});
@@ -88,9 +84,10 @@ class InteractionSystem {
       this.game.performance.blocks++;
       Audio.playGatePositive();
       this.game.vfx.shockwave(p.x, p.y + 0.3, p.z, '#0BF8FE', 2.8, 0.35);
-      this.game.hud.spawnFloater(p.x, p.y + 2.4, p.z, rail?'高铁格挡 护盾 −2':'护盾格挡!', '#0BF8FE', 20, 0.85);
+      this.game.hud.spawnFloater(p.x, p.y + 2.4, p.z, rail?'高铁格挡 护盾 −2':obstacle?labelPrefix+' 护盾 −1':'护盾格挡!', '#0BF8FE', 20, 0.85);
       return 'shield';
     }
+    if(!res && obstacle) this.game.hud.spawnFloater(p.x,2.4,p.z,labelPrefix+' · 受击保护','#95faff',18,.7);
     if (res) {
       this.game.dodge.breakStreak();
       if(this.game.tutorial && labelPrefix==='撞击' && this.game.runTime<5) p.invulnTimer=Math.max(.65,p.invulnTimer);
@@ -289,12 +286,13 @@ class InteractionSystem {
       d.group.visible = sceneryVisible(d,pz);
       if (!d.group.visible) continue;
       d.update(dt);
-      if (py < 1.8 && Math.abs(pz - d.z) <= 0.65 && Math.abs(px - d.x) <= d.width * 0.5 + pRadius * 0.45) {
+      if (py < 1.8 && previousZ<=d.z+4 && pz>=d.z-3 && Number.isFinite(
+        formationHitTime(pl,previousX-d.x,previousZ-d.z,px-d.x,pz-d.z,d.width/2,.13))) {
         d.kill();
         if (pl.hasBulldozer) {
           g.runGold += 30; g.vfx.burst(d.x, 1.0, d.z, '#FFD23F', 18, 8, 1.0);
           g.hud.spawnFloater(d.x, 2.0, d.z, '铲车撞碎 +30🪙', '#FFD23F', 20, 1.0); Audio.playExplosion();
-        } else this.damagePlayer(d.penaltyUnits, '撞门');
+        } else this.damagePlayer(d.penaltyUnits,d.kind==='LaserDoor'?'激光门':'木门',{obstacle:true});
         if (pl.count <= 0) return;
       }
     }
@@ -305,6 +303,7 @@ class InteractionSystem {
       if (p.dead) { p.group.visible = false; continue; }
       p.group.visible = sceneryVisible(p,pz);
       if (!p.group.visible) continue;
+      const oldX=p.x,oldZ=p.z;
       p.update(dt, g.runTime, halfW);
       if (Math.abs(py - p.y) > 1.8) continue;
 
@@ -316,8 +315,21 @@ class InteractionSystem {
         }
       }
 
-      const touchR = p.radius + pRadius * 0.72;
-      if ((px - p.x) ** 2 + (pz - p.z) ** 2 > touchR * touchR) continue;
+      if(ROAD_HAZARDS.has(p.kind)) {
+        if(previousZ>p.z+5 || pz<p.z-4) continue;
+        const ax=previousX-oldX,az=previousZ-oldZ,bx=px-p.x,bz=pz-p.z;
+        if(p.kind==='sawBlade' || p.kind==='oilBarrel' || p.kind==='cryoBarrel') {
+          if(!formationHitsDisc(pl,ax,az,bx,bz,p.halfWidth)) continue;
+        } else {
+          // Spikes hurt feet only. A shoulder overhang must not close the
+          // center lane between the paired spike beds in chapter four.
+          const margin=p.kind==='spike'?0:BODY_RADIUS;
+          if(!Number.isFinite(formationHitTime(pl,ax,az,bx,bz,p.halfWidth,p.radius,margin))) continue;
+        }
+      } else {
+        const touchR = p.radius + pRadius * 0.72;
+        if ((px - p.x) ** 2 + (pz - p.z) ** 2 > touchR * touchR) continue;
+      }
       if (p.supportSpec) { this.collectSupportItem(p); continue; }
       if (p.kind === 'jumpRamp') {
         if (!p.triggered) { p.triggered = true; if (g.subFsm.currentStateId !== 'FLYING') g.subFsm.changeState('FLYING'); }
@@ -353,17 +365,17 @@ class InteractionSystem {
         this.breakProp(p); continue;
       } else if (p.kind === 'weaponCrate' || p.kind === 'overdriveBox' || p.kind === 'goldChest') {
         g.vfx.burst(p.x, p.y + 0.8, p.z, '#FF4E4E', 14, 7, 0.9);
-        if (pl.hasBulldozer) g.runGold += 10; else this.damagePlayer(1, '撞毁补给');
+        if (pl.hasBulldozer) g.runGold += 10; else this.damagePlayer(1,'撞毁补给',{obstacle:true});
       } else if (p.kind === 'rewardBubble') {
         g.vfx.burst(p.x, p.y + 1.0, p.z, '#0BF8FE', 14, 7, 0.9); this.grantReward(p);
       } else if (p.kind === 'oilBarrel' || p.kind === 'cryoBarrel') {
-        this.breakProp(p); if (!pl.hasBulldozer) this.damagePlayer(2);
+        this.breakProp(p); if (!pl.hasBulldozer) this.damagePlayer(2,p.kind==='oilBarrel'?'油桶':'低温桶',{obstacle:true});
       } else if (p.kind === 'sawBlade') {
         if (pl.hasBulldozer) { g.runGold += 25; g.vfx.burst(p.x, 0.8, p.z, '#FFD23F', 16, 7, 1.0); Audio.playExplosion(); }
-        else this.damagePlayer(3, '锯齿切割');
+        else this.damagePlayer(3,'锯齿切割',{obstacle:true});
       } else if (p.kind === 'iceWall' || p.kind === 'spike') {
         if (pl.hasBulldozer) { g.runGold += 15; g.vfx.burst(p.x, 0.8, p.z, '#FFD23F', 12, 6, 0.9); }
-        else this.damagePlayer(p.kind === 'spike' ? 3 : 2, '受阻');
+        else this.damagePlayer(p.kind==='spike'?3:2,p.kind==='spike'?'地刺':'冰墙',{obstacle:true});
       }
     }
 

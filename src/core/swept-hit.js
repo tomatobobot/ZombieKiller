@@ -26,4 +26,12 @@ function sweptHitTime(ax,az,bx,bz,x,z,halfX,halfZ) {
   return enter<=exit?enter:Infinity;
 }
 
-export {sweptHit,sweptHitTime};
+// Closest approach in relative player/enemy motion, without temporary vectors.
+function contactDistanceSquared(ax, az, bx, bz) {
+  const dx = bx - ax, dz = bz - az, length = dx * dx + dz * dz;
+  const t = length ? Math.max(0, Math.min(1, -(ax * dx + az * dz) / length)) : 0;
+  const x = ax + dx * t, z = az + dz * t;
+  return x * x + z * z;
+}
+
+export {sweptHit,sweptHitTime,contactDistanceSquared};

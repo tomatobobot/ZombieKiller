@@ -626,7 +626,7 @@ class GameApp {
     this.player.update(dt, this.runTime, halfW, (this.player.z-previousZ)/Math.max(.001,dt), this.subFsm.currentStateId);
 
     // 3. 自动开火 (WeaponBase + Tank + Drones)
-    this.enemyAbilities.update(dt);
+    this.enemyAbilities.update(dt,previousX,previousZ);
     if(this._endIfDefeated()) return;
     this.combat.updateShooting(dt);
 

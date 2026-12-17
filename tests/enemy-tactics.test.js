@@ -84,6 +84,37 @@ test('committed dashes keep their warning target, use swept collision and can be
   }
 });
 
+test('dashes sweep relative to a moving player and cannot add a body hit during recovery',()=>{
+  for(const mode of ['cross','parallel','protected','dodge']) {
+    arena();const p=app.player,count=p.count;
+    const enemy=app.levels.spawnEnemy('ChargerEnemy',0,14);
+    enemy.abilityCooldown=100;
+    assert.ok(app.enemyAbilities.cast(enemy,'rush'));
+    const cast=app.enemyAbilities.pending[0];tick(cast.total+.01);
+    if(mode==='cross' || mode==='parallel') {
+      p.z=8;
+      app.enemyAbilities.update(cast.total,0,mode==='cross'?0:22);
+      assert.equal(p.count<count,mode==='cross');
+      continue;
+    }
+    if(mode==='protected') {
+      p.invulnTimer=.02;tick(cast.total*.96);assert.ok(!cast.hit);
+      p.invulnTimer=0;tick(cast.total*.05);
+      assert.ok(p.count<count);
+    } else {
+      app.dodge.trigger(1);app.dodge.update(.05);tick(cast.total);
+      assert.equal(app.dodge.perfectCount,1);assert.equal(p.count,count);
+      app.dodge.update(.3);
+    }
+    const after=p.count;
+    for(let i=0;i<22;i++) {
+      p.update(1/60,app.runTime,6,0);
+      app.interactions.update(1/60,6);
+    }
+    assert.equal(p.count,after,mode);
+  }
+});
+
 test('killing a charging enemy interrupts its attack and releases its movement lock without ground overlays',()=>{
   arena();const enemy=app.levels.spawnEnemy('ChargerEnemy',0,18);app.enemyAbilities.cast(enemy,'rush');
   assert.equal(app.enemyAbilities.root.children.length,0);
