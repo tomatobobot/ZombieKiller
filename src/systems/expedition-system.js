@@ -3,6 +3,7 @@ import { ENCOUNTERS, UPGRADES, encounterPlan, upgradeChoices } from '../data/exp
 import { BUILD_CORES } from '../data/builds.js';
 import { RouteChoiceSystem } from './route-choice-system.js';
 import {CrossingSystem} from './crossing-system.js';
+import {LavaVents} from './lava-vents.js';
 import {LastStand} from './last-stand.js';
 import { RouteDirector } from './route-director.js';
 import { RouteEventSystem } from './route-event-system.js';
@@ -16,7 +17,10 @@ import {Audio} from '../platform/audio.js';
 class ExpeditionSystem {
   constructor(game) { this.game = game;this.lastStand=new LastStand(game); this.crossing=new CrossingSystem(game); this.route=new RouteDirector(game); this.branches=new RouteChoiceSystem(game); this.events=new RouteEventSystem(game); this.clear(); }
 
+  get hazardHint() {return this.vents?.hint || this.crossing.hint;}
+
   clear() {
+    this.vents?.clear();this.vents=null;
     this.crossing.clear();this.lastStand.clear();
     this.openingCore=null;
     this.stages = []; this.active = null; this.pendingChoices = [];
@@ -38,6 +42,7 @@ class ExpeditionSystem {
     if(this.game.endless || (chapter.id===1 && this.game.activeDiff.id==='normal')) {
       this.openingCore=BUILD_CORES[this.seed%BUILD_CORES.length];
     }
+    if(chapter.id===6) this.vents=new LavaVents(this.game,this.seed);
     this.stages = encounterPlan(chapter, this.seed);
     this.route.build(chapter);
     this.branches.build(chapter);
@@ -125,6 +130,12 @@ class ExpeditionSystem {
     }
     if(game.fsm.currentStateId==='PLAYING') {
       this.events.update(dt,!!(this.active || this.branches.active));
+      if(this.vents) {
+        const event=this.events.active;
+        const occupied=this.active || this.branches.active || this.crossing.hint || this.lastStand.hint;
+        this.vents.update(occupied || (event && event.kind!=='bounty'));
+        if(game.player.count<=0) return;
+      }
       this.lastStand.update(this.active || this.branches.active || this.route.restTimer>0);
       this.route.update(dt,this.active || this.branches.active);
     }

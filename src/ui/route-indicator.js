@@ -14,13 +14,13 @@ function drawRouteIndicator(ctx,assets,area,mission) {
   if(kind==='fork') {
     const selectedSupply=mission.selected==='supply',half=r.w/2;
     const selectedX=r.x+(selectedSupply?3:half);
-    panel(ctx,{x:selectedX,y:r.y+3,w:half-3,h:28},selectedSupply?'#24483F':'#524133',
+    if(mission.selected) panel(ctx,{x:selectedX,y:r.y+3,w:half-3,h:28},selectedSupply?'#24483F':'#524133',
       selectedSupply?'#8ADABC99':'#EEB27499',4);
     drawRouteSymbol(ctx,'left',r.x+13,mid-2,19,supply);
     drawRouteSymbol(ctx,'crate',r.x+half*.59,mid-2,24,supply);
     drawRouteSymbol(ctx,'elite',r.x+half*1.42,mid-2,24,elite);
     drawRouteSymbol(ctx,'right',r.x+r.w-13,mid-2,19,elite);
-    meter(ctx,r.x+9,r.y+32,r.w-18,mission.eventProgress,selectedSupply?supply:elite);
+    meter(ctx,r.x+9,r.y+32,r.w-18,mission.eventProgress,!mission.selected?'#b8d5dc':selectedSupply?supply:elite);
     return;
   }
   if(kind==='reward') {

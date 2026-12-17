@@ -63,13 +63,13 @@
     "chapter": 6,
     "difficulty": "normal",
     "counts": {
-      "gates": 8,
+      "gates": 9,
       "doors": 1,
       "props": 12,
       "enemies": 77,
       "survivors": 3
     },
-    "sha256": "0766de7e040b6b5b1c143cdc2741760b303ba3bb97e0f3db9f53baa00c3c09c4"
+    "sha256": "67563f655968f6cdf9943a4c9202be9aa26965d953905b211e1eae5c2a4d02e2"
   },
   {
     "chapter": 7,
@@ -1263,13 +1263,13 @@
     "chapter": 6,
     "difficulty": "hard",
     "counts": {
-      "gates": 8,
+      "gates": 9,
       "doors": 1,
       "props": 12,
       "enemies": 95,
       "survivors": 3
     },
-    "sha256": "cbc5ddb3300a96c7fecd1a6aa621fc550862a2e157de49669f8ba1431c92caa9"
+    "sha256": "c22f34ba6e063f5fe013c2baecedf269e61876c0b9b2487d63b2a3e9c543d649"
   },
   {
     "chapter": 7,
@@ -2463,13 +2463,13 @@
     "chapter": 6,
     "difficulty": "nightmare",
     "counts": {
-      "gates": 8,
+      "gates": 9,
       "doors": 1,
       "props": 12,
       "enemies": 110,
       "survivors": 3
     },
-    "sha256": "d5c6644debed158b282b203b654555061ebe2754d74056e074d933b4154808e6"
+    "sha256": "789dd21e3c416a4607a2e7e8b66ab3926a11650c43bda1495c9e04f3f80a15a4"
   },
   {
     "chapter": 7,

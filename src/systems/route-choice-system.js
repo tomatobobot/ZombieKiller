@@ -41,6 +41,11 @@ class RouteChoiceSystem {
       this.choices.push({z,state:'pending',marker,index:this.choices.length});
     }
   }
+  selectedRoute() {
+    const {player,currentChapter}=this.game;
+    if(currentChapter.id===6 && Math.abs(player.x)<=currentChapter.roadWidth/6) return null;
+    return player.x>=0?'supply':'elite';
+  }
   update(dt=0) {
     const game=this.game,p=game.player;
     if(game.fsm.currentStateId!=='PLAYING' || !p || p.count<=0) return;
@@ -56,7 +61,11 @@ class RouteChoiceSystem {
       return;
     }
     const choice=this.choices.find(c=>c.state==='pending');
-    if(choice && p.z>=choice.z) this.choose(choice,p.x>=0?'supply':'elite');
+    if(choice && p.z>=choice.z) {
+      const selected=this.selectedRoute();
+      if(selected) this.choose(choice,selected);
+      else {choice.state='missed';choice.marker.visible=false;}
+    }
   }
   choose(choice,kind) {
     const game=this.game,p=game.player;
@@ -90,9 +99,9 @@ class RouteChoiceSystem {
       rewards:this.rewards,routeEvent:true,eventProgress:1,time:null};
     const choice=this.choices.find(c=>c.state==='pending'),p=this.game.player;
     if(!choice || choice.z-p.z>FORK_PREVIEW_RANGE) return null;
-    const distance=Math.max(0,choice.z-p.z);
+    const distance=Math.max(0,choice.z-p.z),selected=this.selectedRoute();
     return {kind:'branch',routeVisual:'fork',eventProgress:1-distance/FORK_PREVIEW_RANGE,title:'选择路线',distance,
-      detail:`${Math.ceil(distance)} 米`,selected:p.x>=0?'supply':'elite',instruction:'向左补给，获得 6 名队员、2 层护盾和 20 充能。向右挑战精英，胜利获得额外强化。'};
+      detail:`${Math.ceil(distance)} 米`,selected,instruction:!selected?'左道补给，右道挑战精英，中道跳过。':'向左补给，获得 6 名队员、2 层护盾和 20 充能。向右挑战精英，胜利获得额外强化。'};
   }
 }
 export { RouteChoiceSystem };

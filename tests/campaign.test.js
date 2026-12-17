@@ -10,7 +10,7 @@ import { CONFIG } from '../src/data/config.js';
 
 installBrowser();
 
-// Captured before extracting the modules. Chapters 1 (normal) and 2 include their opening balance revisions.
+// Captured before extracting the modules. Chapters 1 (normal), 2 and 6 include their opening balance revisions.
 // Random spawn offsets and cosmetic phases are intentionally excluded.
 const baseline = JSON.parse(fs.readFileSync(new URL('./fixtures/campaign-layouts.json', import.meta.url)));
 const fields = {

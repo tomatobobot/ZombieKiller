@@ -62,11 +62,15 @@ function drawBattleInterface(view,interactive) {
         lines.forEach((line,i)=>text(ctx,line,labelX,labelY+(i-(lines.length-1)/2)*13,11,'#dcf3ed'));
       }
     }
-    const crossing=g.expedition.crossing;
-    const hint=crossing.hint || (mission?.routeVisual==='fork' ? (mission.selected==='supply'?'补给  +6人  +2盾  +20充能':'清除精英与护卫 · 额外选卡') : g.expedition.lastStand.hint);
+    const hazard=g.expedition.hazardHint;
+    let hint=hazard || g.expedition.lastStand.hint;
+    if(!hazard && mission?.routeVisual==='fork') {
+      hint=!mission.selected?'左道补给 · 中道跳过 · 右道精英':
+        mission.selected==='supply'?'补给  +6人  +2盾  +20充能':'清除精英与护卫 · 额外选卡';
+    }
     if(hint) {
       const x=l.centerX,y=l.dock[0].y-20;
-      const danger=crossing.hint && crossing.hint.startsWith('高铁');
+      const danger=hazard && /^(高铁|熔岩)/.test(hazard);
       panel(ctx,{x:x-101,y:y-12,w:202,h:24},danger?'#611b1bf5':'#0c2437ed',danger?'#ff997a':'#8fb3bc');
       text(ctx,hint,x,y,12,'#fff0bb','center',600);
     }
