@@ -45,11 +45,11 @@ test('first four approaches have distinct 3D encounters and always allow steerin
   }
 });
 
-test('moving obstacle contacts are swept, one-shot, and the broken deck can be bypassed',()=>{
+test('moving obstacles sweep the approach without duplicating the impact and the broken deck can be bypassed',()=>{
   for(const [i] of PASSAGES.entries()) {
     const {system,c,p}=begin(i+1);
     move(system,c.x,c.z+1,c.z-6);
-    const remaining=8-[3,2,1,2][i];
+    const remaining=8-[4,2,1,2][i];
     assert.equal(p.count,remaining,c.kind);
     p.invulnTimer=0;
     move(system,c.x,c.z+1.1);
@@ -91,8 +91,8 @@ test('chapter 5 train hits real formation edges, warns in advance, and leaves an
   }
 });
 
-test('rail head-on cost is 30% rounded up with a floor of three, resolving only once even during a monster cooldown',()=>{
-  for(const [n,lost] of [[2,2],[8,3],[20,6],[21,7],[100,30]]) {
+test('initial train impact costs 50% rounded up with a floor of four, even during a monster cooldown',()=>{
+  for(const [n,lost] of [[2,2],[4,4],[5,4],[8,4],[20,10],[21,11],[100,50]]) {
     const {p,system,c}=fifth(n);
     p.invulnTimer=.28;
     move(system,c.x,c.z+.1,c.z-2);
@@ -110,7 +110,7 @@ test('rail head-on cost is 30% rounded up with a floor of three, resolving only 
 });
 
 test('train shield, flight and timed dodge outcomes stay distinct and bonus energy is capped',()=>{
-  for(const [shield,expected,left] of [[1,17,0],[2,20,0],[3,20,1]]) {
+  for(const [shield,expected,left] of [[1,15,0],[2,20,0],[3,20,1]]) {
     const {p,c,system}=fifth();
     p.shield=shield;move(system,c.x,c.z,c.z-2);
     assert.equal(p.shield,left);assert.equal(p.count,expected);
@@ -128,6 +128,112 @@ test('train shield, flight and timed dodge outcomes stay distinct and bonus ener
   const {p,c,system}=fifth();p.y=2;
   move(system,c.x,c.z+7,c.z-5);
   assert.equal(p.count,20);assert.equal(system.hitObstacle,false);
+});
+
+test('sustained train hits remove 20% of exposed troops every 0.15 game seconds at any update frequency',()=>{
+  for(const hz of [30,60,120]) {
+    const {p,c,system}=fifth();
+    move(system,c.x,c.z+1,c.z-2);
+    assert.equal(p.count,10);
+    assert.match(system.hint,/持续伤害/);
+    for(let i=1;i<=hz;i++) {
+      game.runTime=i/hz;
+      move(system,c.x,c.z+1,c.z+1);
+      const tick=Math.floor(i*20/(3*hz));
+      assert.equal(p.count,[10,8,6,4,3,2,1][tick]);
+    }
+    assert.equal(game.performance.damageSources.get('高铁正撞'),10);
+    assert.equal(game.performance.damageSources.get('高铁持续伤害'),9);
+    const tally=game.hud.floaters.filter(f=>f.railHits);
+    assert.equal(tally.length,1);
+    assert.match(tally[0].text,/高铁持续伤害 ×6\s+−9人/);
+  }
+});
+
+test('sustained contact scales past the model cap and responds to partial escape between ticks',()=>{
+  const {p,c,system}=fifth(100),z=c.z+2;
+  p.formationMode='circle';p._layoutUnits(true);
+  move(system,c.x,z,c.z-2);
+  assert.equal(p.count,50);
+  assert.ok(p.visualUnits.length<p.count);
+  // Keep half the visible formation under the train, then only one soldier.
+  p.visualUnits.forEach((u,i)=>u.position.x=i<p.visualUnits.length/2?0:2);
+  game.runTime=.15;move(system,c.x,z,z);
+  assert.equal(p.count,45);
+  p.visualUnits.forEach((u,i)=>u.position.x=i?2:0);
+  game.runTime=.30;move(system,c.x,z,z);
+  assert.equal(p.count,44);
+  p.visualUnits[0].position.x=2;
+  game.runTime=.45;move(system,c.x,z,z);
+  assert.equal(p.count,44);assert.equal(system.railTickAt,null);
+  assert.equal(game.performance.damageSources.get('高铁持续伤害'),6);
+});
+
+test('leaving on a tick, flight and the tail clear exposure; re-entry never repeats the impact',()=>{
+  const {p,c,system}=fifth(),z=c.z+1;
+  move(system,c.x,z,c.z-1);
+  for(const state of ['PAUSED','CHOOSING']) {
+    game.fsm.changeState(state);game.fsm.update(1);system.update(c.x,z);
+    assert.equal(p.count,10);
+    game.fsm.changeState('PLAYING');
+  }
+  game.runTime=.15;
+  p.x=-Math.sign(c.x)*3.8;system.update(c.x,z);
+  assert.equal(p.count,10);assert.doesNotMatch(system.hint,/持续伤害/);
+  game.runTime=.4;move(system,c.x,z,z);
+  game.runTime=.54;move(system,c.x,z,z);assert.equal(p.count,10);
+  game.runTime=.55;move(system,c.x,z,z);assert.equal(p.count,8);
+  p.y=2;game.runTime=.7;move(system,c.x,z,z);assert.equal(p.count,8);
+  p.y=0;game.runTime=1;move(system,c.x,z,z);
+  game.runTime=1.2;move(system,c.x,c.z+8,z);
+  assert.equal(p.count,8);assert.equal(system.railTickAt,null);
+  const retry=fifth();assert.equal(retry.system.railTickAt,null);
+});
+
+test('only feet still on the rail take sustained damage, with one shield per tick and no repeated rail dodge bonus',()=>{
+  const {p,c,system}=fifth(),z=c.z+1;
+  p.shield=3;move(system,c.x,z,c.z-2);
+  assert.equal(p.shield,1);
+  game.runTime=.2;move(system,c.x,z,z);
+  assert.equal(p.shield,0);assert.equal(p.count,20);
+  assert.equal(game.performance.blocks,2);
+  assert.match(game.hud.floaters.at(-1).text,/持续格挡 护盾 −1/);
+  game.runTime=.4;move(system,c.x,z,z);assert.equal(p.count,16);
+
+  const dodge=fifth();
+  assert.ok(game.dodge.trigger(-Math.sign(dodge.c.x)));
+  game.dodge.update(.04);
+  move(dodge.system,dodge.c.x,dodge.c.z+1,dodge.c.z-2);
+  assert.equal(game.skillEnergy,32);
+  game.dodge.update(.2);game.runTime=.2;
+  move(dodge.system,dodge.c.x,dodge.c.z+1);
+  assert.equal(game.skillEnergy,32);assert.equal(dodge.p.count,16);
+
+  const graze=fifth(4);
+  graze.p._layoutUnits(true);
+  const edge=Math.max(...graze.p.visualUnits.map(u=>u.position.x));
+  const x=graze.c.x-1.35-edge;
+  move(graze.system,x,graze.c.z+1,graze.c.z-2);
+  assert.equal(graze.p.count,3);
+  game.runTime=1;move(graze.system,x,graze.c.z+1);
+  assert.equal(graze.p.count,3);
+});
+
+test('chapter 5 fixed steps distinguish a sustained collision, immediate escape and defeat',()=>{
+  for(const [count,escape,remaining,loss] of [[20,false,4,6],[20,true,10,0],[5,false,0,1],[4,false,0,0]]) {
+    const {p,c,system}=fifth(count);
+    for(const e of game.enemies) if(!e.isBoss) e.kill();
+    game.expedition.route.restTimer=20;
+    p._layoutUnits(true);
+    p.x=p.targetX=c.x;p.z=c.z-6;
+    for(let i=0;i<180 && p.z<c.z+9 && p.count>0;i++) {
+      if(escape && system.hitObstacle) p.targetX=-Math.sign(c.x)*4;
+      game.fsm.update(1/60);
+    }
+    assert.equal(p.count,remaining);
+    assert.equal(game.fsm.currentStateId,remaining?'PLAYING':'DEFEAT');
+    assert.equal(game.performance.damageSources.get('高铁持续伤害') || 0,loss);
+  }
 });
 
 test('a moving train clears zombies ahead of the player, with normal kill credit and no repeated rewards',()=>{

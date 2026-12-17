@@ -162,7 +162,7 @@ class CrossingView {
     this.art=new CrossingArt(surfaces,this.root,plan);
   }
 
-  sync(playerZ,time,locked) {
+  sync(playerZ,time,locked,onRail=false) {
     const {kind,z,lead,deckZ,deckX,width,padZ}=this.plan;
     const d=z-playerZ,remaining=deckZ-playerZ;
     this.root.visible=true;
@@ -175,9 +175,9 @@ class CrossingView {
     if(kind==='rail') {
       moving.visible=d<lead+6 && d>-10;
       moving.position.y=.08;
-      this.railGlow.visible=d<=lead && d> -6;
-      this.railGlow.material.opacity=.16+.31*pulse;
-      this.lights.material.color.set(d<lead && d>-6?red:mint).multiplyScalar(.45+.8*pulse);
+      this.railGlow.visible=onRail || d<=lead && d> -6;
+      this.railGlow.material.opacity=(onRail?.42:.16)+.31*pulse;
+      this.lights.material.color.set(this.railGlow.visible?red:mint).multiplyScalar(.45+.8*pulse);
     } else if(kind==='press') {
       moving.position.y=4.4*smooth(Math.abs(d),3,10);
       moving.visible=d>-5.5;

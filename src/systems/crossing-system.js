@@ -2,7 +2,7 @@ import {crossingPlan,obstacleAt,DECK_LENGTH} from '../data/crossings.js';
 import {formationHitTime} from './formation-contact.js';
 import {sweptHit} from '../core/swept-hit.js';
 import {CrossingView} from '../rendering/crossing-view.js';
-import {trainSweep,trainContact,trainImpact} from './train-impact.js';
+import {trainSweep,trainContact,trainImpact,trainExposure,trainTick,RAIL_TICK_SECONDS} from './train-impact.js';
 import {Audio} from '../platform/audio.js';
 
 class CrossingSystem {
@@ -13,6 +13,7 @@ class CrossingSystem {
     this.plan=null;
     this.locked=false;
     this.hitObstacle=false;
+    this.railTickAt=null;
     this.hitDeck=false;
     this.protectedAt='';
     this.warned=false;
@@ -24,6 +25,32 @@ class CrossingSystem {
     const g=this.game;
     this.plan=crossingPlan(chapter,events,[...g.gates,...g.doors,...g.props,...g.survivors],seed,!!g.endless);
     if(this.plan) this.view=new CrossingView(g,this.plan);
+  }
+  updateRail(previousX,previousZ) {
+    const g=this.game,p=g.player;
+    const train=p.y<1.2 && trainSweep(this.plan,previousZ,p.z);
+    if(train && !this.hitObstacle) {
+      const hit=trainContact(train,p,previousX,previousZ);
+      if(hit) {
+        this.hitObstacle=true;
+        trainImpact(g,train,hit);
+      }
+    }
+    let exposed=train && this.hitObstacle ? trainExposure(train,p) : 0;
+    if(!exposed) {
+      this.railTickAt=null;
+      return;
+    }
+    // Game time freezes during pause and card selection. Re-entry starts a
+    // fresh interval but never repeats the nose impact or its dodge bonus.
+    this.railTickAt ??= g.runTime+RAIL_TICK_SECONDS;
+    while(g.runTime+1e-9>=this.railTickAt) {
+      this.railTickAt+=RAIL_TICK_SECONDS;
+      trainTick(g,train,exposed);
+      // Casualties can remove the last soldier on the rail in this very step.
+      exposed=trainExposure(train,p);
+      if(!exposed) {this.railTickAt=null;break;}
+    }
   }
   strike(label,damage) {
     const g=this.game,p=g.player;
@@ -49,13 +76,8 @@ class CrossingSystem {
       else Audio.playCrossing();
     }
     const onGround=p.y<1.2;
-    if(onGround && !this.hitObstacle && c.kind==='rail') {
-      const train=trainSweep(c,previousZ,p.z);
-      const hit=train && trainContact(train,p,previousX,previousZ);
-      if(hit) {
-        this.hitObstacle=true;
-        trainImpact(g,train,hit);
-      }
+    if(c.kind==='rail') {
+      this.updateRail(previousX,previousZ);
     } else if(onGround && !this.hitObstacle && previousZ<=c.z+6 && p.z>=c.z-5) {
       // Only the central, constant-speed part of the tractor path can reach
       // the squad. Clip long frames at the bends before sweeping.
@@ -92,12 +114,14 @@ class CrossingSystem {
       }
     }
     this.hint='';
-    if(c.kind==='rail' && !this.hitObstacle && distance<=c.lead && distance> -6) {
-      this.hint='高铁驶入 · 避开红轨或闪避';
+    if(this.railTickAt!==null) {
+      this.hint='高铁持续伤害 · 立即离轨';
+    } else if(c.kind==='rail' && distance<=c.lead && distance> -6) {
+      this.hint=this.hitObstacle?'高铁通过中 · 远离红轨':'高铁驶入 · 避开红轨或闪避';
     } else if(!this.locked && p.z<c.padZ && c.deckZ-p.z<c.lead+7) {
       this.hint='踩绿色踏板锁桥 · +1盾 +10充能';
     }
-    this.view.sync(p.z,g.runTime,this.locked);
+    this.view.sync(p.z,g.runTime,this.locked,this.railTickAt!==null);
   }
 }
 export {CrossingSystem};

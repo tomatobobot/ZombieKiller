@@ -46,7 +46,22 @@ class HudCanvas {
       this.floaters.splice(disposable >= 0 ? disposable : 0, 1);
     }
     life = Math.min(life, .8); size = Math.min(size, damage ? 16 : 20);
-    this.floaters.push({ x, y, z, text: label, damage, color, size, life, maxLife: life, driftX: (Math.random() - 0.5) * 26 });
+    const floater={ x, y, z, text: label, damage, color, size, life, maxLife: life, driftX: (Math.random() - 0.5) * 26 };
+    this.floaters.push(floater);
+    return floater;
+  }
+
+  // Refresh a single tally so rapid hits neither overlap nor disappear
+  // through the normal duplicate-label filter.
+  showRailLoss(x,y,z,lost) {
+    let f=this.floaters.find(item=>item.railHits);
+    if(!f) {
+      f=this.spawnFloater(x,y,z,'高铁持续伤害','#ff9c48',18,.8);
+      f.railHits=0;f.railLoss=0;
+    }
+    f.x=x;f.y=y;f.z=z;f.life=f.maxLife;
+    f.railHits++;f.railLoss+=lost;
+    f.text=`高铁持续伤害 ×${f.railHits}  −${f.railLoss}人`;
   }
 
   projectToScreen(wx, wy, wz, camera) {

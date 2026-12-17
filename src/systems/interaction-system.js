@@ -65,12 +65,12 @@ class InteractionSystem {
     return true;
   }
 
-  damagePlayer(amount, labelPrefix, {rail=false,obstacle=false}={}) {
+  damagePlayer(amount, labelPrefix, {rail=null,obstacle=false}={}) {
     const p = this.game.player;
     if (!p || p.count <= 0) return false;
     if (this.game.dodge.avoidsDamage() && (rail || p.invulnTimer <= 0)) {
       this.game.dodge.evade();
-      if(rail) {
+      if(rail==='impact') {
         const g=this.game,perfect=g.dodge.inPerfectWindow;
         const extra=perfect?Math.min(20,100-g.skillEnergy):0;
         g.skillEnergy+=extra;
@@ -84,7 +84,10 @@ class InteractionSystem {
       this.game.performance.blocks++;
       Audio.playGatePositive();
       this.game.vfx.shockwave(p.x, p.y + 0.3, p.z, '#0BF8FE', 2.8, 0.35);
-      this.game.hud.spawnFloater(p.x, p.y + 2.4, p.z, rail?'高铁格挡 护盾 −2':obstacle?labelPrefix+' 护盾 −1':'护盾格挡!', '#0BF8FE', 20, 0.85);
+      let label=obstacle?labelPrefix+' 护盾 −1':'护盾格挡!';
+      if(rail==='impact') label='高铁格挡 护盾 −2';
+      if(rail==='tick') label='高铁持续格挡 护盾 −1';
+      this.game.hud.spawnFloater(p.x,p.y+2.4,p.z,label,'#0BF8FE',20,.85);
       return 'shield';
     }
     if(!res && obstacle) this.game.hud.spawnFloater(p.x,2.4,p.z,labelPrefix+' · 受击保护','#95faff',18,.7);
@@ -92,9 +95,16 @@ class InteractionSystem {
       this.game.dodge.breakStreak();
       if(this.game.tutorial && labelPrefix==='撞击' && this.game.runTime<5) p.invulnTimer=Math.max(.65,p.invulnTimer);
       this.game.performance.hurt(before - p.count,labelPrefix);
-      this.game.world.shake(0.24, 0.24);
+      if(rail==='tick') this.game.world.shake(.1,.1);
+      else this.game.world.shake(0.24,0.24);
       Audio.playGateNegative();
-      this.game.hud.spawnFloater(p.x, p.y + 2.3, p.z, rail ? labelPrefix+' −'+(before-p.count)+'人'+(shield?' 盾−1':'') : labelPrefix ? `${labelPrefix} -${before-p.count}人` : `-${before-p.count} 队员`, '#FF4E4E', 21, 0.9);
+      const lost=before-p.count;
+      if(rail==='tick') this.game.hud.showRailLoss(p.x,p.y+3.15,p.z,lost);
+      else {
+        const label=rail ? labelPrefix+' −'+lost+'人'+(shield?' 盾−1':'') :
+          labelPrefix ? `${labelPrefix} -${lost}人` : `-${lost} 队员`;
+        this.game.hud.spawnFloater(p.x,p.y+2.3,p.z,label,'#FF4E4E',21,.9);
+      }
     }
     return res;
   }

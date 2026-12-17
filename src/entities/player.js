@@ -257,17 +257,17 @@ class PlayerGroupController {
     }
   }
 
-  takeDamage(amount,{rail=false}={}) {
-    // A train has a single contact per crossing, independent of monster hit cooldowns.
+  takeDamage(amount,{rail=null}={}) {
+    // The impact and timed train hits run independently of monster cooldowns.
     if (!rail && this.invulnTimer > 0) return false;
-    const shieldCost=rail?2:1;
+    const shieldCost=rail==='impact'?2:1;
     if (this.shield >= shieldCost) {
       this.shield -= shieldCost;
       this.invulnTimer = 0.45;
       this.triggerLevelUpRing('#0BF8FE');
       return 'shield';
     }
-    if(rail && this.shield===1) {
+    if(rail==='impact' && this.shield===1) {
       this.shield=0;amount=Math.ceil(amount/2);
       this.triggerLevelUpRing('#0BF8FE');
     }

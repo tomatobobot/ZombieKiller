@@ -3,6 +3,8 @@ import {sweptHit} from '../core/swept-hit.js';
 import {obstacleAt} from '../data/crossings.js';
 import {Audio} from '../platform/audio.js';
 
+const RAIL_TICK_SECONDS=.15;
+
 // Use the same moving footprint as the rendered train. Clip the sweep to the
 // time the train is visible, including a frame that straddles either boundary.
 function trainSweep(plan,previousZ,z) {
@@ -32,7 +34,7 @@ function trainContact(train,p,previousX,previousZ) {
   if(!Number.isFinite(first)) return null;
   const offset=dx+(x-dx)*first;
   const frontal=Math.abs(offset)<=train.halfWidth && dz<=-train.halfLength+body;
-  if(frontal) return {frontal,damage:Math.max(3,Math.ceil(p.count*.30))};
+  if(frontal) return {frontal,damage:Math.max(4,Math.ceil(p.count*.5))};
   // Grade glancing blows by how many soldiers are inside the train's lane.
   let exposed=0;
   for(const {position:u} of p.visualUnits) {
@@ -43,7 +45,7 @@ function trainContact(train,p,previousX,previousZ) {
 
 function trainImpact(g,train,contact) {
   const p=g.player,{frontal,damage}=contact;
-  const result=g.interactions.damagePlayer(damage,frontal?'高铁正撞':'高铁擦碰',{rail:true});
+  const result=g.interactions.damagePlayer(damage,frontal?'高铁正撞':'高铁擦碰',{rail:'impact'});
   if(result==='dodge') return;
   const x=Math.max(train.x-train.halfWidth,Math.min(train.x+train.halfWidth,p.x));
   g.vfx.burst(x,.8,p.z,'#ffb434',frontal?28:14,8,.8);
@@ -53,4 +55,27 @@ function trainImpact(g,train,contact) {
   Audio.playRailImpact();
   if(result===true) p.recoilFromTrain(train.x,frontal);
 }
-export {trainSweep,crushEnemy,trainContact,trainImpact};
+
+// A shoulder can graze the nose. Sustained hits require feet still inside
+// the passing train's footprint at this instant, never just a swept exit.
+function trainExposure(train,p) {
+  const x=p.x-train.x,z=p.z-train.to;
+  let inside=0;
+  for(const {position:u} of p.visualUnits) {
+    if(Math.abs(x+u.x)<=train.halfWidth && Math.abs(z+u.z)<=train.halfLength) inside++;
+  }
+  // Large squads share a capped set of models. Project the fraction under
+  // the train onto the remaining roster, leaving the clear flank untouched.
+  return inside ? Math.ceil(p.count*inside/p.visualUnits.length) : 0;
+}
+
+function trainTick(g,train,exposed) {
+  const p=g.player;
+  const result=g.interactions.damagePlayer(Math.ceil(exposed/5),'高铁持续伤害',{rail:'tick'});
+  if(result===true) {
+    const x=Math.max(train.x-train.halfWidth,Math.min(train.x+train.halfWidth,p.x));
+    g.vfx.burst(x,.55,p.z,'#ffb434',7,5,.32);
+  }
+}
+
+export {trainSweep,crushEnemy,trainContact,trainImpact,trainExposure,trainTick,RAIL_TICK_SECONDS};
