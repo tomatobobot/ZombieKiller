@@ -1,5 +1,8 @@
 import { ROUTE_BUDGET, routePack } from '../data/route-packs.js';
 
+const COMMON_BY_TIER=[2,4,6];
+const ENCOUNTER_RESERVE=10; // Largest scheduled encounter wave.
+
 /** Fill gaps throughout the route without stacking reinforcements onto authored encounters. */
 class RouteDirector {
   constructor(game) {this.game=game;this.clear();}
@@ -7,6 +10,7 @@ class RouteDirector {
     this.nextZ=0;this.wave=0;this.cooldown=0;this.emptyTime=0;this.ahead=0;
     this.spawned=0;this.maxAlive=0;this.packName='';this.restTimer=0;
     this.airdropSpoils=null;
+    this.followUp=null;
   }
   build() {this.clear();this.nextZ=64;}
   cleanupSupplies() {
@@ -23,28 +27,62 @@ class RouteDirector {
     this.cleanupSupplies();
     this.restTimer=Math.max(0,this.restTimer-dt);
     this.cooldown=Math.max(0,this.cooldown-dt);
-    let living=0,ahead=0;
+    let living=0,ahead=0,close=0;
     for(const enemy of game.enemies) {
       if(!enemy.dead && enemy.expedition) living++;
       if(enemy.dead || enemy.isBoss || enemy.z<p.z-5 || enemy.z>p.z+80) continue;
       if(enemy.z<=p.z+55) ahead++;
+      if(enemy.z<=p.z+18) close++;
     }
     this.ahead=ahead;this.maxAlive=Math.max(this.maxAlive,living);
     if(this.restTimer>0 || active && active.kind!=='airraid' || game.bossEngaged || p.z<(ch.patrol?.start ?? 28) || p.z>ch.length-62) {
-      this.emptyTime=0;return;
+      this.emptyTime=0;this.followUp=null;return;
     }
     this.emptyTime=ahead===0 ? this.emptyTime+dt : 0;
     const opening=ch.id===1 && game.activeDiff.id==='normal' && p.z<105;
     const target=game.challenge?.id==='legion'?30:opening?Math.min(8,Math.ceil(p.count/3)):p.z<ch.baseLength-64 ? 8 : ROUTE_BUDGET.targetAhead;
-    if(this.cooldown>0 || living>=ROUTE_BUDGET.maxAlive || ahead>=target) return;
-    if(this.nextZ>p.z+ROUTE_BUDGET.lookAhead && this.emptyTime<.8) return;
+    const capacity=ROUTE_BUDGET.maxAlive-living;
+    const ready=this.cooldown<=0 && capacity>0 && ahead<target &&
+      (this.nextZ<=p.z+ROUTE_BUDGET.lookAhead || this.emptyTime>=.8);
+    const allowExtra=!active && !opening && p.z<ch.length-220;
+    if(!allowExtra) this.followUp=null;
+    if(!ready) {
+      if(this.followUp && p.z>=this.followUp.at) {
+        const {anchor}=this.followUp;
+        this.followUp=null;
+        if(close<4 && p.count>=6) this.spawnCommon(anchor,target,capacity);
+      }
+      return;
+    }
     const anchor=Math.min(ch.length-32,Math.max(p.z+ROUTE_BUDGET.arrivalDistance,Math.min(this.nextZ,p.z+ROUTE_BUDGET.lookAhead)));
     if(anchor<p.z+30) return;
-    const capacity=ROUTE_BUDGET.maxAlive-living;
     if(opening) this.spawn(p.z+36,Math.min(target-ahead,capacity));
     else this.spawn(anchor,capacity);
     this.nextZ=anchor+ROUTE_BUDGET.spacing+(this.wave%3)*3;
+    // A second rank between patrols leaves the special rotation and supply
+    // schedule intact. Use distance so a speed boost doesn't bunch the waves.
+    const gap=this.nextZ-ROUTE_BUDGET.lookAhead-p.z;
+    this.followUp=allowExtra ? {at:p.z+Math.max(8,gap/2),anchor:anchor+6} : null;
     this.cooldown=game.challenge?.id==='legion'?.75:ROUTE_BUDGET.minimumInterval;this.emptyTime=0;
+  }
+  spawnCommon(anchor,target,capacity) {
+    const g=this.game,ch=g.currentChapter;
+    const size=COMMON_BY_TIER[g.firepower.tier];
+    const count=Math.min(size-Math.max(0,this.ahead-target),capacity-ENCOUNTER_RESERVE,880-g.enemies.length);
+    const start=Math.max(g.player.z+ROUTE_BUDGET.arrivalDistance,anchor);
+    for(let i=0;i<count;i++) {
+      const lane=(this.wave+i)%ch.lanes;
+      const z=start+Math.floor(i/ch.lanes)*3+(i%ch.lanes)*.8;
+      this.spawnMember('LittleEnemy',g.levels.laneX(ch,lane),z);
+    }
+  }
+  spawnMember(type,x,z,elite=false) {
+    const g=this.game,hp=(g.currentChapter.hpScale || 1)*.72;
+    const enemy=elite ? g.levels.spawnMiniBoss(x,z,hp*.8)
+      : g.levels.spawnEnemy(type,x,z,hp*g.activeDiff.hpMult,g.activeDiff.speedMult);
+    enemy.expedition=true;enemy.routeEnemy=true;enemy.spawnFade=0;
+    this.spawned++;
+    return enemy;
   }
   spawn(anchor,capacity) {
     const game=this.game,ch=game.currentChapter;
@@ -57,16 +95,12 @@ class RouteDirector {
       this.airdropSpoils=null;
     }
     this.packName=plan.name;
-    const hp=(ch.hpScale || 1)*.72;
     const spawned=[];
     for(const member of plan.members.slice(0,capacity)) {
       const x=game.levels.laneX(ch,member.lane),z=member.entry==='flank'?Math.min(anchor+member.depth,game.player.z+24+member.depth):anchor+member.depth;
-      const enemy=member.elite ? game.levels.spawnMiniBoss(x,z,hp*.8)
-        : game.levels.spawnEnemy(member.type,x,z,hp*game.activeDiff.hpMult,game.activeDiff.speedMult);
-      enemy.expedition=true;enemy.routeEnemy=true;enemy.spawnFade=0;
+      const enemy=this.spawnMember(member.type,x,z,member.elite);
       if(member.entry==='flank') {enemy.flankEntry=true;game.enemyAbilities.armEntry(enemy);}
       spawned.push(enemy);
-      this.spawned++;
     }
     if(ch.patrol?.ambushStart) spawned.forEach((enemy,i)=>{
       const caster=spawned[plan.members[i].screens];

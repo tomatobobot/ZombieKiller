@@ -54,6 +54,66 @@ test('route pressure begins at the opening handoff, keeps spawning near mission 
   app.expedition.update(.05);assert.ok(app.expedition.route.spawned>0,'beacon approach no longer suppresses patrols');
 });
 
+test('patrol gaps add ordinary zombies by weapon tier without advancing specialists or supply rewards',()=>{
+  for(const [tier,size] of [[0,2],[1,4],[2,6]]) {
+    const {route}=routeArena(5),p=app.player;
+    p.addUnits(24-p.count);app.firepower.tier=tier;
+    route.update(.05,null);
+    const wave=route.wave,spawned=route.spawned,first=app.enemies.length;
+    const ordinary=app.enemies.find(e=>e.routeEnemy && e.typeId==='LittleEnemy');
+    p.z+=9;route.update(.85,null);
+    const batch=app.enemies.slice(first);
+    assert.equal(batch.length,size);
+    assert.ok(batch.every(e=>e.typeId==='LittleEnemy' && e.routeEnemy && e.expedition && !e.isMiniBoss));
+    assert.ok(batch.every(e=>e.maxHp===ordinary.maxHp && e.z>=p.z+44 && e.spawnFade===0));
+    assert.equal(new Set(batch.map(e=>e.x)).size,Math.min(size,app.currentChapter.lanes));
+    assert.equal(new Set(batch.map(e=>e.z)).size,size);
+    route.update(.01,null);
+    assert.equal(route.wave,wave);assert.equal(route.spawned,spawned+size);
+    assert.ok(!app.props.some(prop=>prop.routePickup));
+  }
+});
+
+test('extra ranks back off for depleted squads, crowds, scripted fights and the boss approach',()=>{
+  for(const mode of ['depleted','close','crowded','reserve','holdout','airraid','lastStand','boss','rest']) {
+    const {route}=routeArena(5),p=app.player;
+    p.addUnits(24-p.count);app.firepower.tier=2;
+    route.update(.05,null);const spawned=route.spawned;
+    p.z+=9;
+    if(mode==='depleted') p.addUnits(5-p.count);
+    if(mode==='close') for(let i=0;i<4;i++) app.levels.spawnEnemy('LittleEnemy',i,p.z+10);
+    if(mode==='crowded') for(let i=0;i<14;i++) app.levels.spawnEnemy('LittleEnemy',0,p.z+32);
+    if(mode==='reserve') {
+      for(let i=spawned;i<25;i++) app.levels.spawnEnemy('LittleEnemy',0,p.z+75).expedition=true;
+    }
+    if(mode==='lastStand') p.z=app.currentChapter.length-190;
+    if(mode==='boss') app.bossEngaged=true;
+    if(mode==='rest') route.restTimer=2;
+    route.update(.85,['holdout','airraid'].includes(mode)?{kind:mode}:null);
+    assert.equal(route.spawned-spawned,mode==='reserve'?1:0,mode);
+    assert.equal(route.followUp,null);
+  }
+});
+
+test('a fully evolved Gatlin has common targets throughout most of a moving chapter 5 patrol',()=>{
+  const m=routeArena(5),p=app.player;
+  m.events.clear();m.crossing.clear();
+  p.z=app.currentChapter.baseLength+30;
+  p.addUnits(24-p.count);p.shield=8;p.setWeapon('Gatlin');
+  app.kills=75;app.firepower.tier=2;
+  let samples=0,empty=0,total=0;
+  for(let i=1;i<=720;i++) {
+    app.fsm.update(1/30);
+    if(i<=90) continue;
+    const common=app.enemies.filter(e=>e.routeEnemy && !e.dead && e.typeId==='LittleEnemy' && e.z>=p.z && e.z<=p.z+40);
+    samples++;total+=common.length;if(!common.length) empty++;
+  }
+  assert.equal(app.fsm.currentStateId,'PLAYING');
+  assert.ok(total/samples>=3,'at least three common targets on average within 40 m');
+  assert.ok(empty/samples<.3,'fewer than 30% of patrol frames without a common target');
+  assert.ok(m.route.maxAlive<=ROUTE_BUDGET.maxAlive);
+});
+
 test('paused/choosing states freeze the director; active encounter waves and the boss arena manage their own pressure',()=>{
   const m=routeArena();m.update(.05);const spawned=m.route.spawned,cooldown=m.route.cooldown;
   for(const state of ['PAUSED','CHOOSING']) {app.fsm.changeState(state);m.update(5);assert.equal(m.route.spawned,spawned);assert.equal(m.route.cooldown,cooldown);}
