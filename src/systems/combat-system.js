@@ -1,4 +1,3 @@
-import { CONFIG } from '../data/config.js';
 import { Audio } from '../platform/audio.js';
 import {FORMATIONS,COUNTER} from '../data/formations.js';
 import {ZTargetIndex} from '../core/z-target-index.js';
@@ -18,9 +17,9 @@ class CombatSystem {
   clear() {this.trace.clear();for(const key of ['gates','doors','props','enemies']) {this.index[key].clear();this.targets[key].length=0;}}
 
   updateShooting(dt) {
-    const wcfg = CONFIG.WEAPONS[this.game.player.weaponId] || CONFIG.WEAPONS.PuTongiNanAK;
+    const boost=this.game.firepower,wcfg=boost.weapon;
     const rateMult = this.game.player.getEffectiveFireRateMult ? this.game.player.getEffectiveFireRateMult() : this.game.player.fireRateMult;
-    const interval = wcfg.fireInterval / Math.max(0.4, rateMult);
+    const interval = wcfg.fireInterval / Math.max(0.4, rateMult)*(this.game.runTime<boost.fastUntil?.83:1);
     this.game.player.fireTimer -= dt;
 
     if (this.game.player.fireTimer <= 0) {
@@ -30,23 +29,30 @@ class CombatSystem {
       const counter=this.game.muzzleScratch.length>0 && this.game.dodge.consumeCounter();
       const formation=FORMATIONS[this.game.player.formationMode];
       this.game.player.triggerMuzzleFlash(counter?'#FFE29B':elements.color,this.game.muzzleScratch);
-      const dmgPerBullet = wcfg.dmg * this.game.player.getPowerScale()*(counter?COUNTER.damage:1);
+      const critical=++boost.volley%12===0 && boost.tier>0;
+      const dmgPerBullet = wcfg.dmg*(critical?1.5:1)*(this.game.runTime<boost.powerUntil?1.25:1) * this.game.player.getPowerScale()*(counter?COUNTER.damage:1);
       const life=wcfg.range/wcfg.bulletSpeed;
 
+      // Distribute the evolved fan over the team to bound the number of projectiles.
+      const size=this.game.muzzleScratch.length;
+      const pellets=boost.tier?Math.min(wcfg.pellets,Math.floor(48/Math.max(1,size))):wcfg.pellets;
+      let muzzle=0;
       for (const m of this.game.muzzleScratch) {
-        for (let p = 0; p < wcfg.pellets; p++) {
+        const offset=(muzzle++ + boost.volley)%wcfg.pellets;
+        for (let i=0;i<pellets;i++) {
+          const p=pellets===wcfg.pellets?i:(offset+Math.floor(i*wcfg.pellets/pellets))%wcfg.pellets;
           const fan=Math.max(-1,Math.min(1,(m.x-this.game.player.x)/Math.max(.5,this.game.player.getRadius())))*formation.fan;
-          const spreadAngle = fan+(wcfg.unlock && wcfg.pellets>1
+          const spreadAngle = fan+((wcfg.unlock || boost.tier) && wcfg.pellets>1
             ? (p/(wcfg.pellets-1)-.5)*wcfg.spread*2.2
             : (Math.random() - 0.5) * wcfg.spread * (wcfg.pellets > 1 ? 2.2 : 1))*formation.spread;
           this.game.bullets.spawn({
-            ...elements,
+            ...elements,source:wcfg.id,critical,
             x: m.x,
             y: m.y,
             z: m.z,
             vx: Math.sin(spreadAngle) * wcfg.bulletSpeed,
             vz: Math.cos(spreadAngle) * wcfg.bulletSpeed,
-            dmg: dmgPerBullet / wcfg.pellets,
+            dmg: dmgPerBullet / pellets,
             pierce: wcfg.pierce+(counter?COUNTER.pierce:0),
             armorPierce:Math.min(.7,formation.armorPierce+(wcfg.armorPierce || 0)),counter,
             knockback:counter?COUNTER.knockback:wcfg.knockback || 0,
@@ -98,7 +104,7 @@ class CombatSystem {
             dmg: 22 * this.game.player.damageMult * (this.game.player.droneDamageMult || 1) * this.game.builds.droneDamage(),
             pierce: 1,
             life: DRONE_RANGE/DRONE_SHOT_SPEED,
-            isDroneBolt: true,
+            isDroneBolt: true,source:'无人机',
             chainCount: this.game.builds.has('droneRelay') ? 1 : 0, chainRadius: 3.6
           });
           drone.userData.muzzleTimer = 0.08;
@@ -110,7 +116,7 @@ class CombatSystem {
     if (this.game.player.hasTank) {
       this.game.player.tankFireTimer -= dt;
       if (this.game.player.tankFireTimer <= 0) {
-        this.game.player.tankFireTimer = 0.85;
+        this.game.player.tankFireTimer = this.game.challenge?.id==='vehicle'?.425:.85;
         this.game.player.triggerTankRecoil();
         const {x,y,z}=this.game.player.tankMesh.userData.muzzleSprite.getWorldPosition(this.supportMuzzle);
         this.game.vfx.burst(x,y,z,'#FFAE24',10,6.5,.85);
@@ -126,7 +132,7 @@ class CombatSystem {
           color: '#FF9E1B',
           pierce: 1,
           splashRadius: 2.3,
-          isTankShell: true
+          isTankShell: true,source:'坦克'
         });
         Audio.playExplosion();
       }
@@ -218,7 +224,7 @@ class CombatSystem {
         }
         b.hitSet.add(e);
         e.shoulder?.hit(b);
-        this.game.builds.hit(e,b);
+        this.game.builds.hit(e,b,e.parts?.hit(b) ?? 1);
 
         if (b.splashRadius > 0) {
           // Dense volleys can obscure the approaching group. Combine only the
@@ -274,17 +280,21 @@ class CombatSystem {
     this.trace.clear();
   }
 
-  damageEnemy(enemy, dmg, slowFactor = 1, slowDuration = 0,armorPierce=0) {
+  damageEnemy(enemy, dmg, slowFactor = 1, slowDuration = 0,armorPierce=0,bullet=null) {
     if (enemy.dead) return;
     if(enemy.isBoss && dmg>0) this.game.bosses.engage(enemy);
     if (enemy.vulnerableTimer > 0) dmg *= 1.2;
     if (slowFactor <= 0.6 && slowDuration > 0) this.game.builds.markCold(enemy,slowDuration);
-    const armor = enemy.armor;
+    const armor = enemy.armor,hp=enemy.hp;
     const killed = enemy.takeDamage(dmg, slowFactor, slowDuration,armorPierce);
+    this.game.firepower.record(bullet?.source,hp-Math.max(0,enemy.hp)+armor-enemy.armor);
     if (armor > 0 && enemy.armor <= 0) this.game.hud.spawnFloater(enemy.x, enemy.spriteH + 0.6, enemy.z, '护甲击破!', '#6FADDF', 19, 0.9);
     if (!killed && enemy.typeId==='LittleEnemy' && dmg>0 && dmg<1) return;
     this.game.vfx.burst(enemy.x, 0.9, enemy.z, slowDuration > 0 ? '#6EE7FF' : '#8BFF6B', killed ? 12 : 3, 5.5, enemy.isBoss ? 1.2 : 0.75);
-    if (Math.random() < 0.32 || killed || enemy.isBoss) {
+    if(bullet?.critical && dmg>=1) {
+      this.game.hud.spawnFloater(enemy.x,2,enemy.z,'暴击 '+Math.ceil(dmg),'#ffe290',18,.55);
+      Audio.playCritical();
+    } else if (Math.random() < 0.32 || killed || enemy.isBoss) {
       this.game.hud.spawnFloater(
         enemy.x,
         enemy.isBoss ? 3.2 : 1.5,
@@ -305,12 +315,12 @@ class CombatSystem {
       const magnetGoldMult = this.game.player && this.game.player.magnetTimer > 0 ? 2 : 1;
       this.game.runGold += Math.round(enemy.gold * (diff.goldMult || 1) * magnetGoldMult);
       this.game.performance.kill(enemy);
-      this.game.hud.addCombo();
+      this.game.firepower.kill(enemy);
       Audio.playEnemyDie();
 
       const skillGain = enemy.isMiniBoss ? 18 : enemy.typeId === 'PanHuEnemy' || enemy.isBomber ? 6 : 4;
       if (this.game.skillEnergy < 100) {
-        this.game.skillEnergy = Math.min(100, this.game.skillEnergy + skillGain);
+        this.game.skillEnergy = Math.min(100, this.game.skillEnergy + skillGain*(this.game.challenge?.id==='daily'?2:1));
       }
 
       if (enemy.isBomber) {
@@ -326,6 +336,7 @@ class CombatSystem {
       }
 
       if (enemy.isBoss) {
+        if(bullet && this.game.bossEngaged) this.game.firepower.finale=.42;
         this.game.vfx.explode(enemy.x, 1.2, enemy.z, { type: 'boss', radius: 7.0, scale: 1.65 });
         this.game.world.shake(0.45, 0.5);
       } else if (enemy.isMiniBoss) {

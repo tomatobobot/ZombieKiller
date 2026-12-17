@@ -25,7 +25,11 @@ import { ExpeditionSystem } from '../systems/expedition-system.js';
 import { BuildSystem } from '../systems/build-system.js';
 import { BossSystem } from '../systems/boss-system.js';
 import { DodgeSystem } from '../systems/dodge-system.js';
+import {Challenge} from '../systems/challenge.js';
+import {level,crewBonus,recordRescues} from '../data/base.js';
+import {grantSupport} from '../systems/support-rewards.js';
 import {EndlessRun} from '../systems/endless-run.js';
+import {Firepower} from '../systems/firepower.js';
 import {RunPerformance} from '../systems/run-performance.js';
 import { expeditionChapter } from '../data/expeditions.js';
 import { GameUI } from '../ui/game-ui.js';
@@ -52,7 +56,7 @@ class GameApp {
 
     this.saveStore = new SaveStore({ storage, enabled: persist });
     this.saveData = this.saveStore.load();
-    this.endless=null;
+    this.endless=null;this.challenge=null;
     this.lossStreak=0;
     this.selectedChapterId = this.saveData.currentLevel || 1;
     this.selectedDifficulty = this.saveData.difficulty || 'normal';
@@ -106,6 +110,7 @@ class GameApp {
     this.bosses = new BossSystem(this);
     this.dodge = new DodgeSystem(this);
     this.performance=new RunPerformance(this);
+    this.firepower=new Firepower(this);
 
     this.world.setupLights();
     this.quality.apply();
@@ -236,7 +241,7 @@ class GameApp {
         onEnter: ({prepared=false}={}) => {
           if(!prepared) {
             if(this.endless?.record(this)) this.saveProgress();
-            this.endless=null;
+            this.endless=null;this.challenge=null;
             this.selectedChapterId = this.saveData.currentLevel || 1;
             const ch = CONFIG.CHAPTERS[this.selectedChapterId - 1] || CONFIG.CHAPTERS[0];
             this.currentChapter = ch;
@@ -281,6 +286,13 @@ class GameApp {
       })
       .addState('VICTORY', {
         onEnter: () => {
+          if(this.challenge) {
+            this.challenge.record(this,true);
+            this.performance.finish(true);Audio.playVictory();
+            this.saveData.totalGold+=this.runGold;this.saveProgress();
+            this.ui.showResult(true);return;
+          }
+          recordRescues(this);
           if(this.endless) return this.endless.advance(this);
           this.lossStreak=0;
           this.performance.finish(true);
@@ -303,8 +315,12 @@ class GameApp {
       })
       .addState('DEFEAT', {
         onEnter: () => {
-          if(this.endless) this.endless.record(this);
-          else this.lossStreak++;
+          if(this.challenge) this.challenge.record(this,false);
+          else {
+            recordRescues(this);
+            if(this.endless) this.endless.record(this);
+            else this.lossStreak++;
+          }
           this.performance.finish(false);
           Audio.playDefeat();
           this.saveData.totalGold += Math.floor(this.runGold * 0.5);
@@ -407,8 +423,10 @@ class GameApp {
     this.guideTargets=[];
     this.interactions.selectedGate=null;
     this.combat.clear();
+    const continuingRush=this.challenge?.id==='rush' && this.challenge.round>0 && !this._disposed;
+    if(!continuingRush) this.firepower.clear();
     // WeakSets and counters can span endless legs without retaining the old scene.
-    if(!this.endless?.legs || this._disposed) this.performance.clear();
+    if(!continuingRush && (!this.endless?.legs || this._disposed)) this.performance.clear();
     this.dodge.clear();
     this.bosses.clear();
     this.builds.clear();
@@ -460,18 +478,25 @@ class GameApp {
     return this.startChapter(1,{endless:new EndlessRun()});
   }
 
+  startChallenge(id) {
+    const challenge=new Challenge(id,this.saveData.currentLevel);
+    return this.startChapter(challenge.chapter,{challenge});
+  }
+
   restart() {
+    if(this.challenge) return this.startChallenge(this.challenge.id);
     return this.endless?this.startEndless():this.startChapter(this.currentChapter.id);
   }
 
-  startChapter(chapterId,{endless=null,countdown=false}={}) {
+  startChapter(chapterId,{endless=null,countdown=false,challenge=null}={}) {
     if(this._disposed || this.fsm.currentStateId==='LOAD_FAILED') return;
     this.input.resetMovement();
     const base = CONFIG.CHAPTERS.find((c) => c.id === chapterId) || CONFIG.CHAPTERS[0];
     const ch = expeditionChapter(base);
     if(this.currentChapter.id!==ch.id || this.selectedDifficulty!==this.activeDiff.id || endless) this.lossStreak=0;
-    this.endless=endless;
+    this.endless=endless;this.challenge=challenge;
     this.countdown=countdown?3:0;
+    this.tutorial=!challenge && !endless && base.id===1 && this.selectedDifficulty==='normal' && !this.saveData.cleared.includes(1);
     this.selectedChapterId = ch.id;
     this.currentChapter = ch;
 
@@ -495,20 +520,34 @@ class GameApp {
     this.camera.updateProjectionMatrix();
     const diff=this._getDiff(),carry=endless?.squad;
     this.activeDiff=endless?endless.difficulty(diff):diff;
-    const reserve=ch.startUnits+this.veterans;
+    const reserve=this.challenge?.id==='solo'?1:ch.startUnits+(this.challenge?0:this.veterans+level(this.saveData,'barracks'));
     this.player = new PlayerGroupController(this.scene, Math.max(reserve,carry?.count || 0), null, this.world.surfaces);
     this.player.damageMult = ch.startingDamage || 1;
-    const weapon=ch.startingWeapon || carry?.weapon;
+    const unlocked=['','NengLiangNanNengLiangQiang','BingNanBingQiang','TeslaArc'];
+    const weapon=ch.startingWeapon || carry?.weapon || (!this.challenge && unlocked[level(this.saveData,'arsenal')]);
     if(weapon) this.player.setWeapon(weapon);
     if(carry) {
       this.player.shield=carry.shield;
       this.skillEnergy=carry.energy;
-    } else if(diff.id==='normal' && this.lossStreak>=2) {
+    } else if(!this.challenge && diff.id==='normal' && this.lossStreak>=2) {
       this.player.addShield(Math.min(3,this.lossStreak-1));
     }
 
     this.subFsm.changeState('GROUND');
 
+    if(!this.challenge && !carry) {
+      grantSupport(this,{energy:15*level(this.saveData,'command'),droneDamage:.1*level(this.saveData,'hangar')});
+      for(const id of this.saveData.crew || []) grantSupport(this,crewBonus(id,this.saveData.rescues[id]).effects);
+    }
+    this.cameraPos.set(0,9.5,-10.5);this.cameraLook.set(0,1,10);
+    this.camera.position.copy(this.cameraPos);this.camera.lookAt(this.cameraLook);
+    if(this.challenge) {
+      this.challenge.build(this);
+      if(this.challenge.arena) {
+        this.interactions.syncOpeningVisibility();this.expedition.syncHud();
+        return;
+      }
+    }
     // 1~8 关精编，其余关卡确定性递进；救援和补给随后按解锁配置生成。
     this.levels.populate(base);
     for(const enemy of this.enemies) this.performance.observe(enemy);
@@ -517,14 +556,11 @@ class GameApp {
     this.boss.group.position.z = ch.length;
     this.expedition.build(ch);
     this.interactions.syncOpeningVisibility();
-    this.guideTargets=ch.id<=3 && diff.id==='normal' ? [
+    this.guideTargets=!this.challenge && ch.id<=3 && diff.id==='normal' ? [
+      ...(this.tutorial ? this.survivors.slice(0,1) : []),
       ...this.gates.filter(g=>g.z<110 && g.isPositive()),
       ...this.props.filter(p=>p.z<110 && (p.kind==='weaponCrate' || p.kind==='iceWall'))
     ].sort((a,b)=>a.z-b.z) : [];
-    this.cameraPos.set(0, 9.5, -10.5);
-    this.cameraLook.set(0, 1.0, 10);
-    this.camera.position.copy(this.cameraPos);
-    this.camera.lookAt(this.cameraLook);
 
     this.expedition.syncHud();
   }
@@ -534,6 +570,18 @@ class GameApp {
     const ch = this.currentChapter;
     const halfW = ch.roadWidth / 2;
 
+    // Let the last impact play out without accepting more hits or rewards.
+    if(this.firepower.finale>0) {
+      const before=this.firepower.finale;
+      this.firepower.finale=Math.max(0,before-dt);
+      if(before>.23 && this.firepower.finale<=.23) {
+        this.vfx.explode(this.boss.x,2,this.boss.z,{type:'boss',radius:5,scale:1.3});
+      }
+      this.vfx.update(dt*.55);this.world.updateCamera(dt);
+      this.camera.fov-=dt*10;this.camera.updateProjectionMatrix();
+      if(!this.firepower.finale) this._completeBattle();
+      return;
+    }
     // 1. 键盘水平输入
     const moveInput = (this.keys.left ? 1 : 0) - (this.keys.right ? 1 : 0);
     if (moveInput !== 0) {
@@ -547,6 +595,7 @@ class GameApp {
       return;
     }
     this.runTime += dt;
+    this.firepower.update(dt);
 
     this.toastTimer = Math.max(0, this.toastTimer - dt);
 
@@ -555,7 +604,7 @@ class GameApp {
     this.bosses.engage(this.boss);
     if (distToBoss < BOSS_COMBAT.arenaEntry) this.inBossArena = true;
 
-    let forwardSpeed = ch.moveSpeed;
+    let forwardSpeed = this.challenge?.id==='defense'?0:ch.moveSpeed;
     if (this.player.boostTimer > 0) forwardSpeed *= 1.42;
     if (this.subFsm.currentStateId === 'SLIDING') forwardSpeed *= 1.18;
     if (this.bosses.chill > 0) forwardSpeed *= 0.72;
@@ -583,6 +632,8 @@ class GameApp {
 
     // 4. 更新子弹并做扫描碰撞
     this.combat.updateBullets(dt);
+
+    if(this.firepower.finale>0) {this.bosses.clear();return;}
 
     // 5. 更新门、障碍、奖励球、敌人
     this.interactions.update(dt, halfW, previousX, previousZ);
@@ -628,9 +679,15 @@ class GameApp {
 
     // 8. 检查胜负
     if(this._endIfDefeated()) return;
-    if (this.boss && this.boss.dead) {
-      this.fsm.changeState('VICTORY');
+    if (this.boss && this.boss.dead && !this.firepower.finale) {
+      this._completeBattle();
     }
+  }
+
+  _completeBattle() {
+    if(this.challenge?.id==='rush' && this.challenge.round<2) {
+      this.expedition.offerBonus('首领击破 · 选择下一战强化');
+    } else this.fsm.changeState('VICTORY');
   }
 
   _endIfDefeated() {
@@ -645,7 +702,7 @@ class GameApp {
     const beforeState=this.fsm.currentStateId,profile=this.quality.profile;
     const fps=beforeState==='LOBBY'?profile.idleFPS:beforeState==='PLAYING'?profile.fps:30;
     const frameDt=this.frameClock.tick(now,fps);if(frameDt===null) return;
-    const dt=beforeState==='PLAYING' && this.dodge.slowTime>0 ? frameDt*.58 : frameDt;
+    const dt=beforeState!=='PLAYING'?frameDt:frameDt*(this.firepower.slow>0?.42:this.dodge.slowTime>0?.58:1);
     this.renderStats.frames++;
     if(beforeState==='LOADING' || beforeState==='LOAD_FAILED') {
       this.ui.interface.render();
@@ -693,9 +750,9 @@ class GameApp {
       player: this.player,
       boss: this.boss,
       bossVisible: this.bossEngaged,
-      countdown:this.countdown,
+      countdown:this.countdown,firepower:this.firepower,
       gate:this.interactions.selectedGate,
-      guide:this.guideTargets?.find(t=>!t.dead && !t.passed && !t.consumed && t.z>this.player.z+1 && t.z<this.player.z+30),
+      guide:this.guideTargets?.find(t=>!t.rescued && !t.missed && !t.dead && !t.passed && !t.consumed && t.z>this.player.z+1 && t.z<this.player.z+30),
       progress: this.player ? this.player.z / Math.max(1, this.currentChapter.length) : 0,
       expeditionActive: this.expedition.stages.length > 0,
       phaseLabel: this.gp2003PhaseLabel,

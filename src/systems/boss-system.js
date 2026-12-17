@@ -15,6 +15,8 @@ import {createEnemyProjectile} from '../rendering/enemy-projectile.js';
 import {createBossFieldView,updateBossFieldView,createBossSweepView,updateBossSweepView} from '../rendering/boss-attack-view.js';
 import {BossShoulder,GLACIER_SHOULDER_CHAPTER} from './boss-shoulder.js';
 
+import {BossParts} from './boss-parts.js';
+
 const GLACIER_DASH_DURATION=.55;
 
 /** Fixed targets, visible windups and bounded hazards, independent of decorative VFX. */
@@ -35,6 +37,7 @@ class BossSystem {
     boss.phaseLabel='观察预警，寻找反击时机';
     this.root=new THREE.Group();this.root.name='首领攻击预警';this.game.scene.add(this.root);
     if(chapter.id===GLACIER_SHOULDER_CHAPTER) boss.shoulder=new BossShoulder(this.game,boss,this.root);
+    else boss.parts=new BossParts(this,boss);
   }
   engage(boss) {
     const game=this.game,p=game.player;
@@ -46,6 +49,9 @@ class BossSystem {
     const game=this.game;
     const difficulty=game.activeDiff?.id==='nightmare'?1.25:game.activeDiff?.id==='hard'?1.1:1;
     const rage=game.boss?.enraged?BOSS_DAMAGE.enragedMultiplier:1;
+    if(game.boss?.parts?.arm.remaining===0 && fraction===BOSS_DAMAGE.skill) {
+      minimum=Math.ceil(minimum*.5);fraction*=.5;
+    }
     return game.interactions.damagePlayer(Math.max(minimum,Math.ceil(game.player.count*fraction*difficulty*rage)),label);
   }
   marker(zone,color) {
@@ -56,11 +62,27 @@ class BossSystem {
     const p=this.game.player;
     return p.y<1.2 && Math.abs(p.x-zone.x)<zone.width/2+.2 && Math.abs(p.z-zone.z)<zone.length/2;
   }
+  interrupt(boss) {
+    const phase=this.phase;
+    this.remove(phase.charge);
+    for(const {projectile} of phase.shots) {
+      this.remove(projectile.userData.trail);this.remove(projectile);
+    }
+    boss.art.begin('idle');
+    this.recover(boss);
+    this.cooldown=1.25;
+    boss.phaseLabel='肩炮损毁 · 蓄力中断';
+  }
   begin(boss) {
     const game=this.game, p=game.player, ch=game.currentChapter;
     // A melee charge must never cross an entire long-range engagement in half a second.
-    if(boss.theme==='arctic_glacier' && this.attackIndex%2===0 && boss.z-p.z>28) {beginBossWeapon(this,boss);return;}
-    const theme=BOSS_THEMES[boss.theme], attack=this.attackIndex++%2;
+    if(boss.theme==='arctic_glacier' && this.attackIndex%2===0 && boss.z-p.z>28) {
+      if(boss.parts?.gun.remaining===0) this.attackIndex++;
+      else {beginBossWeapon(this,boss);return;}
+    }
+    const theme=BOSS_THEMES[boss.theme];
+    if(boss.theme==='harbor' && boss.parts?.gun.remaining===0 && this.attackIndex%2===0) this.attackIndex++;
+    const attack=this.attackIndex++%2;
     boss.strafeSpeed=0;
     this.weaponNext=true;boss.attackState='windup';boss.attackProgress=0;
     const themed=themedPhase(this,boss,attack);
@@ -147,8 +169,9 @@ class BossSystem {
     if(game.fsm.currentStateId!=='PLAYING') return;
     if(!boss || boss.dead) {if(this.root) this.clear();return;}
     this.engage(boss);
-    if(!game.bossEngaged || !boss.theme) return;
     this.chill=Math.max(0,this.chill-dt);
+    if(!game.bossEngaged || !boss.theme) return;
+    boss.parts?.update();
     boss.shoulder?.update(dt);
     boss.vulnerableTimer=Math.max(0,(boss.vulnerableTimer || 0)-dt);
     for(let i=this.hazards.length-1;i>=0;i--) {
@@ -177,7 +200,8 @@ class BossSystem {
       if(!channel && boss.art.canMove()) repositionBoss(boss,game.currentChapter,dt);
       else boss.strafeSpeed=0;
       boss.attackState=channel?'channel':'ready';boss.attackProgress=channel?1-channel.life/2.4:0;
-      this.cooldown-=dt;
+      this.cooldown-=dt*(boss.parts?.phase===3?1.35:1);
+      if(boss.parts?.gun.remaining===0) this.weaponNext=false;
       // Charge the next weapon near the end of a residual field. The full
       // weapon windup is longer than this overlap, so impacts stay separate.
       const fieldClearing=this.weaponNext && !channel && this.hazards.every(h=>h.life<=BOSS_COMBAT.fieldWindupOverlap);

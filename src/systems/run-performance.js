@@ -27,18 +27,19 @@ class RunPerformance {
     g.vfx.spawnFlyingOrb(enemy.x,1,enemy.z,'#ffe29b',()=>({x:g.player.x,y:g.player.y+1,z:g.player.z}));
   }
   snapshot(victory) {
-    const g=this.game,killRate=Math.min(1,this.defeated/Math.max(1,this.encountered));
-    const rescueRate=g.rescuedRoles.length/Math.max(1,g.survivors.length);
-    const missions=g.expedition.completed/Math.max(1,g.expedition.stages.length);
+    const g=this.game,killRate=g.challenge?.id==='rush'?Math.min(1,g.kills/3):
+      Math.min(1,this.defeated/Math.max(1,this.encountered));
+    const rescueRate=g.challenge?.arena?1:g.rescuedRoles.length/Math.max(1,g.survivors.length);
+    const missions=g.challenge?.arena?1:g.expedition.completed/Math.max(1,g.expedition.stages.length);
     const score=Math.min(100,Math.round(killRate*45+rescueRate*25+Math.max(0,1-this.hits/10)*20+missions*10));
     let mainLoss=null;
     for(const [source,units] of this.damageSources) if(!mainLoss || units>mainLoss.units) mainLoss={source,units};
     return {score,grade:victory?gradeFor(score):'D',hits:this.hits,lost:this.lost,killRate:Math.round(killRate*100),elites:this.elites,
-      mainLoss,perfectDodges:(g.dodge?.perfectCount ?? 0)+(g.endless?.perfectDodges || 0)};
+      mainLoss,perfectDodges:(g.dodge?.perfectCount ?? 0)+(g.endless?.perfectDodges || g.challenge?.perfectDodges || 0)};
   }
   finish(victory) {
     this.result=this.snapshot(victory);
-    if(victory) {
+    if(victory && !this.game.challenge) {
       const g=this.game,key=`${g.currentChapter.id}:${g.selectedDifficulty}`;
       g.saveData.bestRatings ||= {};
       g.saveData.bestRatings[key]=Math.max(g.saveData.bestRatings[key] || 0,this.result.score);

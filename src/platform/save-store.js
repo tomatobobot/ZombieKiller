@@ -1,3 +1,4 @@
+import {normalizeBase} from '../data/base.js';
 import { CONFIG } from '../data/config.js';
 import { PREVIOUS_CHAPTER_LIMIT } from '../data/endgame-sectors.js';
 
@@ -26,6 +27,7 @@ function normalizeSave(value) {
   }
   return {
     cleared,
+    ...normalizeBase(data,Number.isFinite(gold)?Math.max(0,Math.floor(gold)):0),
     ...(Object.keys(endlessBest).length?{endlessBest}:{}),
     totalGold: Number.isFinite(gold) ? Math.max(0, Math.floor(gold)) || 0 : 0,
     difficulty: Object.hasOwn(CONFIG.DIFFICULTIES, data.difficulty) ? data.difficulty : 'normal',

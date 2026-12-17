@@ -60,9 +60,11 @@ class SceneAssets {
       const charge=expedition.events.events.find(event=>event.kind==='charge');
       if(!supports && charge) this.schedule('support_props_v1',charge.z-128);
       if(crossing) this.schedule('passage_fx_v1',crossing.z-128);
-      for(const clip of Object.values(boss.art?.spec ?? {})) this.schedule(clip.key,boss.z-110);
-      this.schedule('zombie_boss',boss.z-110);
-      this.schedule('boss_projectiles_v1',boss.z-110);
+      for(const clip of Object.values(boss?.art?.spec ?? {})) this.schedule(clip.key,boss.z-110);
+      if(boss) {
+        this.schedule('zombie_boss',boss.z-110);
+        this.schedule('boss_projectiles_v1',boss.z-110);
+      }
       this.schedule('player_supports_v1',2);
       for(const enemy of enemies) {
         if(enemy.isBoss) continue;

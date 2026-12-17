@@ -17,6 +17,7 @@ const SFX_PRESETS = {
   playScrewHit: ['screw', 45, [['square', 780, 980, 0.04, 0.04]]],
   playEnemyHit: ['hit', 45, [['triangle', 220, 110, 0.04, 0.035]]],
   playEnemyDie: ['die', 55, [['sawtooth', 280, 85, 0.1, 0.05]]],
+  playCritical: ['critical',120,[['triangle',380,72,.09,.09,0],['sine',1260,680,.08,.055,.02]]],
   playCrossing: ['crossing', 600, [['sine', 740, 740, .16, .065, 0], ['sine', 554, 554, .23, .06, .2]]],
   playGatePositive: ['gatePos', 60, [['sine', 523.25, 659.25, 0.11, 0.09, 0], ['sine', 659.25, 1046.5, 0.16, 0.09, 0.06]]],
   playGateNegative: ['gateNeg', 80, [['sawtooth', 230, 120, 0.18, 0.08, 0], ['sawtooth', 165, 95, 0.18, 0.07, 0.07]]],

@@ -1,3 +1,4 @@
+import {ROUTE_BUDGET} from '../data/route-packs.js';
 import { THREE } from '../engine/three.js';
 import { disposeBranch } from '../rendering/dispose.js';
 import { ENEMY_ATTACKS, ENEMY_PRESSURE, attackKind, isChannel, isRangedAttack as rangedAttack, enemyAwakeDistance, attackWarning } from '../data/enemy-tactics.js';
@@ -113,8 +114,11 @@ class EnemyAbilitySystem {
       }
       game.vfx.shockwave(source.x,.2,source.z,'#CB87EA',10,.5);
     } else if(!source.dead && kind==='summon') {
-      if(source.summons<6 && game.enemies.length<=880) {
+      let slots=Math.min(6-source.summons,880-game.enemies.length);
+      if(source.expedition) slots=Math.min(slots,ROUTE_BUDGET.maxAlive-game.enemies.filter(e=>e.expedition && !e.dead).length);
+      if(slots>0) {
         for(const side of [-1,1]) {
+          if(slots--<=0) break;
           const limit=game.currentChapter.roadWidth/2-.6;
           const summoned=game.levels.spawnEnemy('RunnerEnemy',THREE.MathUtils.clamp(source.x+side*1.1,-limit,limit),source.z-1.5,Math.max(.6,source.hpScale*.6),source.speedScale);
           summoned.expedition=!!source.expedition;source.summons++;

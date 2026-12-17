@@ -76,6 +76,9 @@ class InterfaceCanvas {
   handleKey(e) {
     if(this.ui.screen==='choosing') return false;
     this.render();const code=e.code || e.key;
+    if(code==='Escape' && this.ui.screen==='center') {
+      e.preventDefault();if(!e.repeat) this.ui.showScreen('lobby');return true;
+    }
     if(code==='Escape' && this.ui.screen==='campaign') {
       e.preventDefault();if(!e.repeat) this.ui.campaignBack();return true;
     }
@@ -114,7 +117,7 @@ class InterfaceCanvas {
       ? [m.title,m.routeVisual,m.selected,Math.floor((m.remaining ?? 0)*24),Math.floor((m.eventProgress ?? 0)*30),m.escorting,m.landed,m.arrow,m.danger,m.rewards,m.time]
       : m && [m.title,m.detail,Math.floor(m.progress),m.completed,m.kind,m.artCell,m.upcoming,m.routeEvent,m.time,Math.floor(m.eventProgress*30)];
     return JSON.stringify([ui.screen,Math.floor(this.holdProgress*60),g.endless?.distance(g),g.selectedChapterId,g.selectedDifficulty,g.currentChapter.id,g.activeDiff?.id,Audio.muted,
-      p?.count,p?.shield,p?.droneCount,p?.weaponId,p?.formationMode,Math.ceil((p?.formationCooldown || 0)*10),g.dodge.counterTimer>0,g.runGold,Math.floor(g.skillEnergy),Math.ceil(g.dodge.cooldown*10),g.subFsm.currentStateId,ui.dodgeDisabled,
+      p?.count,p?.shield,p?.droneCount,p?.weaponId,p?.formationMode,Math.ceil((p?.formationCooldown || 0)*10),Math.ceil(g.dodge.counterTimer*10),g.firepower.tier,Math.min(75,g.kills),g.expedition.lastStand.hint,g.runGold,Math.floor(g.skillEnergy),Math.ceil(g.dodge.cooldown*10),g.subFsm.currentStateId,ui.dodgeDisabled,
       mission,g.rescuedRoles,g.survivors.map(n=>n.role),ui.radioNotice,ui.toastNotice,ui.rosterVisible,ui.pauseVisible,
       g.quality.mode,g.quality.level,ui.screen==='result'?ui.resultView:null,ui.campaign?.title]);
   }

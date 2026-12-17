@@ -83,6 +83,7 @@ class InteractionSystem {
     }
     if (res) {
       this.game.dodge.breakStreak();
+      if(this.game.tutorial && labelPrefix==='撞击' && this.game.runTime<5) p.invulnTimer=Math.max(.65,p.invulnTimer);
       this.game.performance.hurt(before - p.count,labelPrefix);
       this.game.world.shake(0.24, 0.24);
       Audio.playGateNegative();

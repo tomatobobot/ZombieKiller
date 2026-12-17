@@ -31,7 +31,6 @@ class HudCanvas {
     this.ctx.clearRect(0, 0, this.width, this.height);
   }
 
-  addCombo() { this.comboCount += 1; this.comboTimer = 2.0; }
 
   spawnFloater(x, y, z, text, color = '#FFFFFF', size = 18, life = 0.85) {
     const label = floaterLabel(text);
@@ -62,7 +61,8 @@ class HudCanvas {
     ctx.clearRect(0, 0, this.width, this.height);
     if (!state || !state.active) return;
 
-    if (this.comboTimer > 0) { this.comboTimer -= dt; if (this.comboTimer <= 0) this.comboCount = 0; }
+    this.comboCount=state.firepower?.chain || 0;
+    this.comboTimer=Math.max(0,(state.firepower?.until || 0)-state.elapsed);
     if (state.camera && state.player) {
       if(state.gate || state.guide) this._drawLaneGuide(ctx,state);
       if(state.countdown>0) this._drawStartLights(ctx,state.countdown);
@@ -87,8 +87,13 @@ class HudCanvas {
 
     if (!state.expeditionActive) this._drawBridgeProgress(ctx, state);
     if (state.boss && !state.boss.dead && state.bossVisible) this._drawBossBar(ctx, dt, state.boss, Math.max(94, (state.hudTopInset || 62) + 22));
-    if (this.comboCount >= 3) this._drawCombo(ctx, this.comboCount, this.comboTimer / 2.0);
-    if (state.elapsed < 2 && !this.dragHintShown) this._drawDragHint(ctx, state.elapsed, state.radioActive);
+    if (this.comboCount >= 3 && !state.bossVisible) this._drawCombo(ctx, this.comboCount, this.comboTimer / 2.0);
+    if(state.firepower?.teaching) {
+      ctx.save();ctx.font=`bold 17px ${UI_FONT}`;ctx.textAlign='center';
+      ctx.fillStyle='#091a2de6';ctx.fillRect(this.width/2-108,this.height*.64-22,216,36);
+      ctx.fillStyle='#a2f9ff';ctx.fillText('危险逼近，按闪避或 Shift',this.width/2,this.height*.64+2);
+      ctx.restore();
+    } else if (state.elapsed < 2 && !this.dragHintShown) this._drawDragHint(ctx, state.elapsed, state.radioActive);
     else this.dragHintShown = true;
   }
 
@@ -191,6 +196,19 @@ class HudCanvas {
       const g = ctx.createLinearGradient(x, 0, x + barW, 0);
       g.addColorStop(0, '#FF2A55'); g.addColorStop(1, '#FF8A2B');
       roundRect(ctx, x + 2, y + 2, Math.max(8, (barW - 4) * hpRatio), barH - 4, 7); ctx.fillStyle = g; ctx.fill();
+    }
+    if(boss.parts) {
+      ctx.fillStyle='#fff6cd';ctx.font=`bold 11px ${UI_FONT}`;
+      for(const fraction of [.7,.35]) ctx.fillRect(x+barW*fraction,y+2,2,barH-4);
+      if(boss.parts.phase>1) {
+        const names=['停火','减伤','核心 ×1.5'];
+        boss.parts.parts.forEach((part,i)=>{
+          ctx.fillStyle=part.color;ctx.strokeStyle='#101928';ctx.lineWidth=3;
+          const label=part.remaining?part.name+' '+Math.ceil(part.remaining*100)+'%':names[i];
+          ctx.strokeText(label,x+barW*(i+.5)/3,y+barH/2+4);
+          ctx.fillText(label,x+barW*(i+.5)/3,y+barH/2+4);
+        });
+      } else ctx.fillText('70% 时瞄准亮点',this.width/2,y+barH/2+4);
     }
     if (boss.shoulder?.exposed) {
       const width = Math.min(92, barW / 3);

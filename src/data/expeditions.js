@@ -45,6 +45,8 @@ function upgradeChoices(chapterId, index, seed = 0, owned = []) {
   if(index===0) {
     const start=mod(seed,BUILD_CORES.length);
     const ordered=BUILD_CORES.slice(start).concat(BUILD_CORES.slice(0,start)).filter(id=>!owned.includes(id));
+    const match=owned.map(id=>BUILD_PAIRS[id]).find(id=>id && !owned.includes(id));
+    if(match && ordered.length<3) ordered.unshift(match);
     for(const fallback of hand) if(ordered.length<3 && !ordered.includes(fallback)) ordered.push(fallback);
     return ordered.slice(0,3);
   }

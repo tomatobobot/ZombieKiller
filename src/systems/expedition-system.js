@@ -3,6 +3,7 @@ import { ENCOUNTERS, UPGRADES, encounterPlan, upgradeChoices } from '../data/exp
 import { BUILD_CORES } from '../data/builds.js';
 import { RouteChoiceSystem } from './route-choice-system.js';
 import {CrossingSystem} from './crossing-system.js';
+import {LastStand} from './last-stand.js';
 import { RouteDirector } from './route-director.js';
 import { RouteEventSystem } from './route-event-system.js';
 import { grantSupport } from './support-rewards.js';
@@ -13,10 +14,10 @@ import {disposeBranch} from '../rendering/dispose.js';
 import {Audio} from '../platform/audio.js';
 
 class ExpeditionSystem {
-  constructor(game) { this.game = game; this.crossing=new CrossingSystem(game); this.route=new RouteDirector(game); this.branches=new RouteChoiceSystem(game); this.events=new RouteEventSystem(game); this.clear(); }
+  constructor(game) { this.game = game;this.lastStand=new LastStand(game); this.crossing=new CrossingSystem(game); this.route=new RouteDirector(game); this.branches=new RouteChoiceSystem(game); this.events=new RouteEventSystem(game); this.clear(); }
 
   clear() {
-    this.crossing.clear();
+    this.crossing.clear();this.lastStand.clear();
     this.openingCore=null;
     this.stages = []; this.active = null; this.pendingChoices = [];
     this.elapsed = 0; this.wave = 0; this.enemies = []; this.clearStrikes();
@@ -87,6 +88,7 @@ class ExpeditionSystem {
   update(dt) {
     const {game}=this;
     if(game.fsm.currentStateId!=='PLAYING' || !game.player || game.player.count<=0) return;
+    if(game.challenge?.arena) {game.challenge.update(game,dt);return;}
     if(this.openingCore && game.runTime>=12) {
       const core=this.openingCore;this.openingCore=null;
       if(grantSupport(game,UPGRADES[core].effects)) {
@@ -123,6 +125,7 @@ class ExpeditionSystem {
     }
     if(game.fsm.currentStateId==='PLAYING') {
       this.events.update(dt,!!(this.active || this.branches.active));
+      this.lastStand.update(this.active || this.branches.active || this.route.restTimer>0);
       this.route.update(dt,this.active || this.branches.active);
     }
   }
@@ -187,6 +190,10 @@ class ExpeditionSystem {
   choose(id) {
     if(this.game.fsm.currentStateId!=='CHOOSING' || !this.pendingChoices.includes(id) || this.game.player.count<=0) return false;
     if(!grantSupport(this.game,UPGRADES[id].effects)) return false;
+    if(this.game.challenge?.id==='rush') {
+      this.game.challenge.next(this.game,id);
+      return true;
+    }
     (this.rewardContext==='branch'?this.bonusSelected:this.selected).push(id);this.pendingChoices=[];this.rewardContext=null;
     this.game.fsm.changeState('PLAYING');
     this.game.threeCanvas.focus?.();
@@ -197,6 +204,12 @@ class ExpeditionSystem {
   syncHud() {
     const {game}=this;
     const progress=Math.min(100,Math.max(0,game.player.z/game.currentChapter.length*100));
+    if(game.challenge?.arena) {
+      const c=game.challenge;
+      game.ui.syncExpedition({title:c.title,detail:c.id==='defense'?game.enemies.length+' 敌':'瞄准亮点',kind:'elite',
+        progress:c.id==='defense'?c.wave*5:c.round*100/3,upcoming:true,completed:c.round});
+      return;
+    }
     const hint=!this.active && ((!this.branches.active && this.events.hint()) || this.branches.hint());
     if(hint) {game.ui.syncExpedition({...hint,progress,completed:this.completed});return;}
     const stage=this.active || this.stages.find(s=>s.state!=='done');

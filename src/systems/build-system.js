@@ -76,7 +76,7 @@ class BuildSystem {
     }
     this.game.combat.damageEnemy(enemy,damage,
       bullet.cold?Math.min(bullet.slowFactor ?? 1,0.6):bullet.slowFactor,
-      bullet.cold?Math.max(bullet.slowDuration || 0,2):bullet.slowDuration,bullet.armorPierce || 0);
+      bullet.cold?Math.max(bullet.slowDuration || 0,2):bullet.slowDuration,bullet.armorPierce || 0,bullet);
     if(bullet.knockback && !secondary && !enemy.dead && !enemy.isBoss && !enemy.movementLocked) {
       enemy.z+=bullet.knockback;enemy.group.position.z=enemy.z;
       this.game.combat.index.enemies.relocate(enemy);

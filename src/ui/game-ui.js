@@ -5,6 +5,8 @@ import { UpgradeCanvas } from './upgrade-picker.js';
 import { InterfaceCanvas } from './interface-canvas.js';
 import { mountInterfaceAccessibility } from './interface-accessibility.js';
 import { noticeVisual } from './combat-feedback.js';
+import {BUILD_CARDS} from '../data/builds.js';
+import {openCenter,controlIds,centerAction} from './command-center.js';
 import { replayPage } from './campaign-replay.js';
 
 const DOM_IDS = {
@@ -16,6 +18,7 @@ const DOM_IDS = {
   weaponToast:'weapon-toast',
   startOverlay:'start-overlay', startStageBadge:'start-stage-badge', difficultyPills:'difficulty-pills',
   btnStartSelected:'btn-start-selected', btnLobbyMute:'btn-lobby-mute',
+  btnBase:'btn-base',btnChallenges:'btn-challenges',centerPanel:'center-panel',
   btnCampaign:'btn-campaign', btnCampaignBack:'btn-campaign-back', campaignReplay:'campaign-replay',
   pauseModal:'pause-modal', pauseInfo:'pause-level-info', btnResume:'btn-resume',
   btnRestartPaused:'btn-restart-paused', btnLobbyPaused:'btn-lobby-paused',
@@ -52,6 +55,13 @@ class GameUI {
     this.events.listen(this.dom.btnMute, 'click', () => toggleMute());
     this.events.listen(this.dom.btnLobbyMute, 'click', toggleMute);
     this.events.listen(this.dom.btnFormation, 'click', () => this.game.player?.toggleFormation());
+    this.events.listen(this.dom.btnBase,'click',()=>openCenter(this));
+    this.events.listen(this.dom.btnChallenges,'click',()=>openCenter(this,2));
+    this.centerControls={};
+    for(const id of controlIds) {
+      const node=this.centerControls[id]=document.getElementById('center-'+id);
+      this.events.listen(node,'click',()=>centerAction(this,id));
+    }
     this.events.listen(this.dom.btnCampaign,'click',()=>this.openCampaign());
     this.events.listen(this.dom.btnCampaignBack,'click',()=>this.campaignBack());
     this.campaignControls=Array.from({length:10},(_,i)=>{
@@ -77,7 +87,9 @@ class GameUI {
     for (const btn of [this.dom.btnHome, this.dom.btnLobbyPaused, this.dom.btnResultLobby]) {
       this.events.listen(btn, 'click', () => this.game.fsm.changeState('LOBBY'));
     }
-    this.events.listen(this.dom.btnNextLevel, 'click', () => this.game.startChapter((this.game.currentChapter.id % CONFIG.CHAPTERS.length) + 1));
+    this.events.listen(this.dom.btnNextLevel, 'click', () => {
+      if(!this.game.challenge) this.game.startChapter((this.game.currentChapter.id % CONFIG.CHAPTERS.length) + 1);
+    });
     if (this.dom.btnSkill) this.events.listen(this.dom.btnSkill, 'click', e => { e.stopPropagation(); this.game.combat.activateSkill(); });
     this.events.listen(this.dom.btnDodge, 'click', e => { e.stopPropagation(); this.game.dodge.trigger(); });
   }
@@ -123,6 +135,7 @@ class GameUI {
     if (screen !== 'choosing') this.upgradePicker.hide();
     this.dom.upgradeModal.classList.toggle('hidden', screen !== 'choosing');
     this.dom.startOverlay.classList.toggle('hidden', screen !== 'lobby');
+    this.dom.centerPanel.classList.toggle('hidden',screen!=='center');
     this.dom.campaignReplay.classList.toggle('hidden',screen!=='campaign');
     this.dom.sceneProgress.classList.toggle('hidden', screen !== 'loading');
     this.dom.topHud.classList.toggle('hidden', !this.battleScreen);
@@ -198,8 +211,19 @@ class GameUI {
   showResult(isVictory) {
     const rating = this.game.performance.result || this.game.performance.snapshot(isVictory);
     const {player,currentChapter,runGold,runTime,rescuedRoles,survivors,kills,endless}=this.game;
+    const {firepower,challenge,builds,expedition}=this.game;
+    const path=BUILD_CARDS[[...builds.modules].at(-1)]?.name || firepower.weapon.name;
+    const hint=challenge?.id==='defense'?'优先消灭逼近防线的敌人':
+      rating.mainLoss?.source==='撞击'?'横移避开近身敌人，留好闪避':
+      !isVictory && this.game.bossEngaged?'集中攻击亮点，躲开地面预警':
+      rescuedRoles.length<survivors.length?'接近彩色救援环，提高救援率':
+      rating.hits>2?'用闪避穿过预警区，减少受击':
+      !challenge?.arena && expedition.completed<3?'完成途中遭遇，提高任务分':
+      rating.killRate<90?'切换圆阵，清理两侧漏网敌人':'精准闪避后，下一轮齐射伤害更高';
     const result=this.resultView={
-      victory:isVictory,rating,kills:kills+(endless?.kills || 0),maxSquad:Math.max(player?.maxReachedCount || 0,endless?.maxSquad || 0),
+      path,hint,leader:firepower.leader,streak:firepower.best,
+      challenge:challenge?.title,points:challenge?.score,meters:Math.floor(player.z),
+      victory:isVictory,rating,kills:kills+(endless?.kills || 0),maxSquad:Math.max(player?.maxReachedCount || 0,endless?.maxSquad || 0,challenge?.maxSquad || 0),
       gold:(endless?.gold || 0)+(isVictory?runGold:Math.floor(runGold*.5)),time:`${(runTime+(endless?.seconds || 0)).toFixed(1)}s`,
       rescues:`${rescuedRoles.length+(endless?.rescues || 0)} / ${survivors.length+(endless?.survivors || 0)}`,
       distance:endless && `∞ ${endless.distance(this.game)} m · 最佳 ${this.game.saveData.endlessBest?.[this.game.selectedDifficulty] || 0} m`,
@@ -208,6 +232,7 @@ class GameUI {
     this.showScreen('result');
     this.dom.resultBox.classList.toggle('victory', isVictory);
     this.dom.resultBox.classList.toggle('defeat', !isVictory);
+    this.dom.resultBox.ariaLabel+='，最高连杀 '+result.streak+'，'+path+'，'+hint+(challenge?'，'+challenge.name+'，'+challenge.score+' 分':'');
     this.dom.resultBadge.textContent = isVictory ? 'VICTORY' : 'DEFEAT';
     this.dom.resultTitle.textContent = `${isVictory ? '胜利通关！' : '落地成盒'} · ${rating.grade}`;
     const loss=rating.mainLoss?`，主要减员 ${rating.mainLoss.source} ${rating.mainLoss.units} 人`:'';
@@ -222,7 +247,7 @@ class GameUI {
     this.dom.resTime.textContent = result.time;
     this.dom.resRescues.textContent = result.rescues;
     this.dom.btnNextLevel.textContent = result.nextLabel;
-    this.dom.btnNextLevel.classList.toggle('hidden', !isVictory);
+    this.dom.btnNextLevel.classList.toggle('hidden', !isVictory || !!challenge);
   }
 
   showToast(badge, title, desc) {
@@ -266,8 +291,8 @@ class GameUI {
     publish(dom.btnMute,'ariaLabel',audio);publish(dom.btnLobbyMute,'ariaLabel',audio);
     if(this.screen==='loading') publish(dom.sceneProgress,'value',this.loadingPercent);
     if(!p || !this.battleScreen) return;
-    const weapon=CONFIG.WEAPONS[p.weaponId] || CONFIG.WEAPONS.PuTongiNanAK;
-    const stage=g.endless?`∞ ${g.endless.distance(g)} m`:`第 ${g.currentChapter.id} 关`;
+    const weapon=g.firepower.weapon;
+    const stage=g.challenge?g.challenge.title:g.endless?`∞ ${g.endless.distance(g)} m`:`第 ${g.currentChapter.id} 关`;
     const stats=`${stage}，${diff.name}，队员 ${p.count}，金币 ${g.runGold}，${weapon.name}，护盾 ${p.shield}，无人机 ${p.droneCount}，救援 ${g.rescuedRoles.length}/${g.survivors.length}`;
     publish(dom.topHud,'ariaLabel',stats);
     if(this.rosterVisible) {

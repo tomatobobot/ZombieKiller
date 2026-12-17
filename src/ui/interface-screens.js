@@ -1,3 +1,4 @@
+import {drawCenter,progressLabel} from './command-center.js';
 import {CONFIG} from '../data/config.js';
 import {Audio} from '../platform/audio.js';
 import {panel,text,dim} from './canvas-paint.js';
@@ -61,8 +62,13 @@ function drawInterfaceScreen(view) {
     text(ctx,w<600?'左右拖动移动':'拖动 / A D 移动 · Shift 闪避',cx,r.start.y+r.start.h+18,11,'#a5bdcc','center');
     Object.values(CONFIG.DIFFICULTIES).forEach((diff,i)=>view.button(r.difficulty[i],`difficulty-${diff.id}`,diff.name,{color:diff.color,selected:g.selectedDifficulty===diff.id,run:()=>view.difficulty(diff.id)}));
     drawQuality(view,r.quality);view.button(r.mute,'btnLobbyMute',Audio.muted?'静音':'音效');
-    view.button(r.replay,'btnCampaign','战区回放');return;
+    view.button(r.replay,'btnCampaign','战区回放');
+    view.button(r.base,'btnBase','基地');
+    view.button(r.modes,'btnChallenges','挑战 / ∞',{color:'#ffe29b'});
+    if(!l.short && r.start.y>r.titleY+107) text(ctx,progressLabel(g),cx,r.start.y-22,12,'#ffdf91','center');
+    return;
   }
+  if(ui.screen==='center') return drawCenter(view);
   if(ui.screen==='campaign') {
     const {panel:box,cells,back}=l.campaign,{title,entries,hasCleared}=ui.campaign;
     dim(ctx,w,h,.65);panel(ctx,box,'#102632f5','#739EAC88',10);
@@ -80,7 +86,9 @@ function drawInterfaceScreen(view) {
     if(!ui.pauseVisible) return;
     dim(ctx,w,h,.67);const r=l.pause;panel(ctx,r.panel,'#0e2532f5','#79acba66',10);
     text(ctx,'游戏暂停',cx,r.panel.y+23,20,'#e8f5fa','center',700);
-    text(ctx,g.currentChapter.name,cx,r.panel.y+44,11,'#a1becd','center');
+    const power=g.firepower;
+    const next=power.tier===2?'终极形态':g.challenge?.id==='rush'?'击破首领后选卡':'再击杀 '+((power.tier?75:25)-power.progress)+' 个进化';
+    text(ctx,power.weapon.name+' · '+next,cx,r.panel.y+44,11,'#a1becd','center');
     for(const [i,id,label] of [[0,'btnResume','继续战斗'],[1,'btnRestartPaused','重新开始'],[2,'btnLobbyPaused','返回大厅']]) view.button(r.buttons[i],id,label,{selected:i===0});
     drawQuality(view,r.quality);return;
   }
@@ -89,14 +97,19 @@ function drawInterfaceScreen(view) {
     dim(ctx,w,h,.72);const r=l.result,accent=victory?'#b3e6c1':'#f3b3a1';
     panel(ctx,r.panel,'#102632f5',accent+'88',10);text(ctx,`${victory?'突围成功':'重新集结'} · ${rating.grade}`,cx,r.panel.y+27,23,accent,'center',750);
     const best=g.saveData.bestRatings?.[`${g.currentChapter.id}:${g.selectedDifficulty}`];
-    const subtitle=ui.resultView.distance || `${g.currentChapter.name}${best===undefined?'':` · 最佳 ${gradeFor(best)}`}`;
-    text(ctx,subtitle,cx,r.panel.y+50,11,'#9bbaca','center');
-    const values=[['击杀',kills],['最大队伍',maxSquad],['金币',gold],['用时',time],['救援',rescues],['受击 / 击倒率',`${rating.hits} / ${rating.killRate}%`]];
+    const report=ui.resultView;
+    const subtitle=report.challenge?report.challenge+' · '+report.points+' 分':ui.resultView.distance || `${g.currentChapter.name}${best===undefined?'':` · 最佳 ${gradeFor(best)}`}`;
+    text(ctx,subtitle+(victory || report.challenge || ui.resultView.distance?'':' · '+report.meters+' m'),cx,r.panel.y+50,11,'#9bbaca','center');
+    const values=[['击杀',kills],['最大队伍',maxSquad],['金币',gold],['用时',time],g.challenge?.arena?['积分',report.points]:['救援',rescues],['受击 / 击倒率',`${rating.hits} / ${rating.killRate}%`]];
     values.forEach(([label,value],i)=>{const box=r.metrics[i];text(ctx,label,box.x+8,box.y+10,r.wide?9:11,'#91adbc');text(ctx,value,box.x+8,box.y+29,r.wide?13:15,'#e0f0f5','left',650);});
     const loss=rating.mainLoss;
     const summary=loss?`主要减员 ${loss.source} · ${loss.units} 人`:'本局无减员';
-    text(ctx,`${summary}   精准闪避 ${rating.perfectDodges} 次`,cx,r.panel.y+(r.wide?159:215),11,'#B9D6DE','center');
-    const items=victory?[['btnNextLevel',nextLabel],['btnRetry','再来一局'],['btnResultLobby','返回大厅']]:[['btnRetry','再来一局'],['btnResultLobby','返回大厅']];
+    const row=r.panel.y+(r.wide?120:187),gap=(r.buttons[0].y-row-10)/3;
+    const feedback=[summary+'   精准闪避 '+rating.perfectDodges+' 次',
+      report.path+' · '+report.streak+' 连杀'+(report.leader?' · '+report.leader:''),
+      report.hint,progressLabel(g)];
+    feedback.forEach((line,i)=>text(ctx,line,cx,row+i*gap,11,i===2?'#ffe39f':'#b9d6de','center'));
+    const items=victory && !report.challenge?[['btnNextLevel',nextLabel],['btnRetry','再来一局'],['btnResultLobby','返回大厅']]:[['btnRetry','再来一局'],['btnResultLobby','返回大厅']];
     items.forEach(([id,label],i)=>view.button(r.buttons[i],id,label,{selected:i===0,color:accent}));
   }
 }

@@ -1,3 +1,4 @@
+import {controlIds} from './command-center.js';
 // Canvas fallback content supplies real, named controls to keyboard and screen readers.
 // It has no visible layout; the renderer owns every game panel and hit rectangle.
 function mountInterfaceAccessibility() {
@@ -28,7 +29,9 @@ function mountInterfaceAccessibility() {
   const toast=group('weapon-toast','拾取通知');toast.role='status';toast.ariaLive='polite';
   const skill=group('skill-dock','战斗操作');buttons(skill,[['btn-dodge','横向闪避'],['btn-skill','轨道轰炸']]);
   const lobby=group('start-overlay','出发准备');node('h1','start-title',lobby,'桥梁突围');node('span','start-stage-badge',lobby);
-  buttons(lobby,[['btn-start-selected','出发'],['btn-lobby-mute','音效'],['btn-campaign','战区回放']]);node('div','difficulty-pills',lobby);quality(lobby,'lobby');
+  buttons(lobby,[['btn-start-selected','出发'],['btn-lobby-mute','音效'],['btn-campaign','战区回放'],['btn-base','基地与专家'],['btn-challenges','挑战与无尽']]);node('div','difficulty-pills',lobby);quality(lobby,'lobby');
+  const center=group('center-panel','指挥部');
+  buttons(center,controlIds.map(id=>['center-'+id,'指挥部']));
   const campaign=group('campaign-replay','战区回放');
   buttons(campaign,[['btn-campaign-back','返回'],...Array.from({length:10},(_,i)=>[`campaign-cell-${i}`,'关卡'])]);
   const pause=group('pause-modal','游戏暂停');pause.role='dialog';pause.ariaModal='true';node('h2','pause-title',pause,'游戏暂停');node('p','pause-level-info',pause);

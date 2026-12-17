@@ -7,8 +7,8 @@ import {drawRouteIndicator} from './route-indicator.js';
 
 function drawBattleInterface(view,interactive) {
   const {ctx,layout:l,game:g,ui}=view,p=g.player;if(!p) return;
-  const diff=g.activeDiff || g._getDiff(),weapon=CONFIG.WEAPONS[p.weaponId] || CONFIG.WEAPONS.PuTongiNanAK;
-  const stage=g.endless?`∞ ${g.endless.distance(g)} m · ${diff.name}`:`第 ${g.currentChapter.id}/${CONFIG.TOTAL_CHAPTERS} · ${diff.name}`;
+  const diff=g.activeDiff || g._getDiff(),weapon=g.firepower.weapon;
+  const stage=g.challenge?g.challenge.title+' · '+diff.name:g.endless?`∞ ${g.endless.distance(g)} m · ${diff.name}`:`第 ${g.currentChapter.id}/${CONFIG.TOTAL_CHAPTERS} · ${diff.name}`;
   const chips=[[stage,148,'#e1edf4'],[`× ${p.count}`,52,'#a8d9ff'],[`● ${g.runGold}`,60,'#f2d595'],[`救 ${g.rescuedRoles.length}/${g.survivors.length}`,64,'#9ae3c9'],[weapon.name,120,weapon.color]];
   if(p.shield>0) chips.push([`◇ ${p.shield}`,44,'#9bd6ff']);if(p.droneCount>0) chips.push([`机 ${p.droneCount}`,44,'#8de8e3']);
   if(l.narrow) {
@@ -19,8 +19,18 @@ function drawBattleInterface(view,interactive) {
   } else {
     let x=l.left;for(const [label,w,color] of chips) {panel(ctx,{x,y:l.top,w,h:36},'#0b2030d9','#6a94ad44',5);text(ctx,label,x+w/2,l.top+18,12,color,'center',600);x+=w+6;}
   }
+  if(g.challenge?.id!=='rush') {
+    const power=g.firepower;
+    const bar=l.narrow?{x:l.stats.x+8,y:l.stats.y+62,w:l.stats.w-16}:{x:l.left+354,y:l.top+33,w:108};
+    ctx.fillStyle='#355262';ctx.fillRect(bar.x,bar.y,bar.w,2);
+    ctx.fillStyle=power.tier===2?'#ffcb62':'#78e6cc';
+    const progress=power.tier===2?1:power.tier===1?(power.progress-25)/50:power.progress/25;
+    ctx.fillRect(bar.x,bar.y,bar.w*progress,2);
+  }
   const actions=[['btnFormation',p.formationMode==='circle'?'圆阵':'三角','切换阵形'],['btnMute',Audio.muted?'静音':'音效','音效开关'],['btnPause','Ⅱ','暂停'],['btnHome','⌂','返回大厅']];
   actions.forEach(([id,label,aria],i)=>{view.button(l.actions[i],id,label,{register:interactive,disabled:i===0 && p.formationCooldown>0});if(interactive) view.hits.at(-1).label=aria;});
+  const formation=l.actions[0];
+  text(ctx,p.formationMode==='circle'?'范围':'穿甲',formation.x+22,formation.y+35,9,'#93d4e7','center');
   if(p.formationCooldown>0) {const r=l.actions[0];ctx.fillStyle='#8dd6e8';ctx.fillRect(r.x+5,r.y+r.h-4,(r.w-10)*(1-p.formationCooldown/FORMATION_COOLDOWN),2);}
   const mission=ui.expeditionView;
   if(mission && ui.expeditionVisible) {
@@ -52,16 +62,22 @@ function drawBattleInterface(view,interactive) {
         lines.forEach((line,i)=>text(ctx,line,labelX,labelY+(i-(lines.length-1)/2)*13,11,'#dcf3ed'));
       }
     }
+    const hint=mission?.routeVisual==='fork' ? (mission.selected==='supply'?'补给  +6人  +2盾  +20充能':'清除精英与护卫 · 额外选卡') : g.expedition.lastStand.hint;
+    if(hint) {
+      const x=l.centerX,y=l.dock[0].y-20;
+      panel(ctx,{x:x-101,y:y-12,w:202,h:24},'#0c2437ed','#8fb3bc');
+      text(ctx,hint,x,y,12,'#fff0bb','center',600);
+    }
     const dodgeDisabled=ui.dodgeDisabled,pct=Math.min(100,Math.max(0,Math.floor(g.skillEnergy)));
     view.button(l.dock[0],'btnDodge',g.subFsm.currentStateId==='FLYING'?'滑翔中':g.dodge.cooldown>0?`${g.dodge.cooldown.toFixed(1)}秒`:'闪避',{color:'#94deed',disabled:dodgeDisabled});
-    if(g.dodge.counterTimer>0) {const r=l.dock[0];ctx.strokeStyle='#ffe29b';ctx.lineWidth=2;ctx.strokeRect(r.x+2,r.y+2,r.w-4,r.h-4);text(ctx,'↗',r.x+r.w-12,r.y+11,14,'#ffe29b','center',700);}
+    if(g.dodge.counterTimer>0) {const r=l.dock[0];ctx.strokeStyle='#ffe29b';ctx.lineWidth=2;ctx.strokeRect(r.x+2,r.y+2,r.w-4,r.h-4);text(ctx,'反击 '+g.dodge.counterTimer.toFixed(1)+'s',r.x+r.w/2,r.y+39,10,'#ffe29b','center',700);}
     const bomb=l.dock[1];view.button(bomb,'btnSkill',pct>=100?'轰炸':`${pct}%`,{icon:'battery',color:'#f5d491',disabled:pct<100});
     ctx.fillStyle=pct>=100?'#f5d491':'#7aa4bb';ctx.fillRect(bomb.x+8,bomb.y+bomb.h-5,(bomb.w-16)*pct/100,2);
   }
 }
 
 function drawMissionCard(ctx,assets,layout,mission) {
-  const compact=layout.narrow && mission.upcoming;
+  const compact=mission.upcoming && (layout.narrow || mission.title.startsWith('守桥'));
   const r={...layout.objective,h:compact?34:mission.routeEvent?64:50};panel(ctx,r,'#0d2330df','#75b6bf55');
   const picture=compact?{x:r.x+7,y:r.y+4,w:24,h:24}:{x:r.x+7,y:r.y+8,w:32,h:32};
   if(Number.isInteger(mission.artCell)) frontierImage(ctx,assets,mission.artCell,picture);

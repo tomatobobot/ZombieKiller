@@ -79,6 +79,7 @@ class BulletPool {
     b.vx = opts.vx ?? 0;
     b.vz = opts.vz ?? 44;
     b.dmg = opts.dmg ?? 10;
+    b.source=opts.source || null;b.critical=!!opts.critical;
     b.life = opts.life ?? 1.25;
     b.pierceLeft = opts.pierce ?? 1;
     b.splashRadius = opts.splashRadius ?? 0;

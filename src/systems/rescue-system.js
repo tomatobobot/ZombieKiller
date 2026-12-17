@@ -51,6 +51,7 @@ class RescueSystem {
     if (!this.game.player || this.game.player.count <= 0 || !npc.rescue()) return;
     this.game.rescuedRoles.push(npc.role);
     grantSupport(this.game, npc.spec.effects);
+    if(!this.game.challenge) this.game.skillEnergy=Math.min(100,this.game.skillEnergy+5*(this.game.saveData.base?.clinic || 0));
     Audio.playGatePositive();
     this.game.vfx.shockwave(npc.x, 0.1, npc.z, npc.spec.color, 2.6, 0.4);
     this.game.hud.spawnFloater(npc.x, 2.5, npc.z, `${npc.spec.name}归队!`, npc.spec.color, 20, 1.1);
@@ -67,7 +68,7 @@ class RescueSystem {
         npc.notified = true;
         this.game.ui.showRadio(npc, false);
       }
-      const reach = Math.min(1.85, 0.8 + this.game.player.getRadius() * 0.5);
+      const reach = this.game.tutorial && npc===this.game.survivors[0] ? 2.4 : Math.min(1.85, 0.8 + this.game.player.getRadius() * 0.5);
       if (this.game.player.y < 1.2 && Math.abs(dz) < 1.7 && Math.abs(npc.x - this.game.player.x) < reach) this.rescue(npc);
     }
   }
