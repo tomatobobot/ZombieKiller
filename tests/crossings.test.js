@@ -49,18 +49,113 @@ test('moving obstacle contacts are swept, one-shot, and the broken deck can be b
   for(const [i] of PASSAGES.entries()) {
     const {system,c,p}=begin(i+1);
     move(system,c.x,c.z+1,c.z-6);
-    assert.equal(p.count,7,c.kind);
+    const remaining=8-[3,2,1,2][i];
+    assert.equal(p.count,remaining,c.kind);
     p.invulnTimer=0;
     move(system,c.x,c.z+1.1);
-    assert.equal(p.count,7);
+    assert.equal(p.count,remaining);
     move(system,c.deckX,c.padZ);
     assert.equal(system.locked,false);
     move(system,0,c.deckZ-4);
     assert.ok(system.view.deck.rotation.x>.5);
     assert.deepEqual(game.world.roadOpening.toArray(),[c.deckX,c.deckZ,c.width*.47,DECK_LENGTH*.5]);
     move(system,c.x,c.deckZ);
-    assert.equal(p.count,7);
+    assert.equal(p.count,remaining);
     assert.equal(system.hitDeck,false);
+  }
+});
+
+function fifth(count=20) {
+  const state=begin(5);
+  assert.equal(state.c.kind,'rail');
+  state.p.addUnits(count-state.p.count);
+  return state;
+}
+
+test('chapter 5 train hits real formation edges, warns in advance, and leaves an escape lane',()=>{
+  for(const formation of ['circle','triangle']) {
+    const {system,c,p}=fifth();
+    if(formation==='triangle') {p.toggleFormation();p.update(.1,0,5.6);}
+    move(system,0,c.z-c.lead+.05);
+    assert.ok(system.view.railGlow.visible && system.warned);
+    assert.match(system.hint,/高铁/);
+    // The center alone would miss by 16 cm in either track orientation.
+    for(let z=c.z-2;z<c.z+8;z+=.17) move(system,0,z,z-.17);
+    assert.ok(system.hitObstacle && p.count>=17 && p.count<=19);
+    assert.equal(game.performance.hits,1);
+    assert.match(game.hud.floaters.at(-1).text,/高铁擦碰/);
+    assert.equal(system.view.railGlow.visible,false);
+    const safe=fifth(100);
+    move(safe.system,-Math.sign(safe.c.x)*3.6,safe.c.z+6,safe.c.z-6);
+    assert.equal(safe.p.count,100);assert.equal(safe.system.hitObstacle,false);
+  }
+});
+
+test('rail head-on cost is 30% rounded up with a floor of three, resolving only once even during a monster cooldown',()=>{
+  for(const [n,lost] of [[2,2],[8,3],[20,6],[21,7],[100,30]]) {
+    const {p,system,c}=fifth(n);
+    p.invulnTimer=.28;
+    move(system,c.x,c.z+.1,c.z-2);
+    assert.equal(p.count,n-lost);
+    assert.deepEqual(game.performance.snapshot(false).mainLoss,{source:'高铁正撞',units:lost});
+    assert.equal(game.hud.floaters.at(-1).text,'高铁正撞 −'+lost+'人');
+    assert.ok(game.shakeMag>.4);
+    p.invulnTimer=0;move(system,c.x,c.z+4);assert.equal(p.count,n-lost);
+    if(p.count) {
+      const body=p.visualUnits[0].userData.bodyGroup;
+      p.update(.18,.18,5.6);assert.ok(body.position.y>.8);
+      p.update(.5,.68,5.6);assert.ok(Math.abs(body.position.y)<.02);
+    }
+  }
+});
+
+test('train shield, flight and timed dodge outcomes stay distinct and bonus energy is capped',()=>{
+  for(const [shield,expected,left] of [[1,17,0],[2,20,0],[3,20,1]]) {
+    const {p,c,system}=fifth();
+    p.shield=shield;move(system,c.x,c.z,c.z-2);
+    assert.equal(p.shield,left);assert.equal(p.count,expected);
+    assert.equal(game.performance.blocks,Number(shield>=2));
+    assert.match(game.hud.floaters.at(-1).text,shield>=2?/高铁格挡 护盾 −2/:/盾−1/);
+  }
+  for(const [elapsed,start,expected] of [[.05,0,32],[.05,90,100],[.17,0,0]]) {
+    const {p,c,system}=fifth();
+    game.skillEnergy=start;p.shield=2;
+    assert.ok(game.dodge.trigger(-Math.sign(c.x)));game.dodge.update(elapsed);
+    move(system,c.x,c.z,c.z-2);move(system,c.x,c.z+2);
+    assert.equal(p.count,20);assert.equal(p.shield,2);assert.equal(game.skillEnergy,expected);
+    assert.equal(game.dodge.perfectCount,Number(elapsed<=DODGE.perfectWindow));
+  }
+  const {p,c,system}=fifth();p.y=2;
+  move(system,c.x,c.z+7,c.z-5);
+  assert.equal(p.count,20);assert.equal(system.hitObstacle,false);
+});
+
+test('a moving train clears zombies ahead of the player, with normal kill credit and no repeated rewards',()=>{
+  const {p,c}=fifth();
+  for(const e of game.enemies) if(!e.isBoss) e.kill();
+  p.z=c.z-4;p.x=p.targetX=-c.x;
+  const z=c.z+12;
+  const victim=game.levels.spawnEnemy('LittleEnemy',c.x,z);
+  const elite=game.levels.spawnMiniBoss(c.x,z+1);
+  const safe=game.levels.spawnEnemy('LittleEnemy',-c.x,z);
+  game.interactions.update(1/60,5.6,p.x,p.z-3);
+  assert.ok(victim.combatDefeated && elite.combatDefeated);
+  assert.ok(!safe.dead && !game.boss.dead);
+  const gold=game.runGold;
+  assert.equal(game.kills,2);assert.equal(game.firepower.chain,2);
+  game.interactions.update(1/60,5.6,p.x,p.z);
+  assert.equal(game.kills,2);assert.equal(game.runGold,gold);
+});
+
+test('other crossings distinguish the press, cold surge, tractor, and open deck',()=>{
+  for(const [id,loss,label] of [[2,6,'冲压机'],[3,1,'涌水'],[4,4,'牵引车']]) {
+    const {system,c,p}=begin(id);
+    p.addUnits(40-p.count);
+    move(system,c.x,c.z,c.z-4);
+    assert.equal(p.count,40-loss);assert.equal(game.performance.damageSources.get(label),loss);
+    if(id===3) assert.equal(p.chillTimer,1.5);
+    p.invulnTimer=0;move(system,c.deckX,c.deckZ,c.deckZ-5);
+    assert.equal(game.performance.damageSources.get('断桥'),Math.ceil((40-loss)/10));
   }
 });
 

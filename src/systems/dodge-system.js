@@ -46,8 +46,9 @@ class DodgeSystem {
     } else p.dodgeX=null;
   }
   avoidsDamage() {return this.active && this.elapsed<=DODGE.invulnerability;}
+  get inPerfectWindow() {return this.active && this.elapsed<=DODGE.perfectWindow;}
   evade() {
-    if(!this.active || this.rewarded || this.elapsed>DODGE.perfectWindow) return;
+    if(!this.inPerfectWindow || this.rewarded) return;
     this.rewarded=true;this.perfectCount++;
     this.counterTimer=COUNTER.duration;this.game.player.counterReady=true;
     this.game.player.triggerLevelUpRing('#FFE29B');

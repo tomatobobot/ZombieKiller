@@ -246,15 +246,32 @@ class PlayerGroupController {
     this.addUnits(target - this.count);
   }
 
-  takeDamage(amount) {
-    if (this.invulnTimer > 0) return false;
-    if (this.shield > 0) {
-      this.shield -= 1;
+  recoilFromTrain(trackX,frontal) {
+    for(const unit of this.visualUnits) {
+      const offset=this.x+unit.position.x-trackX;
+      if(!frontal && Math.abs(offset)>1.85) continue;
+      unit.userData.impact={
+        age:0,duration:(frontal?.45:.3)+unit.userData.phase*.015,
+        side:Math.sign(offset || 1),strength:frontal?1:.52
+      };
+    }
+  }
+
+  takeDamage(amount,{rail=false}={}) {
+    // A train has a single contact per crossing, independent of monster hit cooldowns.
+    if (!rail && this.invulnTimer > 0) return false;
+    const shieldCost=rail?2:1;
+    if (this.shield >= shieldCost) {
+      this.shield -= shieldCost;
       this.invulnTimer = 0.45;
       this.triggerLevelUpRing('#0BF8FE');
       return 'shield';
     }
-    this.invulnTimer = 0.28;
+    if(rail && this.shield===1) {
+      this.shield=0;amount=Math.ceil(amount/2);
+      this.triggerLevelUpRing('#0BF8FE');
+    }
+    this.invulnTimer = Math.max(this.invulnTimer,0.28);
     this.addUnits(-Math.max(1, Math.round(amount)));
     return true;
   }
@@ -437,6 +454,18 @@ class PlayerGroupController {
       d.bodyGroup.position.y = isSurfing ? -.03 : Math.sin(time*2.8+d.phase)*.009;
       d.bodyGroup.position.z = recoilZ*.35;
       d.bodyGroup.rotation.set(0,0,0);
+      d.bodyGroup.position.x=0;
+      if(d.impact) {
+        const hit=d.impact;
+        hit.age+=dt;
+        const t=Math.min(1,hit.age/hit.duration),arc=4*t*(1-t)*hit.strength;
+        d.bodyGroup.position.y+=arc*1.18;
+        d.bodyGroup.position.z-=arc*.73;
+        d.bodyGroup.position.x+=arc*hit.side*.38;
+        d.bodyGroup.rotation.z=-hit.side*arc*.48;
+        d.shadow.material.opacity*=1-arc*.75;
+        if(t===1) d.impact=null;
+      }
       d.muzzleSprite.material.opacity=d.isShooting?Math.max(0,this.muzzleFlashTimer/.06)*.85:0;
       const shadowSize=groundShadowSize-Math.abs(Math.sin(phase))*.05*this.runBlend;
       d.shadow.position.y=(.024-this.y)/u.scale.y;

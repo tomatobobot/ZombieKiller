@@ -1,6 +1,7 @@
 // Keep urgent combat feedback local and brief. Persistent HUD/roster already carries the full state.
 function floaterLabel(value) {
   const text=String(value);
+  if(/^(高铁|冲压机|牵引车|涌水|断桥)/.test(text)) return text;
   if(/^[\d]+$/.test(text)) return text;
   if(/归队|霜电连锁|燃烧连爆|获得 |换装 /.test(text)) return null;
   if(/精准闪避/.test(text)) return `↔${text.match(/\+\d+/)?.[0] || ''}ϟ`;

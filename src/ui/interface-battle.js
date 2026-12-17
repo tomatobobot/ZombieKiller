@@ -62,10 +62,12 @@ function drawBattleInterface(view,interactive) {
         lines.forEach((line,i)=>text(ctx,line,labelX,labelY+(i-(lines.length-1)/2)*13,11,'#dcf3ed'));
       }
     }
-    const hint=mission?.routeVisual==='fork' ? (mission.selected==='supply'?'补给  +6人  +2盾  +20充能':'清除精英与护卫 · 额外选卡') : g.expedition.lastStand.hint;
+    const crossing=g.expedition.crossing;
+    const hint=crossing.hint || (mission?.routeVisual==='fork' ? (mission.selected==='supply'?'补给  +6人  +2盾  +20充能':'清除精英与护卫 · 额外选卡') : g.expedition.lastStand.hint);
     if(hint) {
       const x=l.centerX,y=l.dock[0].y-20;
-      panel(ctx,{x:x-101,y:y-12,w:202,h:24},'#0c2437ed','#8fb3bc');
+      const danger=crossing.hint && crossing.hint.startsWith('高铁');
+      panel(ctx,{x:x-101,y:y-12,w:202,h:24},danger?'#611b1bf5':'#0c2437ed',danger?'#ff997a':'#8fb3bc');
       text(ctx,hint,x,y,12,'#fff0bb','center',600);
     }
     const dodgeDisabled=ui.dodgeDisabled,pct=Math.min(100,Math.max(0,Math.floor(g.skillEnergy)));

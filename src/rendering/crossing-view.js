@@ -111,7 +111,7 @@ class CrossingView {
     this.rim=light(stripes(width,0,DECK_LENGTH),red,.8);
     this.rim.position.set(deckX,.118,deckZ);
     this.root.add(this.deck,this.rim,this.pad,this.padField);
-    const markWidth=kind==='runway'?4:Math.min(width,2.68);
+    const markWidth=kind==='rail'?obstacleAt(plan,z).width:kind==='runway'?4:Math.min(width,2.68);
     this.warning=light(stripes(markWidth,0,8),red,.88);
     this.warning.position.set(x,.15,z);
     this.field=field(markWidth,8,red);
@@ -124,6 +124,10 @@ class CrossingView {
     this.root.add(frame);
     if(kind==='rail') {
       this.obstacle=assembly(surfaces,'express',trainParts,atlas);
+      const railLength=plan.lead+15;
+      this.railGlow=field(markWidth,railLength,red);
+      this.railGlow.position.set(x,.121,z+railLength/2-plan.lead-3);
+      this.root.add(this.railGlow);
       const lamps=light([-1,1].map(side=>box([.34,.115,.08],[side*.5,1.08,-9.61],'#FFFFFF')),'#FFF4BC');
       this.obstacle.add(lamps);
       const edge=game.currentChapter.roadWidth/2+.62;
@@ -171,6 +175,8 @@ class CrossingView {
     if(kind==='rail') {
       moving.visible=d<lead+6 && d>-10;
       moving.position.y=.08;
+      this.railGlow.visible=d<=lead && d> -6;
+      this.railGlow.material.opacity=.16+.31*pulse;
       this.lights.material.color.set(d<lead && d>-6?red:mint).multiplyScalar(.45+.8*pulse);
     } else if(kind==='press') {
       moving.position.y=4.4*smooth(Math.abs(d),3,10);

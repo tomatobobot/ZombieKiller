@@ -18,6 +18,14 @@ const SFX_PRESETS = {
   playEnemyHit: ['hit', 45, [['triangle', 220, 110, 0.04, 0.035]]],
   playEnemyDie: ['die', 55, [['sawtooth', 280, 85, 0.1, 0.05]]],
   playCritical: ['critical',120,[['triangle',380,72,.09,.09,0],['sine',1260,680,.08,.055,.02]]],
+  playTrainHorn: ['railHorn',900,[
+    ['sawtooth',349,337,.64,.045],['triangle',440,425,.67,.105],
+    ['sawtooth',349,322,.52,.045,.73],['triangle',440,406,.55,.105,.73]
+  ]],
+  playRailImpact: ['railImpact',200,[
+    ['sine',150,34,.35,.17],['sawtooth',315,58,.19,.08],
+    ['triangle',1600,260,.13,.085,.018],['square',520,130,.1,.035,.08]
+  ]],
   playCrossing: ['crossing', 600, [['sine', 740, 740, .16, .065, 0], ['sine', 554, 554, .23, .06, .2]]],
   playGatePositive: ['gatePos', 60, [['sine', 523.25, 659.25, 0.11, 0.09, 0], ['sine', 659.25, 1046.5, 0.16, 0.09, 0.06]]],
   playGateNegative: ['gateNeg', 80, [['sawtooth', 230, 120, 0.18, 0.08, 0], ['sawtooth', 165, 95, 0.18, 0.07, 0.07]]],

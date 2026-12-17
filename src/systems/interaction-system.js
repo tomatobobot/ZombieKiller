@@ -1,3 +1,4 @@
+import {trainSweep,crushEnemy} from './train-impact.js';
 import { CONFIG } from '../data/config.js';
 import { THREE } from '../engine/three.js';
 import { Audio } from '../platform/audio.js';
@@ -69,16 +70,25 @@ class InteractionSystem {
     return true;
   }
 
-  damagePlayer(amount, labelPrefix) {
+  damagePlayer(amount, labelPrefix, {rail=false}={}) {
     const p = this.game.player;
     if (!p || p.count <= 0) return false;
-    if (this.game.dodge.avoidsDamage() && p.invulnTimer <= 0) { this.game.dodge.evade(); return 'dodge'; }
-    const before = p.count, res = p.takeDamage(amount);
+    if (this.game.dodge.avoidsDamage() && (rail || p.invulnTimer <= 0)) {
+      this.game.dodge.evade();
+      if(rail) {
+        const g=this.game,perfect=g.dodge.inPerfectWindow;
+        const extra=perfect?Math.min(20,100-g.skillEnergy):0;
+        g.skillEnergy+=extra;
+        g.hud.spawnFloater(p.x,3.25,p.z,perfect?'高铁精准闪避'+(extra?' +'+extra+'充能':''):'高铁闪避','#95faff',19,.8);
+      }
+      return 'dodge';
+    }
+    const before=p.count,shield=p.shield,res=p.takeDamage(amount,{rail});
     if (res === 'shield') {
       this.game.performance.blocks++;
       Audio.playGatePositive();
       this.game.vfx.shockwave(p.x, p.y + 0.3, p.z, '#0BF8FE', 2.8, 0.35);
-      this.game.hud.spawnFloater(p.x, p.y + 2.4, p.z, '护盾格挡!', '#0BF8FE', 20, 0.85);
+      this.game.hud.spawnFloater(p.x, p.y + 2.4, p.z, rail?'高铁格挡 护盾 −2':'护盾格挡!', '#0BF8FE', 20, 0.85);
       return 'shield';
     }
     if (res) {
@@ -87,7 +97,7 @@ class InteractionSystem {
       this.game.performance.hurt(before - p.count,labelPrefix);
       this.game.world.shake(0.24, 0.24);
       Audio.playGateNegative();
-      this.game.hud.spawnFloater(p.x, p.y + 2.3, p.z, labelPrefix ? `${labelPrefix} -${amount}人` : `-${amount} 队员`, '#FF4E4E', 21, 0.9);
+      this.game.hud.spawnFloater(p.x, p.y + 2.3, p.z, rail ? labelPrefix+' −'+(before-p.count)+'人'+(shield?' 盾−1':'') : labelPrefix ? `${labelPrefix} -${before-p.count}人` : `-${before-p.count} 队员`, '#FF4E4E', 21, 0.9);
     }
     return res;
   }
@@ -357,6 +367,7 @@ class InteractionSystem {
       }
     }
 
+    const train=trainSweep(g.expedition.crossing.plan,previousZ,pz);
     for (const e of g.enemies) {
       if (e.dead) { e.group.visible = false; continue; }
       const visible = enemyVisible(e,pz);
@@ -366,6 +377,10 @@ class InteractionSystem {
       e.contactCooldown = Math.max(0, e.contactCooldown - dt);
       const oldX = e.x, oldZ = e.z;
       e.update(dt, g.runTime, px, pz, halfW, g.vfx, pl.forwardSpeed);
+      if(train) {
+        crushEnemy(g,train,e,oldX,oldZ);
+        if(e.dead) continue;
+      }
       const radius = e.radius + pRadius * 0.78;
       if (py >= 1.5 || contactDistanceSquared(previousX - oldX, previousZ - oldZ, px - e.x, pz - e.z) > radius * radius) continue;
       if (!e.isBoss && pl.hasBulldozer) { g.combat.damageEnemy(e, e.hp + e.armor + 10); continue; }

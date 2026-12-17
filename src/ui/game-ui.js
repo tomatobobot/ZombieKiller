@@ -294,7 +294,7 @@ class GameUI {
     const weapon=g.firepower.weapon;
     const stage=g.challenge?g.challenge.title:g.endless?`∞ ${g.endless.distance(g)} m`:`第 ${g.currentChapter.id} 关`;
     const stats=`${stage}，${diff.name}，队员 ${p.count}，金币 ${g.runGold}，${weapon.name}，护盾 ${p.shield}，无人机 ${p.droneCount}，救援 ${g.rescuedRoles.length}/${g.survivors.length}`;
-    publish(dom.topHud,'ariaLabel',stats);
+    publish(dom.topHud,'ariaLabel',g.expedition.crossing.hint?stats+'，'+g.expedition.crossing.hint:stats);
     if(this.rosterVisible) {
       const roster=g.survivors.map(npc=>`${npc.spec.name}${g.rescuedRoles.includes(npc.role)?'已归队':'待救援'}，${npc.spec.reward}`).join('。');
       publish(dom.supportRoster,'ariaLabel',roster?`本局救援支援，${roster}`:'本局救援支援');
