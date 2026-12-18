@@ -92,7 +92,7 @@ const AUTHORED = {
     ['p', 'roadBullet', 1, 294, { rewardValue: 20 }],
     ['p', 'jumpRamp', 0, 312], ['p', 'jumpRamp', 1, 312], ['p', 'jumpRamp', 2, 312],
     ['d', 'LaserDoor', 0, 332, 300, 4],
-    ['g', 0, 338, 'tank', 1, { y: 2.3 }], ['g', 2, 338, 'damage', 45, { y: 2.3 }],
+    ['g', 2, 338, 'tank', 1, { y: 2.3 }], ['g', 0, 338, 'damage', 45, { y: 2.3 }],
     ['p', 'spike', 0, 382, { hp: 135, scaled: true }], ['p', 'spike', 2, 382, { hp: 135, scaled: true }],
     ['m', { x: 0 }, 396, 1.85], ['s', 406, 17, 'LittleEnemy', 1.85, 9],
     ['g', 0, 432, 'mulUnit', 2], ['g', 1, 432, 'divUnit', 2], ['g', 2, 432, 'fireRate', 40],
@@ -164,10 +164,10 @@ const AUTHORED = {
     ['g', 1, 274, 'tank', 1], ['g', 0, 274, 'mulUnit', 2], ['g', 2, 274, 'drone', 1], ['g', 3, 274, 'divUnit', 2],
     ['p', 'speedPad', 1, 298], ['p', 'sawBlade', { x: 0 }, 304, { hp: 195, scaled: true, moveAmp: 3.1, moveSpeed: 2.3 }],
     ['p', 'airstrikeBeacon', 2, 312, { hp: 45 }], ['s', 330, 20, 'LittleEnemy', 2.0, 10],
-    ['g', 0, 378, 'bulldozer', 1], ['g', 2, 378, 'shield', 4],
+    ['g', 0, 378, 'bulldozer', 1], ['g', 3, 378, 'shield', 4],
     ['m', 1, 425, 2.15], ['m', 2, 430, 2.15],
     ['p', 'spike', 0, 482, { hp: 140, scaled: true }], ['p', 'spike', 3, 482, { hp: 140, scaled: true }],
-    ['g', 3, 525, 'mulUnit', 2], ['g', 2, 525, 'damage', 60],
+    ['g', 3, 525, 'mulUnit', 2], ['g', 0, 525, 'damage', 60],
     ['p', 'overdriveBox', 1, 560, { hp: 130, scaled: true }], ['p', 'airstrikeBeacon', 2, 572, { hp: 45 }],
     ['s', 592, 22, 'LittleEnemy', 2.35, 11], ['r', 615, [0, 1, 2, 3], 'PanHuEnemy', 2.1]
   ] }

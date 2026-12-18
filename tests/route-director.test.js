@@ -54,6 +54,32 @@ test('route pressure begins at the opening handoff, keeps spawning near mission 
   app.expedition.update(.05);assert.ok(app.expedition.route.spawned>0,'beacon approach no longer suppresses patrols');
 });
 
+test('a starter rifle only fills gaps until the first weapon stretch or a firepower upgrade',()=>{
+  for(const mode of ['starter','evolved','weapon','distance']) {
+    const {route}=routeArena(18),p=app.player;
+    p.z=mode==='distance'?114:40;
+    if(mode==='evolved') app.firepower.tier=1;
+    if(mode==='weapon') p.setWeapon('Gatlin');
+    for(let i=0;i<3;i++) app.levels.spawnEnemy('LittleEnemy',0,p.z+30+i);
+    route.update(.05,null);
+    assert.equal(route.spawned,mode==='starter'?2:8);
+    assert.equal(!!route.followUp,mode!=='starter');
+  }
+});
+
+test('the two-lane opening staggers both heavies for the starting rifle only',()=>{
+  for(const arsenal of [0,1]) {
+    const save=app.saveData;
+    app.saveData={...save,base:{arsenal}};
+    try {
+      app.startChapter(18);
+      const pair=app.enemies.filter(e=>e.typeId==='PanHuEnemy' && e.z<170);
+      assert.deepEqual(pair.map(e=>e.z),arsenal?[72,72]:[136,156]);
+      assert.ok(pair[0].x*pair[1].x<0);
+    } finally {app.saveData=save;}
+  }
+});
+
 test('patrol gaps add ordinary zombies by weapon tier without advancing specialists or supply rewards',()=>{
   for(const [tier,size] of [[0,2],[1,4],[2,6]]) {
     const {route}=routeArena(5),p=app.player;

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {installBrowser} from './helpers/browser.js';
 import {TARGET_RING_RATIO} from '../src/rendering/textures.js';
 import {GameApp} from '../src/app/game-app.js';
+import {floaterLabel} from '../src/ui/combat-feedback.js';
 
 installBrowser();
 const app=new GameApp({persist:false,autoStartLoop:false});
@@ -96,6 +97,39 @@ test('centered squads skip both forks on two, three and four lanes, with chapter
     }
     assert.equal(branches.supplyCount,id===1?2:0);
   }
+});
+
+test('the desert tank and orbital bonuses require leaving the weapon lane',()=>{
+  app.startChapter(4);
+  assert.ok(app.gates.some(g=>g.z===338 && g.op==='tank' && g.x<0 && g.y>2));
+  app.startChapter(8);
+  const lane=i=>app.levels.laneX(app.currentChapter,i);
+  assert.ok(app.gates.some(g=>g.z===378 && g.op==='shield' && g.x===lane(3)));
+  assert.ok(app.gates.some(g=>g.z===525 && g.op==='damage' && g.x===lane(0)));
+});
+
+test('patrol elite recruits and armor come from one reachable kit, with immediate credit at the drop cap',()=>{
+  app.startChapter(8);
+  const p=app.player,route=app.expedition.route,w=app.currentChapter.roadWidth/2;
+  const count=p.count;
+  const elite=route.spawnMember('PanHuEnemy',w*.8,5,true);
+  app.combat.damageEnemy(elite,1e6);
+  app.combat.damageEnemy(elite,1e6);
+  const drops=()=>app.props.filter(o=>o.routePickup && !o.dead);
+  assert.equal(drops().length,1);
+  const kit=drops()[0];
+  assert.equal(kit.kind,'medKit');assert.equal(kit.x,app.levels.laneX(app.currentChapter,0));
+  assert.ok(kit.z>=p.z+16);
+  assert.equal(app.runGold,elite.gold+30);assert.equal(app.skillEnergy,30);
+  assert.equal(p.count,count);assert.equal(p.shield,0);
+  assert.equal(floaterLabel('精英掉落医疗箱'),'精英掉落医疗箱');
+  p.z=kit.z;p.x=kit.x;app.interactions.update(0,w);
+  assert.equal(p.count,count+5);assert.equal(p.shield,1);
+  route.cleanupSupplies();
+  for(let i=0;i<3;i++) route.dropSupply('shieldPickup',i,60);
+  app.combat.damageEnemy(route.spawnMember('PanHuEnemy',0,48,true),1e6);
+  assert.equal(drops().length,3);
+  assert.equal(p.count,count+10);assert.equal(p.shield,2);
 });
 
 test('patrol kits in neighboring lanes require steering unless pulled in by a magnet',()=>{

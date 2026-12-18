@@ -5,6 +5,10 @@ import {endgameSector} from './endgame-sectors.js';
 import {tourMapsByBiome} from './tour-maps.js';
 
 const ROUTE_BUDGET = { maxAlive:36, targetAhead:16, lookAhead:64, arrivalDistance:44, minimumInterval:1.4, spacing:26 };
+function isStarterOpening(game) {
+  return game.currentChapter.id>=9 && game.player.z<114 && game.activeDiff.id==='normal' &&
+    !game.challenge && !game.endless && game.player.weaponId==='PuTongiNanAK' && game.firepower.tier===0;
+}
 const PACK_NAMES = ['交错尸群','两翼夹击','重装护卫','远近协同','疾行突袭'];
 const specialists = {
   ...Object.fromEntries(FRONTIER_REGIONS.map(r=>[r.biome,r.monsters])),
@@ -55,4 +59,4 @@ function routePack(chapter,index,difficulty,anchor=0) {
       ...(ambush && i===1 && {screens:count-1})};
   })};
 }
-export { ROUTE_BUDGET, PACK_NAMES, routePack };
+export { ROUTE_BUDGET, PACK_NAMES, routePack, isStarterOpening };

@@ -20,12 +20,14 @@ class LastStand {
   constructor(game) {this.game=game;this.clear();}
   clear() {
     if(this.marker) {this.marker.removeFromParent();disposeBranch(this.marker);}
-    this.marker=null;this.started=false;this.finished=false;this.triggered=false;this.hint='';
+    this.marker=null;this.zone=null;this.started=false;this.finished=false;this.hint='';
   }
+  get danger() {return !!this.marker && this.kind!=='support';}
+  finish() {this.clear();this.finished=true;}
   update(blocked) {
     const g=this.game,p=g.player,ch=g.currentChapter,remaining=ch.length-p.z;
     if(this.finished || remaining>184) return;
-    if(g.bossEngaged || remaining<87) {this.clear();this.finished=true;return;}
+    if(g.bossEngaged || remaining<87) return this.finish();
     if(!this.started) {
       if(blocked || remaining<135) return;
       const living=g.enemies.filter(e=>!e.dead && e.expedition).length;
@@ -46,18 +48,25 @@ class LastStand {
       Audio.playCrossing();
     }
     const dz=this.center-p.z;
+    const occupied=blocked || ['charge','iceCrossing','convoy','relayBreach'].includes(g.expedition.events.active?.kind);
+    if(this.danger && occupied) return this.finish();
     if(!this.marker && dz<26) {
+      // A checkpoint jump can skip the warning window entirely.
+      if(dz<18) return this.finish();
       // Do not draw an unsafe zone under another mandatory lane objective.
-      if(['charge','iceCrossing','convoy','relayBreach'].includes(g.expedition.events.active?.kind) || blocked) this.kind='support';
+      if(occupied) this.kind='support';
       const ally=this.kind==='support',w=ch.roadWidth/2;
       if(ally && !['harbor','orbital_deck'].includes(ch.biome)) {this.name='火力支援';this.color='#60eace';}
-      this.zone={x:ally?0:(p.x>=0?1:-1)*w/2,width:ally?2*w:w,length:9,z:this.center};
+      // Include the middle lane (or seam) without moving the outer edge off the road.
+      const middle=ch.lanes%2?w/ch.lanes:.5;
+      const side=p.x>=0?1:-1;
+      this.zone={x:ally?0:side*(w-middle)/2,width:ally?2*w:w+middle,length:9,z:this.center};
       this.marker=createLaneWarning(this.zone,this.color);g.scene.add(this.marker);
-      this.hint=this.name+(ally?' · 引敌入圈':' · 换到另一侧');
+      this.hint=this.name+(ally?' · 引敌入圈':side>0?' · 向右避开':' · 向左避开');
+      if(!ally) Audio.playBossWindup('slam');
     }
     if(this.marker) this.marker.children[0].material.opacity=.16+.09*Math.sin(g.runTime*12);
-    if(dz<=(this.kind==='support'?10:3) && !this.triggered) {
-      this.triggered=true;
+    if(dz<=(this.kind==='support'?10:3)) {
       const {x,width,z}=this.zone;
       const ally=this.kind==='support';
       if(ally || this.kind==='lava' || this.kind==='rock') {
@@ -70,14 +79,16 @@ class LastStand {
         for(const e of g.enemies) if(!e.dead && !e.isBoss && Math.abs(e.z-z)<5.5)
           g.combat.damageEnemy(e,180*(ch.hpScale || 1));
       } else if(Math.abs(p.x-x)<width/2 && p.y<1.2) {
-        const hit=g.interactions.damagePlayer(this.kind==='lava'?2:1,this.name);
+        const lava=this.kind==='lava';
+        const loss=Math.max(lava?2:1,Math.ceil(p.count*(lava?.15:.1)));
+        const hit=g.interactions.damagePlayer(loss,this.name,{obstacle:true});
         if(hit===true) {
           if(this.kind==='ice' || this.kind==='sand') g.bosses.chill=1.1;
           if(this.kind==='toxic') g.skillEnergy=Math.max(0,g.skillEnergy-10);
         }
       }
+      this.finish();
     }
-    if(dz< -5) {this.clear();this.finished=true;}
   }
 }
 export {LastStand};

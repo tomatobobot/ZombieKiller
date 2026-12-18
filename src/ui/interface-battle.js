@@ -70,7 +70,7 @@ function drawBattleInterface(view,interactive) {
     }
     if(hint) {
       const x=l.centerX,y=l.dock[0].y-20;
-      const danger=hazard && /^(高铁|熔岩)/.test(hazard);
+      const danger=hazard && (g.expedition.lastStand.danger || /^(高铁|熔岩)/.test(hazard));
       panel(ctx,{x:x-101,y:y-12,w:202,h:24},danger?'#611b1bf5':'#0c2437ed',danger?'#ff997a':'#8fb3bc');
       text(ctx,hint,x,y,12,'#fff0bb','center',600);
     }

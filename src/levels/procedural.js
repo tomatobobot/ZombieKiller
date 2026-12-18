@@ -2,6 +2,7 @@ import { DoorEntity } from '../entities/door.js';
 import { BuffGate } from '../entities/gate.js';
 import { unlockedArsenal } from './weapon-caches.js';
 import { endgameSector } from '../data/endgame-sectors.js';
+import { isStarterOpening } from '../data/route-packs.js';
 
 function populateProceduralChapter(builder, ch) {
   // 第 9 关起确定性递进生成。百关后限制波次规模以控制场景开销。
@@ -102,8 +103,14 @@ function populateProceduralChapter(builder, ch) {
         builder.spawnWaveRow(cursor + 10, [x(l0), x(l2)], 'BomberEnemy', localHp * 0.92);
       }
       if (progress > 0.35 || ch.id >= 15) {
-        const row = lanes === 2 ? [x(0), x(1)] : [x(l0), x(l2)];
-        builder.spawnWaveRow(cursor + 16, row, 'PanHuEnemy', localHp * 0.95);
+        if (waveIdx === 0 && lanes === 2 && isStarterOpening(builder.game)) {
+          // A pair blocks the entire road. Stagger them beyond the first weapon cache.
+          builder.spawnWaveRow(cursor + 80, [x(0)], 'PanHuEnemy', localHp * 0.95);
+          builder.spawnWaveRow(cursor + 100, [x(1)], 'PanHuEnemy', localHp * 0.95);
+        } else {
+          const row = lanes === 2 ? [x(0), x(1)] : [x(l0), x(l2)];
+          builder.spawnWaveRow(cursor + 16, row, 'PanHuEnemy', localHp * 0.95);
+        }
       }
     } else if (roll === 1) {
       // 武器箱 / 破冰壁 / 黄金宝箱 + 激光门防线 + 战地磁铁/医疗箱

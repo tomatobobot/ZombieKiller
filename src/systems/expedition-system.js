@@ -19,7 +19,7 @@ const RAID_RADIUS=1.8;
 class ExpeditionSystem {
   constructor(game) { this.game = game;this.lastStand=new LastStand(game); this.crossing=new CrossingSystem(game); this.route=new RouteDirector(game); this.branches=new RouteChoiceSystem(game); this.events=new RouteEventSystem(game); this.clear(); }
 
-  get hazardHint() {return this.vents?.hint || this.crossing.hint;}
+  get hazardHint() {return this.vents?.hint || this.crossing.hint || (this.lastStand.danger ? this.lastStand.hint : '');}
 
   clear() {
     this.vents?.clear();this.vents=null;

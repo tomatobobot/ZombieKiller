@@ -83,7 +83,7 @@ test('direct shoulder hits interrupt a windup once, and only exposed core shots 
   g.startChapter(11);assert.ok(g.boss.shoulder);assert.equal(g.boss.parts,undefined);
 });
 
-test('late horde respects enemy budget, marks a dangerous half lane and releases its warning',()=>{
+test('late horde respects enemy budget, marks the threatened side and releases its warning',()=>{
   g.startChapter(6);
   const stand=g.expedition.lastStand;
   g.player.z=g.currentChapter.length-180;
@@ -96,6 +96,33 @@ test('late horde respects enemy budget, marks a dangerous half lane and releases
   stand.update(false);stand.update(false);assert.equal(g.player.count,before-2);
   g.player.z+=8;stand.update(false);assert.equal(marker.parent,null);
   assert.equal(stand.finished,true);
+});
+
+test('the last warning covers the center, locks its side and reflects actual damage once',()=>{
+  for(const id of [2,6,7]) for(const action of ['hold','steer','shield','fly','blocked','skip']) {
+    g.startChapter(id);
+    const stand=g.expedition.lastStand,p=g.player,w=g.currentChapter.roadWidth/2;
+    p.addUnits(101-p.count);p.z=g.currentChapter.length-180;
+    stand.update(false);
+    if(action==='skip') {
+      p.z=stand.center;stand.update(false);
+      assert.ok(stand.finished && !stand.marker);assert.equal(p.count,101);
+      continue;
+    }
+    p.x=action==='steer'?-1:0;
+    p.z+=10;stand.update(false);
+    const {x,width}=stand.zone;
+    assert.ok(Math.abs(x)<width/2);
+    assert.ok(Math.abs(Math.abs(x)+width/2-w)<1e-6);
+    assert.match(g.expedition.hazardHint,action==='steer'?/向左避开/:/向右避开/);
+    if(action==='steer') p.x=p.steeringLimit(w);
+    if(action==='shield') p.addShield(1);
+    if(action==='fly') p.y=2;
+    p.z=stand.center;stand.update(action==='blocked');stand.update(false);
+    assert.equal(p.count,action==='hold'?101-(id===6?16:11):101);
+    assert.equal(p.shield,0);assert.equal(g.expedition.hazardHint,'');
+    assert.ok(stand.finished && !stand.marker);
+  }
 });
 
 test('a summoned pair cannot overfill the horde even if only one slot is free',()=>{

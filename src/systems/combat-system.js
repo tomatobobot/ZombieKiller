@@ -340,10 +340,14 @@ class CombatSystem {
         this.game.vfx.explode(enemy.x, 1.2, enemy.z, { type: 'boss', radius: 7.0, scale: 1.65 });
         this.game.world.shake(0.45, 0.5);
       } else if (enemy.isMiniBoss) {
-        this.game.player.addUnits(5);
+        const dropped=enemy.routeEnemy && this.game.expedition.route.dropEliteKit(enemy);
+        if(!dropped) {
+          this.game.player.addUnits(5);
+          this.game.player.addShield(1);
+        }
         this.game.vfx.explode(enemy.x, 0.9, enemy.z, { type: 'boss', radius: 5.0, scale: 1.2 });
         this.game.world.shake(0.32, 0.35);
-        this.game.hud.spawnFloater(enemy.x, 2.3, enemy.z, '击败精英 +5人!', '#FFD23F', 22, 1.15);
+        this.game.hud.spawnFloater(enemy.x, 2.3, enemy.z, dropped?'精英掉落医疗箱':'击败精英 +5人!', '#FFD23F', 22, 1.15);
       }
     } else {
       Audio.playEnemyHit();

@@ -1,4 +1,4 @@
-import { ROUTE_BUDGET, routePack } from '../data/route-packs.js';
+import { ROUTE_BUDGET, routePack, isStarterOpening } from '../data/route-packs.js';
 
 const COMMON_BY_TIER=[2,4,6];
 const ENCOUNTER_RESERVE=10; // Largest scheduled encounter wave.
@@ -13,6 +13,21 @@ class RouteDirector {
     this.followUp=null;
   }
   build() {this.clear();this.nextZ=64;}
+  dropSupply(kind,lane,z) {
+    const g=this.game;
+    if(g.props.filter(p=>p.routePickup && !p.dead).length>=3) return false;
+    const pickup=g.levels.spawnProp(kind,g.levels.laneX(g.currentChapter,lane),z);
+    pickup.routePickup=true;
+    return true;
+  }
+  dropEliteKit(enemy) {
+    const g=this.game,ch=g.currentChapter;
+    if(ch.id===1 || g.challenge || g.endless || g.bossEngaged) return false;
+    const z=Math.max(g.player.z+16,enemy.z);
+    if(z>ch.length-32) return false;
+    const lane=Math.floor((.5-enemy.x/ch.roadWidth)*ch.lanes);
+    return this.dropSupply('medKit',Math.max(0,Math.min(ch.lanes-1,lane)),z);
+  }
   cleanupSupplies() {
     const game=this.game;
     for(let i=game.props.length-1;i>=0;i--) {
@@ -40,11 +55,17 @@ class RouteDirector {
     }
     this.emptyTime=ahead===0 ? this.emptyTime+dt : 0;
     const opening=ch.id===1 && game.activeDiff.id==='normal' && p.z<105;
-    const target=game.challenge?.id==='legion'?30:opening?Math.min(8,Math.ceil(p.count/3)):p.z<ch.baseLength-64 ? 8 : ROUTE_BUDGET.targetAhead;
+    // Before the first cache, fill holes in the authored swarm instead of
+    // adding a full patrol and its second rank on top of the survivors.
+    const starter=isStarterOpening(game);
+    let target=p.z<ch.baseLength-64 ? 8 : ROUTE_BUDGET.targetAhead;
+    if(game.challenge?.id==='legion') target=30;
+    else if(opening) target=Math.min(8,Math.ceil(p.count/3));
+    else if(starter) target=5;
     const capacity=ROUTE_BUDGET.maxAlive-living;
     const ready=this.cooldown<=0 && capacity>0 && ahead<target &&
       (this.nextZ<=p.z+ROUTE_BUDGET.lookAhead || this.emptyTime>=.8);
-    const allowExtra=!active && !opening && p.z<ch.length-220;
+    const allowExtra=!active && !opening && !starter && p.z<ch.length-220;
     if(!allowExtra) this.followUp=null;
     if(!ready) {
       if(this.followUp && p.z>=this.followUp.at) {
@@ -56,8 +77,7 @@ class RouteDirector {
     }
     const anchor=Math.min(ch.length-32,Math.max(p.z+ROUTE_BUDGET.arrivalDistance,Math.min(this.nextZ,p.z+ROUTE_BUDGET.lookAhead)));
     if(anchor<p.z+30) return;
-    if(opening) this.spawn(p.z+36,Math.min(target-ahead,capacity));
-    else this.spawn(anchor,capacity);
+    this.spawn(opening?p.z+36:anchor,opening || starter?Math.min(target-ahead,capacity):capacity);
     this.nextZ=anchor+ROUTE_BUDGET.spacing+(this.wave%3)*3;
     // A second rank between patrols leaves the special rotation and supply
     // schedule intact. Use distance so a speed boost doesn't bunch the waves.
@@ -112,10 +132,7 @@ class RouteDirector {
     });
     this.wave++;
     const interval=ch.patrol?.supplyInterval ?? 4,supplyIndex=this.wave/interval;
-    if(this.wave%interval===0 && game.props.filter(p=>p.routePickup && !p.dead).length<3) {
-      const pickup=game.levels.spawnProp(supplyIndex%2===0?'shieldPickup':'medKit',game.levels.laneX(ch,supplyIndex%ch.lanes),anchor+13);
-      pickup.routePickup=true;
-    }
+    if(this.wave%interval===0) this.dropSupply(supplyIndex%2===0?'shieldPickup':'medKit',supplyIndex%ch.lanes,anchor+13);
   }
   reinforceAfterLoot(lane) {this.airdropSpoils={lane};}
 }
