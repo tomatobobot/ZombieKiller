@@ -155,6 +155,8 @@ class GameApp {
     this._initStateMachines();
     this.ui.bindUI();
     this.input.bind();
+    this.input.events.listen(document.getElementById('retry-assets'),'click',()=>this.retrySceneLoad());
+    this.input.events.listen(globalThis,'online',()=>this.retrySceneLoad());
     this._handleResize();
 
     this.ui.renderDifficultyPills();
@@ -188,13 +190,30 @@ class GameApp {
     };
   }
 
-  _handleAssetFailure() {
+  _handleAssetFailure(loading,key,error) {
     if(this._disposed || this.fsm.currentStateId==='LOAD_FAILED') return;
+    this.failedLoad=loading;
     this.fsm.changeState('LOAD_FAILED');
     const banner=document.getElementById('three-error-banner');
     banner.querySelector('h2').textContent='游戏资源加载失败';
-    banner.querySelector('p').textContent='请检查网络连接和资源文件是否完整，然后刷新重试。';
+    const status=error?.status || Number(error?.message);
+    const message=globalThis.navigator?.onLine===false?'网络已断开，恢复连接后会自动继续。':
+      status===404?'未找到资源（404）。若刚更新过游戏，请刷新页面。':
+      status?`服务器返回 ${status}，请稍后继续加载。`:
+      /timed out/i.test(error?.message)?'资源加载超时，请检查网络后继续。':
+      '请检查网络后继续加载。若多次失败，请刷新页面。';
+    banner.querySelector('p').textContent=message+' 已加载的资源会保留到刷新前。';
+    console.warn('Scene asset unavailable',key,error);
+    const retry=document.getElementById('retry-assets');
+    retry.classList.remove('hidden');
     banner.classList.remove('hidden');
+    retry.focus?.();
+  }
+
+  retrySceneLoad() {
+    if(this._disposed || this.fsm.currentStateId!=='LOAD_FAILED') return;
+    const {target,keys}=this.failedLoad;
+    return this._waitForScene(target,keys,true);
   }
 
   _prepareScene(target,prepare) {
@@ -205,17 +224,19 @@ class GameApp {
     if(target==='PLAYING') this.fsm.changeState(target);
   }
 
-  async _waitForScene(target,keys) {
+  async _waitForScene(target,keys,retry=false) {
     const loading=this.loading={target,keys};
     this.fsm.changeState('LOADING');
     this.ui.interface.render();
     try {
+      // Offer recovery as soon as one required resource exhausts its attempts.
+      // The other requests can still complete and will be shared on retry.
       await Promise.all(keys.map(async key=>{
-        const result=await this.assets.load(key,true);
-        if(result.status!=='fulfilled') throw result.reason || new Error('Cancelled scene load');
+        const result=await (retry?this.assets.requestForScene(key):this.assets.load(key,true));
+        if(result.status!=='fulfilled') throw result;
       }));
-    } catch {
-      if(this.loading===loading) this._handleAssetFailure();
+    } catch(failure) {
+      if(this.loading===loading) this._handleAssetFailure(loading,failure.key,failure.reason || failure);
       return;
     }
     if(this._disposed || this.loading!==loading) return;
@@ -235,7 +256,11 @@ class GameApp {
         onExit: () => {this.loading=null;}
       })
       .addState('LOAD_FAILED', {
-        onEnter: () => {this.input.resetMovement();this.ui.showScreen('failed');}
+        onEnter: () => {this.input.resetMovement();this.ui.showScreen('failed');},
+        onExit: () => {
+          this.failedLoad=null;
+          document.getElementById('three-error-banner').classList.add('hidden');
+        }
       })
       .addState('LOBBY', {
         onEnter: ({prepared=false}={}) => {

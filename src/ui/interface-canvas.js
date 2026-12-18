@@ -112,7 +112,7 @@ class InterfaceCanvas {
   }
   key() {
     const {game:g,ui}=this,p=g.player,m=ui.expeditionVisible?ui.expeditionView:null;
-    if(ui.screen==='loading') return `loading:${g.currentChapter.id}:${g.loading.target}:${ui.loadingPercent}`;
+    if(ui.screen==='loading') return `loading:${g.currentChapter.id}:${ui.loadingLabel}:${ui.loadingPercent}`;
     const mission=m?.routeVisual
       ? [m.title,m.routeVisual,m.selected,Math.floor((m.remaining ?? 0)*24),Math.floor((m.eventProgress ?? 0)*30),m.escorting,m.landed,m.arrow,m.danger,m.rewards,m.time]
       : m && [m.title,m.detail,Math.floor(m.progress),m.completed,m.kind,m.artCell,m.upcoming,m.routeEvent,m.time,Math.floor(m.eventProgress*30)];

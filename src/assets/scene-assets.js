@@ -8,6 +8,13 @@ import {authoredEnemyTypes} from '../levels/authored-chapters.js';
 import {enemyVarietyWaves} from '../levels/enemy-variety.js';
 import {SUPPORT_ITEMS} from '../data/support-items.js';
 
+// These surfaces already have a base material or shader fallback. A slow
+// wake or foam texture should never hold the lobby or a chapter transition.
+const DETAIL_ART=new Set([
+  'water_ripple_height_v1','riverbank_gravel_v1','shore_foam_mask_v1','vessel_wake_v1',
+  'marine_teak_deck_v1','marine_painted_metal_v1','marine_cabin_windows_v1'
+]);
+
 // The lobby already builds the selected map. Include its actors and crossing
 // in that same progress bar without creating combat entities or rolling RNG.
 function chapterArt(chapter) {
@@ -80,12 +87,13 @@ class SceneAssets {
         if(!this.keys.has(key)) this.schedule(key,item.z-90);
       }
     }
+    for(const key of this.keys) if(DETAIL_ART.has(key)) this.schedule(key,3);
     for(const key of this.later.keys()) this.keys.delete(key);
-    for(const key of this.keys) this.store.load(key,true);
+    for(const key of this.keys) this.store.requestForScene(key);
     return [...this.keys].filter(key=>!this.store.loadedKeys[key]);
   }
   startBackground() {
-    for(const [key] of [...this.later].sort((a,b)=>a[1]-b[1])) this.store.load(key,false,this);
+    for(const [key] of [...this.later].sort((a,b)=>a[1]-b[1])) this.store.requestForScene(key,this);
     this.later.clear();
   }
   dispose() {

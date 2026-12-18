@@ -1,3 +1,4 @@
+document.getElementById('reload-game').addEventListener('click',()=>globalThis.location.reload());
 // Dynamic import keeps dependency / WebGL failures inside the startup error UI.
 try {
   const { GameApp } = await import('./app/game-app.js');

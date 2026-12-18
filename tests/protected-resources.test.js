@@ -5,6 +5,7 @@ import {randomBytes,webcrypto} from 'node:crypto';
 import {sealResource} from '../scripts/protect-resources.js';
 import {decryptResource,hexBytes,RESOURCE_HEADER_SIZE} from '../src/assets/resource-format.js';
 import {ProtectedTextureLoader} from '../src/assets/protected-texture-loader.js';
+import {AssetStore} from '../src/assets/asset-store.js';
 
 const png=await readFile(new URL('../assets/zombie_boss.png',import.meta.url));
 const key=randomBytes(32);
@@ -58,6 +59,36 @@ test('ordinary HTTP without Web Crypto decrypts the same protected resource, whi
   const failing=new ProtectedTextureLoader({key:key.toString('hex'),fetcher:async()=>{fetched++;return new Response(null,{status:404});},decode:()=>{decoded++;}});
   const notFound=await new Promise(resolve=>failing.load({url:'asset',sealed:{id:'bad'}},()=>assert.fail('loaded'),null,resolve));
   assert.match(notFound.message,/404/);assert.equal(fetched,2);assert.equal(decoded,1);
+});
+
+test('sealed retries bypass a corrupt cached body, then verify the replacement before decoding',async()=>{
+  const sealed=sealResource(png,key),modes=[];
+  const store=new AssetStore({manifest:{map:{url:'map',sealed:{id:sealed.id}}},retryDelays:[0,0]});
+  let decoded=0;
+  store.protectedLoader=new ProtectedTextureLoader({key:key.toString('hex'),
+    fetcher:async (url,{cache})=>{
+      modes.push(cache);
+      if(modes.length===1) return new Response(null,{status:503});
+      return new Response(modes.length===2?sealed.bytes.subarray(0,-1):sealed.bytes);
+    },
+    decode:async bytes=>{decoded++;assert.deepEqual(Buffer.from(bytes),png);return {width:346,height:456};}});
+  assert.equal((await store.load('map')).status,'fulfilled');
+  assert.deepEqual(modes,['default','reload','reload']);
+  assert.equal(decoded,1);assert.equal(store.ready,true);
+});
+
+test('an unresponsive resource is aborted without blocking the next protected download',async()=>{
+  const sealed=sealResource(png,key);
+  let firstSignal;
+  const loader=new ProtectedTextureLoader({key:key.toString('hex'),concurrency:1,timeoutMs:30,
+    fetcher:async (url,{signal})=>{
+      if(url==='stalled') {firstSignal=signal;return new Promise(()=>{});}
+      return new Response(null,{status:404});
+    }});
+  const request=url=>new Promise(resolve=>loader.load({url,sealed:{id:sealed.id}},()=>assert.fail(),null,resolve));
+  const [timeout,missing]=await Promise.all([request('stalled'),request('missing')]);
+  assert.match(timeout.message,/timed out/);assert.equal(firstSignal.aborted,true);
+  assert.equal(missing.status,404);
 });
 
 test('temporary object URLs are revoked on successful image decoding and decode failures',async()=>{

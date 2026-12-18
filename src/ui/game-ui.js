@@ -170,6 +170,11 @@ class GameUI {
   }
   get battleScreen() {return ['playing','paused','choosing','result'].includes(this.screen);}
   get rosterVisible() {return this.battleScreen && !this.previewHidden.has('roster');}
+  get loadingLabel() {
+    const {assets,loading}=this.game;
+    if(loading.keys.some(key=>assets.pending.get(key)?.retries)) return '正在重试未加载的资源';
+    return loading.target==='LOBBY'?'正在加载游戏资源':'正在加载关卡地图';
+  }
   get loadingPercent() {
     const {assets,loading}=this.game;
     const completed=loading.keys.reduce((n,key)=>n+Number(!!assets.loadedKeys[key]),0);

@@ -2,12 +2,18 @@ import { THREE } from '../engine/three.js';
 import { ASSET_MANIFEST,ASSET_CIPHER_KEY } from './manifest.js';
 import { ProtectedTextureLoader } from './protected-texture-loader.js';
 
+function retryable(error) {
+  const status=error.status || Number(error.message);
+  return error.retryable!==false && (!(status>=400 && status<500) || status===408 || status===429);
+}
+
 /** Deduplicated, bounded loading of shared source textures. Full preload is an
  * explicit inspection/export operation; normal gameplay requests dependencies.
  */
 class AssetStore {
-  constructor({manifest=ASSET_MANIFEST,loader,autoLoad=false,concurrency=3}={}) {
+  constructor({manifest=ASSET_MANIFEST,loader,autoLoad=false,concurrency=3,retryDelays=[400,1400],timeoutMs=25000}={}) {
     this.manifest=manifest;this.loader=loader;this.autoLoad=autoLoad;
+    this.retryDelays=retryDelays;this.timeoutMs=timeoutMs;
     this.textures={};this.aspects={};this.sheetMeta={};this.loadedKeys={};this.errors={};
     this.status='idle';this.revision=0;this.ready=false;this.bossImg=null;
     this.listeners=new Map();this.failureListeners=new Set();this.preloadPromise=null;
@@ -32,7 +38,7 @@ class AssetStore {
     if(!Object.hasOwn(this.manifest,key)) throw new Error(`Unknown asset: ${key}`);
     if(this.loadedKeys[key]) {callback(this.textures[key]);return ()=>{};}
     this.note(key);
-    if(this.errors[key]) return ()=>{};
+    if(this.errors[key] && !this.autoLoad) return ()=>{};
     if(!this.listeners.has(key)) this.listeners.set(key,new Set());
     const callbacks=this.listeners.get(key);callbacks.add(callback);
     if(this.autoLoad && !this.collecting) this.load(key,true);
@@ -46,28 +52,42 @@ class AssetStore {
   cancelQueued(owner) {
     this.queue=this.queue.filter(job=>{
       if(job.owner!==owner) return true;
-      this.pending.delete(job.key);this.promises.delete(job.key);this.requested.delete(job.key);
-      job.resolve({key:job.key,status:'cancelled'});
+      this._cancel(job);
       return false;
     });
     this._status();
+    this._pump();
+  }
+  _cancel(job) {
+    this.pending.delete(job.key);this.promises.delete(job.key);this.requested.delete(job.key);
+    job.resolve({key:job.key,status:'cancelled'});
+  }
+  // Only an explicit retry or a new scene may reopen a failed request.
+  // Individual actors can ask for the same sheet every frame.
+  requestForScene(key,owner=null) {
+    if(this.errors[key]) {
+      this.promises.delete(key);this.results.delete(key);this.preloadPromise=null;
+    }
+    return this.load(key,!owner,owner);
   }
   load(key,priority=false,owner=null) {
     if(!Object.hasOwn(this.manifest,key)) throw new Error(`Unknown asset: ${key}`);
     if(this.promises.has(key)) {
-      if(priority) {
-        const queued=this.queue.findIndex(job=>job.key===key);
-        if(queued>=0) {
-          this.queue[queued].owner=null;
-          if(queued>0) this.queue.unshift(this.queue.splice(queued,1)[0]);
-          this._pump();
-        }
+      const pending=this.pending.get(key);
+      if(pending && priority) {
+        pending.owner=null;
+        const queued=this.queue.indexOf(pending);
+        if(queued>0) this.queue.unshift(this.queue.splice(queued,1)[0]);
+        this._pump();
+      } else if(pending?.owner?.disposed && owner) {
+        pending.owner=owner;
       }
       return this.promises.get(key);
     }
     let resolve;const promise=new Promise(done=>{resolve=done;});
-    this.promises.set(key,promise);this.pending.set(key,promise);this.requested.add(key);
-    const job={key,spec:this.manifest[key],resolve,owner};
+    const job={key,spec:this.manifest[key],resolve,owner,promise,retries:0,reload:!!this.errors[key]};
+    delete this.errors[key];
+    this.promises.set(key,promise);this.pending.set(key,job);this.requested.add(key);
     if(priority) this.queue.unshift(job);else this.queue.push(job);
     this._status();this._pump();return promise;
   }
@@ -78,25 +98,48 @@ class AssetStore {
       while(this.running<this.limit && this.queue.length) {
         // Reserve a slot for an immediate request, e.g. after a chapter switch.
         if(this.queue[0].owner && this.running>=Math.max(1,this.limit-1)) break;
-        const job=this.queue.shift();this.running++;
-        try {
-          const loader=job.spec.sealed
-            ? this.protectedLoader ||= new ProtectedTextureLoader({key:ASSET_CIPHER_KEY})
-            : this.plainLoader ||= this.loader || new THREE.TextureLoader();
-          loader.load(job.spec.sealed?job.spec:job.spec.url,texture=>this._settle(job,texture),undefined,error=>this._settle(job,null,error || new Error(`Could not load ${job.key}`)));
-        } catch(error) {this._settle(job,null,error);}
+        this._start(this.queue.shift());
       }
     } finally {this.pumping=false;}
   }
+  _start(job) {
+    this.running++;
+    let finished=false,timer;
+    const finish=(texture,error)=>{
+      if(finished) {if(texture && texture!==this.textures[job.key]) texture.dispose();return;}
+      finished=true;clearTimeout(timer);this.running--;
+      this._settle(job,texture,error);
+    };
+    const fail=error=>finish(null,error || new Error(`Could not load ${job.key}`));
+    try {
+      if(job.spec.sealed) {
+        this.protectedLoader ||= new ProtectedTextureLoader({key:ASSET_CIPHER_KEY,timeoutMs:this.timeoutMs});
+        this.protectedLoader.load(job.spec,finish,undefined,fail,job.reload);
+      } else {
+        this.plainLoader ||= this.loader || new THREE.TextureLoader();
+        timer=setTimeout(()=>fail(new Error('Image request timed out')),this.timeoutMs);
+        this.plainLoader.load(job.spec.url,finish,undefined,fail);
+      }
+    } catch(error) {fail(error);}
+  }
   _settle(job,texture,error) {
-    if(job.settled) return;job.settled=true;
-    const {key}=job;this.running--;
-    if(error && job.owner && !job.owner.disposed && !job.retried) {
-      this.queue.push({...job,retried:true,settled:false});
+    const {key,owner}=job;
+    const delay=this.retryDelays[job.retries];
+    if(error && delay!==undefined && retryable(error) && (!owner || (!owner.disposed && job.retries===0))) {
+      // Backoff must not occupy a download slot or release shared subscribers.
+      job.retries++;job.reload=true;
+      setTimeout(()=>{
+        // A replacement scene may have claimed this request during backoff.
+        if(job.owner?.disposed) {this._cancel(job);this._status();return;}
+        if(job.owner) this.queue.push(job);else this.queue.unshift(job);
+        this._pump();
+      },delay);
       this._pump();return;
     }
     this.pending.delete(key);this.revision++;
-    const callbacks=this.listeners.get(key);this.listeners.delete(key);
+    const callbacks=this.listeners.get(key);
+    // Live materials still need the recovered texture after a manual retry.
+    if(!error || !this.autoLoad) this.listeners.delete(key);
     const result=error?{key,status:'rejected',reason:error}:{key,status:'fulfilled'};
     if(error) this.errors[key]=error;
     else {
@@ -126,7 +169,7 @@ class AssetStore {
   }
   async whenReady() {
     // A subscriber may request another dependency during image publication.
-    while(this.pending.size) await Promise.all([...this.pending.values()]);
+    while(this.pending.size) await Promise.all([...this.pending.values()].map(job=>job.promise));
     return [...this.requested].map(key=>this.results.get(key));
   }
 }

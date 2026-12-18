@@ -31,8 +31,7 @@ function drawLoading({ctx,layout:l,width,height,game,ui}) {
   }
   ctx.fillStyle='#345969';ctx.fillRect(x,y,w,8);
   ctx.fillStyle='#85e6d1';ctx.fillRect(x,y,w*percent/100,8);
-  const label=game.loading.target==='LOBBY'?'正在加载游戏资源':'正在加载关卡地图';
-  text(ctx,percent===100?'加载完成':label,x,y+31,13,'#b7d5e7');
+  text(ctx,percent===100?'加载完成':ui.loadingLabel,x,y+31,13,'#b7d5e7');
   text(ctx,`${percent}%`,x+w,y+31,16,'#9ae5d6','right',700);
 }
 function drawInterfaceScreen(view) {

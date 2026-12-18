@@ -16,6 +16,12 @@
 
 游戏使用浏览器本地存储，换浏览器、域名或端口后可能看不到原进度。在游戏地址后加 `?preview=1` 可临时禁用存档读写。验收工具内嵌的游戏已开启这个选项。
 
+## 大厅或关卡加载失败
+
+进度条显示「正在重试未加载的资源」时，可以等待自动恢复。如果出现失败提示，点击「继续加载」只重新请求失败的资源。断网后浏览器报告连接恢复时，游戏也会自动继续。点击「刷新页面」则会重新启动游戏。
+
+若正式包持续报 404，先刷新页面获取新入口。仍然失败时，在浏览器开发者工具的网络面板查找失败的 `resource.*.bin`，对照控制台的 `Scene asset unavailable` 和资源名，检查线上文件是否完整、脚本与资源是否来自同一次构建。若看到「游戏启动失败」，请先查看入口脚本是否加载成功以及 WebGL 2 是否可用。
+
 ## 快速复现
 
 以下链接使用默认开发端口。要在验收包上检查，把端口改成 8768。参数解析和试玩初始条件见 [art-review.js](../tools/art-review.js)。
@@ -35,6 +41,9 @@
 ## 自动化回归
 
 ```sh
+# 大厅加载、网络恢复、切关和加密资源校验
+node --test tests/loading-recovery.test.js tests/scene-loading.test.js tests/background-loading.test.js tests/protected-resources.test.js
+
 # 选路、巡逻、普通怪密度和精英补给
 node --test tests/route-balance.test.js tests/route-director.test.js tests/route-choices.test.js
 

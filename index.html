@@ -23,12 +23,16 @@
     </canvas>
 
     <!-- 离线依赖提示 -->
-    <section id="three-error-banner" class="modal-backdrop hidden">
+    <section id="three-error-banner" class="modal-backdrop hidden" role="alertdialog" aria-modal="true" aria-labelledby="load-error-title" aria-describedby="load-error-message">
       <div class="modal-box">
-        <h2 class="modal-title">Three.js 资源加载失败</h2>
-        <p class="modal-subtitle">
+        <h2 class="modal-title" id="load-error-title">Three.js 资源加载失败</h2>
+        <p class="modal-subtitle" id="load-error-message">
           无法初始化 Three.js r187，请检查资源是否完整，并使用支持 WebGL2 的浏览器。
         </p>
+        <div class="load-actions">
+          <button type="button" id="retry-assets" class="hidden">继续加载</button>
+          <button type="button" id="reload-game">刷新页面</button>
+        </div>
       </div>
     </section>
   </div>
