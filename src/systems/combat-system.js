@@ -1,6 +1,6 @@
 import { Audio } from '../platform/audio.js';
 import {FORMATIONS,COUNTER} from '../data/formations.js';
-import {patrolAdjustment} from '../data/route-packs.js';
+import {patrolAdjustment,hasHeavyFire} from '../data/route-packs.js';
 import {ZTargetIndex} from '../core/z-target-index.js';
 import {ProjectileTrace} from '../core/projectile-trace.js';
 import {THREE} from '../engine/three.js';
@@ -31,13 +31,16 @@ class CombatSystem {
       const formation=FORMATIONS[this.game.player.formationMode];
       this.game.player.triggerMuzzleFlash(counter?'#FFE29B':elements.color,this.game.muzzleScratch);
       const critical=++boost.volley%12===0 && boost.tier>0;
-      const power=this.game.player.getPowerScale(1-.45*patrolAdjustment(this.game));
+      const adjustment=patrolAdjustment(this.game);
+      const heavy=hasHeavyFire(this.game) && adjustment>0;
+      const power=this.game.player.getPowerScale(1-.45*adjustment,1-(heavy?.78:.45)*adjustment);
       const dmgPerBullet = wcfg.dmg*(critical?1.5:1)*(this.game.runTime<boost.powerUntil?1.25:1) * power*(counter?COUNTER.damage:1);
       const life=wcfg.range/wcfg.bulletSpeed;
 
       // Distribute the evolved fan over the team to bound the number of projectiles.
       const size=this.game.muzzleScratch.length;
-      const pellets=boost.tier?Math.min(wcfg.pellets,Math.floor(48/Math.max(1,size))):wcfg.pellets;
+      const budget=heavy && !counter?32:48;
+      const pellets=boost.tier?Math.min(wcfg.pellets,Math.floor(budget/Math.max(1,size))):wcfg.pellets;
       let muzzle=0;
       for (const m of this.game.muzzleScratch) {
         const offset=(muzzle++ + boost.volley)%wcfg.pellets;
@@ -321,7 +324,7 @@ class CombatSystem {
       Audio.playEnemyDie();
 
       // Dense late patrols must not refill an orbital strike with its own kills.
-      const skillGain = enemy.isMiniBoss ? 18 : enemy.typeId === 'PanHuEnemy' || enemy.isBomber ? 6 : 4-Math.round(3*(enemy.patrolAdjustment || 0));
+      const skillGain = enemy.isMiniBoss ? 18 : enemy.typeId === 'PanHuEnemy' || enemy.isBomber ? 6 : enemy.skillGain ?? 4;
       if (this.game.skillEnergy < 100) {
         this.game.skillEnergy = Math.min(100, this.game.skillEnergy + skillGain*(this.game.challenge?.id==='daily'?2:1));
       }

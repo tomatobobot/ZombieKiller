@@ -121,6 +121,40 @@ test('extra ranks back off for depleted squads, crowds, scripted fights and the 
   }
 });
 
+test('near reinforcements fill gaps despite distant enemies, then stop for crowds and the boss',()=>{
+  const {route}=routeArena(6),p=app.player,ch=app.currentChapter;
+  p.addUnits(100-p.count);app.firepower.tier=2;
+  p.z=ch.length*.4-.1;
+  for(let i=0;i<16;i++) app.levels.spawnEnemy('LittleEnemy',0,p.z+50);
+  route.update(.05,null);
+  assert.equal(route.spawned,0);
+  p.z=ch.length*.4;
+  route.update(.05,null);
+  assert.equal(route.spawned,5);
+  assert.equal(route.wave,0);
+  const line=app.enemies.filter(e=>e.routeEnemy);
+  assert.ok(line.every(e=>e.typeId==='LittleEnemy' && e.z>=p.z+23 && e.z<=p.z+31));
+  for(const enemy of line) enemy.kill();
+  route.update(4,null);
+  assert.equal(route.spawned,5,'no refill while stopped');
+  p.z+=7;
+  const close=Array.from({length:4},()=>app.levels.spawnEnemy('LittleEnemy',0,p.z+12));
+  route.update(.05,null);
+  assert.equal(route.spawned,5);
+  for(const e of close) e.kill();
+  route.update(.05,{kind:'holdout'});
+  assert.equal(route.spawned,5);
+  route.update(.05,null);
+  assert.equal(route.spawned,10);
+  route.cooldown=10;
+  p.z=ch.length-120;
+  route.update(.05,null);
+  assert.equal(route.spawned,15,'cover the gap after the final horde');
+  p.z=ch.length-102;
+  route.update(.05,null);
+  assert.equal(route.spawned,15);
+});
+
 test('a fully evolved Gatlin has common targets throughout most of a moving chapter 5 patrol',()=>{
   const m=routeArena(5),p=app.player;
   m.events.clear();m.crossing.clear();

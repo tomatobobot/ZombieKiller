@@ -54,7 +54,9 @@ $$\text{DPS}(n_1) < \text{DPS}(n_2), \quad \text{where } \text{DPS}(n) = \text{m
 
 **Proof:** Let $s(n) = \min(\min(28, n), 16) = \min(n, 16) = \text{muzzles}(n)$. Then:
 $$\text{DPS}(n) = s(n) \cdot \frac{\text{eff}(n)}{s(n)} \cdot \text{damageMult} = \text{eff}(n) \cdot \text{damageMult},$$
-where $r$ is the reserve efficiency for a fixed chapter and combat phase, $0.55 \le r \le 1$. Define $u(n)=\min(n,24)+r\max(0,n-24)$. This is continuous and strictly increasing since both slopes are positive. Now $\text{eff}(n)=u(n)$ for $u(n)\le10$ and $10+(u(n)-10)^{0.78}$ otherwise. Both branches are strictly increasing and meet at 10. Multiplying by a fixed positive damage multiplier preserves strict growth on $[1,220]$. $\square$
+where $r$ and $q$ are the reserve efficiencies for a fixed chapter, weapon tier and combat phase, $0.55 \le r \le 1$ and $0.22 \le q \le 1$. Define
+$$u(n)=\min(n,24)+r\max(0,\min(n,40)-24)+q\max(0,n-40).$$
+This function is continuous and strictly increasing since all three slopes are positive. Now $\text{eff}(n)=u(n)$ for $u(n)\le10$ and $10+(u(n)-10)^{0.78}$ otherwise. Both branches are strictly increasing and meet at 10. Each muzzle divides its damage by its actual pellet count, so the lower projectile budget at 40 units preserves the volley sum. Multiplying by a fixed positive damage multiplier preserves strict growth on $[1,220]$. $\square$
 
 ### I06. `repositionBoss` Boundary Contraction (`src/systems/boss-movement.js`)
 **Statement:** For any `roadWidth > 0`, `boss.radius >= 0`, `dt >= 0`, `slowFactor >= 0`, let $L = \max(0, \text{roadWidth}/2 - \text{boss.radius} - 0.45)$. If $|x_0| \le L$, then after `repositionBoss`:

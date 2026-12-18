@@ -22,7 +22,7 @@ function arena(chapter=17) {
   Object.assign(app.player,{x:0,targetX:0,z:0});
 }
 
-test('chapter 6 late patrols can land attacks under evolved plasma fire at 30 and 60 Hz',()=>{
+test('chapter 6 patrols stay close from 40% under evolved plasma fire at 30 and 60 Hz',()=>{
   const random=Math.random;
   try {
     for(const hz of [30,60]) {
@@ -31,23 +31,55 @@ test('chapter 6 late patrols can land attacks under evolved plasma fire at 30 an
       arena(6);
       const p=app.player,route=app.expedition.route;
       route.restTimer=0;
-      p.z=app.currentChapter.length/2;
+      p.z=app.currentChapter.length*.4;
       p.addUnits(180-p.count);p.shield=0;
       p.setWeapon('PlasmaRailgun');p.damageMult=1.4;p.fireRateMult=1.65;
       app.kills=75;app.firepower.tier=2;
-      let empty=0,total=0;
+      let empty=0,total=0,gap=0,longest=0;
       for(let i=0;i<hz*24;i++) {
         app.fsm.update(1/hz);
         if(i<hz*2) continue;
-        const count=app.enemies.filter(e=>e.routeEnemy && !e.dead && e.typeId==='LittleEnemy' && e.z>=p.z && e.z<=p.z+36).length;
+        const count=app.enemies.filter(e=>e.routeEnemy && !e.dead && e.typeId==='LittleEnemy' && e.z>=p.z && e.z<=p.z+24).length;
         if(!count) empty++;
+        gap=count?0:gap+1;
+        longest=Math.max(longest,gap);
         total+=count;
       }
       assert.ok(app.performance.damageSources.get('丧尸投石')>0,'straight running should cost troops at '+hz+' Hz');
-      assert.ok(total/(hz*22)>=3 && empty/(hz*22)<.3,'patrol density at '+hz+' Hz');
+      assert.ok(total/(hz*22)>=3 && empty/(hz*22)<.2,'patrol density at '+hz+' Hz');
+      assert.ok(longest<hz*2,'no prolonged gaps within 24 m');
       assert.ok(route.maxAlive<=ROUTE_BUDGET.maxAlive);
     }
   } finally {Math.random=random;}
+});
+
+test('large evolved squads fire fewer projectiles after 40% while retaining growth and full boss volleys',()=>{
+  arena(6);
+  const p=app.player;
+  p.addUnits(180-p.count);p.setWeapon('PlasmaRailgun');app.firepower.tier=2;
+  function volley(fraction) {
+    p.z=app.currentChapter.length*fraction;
+    app.bullets.clear();p.fireTimer=0;app.firepower.volley=0;
+    app.combat.updateShooting(0);
+    const shots=app.bullets.pool.active.filter(b=>b.source===p.weaponId);
+    return {count:shots.length,damage:shots.reduce((sum,b)=>sum+b.dmg,0)};
+  }
+  const before=volley(.399),mid=volley(.4);
+  assert.equal(before.count,48);
+  assert.equal(mid.count,32);
+  assert.ok(mid.damage<before.damage*.8);
+  app.bossEngaged=true;
+  const boss=volley(.95);
+  assert.equal(boss.count,48);
+  assert.ok(boss.damage>before.damage);
+  app.bossEngaged=false;
+  let last=0;
+  for(let n=1;n<=220;n++) {
+    p.addUnits(n-p.count);
+    const {damage}=volley(.6);
+    assert.ok(damage>last,'total damage must grow at '+n);
+    last=damage;
+  }
 });
 
 test('reserve fire grows with squad size and the late campaign and bosses keep full strength',()=>{
@@ -71,7 +103,7 @@ test('reserve fire grows with squad size and the late campaign and bosses keep f
 test('late common patrols yield less orbital energy, with no change to early or special kills',()=>{
   arena(6);
   const p=app.player,route=app.expedition.route;
-  for(const [fraction,type,gain] of [[.4,'LittleEnemy',4],[.6,'LittleEnemy',1],[.6,'RunnerEnemy',4]]) {
+  for(const [fraction,type,gain] of [[.399,'LittleEnemy',4],[.4,'LittleEnemy',1],[.6,'LittleEnemy',1],[.6,'RunnerEnemy',4]]) {
     p.z=app.currentChapter.length*fraction;
     app.skillEnergy=0;
     const e=route.spawnMember(type,0,p.z+36);

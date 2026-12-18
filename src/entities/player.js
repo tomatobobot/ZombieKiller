@@ -128,11 +128,12 @@ class PlayerGroupController {
     this.targetX = Math.max(-limit, Math.min(limit, x));
   }
 
-  getPowerScale(reserveEfficiency=1) {
+  getPowerScale(reserveEfficiency=1, rearEfficiency=reserveEfficiency) {
     const shooters = Math.max(1, Math.min(this.visualUnits.length, 16));
     // Reserves keep adding damage, but a deep formation cannot bring every
     // extra rifle to bear as efficiently as the front ranks.
-    const strength = this.count <= 24 ? this.count : 24 + (this.count - 24) * reserveEfficiency;
+    const strength = Math.min(this.count,24) + Math.max(0,Math.min(this.count,40)-24)*reserveEfficiency
+      + Math.max(0,this.count-40)*rearEfficiency;
     const eff = strength <= 10 ? strength : 10 + Math.pow(strength - 10, 0.78);
     return (eff / shooters) * this.damageMult;
   }

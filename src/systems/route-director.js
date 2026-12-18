@@ -1,4 +1,4 @@
-import { ROUTE_BUDGET, routePack, isStarterOpening, patrolAdjustment } from '../data/route-packs.js';
+import { ROUTE_BUDGET, routePack, isStarterOpening, patrolAdjustment, isMidRoute, hasHeavyFire } from '../data/route-packs.js';
 
 const COMMON_BY_TIER=[2,4,6];
 const ENCOUNTER_RESERVE=10; // Largest scheduled encounter wave.
@@ -10,6 +10,7 @@ class RouteDirector {
     this.nextZ=0;this.wave=0;this.cooldown=0;this.emptyTime=0;this.ahead=0;
     this.spawned=0;this.maxAlive=0;this.packName='';this.restTimer=0;
     this.airdropSpoils=null;
+    this.nextRankZ=0;this.rank=0;
     this.followUp=null;
   }
   build() {this.clear();this.nextZ=64;}
@@ -42,11 +43,12 @@ class RouteDirector {
     this.cleanupSupplies();
     this.restTimer=Math.max(0,this.restTimer-dt);
     this.cooldown=Math.max(0,this.cooldown-dt);
-    let living=0,ahead=0,close=0;
+    let living=0,ahead=0,close=0,nearby=0;
     for(const enemy of game.enemies) {
       if(!enemy.dead && enemy.expedition) living++;
       if(enemy.dead || enemy.isBoss || enemy.z<p.z-5 || enemy.z>p.z+80) continue;
       if(enemy.z<=p.z+55) ahead++;
+      if(enemy.z>=p.z && enemy.z<=p.z+32) nearby++;
       if(enemy.z<=p.z+18) close++;
     }
     this.ahead=ahead;this.maxAlive=Math.max(this.maxAlive,living);
@@ -62,11 +64,18 @@ class RouteDirector {
     if(game.challenge?.id==='legion') target=30;
     else if(opening) target=Math.min(8,Math.ceil(p.count/3));
     else if(starter) target=5;
-    const capacity=ROUTE_BUDGET.maxAlive-living;
+    let capacity=ROUTE_BUDGET.maxAlive-living;
+    const heavy=hasHeavyFire(game);
+    // Feed short rows into actual gaps, independent of the distant specialist
+    // rotation. Distance pacing also freezes reinforcements when stopped.
+    if(heavy && p.z>=this.nextRankZ && p.z<ch.length-102 && close<4 && nearby<9) {
+      const added=this.fillNearGap(nearby,capacity);
+      capacity-=added;ahead+=added;
+    }
     const ready=this.cooldown<=0 && capacity>0 && ahead<target &&
       (this.nextZ<=p.z+ROUTE_BUDGET.lookAhead || this.emptyTime>=.8);
-    const late=ch.id>1 && !game.challenge && !game.endless && p.z>=ch.length/2 && p.count>=20 && game.firepower.tier>0;
-    const allowExtra=(!active || late) && !opening && !starter && p.z<ch.length-(late?190:220);
+    const late=ch.id>1 && isMidRoute(game) && p.count>=20 && game.firepower.tier>0;
+    const allowExtra=!heavy && (!active || late) && !opening && !starter && p.z<ch.length-(late?190:220);
     if(!allowExtra) this.followUp=null;
     if(this.followUp && p.z>=this.followUp.at && (!ready || late)) {
       const {anchor}=this.followUp;
@@ -87,6 +96,19 @@ class RouteDirector {
     this.followUp=allowExtra ? {at:p.z+Math.max(8,gap/2),anchor:anchor+6} : null;
     this.cooldown=game.challenge?.id==='legion'?.75:ROUTE_BUDGET.minimumInterval;this.emptyTime=0;
   }
+  fillNearGap(nearby,capacity) {
+    const g=this.game,ch=g.currentChapter,adjustment=patrolAdjustment(g);
+    const size=3+Math.round(g.firepower.tier*adjustment);
+    const count=Math.min(size,9-nearby,capacity-ENCOUNTER_RESERVE,880-g.enemies.length);
+    if(count<=0) return 0;
+    for(let i=0;i<count;i++) {
+      const lane=(this.rank+i)%ch.lanes;
+      const enemy=this.spawnMember('LittleEnemy',g.levels.laneX(ch,lane),g.player.z+23+2*i);
+      enemy.skillGain=1;
+    }
+    this.rank++;this.nextRankZ=g.player.z+10-3*adjustment;
+    return count;
+  }
   spawnCommon(anchor,target,capacity,late) {
     const g=this.game,ch=g.currentChapter;
     const tier=g.firepower.tier;
@@ -105,7 +127,10 @@ class RouteDirector {
     const enemy=elite ? g.levels.spawnMiniBoss(x,z,hp*.8)
       : g.levels.spawnEnemy(type,x,z,hp*g.activeDiff.hpMult,g.activeDiff.speedMult);
     enemy.expedition=true;enemy.routeEnemy=true;enemy.spawnFade=0;
-    if(type==='LittleEnemy' && !elite && g.player.z>=g.currentChapter.length/2) enemy.patrolAdjustment=patrolAdjustment(g);
+    if(type==='LittleEnemy' && !elite && isMidRoute(g)) {
+      enemy.patrolAdjustment=patrolAdjustment(g);
+      enemy.skillGain=4-Math.round(3*enemy.patrolAdjustment);
+    }
     this.spawned++;
     return enemy;
   }

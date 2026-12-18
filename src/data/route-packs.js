@@ -5,11 +5,18 @@ import {endgameSector} from './endgame-sectors.js';
 import {tourMapsByBiome} from './tour-maps.js';
 
 const ROUTE_BUDGET = { maxAlive:36, targetAhead:16, lookAhead:64, arrivalDistance:44, minimumInterval:1.4, spacing:26 };
+export function isMidRoute(game) {
+  return !game.challenge && !game.endless && !game.bossEngaged && !!game.currentChapter &&
+    game.player.z>=game.currentChapter.length*.4;
+}
+export function hasHeavyFire(game) {
+  return isMidRoute(game) && game.firepower.tier>0 && game.player.count>=40;
+}
 // Early campaign enemies need time to close under evolved fire. Later
 // sectors already get that time from their much larger health pools.
 export function patrolAdjustment(game) {
   const ch=game.currentChapter;
-  if(!ch || ch.id===1 || game.challenge || game.endless || game.bossEngaged) return 0;
+  if(!ch || game.challenge || game.endless || game.bossEngaged || ch.id===1 && !isMidRoute(game)) return 0;
   return Math.max(0,Math.min(1,(20-(ch.hpScale || 1))/16));
 }
 function isStarterOpening(game) {
