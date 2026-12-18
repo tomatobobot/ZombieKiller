@@ -24,7 +24,7 @@ flowchart TD
 
 服务通过构造函数获得同一个 `game` 运行上下文，显式读取其中的玩家、实体数组和统计值。这是当前的状态边界；跨服务调用写出服务名，例如 `game.combat.damageEnemy()`、`game.ui.syncTopHud()`，不使用原型混入或动态挂载方法。依赖检查会拒绝循环导入。
 
-资源发布边界：开发 `manifest.js` 指向原图，生产构建替换为 AES-GCM 二进制描述和构建级客户端解码密钥。`scripts/protect-resources.js` 负责封装，`resource-format.js` 共享格式和认证规则，`ProtectedTextureLoader` 限制三路并发、解密并撤销临时 Blob URL；原生 Web Crypto 不可用时使用随包编译的 AES-GCM 实现，HTTP／HTTPS 保持相同认证规则；AssetStore 仍统一发布共享纹理，实体不访问密文或密钥。默认发布包移除验收工具与应用对象调试入口；`dist-review/` 独立保留本地检查。该边界避免直接公开 PNG，不构成对可运行客户端的保密保证，部署限制与已公开资源清理见 README。
+资源发布边界：开发 `manifest.js` 指向原图，生产构建替换为 AES-GCM 二进制描述和构建级客户端解码密钥。`scripts/protect-resources.js` 负责封装，`resource-format.js` 共享格式和认证规则，`ProtectedTextureLoader` 限制三路并发、解密并撤销临时 Blob URL；原生 Web Crypto 不可用时使用随包编译的 AES-GCM 实现，HTTP／HTTPS 保持相同认证规则；AssetStore 仍统一发布共享纹理，实体不访问密文或密钥。默认发布包移除验收工具与应用对象调试入口；`dist-review/` 独立保留本地检查。该边界避免直接公开 PNG，不构成对可运行客户端的保密保证，部署限制与已公开资源清理见[验收与发布指南](review-and-release.md)。
 
 DOM 引用归 `GameUI.dom` 管理。实体类负责自身状态和显示对象；它们不查询页面控件或存档。`engine/three.js` 是唯一的引擎边界，通过 `import` 加载 npm 包 `three@0.187.0` 的 ESM 入口，再导出可替换浏览器适配器的统一对象供游戏和测试使用。引擎不依赖全局 `THREE`，版本由 `package.json` 与锁文件固定。
 
@@ -32,7 +32,7 @@ DOM 引用归 `GameUI.dom` 管理。实体类负责自身状态和显示对象�
 
 战斗状态依次执行：输入和前进 → 玩家动画 → 自动射击 → 子弹碰撞 → 场景交互 → 救援 → 延迟打击 → 特效 → 相机 → 胜负判断。暂停状态不执行这些战斗更新，结算与大厅保留原有展示行为。
 
-`startChapter()` 清理旧局、构建地图、重置统计、创建玩家和关卡实体，然后进入战斗。前八关分别位于 `levels/chapters/`，第 9～1000 关复用 `levels/procedural.js`；难度仍来自原来的三套倍率。前五个百关固定轨道决战，后续百关使用各自战区的地图与首领主题。第 100～900 关继续解锁下一战区，第 1000 关为最终决战。百关后血量增长放缓、初始火力逐步提高，尸潮密度限制在第 140 关的水平。
+`startChapter()` 清理旧局、构建地图、重置统计、创建玩家和关卡实体，然后进入战斗。前八关集中在 `levels/authored-chapters.js`，第 9～1000 关复用 `levels/procedural.js`；难度仍来自原来的三套倍率。前五个百关固定轨道决战，后续百关使用各自战区的地图与首领主题。第 100～900 关继续解锁下一战区，第 1000 关为最终决战。百关后血量增长放缓、初始火力逐步提高，尸潮密度限制在第 140 关的水平。
 
 `levels/support-pickups.js` 在战斗布局生成后追加新补给，再由 `RescueSystem` 安置本关幸存者；两者都绕开已有静态障碍和滑翔走廊。NPC 配置保存在 `data/survivors.js`，补给配置在 `data/support-items.js`，共有奖励由 `systems/support-rewards.js` 执行。新增角色或补给优先扩展配置；新增奖励机制在共享服务中实现。原有射击箱与机关仍由 `InteractionSystem` 处理。
 
@@ -85,7 +85,7 @@ DOM 引用归 `GameUI.dom` 管理。实体类负责自身状态和显示对象�
 | 难度倍率 | `src/data/difficulties.js` |
 | 地图主题颜色与地形 | `src/data/biomes.js`、`src/world/world-renderer.js` |
 | 战役长度、速度、起始人数和 Boss 血量 | `src/data/campaign.js` |
-| 前八关某个门、道具或尸潮的位置 | 对应的 `src/levels/chapters/chapter-XX.js` |
+| 前八关某个门、道具或尸潮的位置 | `src/levels/authored-chapters.js` |
 | 后续关卡的生成规则 | `src/levels/procedural.js` |
 | 救援位置与奖励流程 | `src/systems/rescue-system.js` |
 | NPC 名称、图集行与无线电文案 | `src/data/survivors.js` |
@@ -127,9 +127,9 @@ HTML/CSS 压缩后引用最终哈希文件名。JS/HTML/CSS 生成 gzip 与 Brot
 
 `data/campaign.js` 保留原始开局长度与难度数据。`data/expeditions.js` 的 `expeditionChapter()` 生成本局运行时章节，额外增加移动速度 × 75 秒的路程。`startChapter()` 使用运行时章节构建完整桥梁，用原始章节生成开局敌人、门、补给和救援，再将 Boss 移到新终点。原始战斗布局快照继续验证开局内容；新增路程单独做集成测试。
 
-`systems/expedition-system.js` 管理三次遭遇、波次、空袭预警和奖励，并委托 `RouteDirector` 管理行进敌群；任务与 21 种强化候选分配在 `data/expeditions.js`。每局从 6 种排列中抽取遭遇顺序，首轮提供三个核心，后续优先匹配尚未拥有的组合，组合完成后提供对应的两张进阶卡和生存选择。防守/猎杀钳制前进位置，空袭保持前进；额外敌人只在玩家附近生成，死亡或远离后释放。任务完成进入独立的 `CHOOSING` 状态，冻结战斗与环境时间，选择一次后清空候选，复用 `grantSupport()` 应用奖励并回到 PLAYING。键盘选择和卡片点击都经过同一个奖励校验入口。重开、回大厅、销毁均复用关卡清理路径。
+`systems/expedition-system.js` 管理三次遭遇、波次、空袭预警和奖励，并委托 `RouteDirector` 管理行进敌群；任务与 21 种强化候选分配在 `data/expeditions.js`。每局从 6 种排列中抽取遭遇顺序，首轮提供三个核心，后续优先匹配尚未拥有的组合，组合完成后提供对应的两张进阶卡和生存选择。三种遭遇均保持行进。连续突围和精英猎杀按时限与实际击杀判定，超时或漏敌时继续前进并跳过该次奖励。任务完成进入独立的 `CHOOSING` 状态，冻结战斗与环境时间，选择一次后清空候选，复用 `grantSupport()` 应用奖励并回到 PLAYING。键盘选择和卡片点击都经过同一个奖励校验入口。重开、回大厅、销毁均复用关卡清理路径。
 
-`systems/route-choice-system.js` 由远征系统持有，在新增路程的 28% 与 60% 位置布置分支门，与三场遭遇错开。世界 +X 对应屏幕左侧补给，-X 对应右侧精英；按玩家实际位置过门，只结算一次。补给复用 `grantSupport()` 并设置行进刷怪的 `restTimer`；精英使用原有敌人实体，全部死亡后通过 `offerBonus()` 打开同一选卡面板。`rewardContext` 将三次任务选择 `selected` 与精英奖励 `bonusSelected` 分开。分支门属于 `worldGroup`，标签纹理标记 `levelOwned`，与关卡一起释放；不加入原始 `gates`，避免污染战役布局快照。`tests/route-choices.test.js` 覆盖位置、一次结算、精英阻挡、额外奖励、状态冻结与两次精英分支完整通关。
+`systems/route-choice-system.js` 由远征系统持有，在新增路程的 28% 与 60% 位置布置分支门，与三场遭遇错开。世界 +X 对应屏幕左侧补给，-X 对应右侧精英；按玩家实际位置过门，只结算一次。第 2 关起，队伍居中会跳过分支。补给复用 `grantSupport()`，巡逻继续。精英和护卫均被真实击败后通过 `offerBonus()` 打开同一选卡面板。`rewardContext` 将三次任务选择 `selected` 与精英奖励 `bonusSelected` 分开。分支门属于 `worldGroup`，标签纹理标记 `levelOwned`，与关卡一起释放；不加入原始 `gates`，避免污染战役布局快照。`tests/route-choices.test.js` 覆盖位置、一次结算、精英阻挡、额外奖励、状态冻结与两次精英分支完整通关。
 
 `systems/dodge-system.js` 管理 3.2 秒冷却、0.24 秒平滑位移、0.2 秒无敌与前 0.12 秒精准判定；`PlayerEntity.dodgeX` 在闪避时覆盖原有横移插值。`InteractionSystem.damagePlayer()` 在伤害入口返回独立的 `dodge` 结果，空袭不会将其计作受伤，接触怪也不会因闪避直接死亡。真实攻击只触发一次充能奖励；已有受击无敌、滑翔、边界无有效位移不会刷奖励。键盘 Shift 和手机按钮调用同一入口，`tests/dodge.test.js` 覆盖方向、边界、暂停、奖励和伤害交互。前进动画使用实际位移速度，原地防守时不再持续跑步。
 
@@ -183,7 +183,7 @@ Canvas 入场使用 180ms 透明度与 10px 位移，仅推进 UI 时间；减�
 
 `rendering/tank-occlusion.js` 在镜头更新后、渲染前投影坦克和士兵图面，按屏幕重叠比例及前后深度判断遮挡。遮挡时透明度系数渐变至 0.24，离开后恢复到 1，并用进入／退出阈值抑制镜头抖动造成的闪烁。系数与装备加载渐入相乘，换装时仍检测旧图面；坦克关闭深度写入，避免半透明图面留下挡住队员的深度遮罩。计算复用临时向量与边界数据，不改变战斗状态。`tests/tank-occlusion.test.js` 覆盖人数、两种阵形、桌面／竖屏／滑翔镜头、解除遮挡、换装和状态保持。
 
-`data/route-packs.js` 定义五类敌群、主题偏好、解锁过滤和预算。`systems/route-director.js` 在原开局结束前 64 米开始接管，在玩家前方 44～64 米按空间步长和前方存活数量生成下一波；前方清空时允许提前补波，最短间隔 1.4 秒。附近增量敌人上限 36、目标前方压力 16；每次最多生成一波，不因跳帧一次补满整条路线。敌人标记 `expedition`，复用父系统的死亡／落后清理，并用 0.3 秒渐入避免突然出现。补给每四波出现一次，最多存留 3 份，消费或落后 14 米后释放。
+`data/route-packs.js` 定义五类敌群、主题偏好、解锁过滤和存活上限。`systems/route-director.js` 默认从 28 米开始补兵，第 2 关从 70 米开始。常规巡逻以前方 55 米内的敌人数决定是否增援，距开局路段结束 64 米时，目标数由 8 提高到 16。第 1 关教学、初始步枪开局和百人军团另有规则。巡逻与遭遇等动态敌人共享 36 个存活名额。每 4 波补给一次，第 2 关每 6 波一次。巡逻补给与精英医疗箱合计最多存留 3 份，拾取或落后 14 米后释放。
 
 普通疾行丧尸在 12 米内受到完整射击伤害。超过 12 米时，`BuildSystem.hit()` 为每只丧尸单独计算集火伤害。初始可按全额结算其最大生命值的 32%，每秒恢复 34% 的全额结算额度，超过额度的部分随距离衰减。多发弹丸、溅射和电弧共用同一目标的额度，燃烧与霜电联动根据本次结算后的伤害计算。精准闪避反击、主动技能、精英和首领沿用原有伤害。遭遇战的普通近战队列从前方 34～38 米进入，后排从 40～42 米进入。相关测试见 `tests/ordinary-fire.test.js`。
 
@@ -195,7 +195,7 @@ Canvas 入场使用 180ms 透明度与 10px 位移，仅推进 UI 时间；减�
 
 `tests/enemy-tactics.test.js` 覆盖首次远程攻击、持续近战、固定瞄准/连续冲锋碰撞、精准闪避与打断、侧移后撤、侧翼入场、三档进攻预算、安全位置、范围伤害、护盾、冻结/释放，以及同装备实际战斗中静止与避开预警的减员差异。
 
-防守、猎杀和精英分支暂停行进增刷，空袭穿越保持行进刷怪，接近任务点不再预留大段无人区域。补给分支主动整备 2.5 秒，已有敌人继续活动。首领接战或最后 62 米停刷，最后一批敌群生成位置最远为终点前 32 米，避免补给强化后过早清空末段。暂停／选卡不会推进调度器，重开清空调度状态、统计与补给。`tests/route-director.test.js` 检查 1000 关、三种难度的类型解锁与预算、原路段衔接、任务点接近、暂停／重置，以及真实战斗循环的命中间隔和 2～3 分钟通关节奏；主动整备期间不计作刷怪断档。
+防守、猎杀和精英分支暂停行进增刷，空袭穿越保持行进刷怪，接近任务点不再预留大段无人区域。补给分支不会中断巡逻。首领接战或最后 62 米停刷，最后一批敌群生成位置最远为终点前 32 米，避免补给强化后过早清空末段。暂停／选卡不会推进调度器，重开清空调度状态、统计与补给。`tests/route-director.test.js` 检查 1000 关、三种难度的类型解锁与预算、原路段衔接、任务点接近、暂停／重置，以及真实战斗循环的命中间隔和 2～3 分钟通关节奏。
 
 玩家朝向和枪口：`data/player-art.js` 的 v2 素材为正后方持枪。`frameRects` 按原图像素登记四帧区域，`muzzleFrames` 是区域内归一化枪口点；运行时只改变 UV，保留生图原始 PNG。`soldier-art.js` 在当前占主导的图面上放置每名队员的枪口光，`getSoldierMuzzle()` 将该点变换到世界坐标；`CombatSystem` 用同一组点生成实弹与闪光。横移只改变位置，上身不再额外偏航或倾斜。换枪交叉渐变、阵形插值、滑板、飞行和升级缩放都沿用真实节点变换。`tests/player-aim.test.js` 检查全部 64 帧的完整轮廓、枪管像素、十六种武器在两种阵形及三种移动状态下的发射坐标、换枪打断和最多 16 名实际射手的闪光。
 
@@ -223,7 +223,7 @@ Canvas 入场使用 180ms 透明度与 10px 位移，仅推进 UI 时间；减�
 
 `data/formations.js` 集中维护阵形参数与精准反击数值。玩家控制器管理阵形冷却和布局，CombatSystem 在真实齐射时应用散布／护甲穿透并消耗 DodgeSystem 的一次反击机会，BulletPool 复用弹体时重置这些标志，BuildSystem 沿原命中入口传递破甲和击退。
 
-`RunPerformance` 只观察真实遇敌、击杀及实际减员，承担精英战利品和结算评级；过期回收不调用击杀入口。胜败状态进入时冻结结果，最佳分数作为 SaveStore 的可选字段保存，不改变原进度和难度键。
+`RunPerformance` 只观察真实遇敌、击杀及实际减员，负责精英额外金币、充能与结算评级。增援与护盾由 `CombatSystem` 结算，巡逻精英优先调用 `RouteDirector.dropEliteKit()` 生成可拾取的医疗箱。过期回收不调用击杀入口。胜败状态进入时冻结结果，最佳分数作为 SaveStore 的可选字段保存，不改变原进度和难度键。
 
 `themed-boss-patterns.js` 承担六个新增主题的攻击布局、掩体和持续领域，BossSystem 统一管理锁定预警、反击窗口及释放。`skill-preview.js` 只读取当前武器／模块和共享图集，Canvas 的一次短演示与联动图标不会执行战斗副作用，结束后复用绘制缓存。
 
@@ -245,9 +245,9 @@ Canvas 入场使用 180ms 透明度与 10px 位移，仅推进 UI 时间；减�
 
 `tests/monster-reinforcements.test.js` 验证全部动作原始透明像素、首登／解锁、五百关巡逻覆盖、实际预警与减员、吸血／充能削减的阻挡、火区生命周期、护甲吸伤／上限／打断，以及裂殖幂等、入场缓冲和预算。
 
-## 三十类怪物与扩展行为
+## 怪物类型与扩展行为
 
-`data/enemy-expansion.js` 独立登记十二种新怪的属性、解锁、描述和原图区域，由 `enemies.js` 合并进同一配置入口；最终为 29 种非 Boss + 1 类 Boss。`systems/enemy-expansion-abilities.js` 处理限六目标的战鼓／净化、受保护的命中副作用与三类残留区域；它不维护另一条更新循环。`EnemyAbilitySystem` 继续统一处理预警、攻击槽位、投射物、危险区 tick 和销毁。`EnemyEntity` 的短期 `hasteTimer` 只改变移动速度与提示颜色，攻击预警时长保持原规则。新护甲通过 `armorFraction` 指定，并复用原有吸伤、破甲与护盾祭司补甲上限。
+`data/enemy-expansion.js` 独立登记十二种新怪的属性、解锁、描述和原图区域，`data/endgame-enemies.js` 定义后期战区的敌人。`data/enemies.js` 汇总所有类型。`systems/enemy-expansion-abilities.js` 处理限六目标的战鼓／净化、受保护的命中副作用与三类残留区域；它不维护另一条更新循环。`EnemyAbilitySystem` 继续统一处理预警、攻击槽位、投射物、危险区 tick 和销毁。`EnemyEntity` 的短期 `hasteTimer` 只改变移动速度与提示颜色，攻击预警时长保持原规则。新护甲通过 `armorFraction` 指定，并复用原有吸伤、破甲与护盾祭司补甲上限。
 
 `route-packs.js` 仍只替换一个成员位，跳过补充波时将剩余波次映射为连续轮换序号，保证全部已解锁增援都能在末期巡逻中出现。`tests/monster-diversity.test.js` 覆盖怪物数量高于救援数量、48 帧透明边界、解锁首登、末期完整轮换、近战与突刺、命中状态的护盾／闪避／滑翔阻挡、战鼓加速与到期、净化与引导打断、危险区预算／暂停／释放。五百关三难度生成测试额外覆盖全部 26 种特色怪物。
 
@@ -298,7 +298,7 @@ ScenerySystem 的生化装饰和 WorldRenderer 的生化筒仓依据同一 shore
 
 ## 场景表面分支与装饰落岸审查
 
-`data/surface-modes.js` 按场景的 surface 类型明确选择 river／lava／ground／grid／space，构建检查覆盖所有 11 种地图与 1000 关。液体地图缺少 WATERWAYS 配置会报错，禁止回退到通用滚动平面；已删除旧水面／酸液／熔岩 Canvas 贴图生成器。只有赛博地图使用专用 createCyberGridTexture() 和 gridTexture；遗城与洞窟地面固定，轨道地图透出既有空间星群，不再铺设移动星点地板。
+`data/surface-modes.js` 按场景的 surface 类型明确选择 river／lava／ground／grid／space，构建检查覆盖所有地图主题与 1000 关。液体地图缺少 WATERWAYS 配置会报错，禁止回退到通用滚动平面；已删除旧水面／酸液／熔岩 Canvas 贴图生成器。只有赛博地图使用专用 createCyberGridTexture() 和 gridTexture；遗城与洞窟地面固定，轨道地图透出既有空间星群，不再铺设移动星点地板。
 
 `data/bank-profiles.js` 集中管理普通岸坡和熔岩岸坡剖面，bankHeight() 与岸坡建模共享高度函数。普通河流及熔岩的沿线装饰按 shoreX() 放在干岸，九点采样基础范围的坡高，水平基座根据高差加深埋入岸坡，装饰底面与基础顶面相接。风暴海岸的既有海上风机保留独立基础。熔岩冷却石的两个 InstancedMesh 在切关时释放实例缓冲。
 
