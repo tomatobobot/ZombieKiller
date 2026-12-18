@@ -14,6 +14,8 @@ import {createLaneWarning} from '../rendering/lane-warning.js';
 import {disposeBranch} from '../rendering/dispose.js';
 import {Audio} from '../platform/audio.js';
 
+const RAID_RADIUS=1.8;
+
 class ExpeditionSystem {
   constructor(game) { this.game = game;this.lastStand=new LastStand(game); this.crossing=new CrossingSystem(game); this.route=new RouteDirector(game); this.branches=new RouteChoiceSystem(game); this.events=new RouteEventSystem(game); this.clear(); }
 
@@ -147,13 +149,15 @@ class ExpeditionSystem {
     if(this.raidCount<4 && this.raidClock<=0) {
       const ch=game.currentChapter,p=game.player,laneW=ch.roadWidth/ch.lanes;
       const lane=this.active.fissures?Math.max(0,Math.min(ch.lanes-1,Math.floor((ch.roadWidth/2-p.x)/laneW))):(ch.id+this.raidCount)%ch.lanes;
-      const x=game.levels.laneX(ch,lane),z=p.z+(p.forwardSpeed || ch.moveSpeed)*1.4;
-      const strike={x,z,timer:1.4};
+      // On two-lane bridges both lane centers are outside blast range of the seam.
+      // Aim once at warning time and leave the marked point fixed.
+      const x=this.active.aimed?p.x:game.levels.laneX(ch,lane),z=p.z+(p.forwardSpeed || ch.moveSpeed)*1.4;
+      const strike={x,z,timer:1.4,aimed:this.active.aimed};
       if(this.active.fissures) {
         strike.zone={x,z,width:laneW,length:8};
         strike.marker=createLaneWarning(strike.zone,this.active.color);game.worldGroup.add(strike.marker);
         Audio.playBossWindup('fissure');
-      } else game.vfx.spawnAirstrikeTelegraph(x,z,1.4);
+      } else game.vfx.spawnAirstrikeTelegraph(x,z,1.4,RAID_RADIUS);
       this.strikes.push(strike);this.raidClock=2.1;this.raidCount++;
     }
     for(let i=this.strikes.length-1;i>=0;i--) {
@@ -165,11 +169,12 @@ class ExpeditionSystem {
       this.strikes.splice(i,1);
       const {zone,marker}=strike,p=game.player;
       if(marker) {marker.removeFromParent();disposeBranch(marker);}
-      game.vfx.explode(strike.x,0.1,strike.z,{type:zone?'cryo':'fire',radius:1.8,scale:0.7});
+      game.vfx.explode(strike.x,0.1,strike.z,{type:zone?'cryo':'fire',radius:RAID_RADIUS,scale:0.7});
       const inside=zone?Math.abs(p.x-zone.x)<zone.width/2 && Math.abs(p.z-zone.z)<zone.length/2
-        :Math.hypot(p.x-strike.x,p.z-strike.z)<1.8;
+        :Math.hypot(p.x-strike.x,p.z-strike.z)<RAID_RADIUS;
       if(p.y<1.2 && inside) {
-        const result=game.interactions.damagePlayer(2,zone?'冰桥裂隙':'空袭');
+        const damage=strike.aimed?Math.max(2,Math.ceil(p.count*.2)):2;
+        const result=game.interactions.damagePlayer(damage,zone?'冰桥裂隙':'空袭');
         if(result===true || result==='shield') this.hit=true;
         if(zone && result===true) p.chillTimer=Math.max(p.chillTimer,2);
       }

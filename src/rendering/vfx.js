@@ -117,8 +117,12 @@ class VFXSystem {
       () => ({ ...mkMesh(geos.decalCircleGeo, { map: reticleTex, transparent: true, opacity: 0.95, depthWrite: false }, true), life: 0, maxLife: 0.6, baseRadius: 3.8 }),
       (rt) => {
         const p = 1 - rt.life / rt.maxLife;
-        rt.mesh.scale.setScalar(rt.baseRadius * (1 - p * 0.25 + Math.sin(p * 18) * 0.08));
-        rt.mat.opacity = 0.45 + 0.5 * (1 - p);
+        if(rt.fixedRadius) {
+          rt.mat.opacity = .8 + .18 * Math.sin(p * 24);
+        } else {
+          rt.mesh.scale.setScalar(rt.baseRadius * (1 - p * 0.25 + Math.sin(p * 18) * 0.08));
+          rt.mat.opacity = 0.45 + 0.5 * (1 - p);
+        }
       }
     );
 
@@ -219,11 +223,13 @@ class VFXSystem {
     r.mesh.position.set(x, y + 0.08, z); r.mesh.scale.setScalar(0.3); r.mesh.visible = true;
   }
 
-  spawnAirstrikeTelegraph(x, z, delay = 0.45) {
+  spawnAirstrikeTelegraph(x, z, delay = 0.45, dangerRadius = 0) {
     const d = Math.max(0.18, delay);
     const rt = this.reticles.acquire();
-    rt.maxLife = rt.life = d; rt.baseRadius = 3.8;
-    rt.mesh.position.set(x, 0.06, z); rt.mesh.scale.setScalar(3.8); rt.mat.opacity = 0.92; rt.mesh.visible = true;
+    rt.maxLife = rt.life = d;
+    rt.fixedRadius = dangerRadius > 0;
+    rt.baseRadius = rt.fixedRadius ? dangerRadius / Textures.TARGET_RING_RATIO : 3.8;
+    rt.mesh.position.set(x, 0.06, z); rt.mesh.scale.setScalar(rt.baseRadius); rt.mat.opacity = 0.92; rt.mesh.visible = true;
     const ms = this.missiles.acquire();
     ms.x = x; ms.z = z; ms.startY = 26; ms.maxLife = ms.life = d;
     ms.mesh.position.set(x, 26, z); ms.mesh.visible = true;

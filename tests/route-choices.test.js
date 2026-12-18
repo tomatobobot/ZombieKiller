@@ -70,6 +70,9 @@ test('a real moving run can clear both elite branches, receive two bonus choices
       if(app.fsm.currentStateId==='CHOOSING') {app.expedition.choose(app.expedition.pendingChoices[0]);continue;}
       const next=app.expedition.branches.choices.find(c=>c.state==='pending');
       app.player.targetX=next && next.z-app.player.z<50 ? -app.currentChapter.roadWidth/4 : 0;
+      // Stay off the locked airstrike while steering for the elite route.
+      const strike=app.expedition.strikes[0];
+      if(strike) app.player.targetX=strike.x>=0?-3:3;
       if(app.skillEnergy>=100) app.combat.activateSkill();
       app.fsm.update(1/30);
     }

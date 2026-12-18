@@ -15,13 +15,13 @@
     "chapter": 2,
     "difficulty": "normal",
     "counts": {
-      "gates": 10,
+      "gates": 13,
       "doors": 2,
-      "props": 11,
+      "props": 10,
       "enemies": 79,
       "survivors": 3
     },
-    "sha256": "a765e5929f3e62264cc909f743cf570a5f4087d4b8efd44deb3c9a5aa959e35a"
+    "sha256": "5a240240f428845f45cc109369e60a85c9e6ef4fbf9889b409a3904057b1af54"
   },
   {
     "chapter": 3,
@@ -33,7 +33,7 @@
       "enemies": 100,
       "survivors": 3
     },
-    "sha256": "ab17d0258befdafb6662d5991f205ff3be88a0c26fb3c08db347a0e2486b60a8"
+    "sha256": "5631ef05f30ba97a5c7d4712fa1d9c46f7700537b68a4542513a6f6fcde09efc"
   },
   {
     "chapter": 4,
@@ -45,7 +45,7 @@
       "enemies": 85,
       "survivors": 3
     },
-    "sha256": "0cf6bb9cc1567a049b23f7f19d4391daf0b49bf18cdc1aff3404ad2b2bd84823"
+    "sha256": "bb0f8b0342f6579f1fabc9a571439a9bcb50af0a535db257d97e7c7924907bfa"
   },
   {
     "chapter": 5,
@@ -75,25 +75,25 @@
     "chapter": 7,
     "difficulty": "normal",
     "counts": {
-      "gates": 7,
+      "gates": 8,
       "doors": 2,
-      "props": 12,
+      "props": 11,
       "enemies": 80,
       "survivors": 3
     },
-    "sha256": "e64348888212d8150f0e2df4b3e3da828e71058ca02ca9485b5a734ecd4129ef"
+    "sha256": "f26a67464f2a0421c2f4829834961dac86d574cd7ab6e3c9fe419588fd6cac07"
   },
   {
     "chapter": 8,
     "difficulty": "normal",
     "counts": {
-      "gates": 11,
+      "gates": 13,
       "doors": 2,
-      "props": 12,
+      "props": 10,
       "enemies": 82,
       "survivors": 3
     },
-    "sha256": "3424ced9e44e160149a7a8f497ae1f8a0578b43beba543e5700a15cea5d936b8"
+    "sha256": "f89cae618a653d3d91e45a20edf4f6b7b8d452d4a28d0638a222b1e406701e41"
   },
   {
     "chapter": 9,
@@ -141,7 +141,7 @@
       "enemies": 73,
       "survivors": 3
     },
-    "sha256": "82e6fd29ac4e54e3742a6ba2c653ad4eaf29ef93f2e260de382dfb0b5a21f5b4"
+    "sha256": "0feff4adcf03bbb030ea583db4716783db4e858976a384177c0efc731df03bb0"
   },
   {
     "chapter": 13,
@@ -237,7 +237,7 @@
       "enemies": 115,
       "survivors": 3
     },
-    "sha256": "013bbce81a45610a7d3f1543124c692cca363842262ad9b176b0b24ebcbd1827"
+    "sha256": "9cdb58dc7abe63874927337508d8af258591b9c457a88fde396450f6b3f11748"
   },
   {
     "chapter": 21,
@@ -333,7 +333,7 @@
       "enemies": 123,
       "survivors": 3
     },
-    "sha256": "0897293696607b8950e690aa7c92a3942088f9fac00e453a0fe8b5f6da2c6ad4"
+    "sha256": "3b20c04f6cd4f0024d3fd15f9dda392e9557393411395d92de50f127c4178a4f"
   },
   {
     "chapter": 29,
@@ -429,7 +429,7 @@
       "enemies": 132,
       "survivors": 3
     },
-    "sha256": "e66a90f79db5fa5a98b6eef225b539c27d204b75fde45bf089703ca5fa8122ba"
+    "sha256": "7919c08ed181d13cb70f69aad96350f330c057c0ec7ce730344cbd56d0f4062e"
   },
   {
     "chapter": 37,
@@ -525,7 +525,7 @@
       "enemies": 169,
       "survivors": 3
     },
-    "sha256": "2e86eab5f3ec10aa06ec054dfdab55d4403821d03e7697f6ef189c7e9423385a"
+    "sha256": "47aa04f697b07756549a89e248940d53a9337ce2f7ca1b686be0e90fb389f2fd"
   },
   {
     "chapter": 45,
@@ -621,7 +621,7 @@
       "enemies": 178,
       "survivors": 3
     },
-    "sha256": "b9704897a97d628e91e63833f0d967e54f6b1c20d23cad9511f7554bdc62bbf9"
+    "sha256": "b284376254cac62ae1f8144ec12209979d07f5baba8a27cedbee5c3289349675"
   },
   {
     "chapter": 53,
@@ -717,7 +717,7 @@
       "enemies": 205,
       "survivors": 3
     },
-    "sha256": "5844656e86f9053b67dd12a03a3992ce281e93c97319a3bb7539329aca9dd16f"
+    "sha256": "318b19a209768577216bf743a38d6227108a39029933f363a1c8617845eff40d"
   },
   {
     "chapter": 61,
@@ -813,7 +813,7 @@
       "enemies": 215,
       "survivors": 3
     },
-    "sha256": "97b934bdfd8594ec286b379c7757a132800e88106e2bb67f6ab652d2f019072e"
+    "sha256": "632ff7a77f0b9a6d028ea3b90d8500d9e9e9e0a1bcf0c763cb2bf358a16126d8"
   },
   {
     "chapter": 69,
@@ -909,7 +909,7 @@
       "enemies": 225,
       "survivors": 3
     },
-    "sha256": "e6d8023747531ff24ca7c61424b89424b45950436e40a7fd6f1cde027be7c807"
+    "sha256": "3e2bfec0086fa61ee9dddc6018e40296d33de65bff386b9e367fbca06cf7365e"
   },
   {
     "chapter": 77,
@@ -1005,7 +1005,7 @@
       "enemies": 262,
       "survivors": 3
     },
-    "sha256": "3af277447a16fac108bf89e7540c3f2d0b19410bece69068f1e53b47ddcf8451"
+    "sha256": "1e1881ea12d26b968892054977a99003131b69e227a62189fcc838df516969fe"
   },
   {
     "chapter": 85,
@@ -1101,7 +1101,7 @@
       "enemies": 270,
       "survivors": 3
     },
-    "sha256": "45745d3239b70f3338d432fc1766938cd2cbd3f0e2c494bc750d972904ba0746"
+    "sha256": "208b8512f965330a07b2ca7f04c73b5846c720d736e504cfa1518ce76a8ada14"
   },
   {
     "chapter": 93,
@@ -1215,13 +1215,13 @@
     "chapter": 2,
     "difficulty": "hard",
     "counts": {
-      "gates": 10,
+      "gates": 13,
       "doors": 2,
-      "props": 11,
+      "props": 10,
       "enemies": 96,
       "survivors": 3
     },
-    "sha256": "354ed988601969d727b24646375124a23d51213744c371d55411dd157a476e7a"
+    "sha256": "b87dce0382751a38fb4d9ba8c9f4e85343eb6d91a7bdbcc8cbfbaddfe58f581d"
   },
   {
     "chapter": 3,
@@ -1233,7 +1233,7 @@
       "enemies": 122,
       "survivors": 3
     },
-    "sha256": "9cb94759f137b6365cee5bc79e55b47f1125111cfc4e541656f95cd10b585bef"
+    "sha256": "ed8e9c2639991d2699078e86769c32f2b5d9b8f772b939936044457bd199398b"
   },
   {
     "chapter": 4,
@@ -1245,7 +1245,7 @@
       "enemies": 104,
       "survivors": 3
     },
-    "sha256": "4f910b5c225baf007d22ae6b09703dbcc8684cc33658c3a98ea8a8c4f534f981"
+    "sha256": "9a50a0f6671e12c9d6cb4c8f9c3f6bd7fd31836fcae0f1e983a801725bab8e96"
   },
   {
     "chapter": 5,
@@ -1275,25 +1275,25 @@
     "chapter": 7,
     "difficulty": "hard",
     "counts": {
-      "gates": 7,
+      "gates": 8,
       "doors": 2,
-      "props": 12,
+      "props": 11,
       "enemies": 98,
       "survivors": 3
     },
-    "sha256": "b9e63d2ecd3a2c6e18b77d1196f307395bf4378e53fa82e07490b9b84bc31d7e"
+    "sha256": "e2b8b45d5a14ec1f598624c5035007aab219156b5e9a5bdc999442f246507df1"
   },
   {
     "chapter": 8,
     "difficulty": "hard",
     "counts": {
-      "gates": 11,
+      "gates": 13,
       "doors": 2,
-      "props": 12,
+      "props": 10,
       "enemies": 101,
       "survivors": 3
     },
-    "sha256": "3b86aa0a9dd9804247a6dccbe4db51e27621481685b94fc155481d61a2d98075"
+    "sha256": "a67aa344c3b055540d86732ba045cb9c2584d24b9750087c529064aa506f50f0"
   },
   {
     "chapter": 9,
@@ -1341,7 +1341,7 @@
       "enemies": 90,
       "survivors": 3
     },
-    "sha256": "802180d7377ab5204c166ef0497f37d1d41a33fda66ed3f6808d8de14e5bcf5d"
+    "sha256": "0e14c080845526157d19fe0bda951779a3359232f1259295567a4d48f023cc93"
   },
   {
     "chapter": 13,
@@ -1437,7 +1437,7 @@
       "enemies": 143,
       "survivors": 3
     },
-    "sha256": "68f74f2e2a7f26ede2c83b371d351e8f1e08db9e2533425d626c547637699707"
+    "sha256": "f756f67bceab2b1448cdfffea9753c3f3f997e2105e8fafc8eb7968692d8df7f"
   },
   {
     "chapter": 21,
@@ -1533,7 +1533,7 @@
       "enemies": 152,
       "survivors": 3
     },
-    "sha256": "43772a49c6751b6c8f9060dc3861844061502e9eb85f9f6a1bfe7db9402adb5e"
+    "sha256": "4d1e5d1437b0db3675c4ccef3a7d814597ffaa0e3293dbca6e02422dc7c79909"
   },
   {
     "chapter": 29,
@@ -1629,7 +1629,7 @@
       "enemies": 163,
       "survivors": 3
     },
-    "sha256": "d8cabd8d66962eec812af69be814d48ad020af6aea364d353a124b46f8c84216"
+    "sha256": "363f110a5d491fc761a4d105e748a35863ba702a3b0d68f4fba1a6091b6d964e"
   },
   {
     "chapter": 37,
@@ -1725,7 +1725,7 @@
       "enemies": 209,
       "survivors": 3
     },
-    "sha256": "179516a82136aea2cb35e577b6bec5a1447540b41b659caf0a8f2597e093b519"
+    "sha256": "ed7bb58aa4fef8778524da3c91e5d59d30b7007aea68956ce3817a32f59fa9d4"
   },
   {
     "chapter": 45,
@@ -1821,7 +1821,7 @@
       "enemies": 220,
       "survivors": 3
     },
-    "sha256": "7015b9287978d80d5bb184272fe451065d99e004f5959f5485d2666f283be5f4"
+    "sha256": "e055cbfcd2b3285f7fb4e5cae716683c672b362df2f6f0301bb9f712d4350227"
   },
   {
     "chapter": 53,
@@ -1917,7 +1917,7 @@
       "enemies": 253,
       "survivors": 3
     },
-    "sha256": "ed41cee7f9c5f47632c859c5419edc10cf23e732285ae4aa63d86461549ac2f3"
+    "sha256": "073cc771c6551b403858964db338f84934ba9a3e1c4a08f8e396be372c378068"
   },
   {
     "chapter": 61,
@@ -2013,7 +2013,7 @@
       "enemies": 266,
       "survivors": 3
     },
-    "sha256": "52eb18c7cc8fa54a7538c434366c409a0fa3e76a13f9ba1473e50a22b6f2fb95"
+    "sha256": "8f66bf006712c2e376a3ef6f25a0b2a01530a712a9b0e02f218aca9edb0e2f68"
   },
   {
     "chapter": 69,
@@ -2109,7 +2109,7 @@
       "enemies": 280,
       "survivors": 3
     },
-    "sha256": "153b70a27776acdd6427c660a1ab19eda78bbd6f88d3b1081e1483f99e3c611a"
+    "sha256": "87e6760d6904eadaf52662456642c93df91dcdd5a6326b9dc7d62798d4636aa7"
   },
   {
     "chapter": 77,
@@ -2205,7 +2205,7 @@
       "enemies": 327,
       "survivors": 3
     },
-    "sha256": "bfb3db1befc3eb1325f52a4a960fbc8a5404ad0a7b472bbcc7ae226ad9143e88"
+    "sha256": "e0af6d53c11f20f845e0cc08ec3f69da8041424e38a97b27fe942e7a44bbcacd"
   },
   {
     "chapter": 85,
@@ -2301,7 +2301,7 @@
       "enemies": 335,
       "survivors": 3
     },
-    "sha256": "dbecd01bbd482213ccf852047a7a562d8c902ac4d5959d2d6a0b5efb7f9661fd"
+    "sha256": "6ff365343d6941a3fac692dcd859d07575a8539bd8b72ea0f62fbb8f77f917b0"
   },
   {
     "chapter": 93,
@@ -2415,13 +2415,13 @@
     "chapter": 2,
     "difficulty": "nightmare",
     "counts": {
-      "gates": 10,
+      "gates": 13,
       "doors": 2,
-      "props": 11,
+      "props": 10,
       "enemies": 114,
       "survivors": 3
     },
-    "sha256": "574e43b97e27c50d599af22607c5122db434085559325666de37b6b277c2f57b"
+    "sha256": "1daac6678fdb8514ed129304082339c292b6260a0ce4b3e3f608c6937a62130e"
   },
   {
     "chapter": 3,
@@ -2433,7 +2433,7 @@
       "enemies": 145,
       "survivors": 3
     },
-    "sha256": "9181f7762df116c5cbed8af5ec71a18008bb6dd31726c11a0ef136ca25bb7d71"
+    "sha256": "1a90e27233d4afe1b19156e4195000e2ef522d7974fa03143ed497f4d5cee82b"
   },
   {
     "chapter": 4,
@@ -2445,7 +2445,7 @@
       "enemies": 123,
       "survivors": 3
     },
-    "sha256": "f349d5e07af39a5619e07465c2a559abaf400df0e280186a61ecb9745b7d94f3"
+    "sha256": "7dfca47dbec944e3807baca35dc1125ee3ddd71cfd895f0987db00f95e75276e"
   },
   {
     "chapter": 5,
@@ -2475,25 +2475,25 @@
     "chapter": 7,
     "difficulty": "nightmare",
     "counts": {
-      "gates": 7,
+      "gates": 8,
       "doors": 2,
-      "props": 12,
+      "props": 11,
       "enemies": 115,
       "survivors": 3
     },
-    "sha256": "6592e16cb083ffbece0d9b4693e38f80eee9c2b433a16baa386fe9672bb3e1df"
+    "sha256": "ca806da45f5a87ea8e9ec2f10da3fb1a2d51e793aa876c1efad4fd9c316fc7cd"
   },
   {
     "chapter": 8,
     "difficulty": "nightmare",
     "counts": {
-      "gates": 11,
+      "gates": 13,
       "doors": 2,
-      "props": 12,
+      "props": 10,
       "enemies": 119,
       "survivors": 3
     },
-    "sha256": "cee095efb688a0e1e9f65987a6f4e04612867594be109046727f10a3d0aad04a"
+    "sha256": "5423ba1992ded8339ef25ff53923eb91eaa22a74d9334744f0f9a311e28e65c8"
   },
   {
     "chapter": 9,
@@ -2541,7 +2541,7 @@
       "enemies": 109,
       "survivors": 3
     },
-    "sha256": "085ba5fd405c4328f6af53c29213a6bcc402c2d4f8ab18efddff5bbbe86fb916"
+    "sha256": "fb3ad8156793daa1881646b499633402e1a2c32160bee8fccf34da2d7d770c1b"
   },
   {
     "chapter": 13,
@@ -2637,7 +2637,7 @@
       "enemies": 168,
       "survivors": 3
     },
-    "sha256": "83abce1fb3f2d129753c6a0a6dbaad9601fda81252cfd1cc28519076662744c9"
+    "sha256": "4639781438fed223ce0a9a4ddbfc6e44fa0fb8dadc4579e46df5f1e3cdc73da5"
   },
   {
     "chapter": 21,
@@ -2733,7 +2733,7 @@
       "enemies": 182,
       "survivors": 3
     },
-    "sha256": "b8b4ddf2f69e65394ee69d6c68fd615a78efa8d932f7faab96d6e4ec18f4d6e0"
+    "sha256": "5bcb1303da6087c142129456e78c91aeb54872034ae4e5a64814b93698504e11"
   },
   {
     "chapter": 29,
@@ -2829,7 +2829,7 @@
       "enemies": 195,
       "survivors": 3
     },
-    "sha256": "341d8db60addccfed87d7e9902928b8503bc333456eb803dec8c3dd49d17c3ab"
+    "sha256": "2fc6b8b30648fd0f62258365b9f69eaed9b758be887cb1e88286a9c021d3defc"
   },
   {
     "chapter": 37,
@@ -2925,7 +2925,7 @@
       "enemies": 248,
       "survivors": 3
     },
-    "sha256": "6c406a8eac57f93f9ac3ba6868ae0b8797d88a7c607ce449fb9f356626952879"
+    "sha256": "dc33633e6a9f124bff781d945588974add63179018f4fc1151821ad762ba2ddb"
   },
   {
     "chapter": 45,
@@ -3021,7 +3021,7 @@
       "enemies": 262,
       "survivors": 3
     },
-    "sha256": "714d95554892b44aa96da035757591f1aea22422b01195c6415551e56641595c"
+    "sha256": "76f91932672cdf9d10914f28df4fd19b0a90aedfe2e8ad5ca357bdfcb634f860"
   },
   {
     "chapter": 53,
@@ -3117,7 +3117,7 @@
       "enemies": 303,
       "survivors": 3
     },
-    "sha256": "909fb0f2704325f1e5271963dea3cbd933d6767b3c0b514af2287b1746359f4a"
+    "sha256": "e440c0318ee8dfbd3358c7b77841c16aa1e8b8c704c82d5e0f73be19ab06d911"
   },
   {
     "chapter": 61,
@@ -3213,7 +3213,7 @@
       "enemies": 318,
       "survivors": 3
     },
-    "sha256": "c92e711a5624686fa1495fdab4b2d0f1cdbd4d3aab31604c4952603db91b3c34"
+    "sha256": "2a9c7e85f81ed168389e16841289638d7280c4172ad244f60af24e91ce01d641"
   },
   {
     "chapter": 69,
@@ -3309,7 +3309,7 @@
       "enemies": 332,
       "survivors": 3
     },
-    "sha256": "ff4fb0dc2c624dcfa8ac89a84aa17b3ced39e73d0b9ff9b0692eb4a0dacb078c"
+    "sha256": "69186331d91439900f5f394360d50b32111cdca0e85ca81adfead296416e5945"
   },
   {
     "chapter": 77,
@@ -3405,7 +3405,7 @@
       "enemies": 388,
       "survivors": 3
     },
-    "sha256": "fc1f803249e9f01bf0caf8e531f2f93a9655c5d52db1c5de36b6eafcc6659089"
+    "sha256": "b2ac6ae9b09771354d70ac2229bd651267149e194b0e6370708be503c45564c9"
   },
   {
     "chapter": 85,
@@ -3501,7 +3501,7 @@
       "enemies": 400,
       "survivors": 3
     },
-    "sha256": "28dbda9a11a3a388297f5ade59aafc0df8ed76134f4c5e2fcb1658324d857d48"
+    "sha256": "7f88f9980a1a6c89c2d948410b24cb7e5d568baeed8a922fd1cad4da9e573604"
   },
   {
     "chapter": 93,

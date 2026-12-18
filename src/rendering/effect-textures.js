@@ -95,6 +95,8 @@ function createBlastDecalTexture(mode) {
 }
 
 
+export const TARGET_RING_RATIO=108/128;
+
 function createTargetReticleTexture() {
   if (reticleTexCache) return reticleTexCache;
   const size = 256;
@@ -116,7 +118,7 @@ function createTargetReticleTexture() {
   ctx.strokeStyle = 'rgba(255, 86, 40, 0.95)';
   ctx.lineWidth = 8;
   ctx.beginPath();
-  ctx.arc(c, c, c - 20, 0, Math.PI * 2);
+  ctx.arc(c, c, c * TARGET_RING_RATIO, 0, Math.PI * 2);
   ctx.stroke();
 
   ctx.strokeStyle = 'rgba(255, 208, 64, 0.92)';

@@ -65,7 +65,7 @@ function drawBattleInterface(view,interactive) {
     const hazard=g.expedition.hazardHint;
     let hint=hazard || g.expedition.lastStand.hint;
     if(!hazard && mission?.routeVisual==='fork') {
-      hint=!mission.selected?'左道补给 · 中道跳过 · 右道精英':
+      hint=!mission.selected?'向左补给 · 居中跳过 · 向右精英':
         mission.selected==='supply'?'补给  +6人  +2盾  +20充能':'清除精英与护卫 · 额外选卡';
     }
     if(hint) {

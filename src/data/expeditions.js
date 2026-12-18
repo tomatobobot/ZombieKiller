@@ -33,7 +33,9 @@ function encounterPlan(chapter, seed = chapter.id - 1) {
   return [0.12,0.43,0.74].map((fraction,index) => {
     const kind=rotated[index];
     const ice=chapter.id===11 && kind==='airraid';
+    const aimed=kind==='airraid' && (chapter.lanes===2 || [3,4,7,8,12,13].includes(chapter.id));
     return { ...ENCOUNTERS[kind], kind, index, z: chapter.baseLength - 20 + extra * fraction, state: 'pending',
+      ...(aimed && {aimed:true,instruction:'红圈锁定后换道，避开连续四次空袭'}),
       ...(ice && {fissures:true,name:'冰桥裂隙',color:'#B8F4FF',instruction:'换到未亮起的车道，避开冻结裂隙'}) };
   });
 }

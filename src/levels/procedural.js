@@ -48,7 +48,8 @@ function populateProceduralChapter(builder, ch) {
       builder.addProp({ kind: 'jumpRamp', x: x(l), z: 108 });
     }
     builder.game.doors.push(new DoorEntity(builder.game.scene, { kind: 'LaserDoor', x: x(1), z: 128, width: laneW, hp: builder.propHp(220 + ch.id * 4), rewardUnits: 4 }));
-    builder.game.gates.push(new BuffGate(builder.game.scene, { x: x(1), y: 2.3, z: 134, width: laneW, op: 'mulUnit', value: 2 }));
+    // After the chapter-four tutorial jump, choose between the two outer lanes.
+    builder.game.gates.push(new BuffGate(builder.game.scene, { x: x(lanes - 1), y: 2.3, z: 134, width: laneW, op: 'mulUnit', value: 2 }));
     builder.game.gates.push(new BuffGate(builder.game.scene, { x: x(0), y: 2.3, z: 134, width: laneW, op: 'weapon', weaponId: 'Gatlin' }));
     builder.addProp({ kind: 'rewardBubble', x: x(lanes - 1), y: 2.2, z: 146, hp: builder.propHp(45), rewardType: 'fireRate', rewardValue: 30 });
     cursor = 178;

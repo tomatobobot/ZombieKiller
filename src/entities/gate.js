@@ -24,7 +24,8 @@ class BuffGate {
     this.weaponId = cfg.weaponId || 'NengLiangNanNengLiangQiang';
     this.hasScrew = !!cfg.hasScrew;
     this.hitsPerStep = Number.isFinite(cfg.hitsPerStep) && cfg.hitsPerStep > 0 ? cfg.hitsPerStep : 3;
-    this.maxBonus = cfg.maxBonus ?? Infinity;
+    // A fired-up squad can otherwise turn a single screw into hundreds of recruits.
+    this.maxBonus = cfg.maxBonus ?? (this.z < 60 ? 8 : 12);
     this.hitAccum = 0;
     this.consumed = false;
     this.passed = false;

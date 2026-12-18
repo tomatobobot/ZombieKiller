@@ -253,12 +253,12 @@ class InteractionSystem {
     if(p.count<before) this.game.performance.hurt(before-p.count,g.op==='divUnit'?'折半门':'减员门');
   }
 
-  // Preview and crossing share one footprint. Favor the positive gate at
-  // a lane seam, retaining authored order for coincident objects.
+  // Preview and crossing both use the squad center. Keep chapter one's
+  // generous tutorial reach, and break true overlaps in authored order.
   updateGates(dt,halfW) {
     const {gates,player,runTime}=this.game;
     let selected=null,nearest=Infinity;
-    const reach=player.getRadius()*.4;
+    const reach=this.game.currentChapter.id===1 ? player.getRadius()*.4 : 0;
     for(const gate of gates) {
       if(gate.consumed || gate.passed) continue;
       gate.group.visible=sceneryVisible(gate,player.z);
@@ -337,7 +337,11 @@ class InteractionSystem {
           if(!Number.isFinite(formationHitTime(pl,ax,az,bx,bz,p.halfWidth,p.radius,margin))) continue;
         }
       } else {
-        const touchR = p.radius + pRadius * 0.72;
+        // Patrol drops stay in their lane even when the formation grows.
+        // Magnets still move the actual pickup into range.
+        const touchR = p.routePickup && g.currentChapter.id!==1
+          ? Math.min(p.radius + pRadius * .72, g.currentChapter.roadWidth/g.currentChapter.lanes*.44)
+          : p.radius + pRadius * .72;
         if ((px - p.x) ** 2 + (pz - p.z) ** 2 > touchR * touchR) continue;
       }
       if (p.supportSpec) { this.collectSupportItem(p); continue; }

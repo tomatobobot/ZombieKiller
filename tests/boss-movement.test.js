@@ -88,11 +88,14 @@ test('poison flight uses generated art at low quality, locks its target and disp
 test('full authored seventh chapter reaches an active final boss through normal progression and upgrade choices',()=>{
   app.startChapter(7);app.player.invulnTimer=1000;
   const boss=app.boss;let attacks=0,previous=null,moved=false;const frames=new Set();
-  // Keep authored HP and all route entities. Protection only lets this test run
-  // without human dodging; reinforcement choices use the normal selection API.
+  // Keep authored HP and all route entities. Trains ignore ordinary hit
+  // protection, so take the safe side until the last carriage passes.
+  const track=app.expedition.crossing.plan;
   for(let i=0;i<60*160;i++) {
     if(app.fsm.currentStateId==='CHOOSING') assert.equal(app.expedition.choose(app.expedition.pendingChoices[0]),true);
     if(app.fsm.currentStateId!=='PLAYING') break;
+    const distance=track.z-app.player.z;
+    app.player.targetX=distance<track.lead && distance>-8 ? -Math.sign(track.x)*4 : 0;
     app.fsm.update(1/60);
     if(app.bosses.phase && app.bosses.phase!==previous) attacks++;
     previous=app.bosses.phase;

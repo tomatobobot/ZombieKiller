@@ -43,7 +43,9 @@ class RouteChoiceSystem {
   }
   selectedRoute() {
     const {player,currentChapter}=this.game;
-    if(currentChapter.id===6 && Math.abs(player.x)<=currentChapter.roadWidth/6) return null;
+    // Odd roads have a middle lane. Even roads only need a small neutral strip.
+    const center=currentChapter.lanes%2 ? currentChapter.roadWidth/currentChapter.lanes/2 : .5;
+    if(currentChapter.id!==1 && Math.abs(player.x)<=center) return null;
     return player.x>=0?'supply':'elite';
   }
   update(dt=0) {
@@ -101,7 +103,7 @@ class RouteChoiceSystem {
     if(!choice || choice.z-p.z>FORK_PREVIEW_RANGE) return null;
     const distance=Math.max(0,choice.z-p.z),selected=this.selectedRoute();
     return {kind:'branch',routeVisual:'fork',eventProgress:1-distance/FORK_PREVIEW_RANGE,title:'选择路线',distance,
-      detail:`${Math.ceil(distance)} 米`,selected,instruction:!selected?'左道补给，右道挑战精英，中道跳过。':'向左补给，获得 6 名队员、2 层护盾和 20 充能。向右挑战精英，胜利获得额外强化。'};
+      detail:`${Math.ceil(distance)} 米`,selected,instruction:!selected?'向左补给，向右挑战精英，居中跳过。':'向左补给，获得 6 名队员、2 层护盾和 20 充能。向右挑战精英，胜利获得额外强化。'};
   }
 }
 export { RouteChoiceSystem };

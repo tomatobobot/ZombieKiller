@@ -105,7 +105,7 @@ test('the middle lane skips both foundry forks and the preview matches the rewar
   for(const choice of branches.choices) {
     p.z=choice.z-10;
     assert.equal(branches.hint().selected,null);
-    assert.match(branches.hint().instruction,/中道跳过/);
+    assert.match(branches.hint().instruction,/居中跳过/);
     p.z=choice.z;branches.update();
     assert.equal(choice.state,'missed');
     assert.equal(choice.marker.visible,false);
