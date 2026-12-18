@@ -11,11 +11,16 @@ function rangedDamage(game,enemy,bullet,damage) {
   if(gap<=0) return damage;
   const capacity=enemy.maxHp*.32;
   const elapsed=game.runTime-(enemy.lastVolleyAt ?? game.runTime);
-  const available=Math.min(capacity,(enemy.volleyRemaining ?? capacity)+elapsed*enemy.maxHp*.34);
+  const adjustment=enemy.patrolAdjustment || 0;
+  const recovery=.34-.13*adjustment;
+  const available=Math.min(capacity,(enemy.volleyRemaining ?? capacity)+elapsed*enemy.maxHp*recovery);
   const direct=Math.min(available,damage);
   enemy.volleyRemaining=available-direct;
   enemy.lastVolleyAt=game.runTime;
-  return direct+(damage-direct)/(1+(gap/5)**4);
+  // Fully evolved volleys can otherwise erase an entire patrol at the far
+  // edge of the screen through splash and piercing alone.
+  const distance=5-3.45*adjustment;
+  return direct+(damage-direct)/(1+(gap/distance)**4);
 }
 
 class BuildSystem {

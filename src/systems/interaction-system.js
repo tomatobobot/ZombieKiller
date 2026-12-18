@@ -84,7 +84,7 @@ class InteractionSystem {
       this.game.performance.blocks++;
       Audio.playGatePositive();
       this.game.vfx.shockwave(p.x, p.y + 0.3, p.z, '#0BF8FE', 2.8, 0.35);
-      let label=obstacle?labelPrefix+' 护盾 −1':'护盾格挡!';
+      let label=obstacle || labelPrefix==='丧尸投石'?labelPrefix+' 护盾 −1':'护盾格挡!';
       if(rail==='impact') label='高铁格挡 护盾 −2';
       if(rail==='tick') label='高铁持续格挡 护盾 −1';
       this.game.hud.spawnFloater(p.x,p.y+2.4,p.z,label,'#0BF8FE',20,.85);

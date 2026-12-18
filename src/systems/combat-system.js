@@ -1,5 +1,6 @@
 import { Audio } from '../platform/audio.js';
 import {FORMATIONS,COUNTER} from '../data/formations.js';
+import {patrolAdjustment} from '../data/route-packs.js';
 import {ZTargetIndex} from '../core/z-target-index.js';
 import {ProjectileTrace} from '../core/projectile-trace.js';
 import {THREE} from '../engine/three.js';
@@ -30,7 +31,8 @@ class CombatSystem {
       const formation=FORMATIONS[this.game.player.formationMode];
       this.game.player.triggerMuzzleFlash(counter?'#FFE29B':elements.color,this.game.muzzleScratch);
       const critical=++boost.volley%12===0 && boost.tier>0;
-      const dmgPerBullet = wcfg.dmg*(critical?1.5:1)*(this.game.runTime<boost.powerUntil?1.25:1) * this.game.player.getPowerScale()*(counter?COUNTER.damage:1);
+      const power=this.game.player.getPowerScale(1-.45*patrolAdjustment(this.game));
+      const dmgPerBullet = wcfg.dmg*(critical?1.5:1)*(this.game.runTime<boost.powerUntil?1.25:1) * power*(counter?COUNTER.damage:1);
       const life=wcfg.range/wcfg.bulletSpeed;
 
       // Distribute the evolved fan over the team to bound the number of projectiles.
@@ -318,7 +320,8 @@ class CombatSystem {
       this.game.firepower.kill(enemy);
       Audio.playEnemyDie();
 
-      const skillGain = enemy.isMiniBoss ? 18 : enemy.typeId === 'PanHuEnemy' || enemy.isBomber ? 6 : 4;
+      // Dense late patrols must not refill an orbital strike with its own kills.
+      const skillGain = enemy.isMiniBoss ? 18 : enemy.typeId === 'PanHuEnemy' || enemy.isBomber ? 6 : 4-Math.round(3*(enemy.patrolAdjustment || 0));
       if (this.game.skillEnergy < 100) {
         this.game.skillEnergy = Math.min(100, this.game.skillEnergy + skillGain*(this.game.challenge?.id==='daily'?2:1));
       }

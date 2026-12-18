@@ -15,6 +15,72 @@ function arena(chapter=17) {
 }
 function tick(dt) {app.runTime+=dt;app.enemyAbilities.update(dt);}
 
+test('patrol stones lock the predicted lane, share a cooldown and can be interrupted before release',()=>{
+  for(const outcome of ['hit','shield','sidestep','interrupted']) {
+    arena(6);
+    const p=app.player,a=app.enemyAbilities;
+    p.forwardSpeed=10;p.addUnits(80-p.count);app.firepower.tier=2;
+    for(const x of [-2,0,2]) {
+      const e=app.expedition.route.spawnMember('LittleEnemy',x,36);
+      e.abilityCooldown=0;e.spawnFade=1;
+    }
+    tick(.01);
+    const cast=a.pending[0];
+    assert.equal(cast.kind,'stone');
+    assert.equal(cast.z,p.z+10*cast.total);
+    assert.equal(cast.projectile.visible,false);
+    if(outcome==='interrupted') cast.source.kill();
+    tick(cast.launchDelay+.01);
+    if(outcome!=='interrupted') {
+      assert.ok(cast.launched && cast.projectile.visible);
+      cast.source.kill(); // a thrown rock still lands
+    }
+    p.z=cast.z;
+    if(outcome==='sidestep') p.x=3;
+    if(outcome==='shield') p.shield=1;
+    tick(cast.flightTime);
+    assert.equal(a.stats.byKind.stone,1);
+    assert.equal(p.count,outcome==='hit'?77:80,outcome);
+    assert.equal(p.shield,0);
+    assert.equal(a.pending.length,0);
+    assert.equal(a.root.children.length,0);
+  }
+});
+
+test('ranged specialists delay the next stone against small squads only',()=>{
+  for(const size of [24,80]) {
+    arena(3);
+    const p=app.player,a=app.enemyAbilities;
+    p.forwardSpeed=10;p.addUnits(size-p.count);app.firepower.tier=1;
+    const spitter=app.levels.spawnEnemy('SpitterEnemy',0,40);
+    assert.ok(a.cast(spitter,'spit'));
+    spitter.kill();
+    const e=app.expedition.route.spawnMember('LittleEnemy',1,32);
+    e.abilityCooldown=0;e.spawnFade=1;
+    tick(.5);
+    assert.equal(a.stats.byKind.stone || 0,size===24?0:1);
+    if(size===24) {
+      tick(ENEMY_ATTACKS.stone.cooldown);
+      assert.equal(a.stats.byKind.stone,1);
+    }
+  }
+});
+
+test('the tutorial, starter patrols, depleted squads and boss fights skip stones',()=>{
+  for(const mode of ['tutorial','opening','depleted','boss']) {
+    arena(mode==='tutorial'?1:6);
+    const p=app.player;
+    p.forwardSpeed=10;
+    if(mode==='depleted') p.addUnits(5-p.count);
+    app.firepower.tier=mode==='opening'?0:2;
+    app.bossEngaged=mode==='boss';
+    const e=app.expedition.route.spawnMember('LittleEnemy',0,36);
+    e.abilityCooldown=0;e.spawnFade=1;
+    tick(.01);
+    assert.equal(app.enemyAbilities.pending.length,0,mode);
+  }
+});
+
 test('all monster bodies, including elites and bosses, use contact shadows without permanent colored rings',()=>{
   arena();
   for(const type of Object.keys(app.config.ENEMIES)) for(const elite of [false,true]) {

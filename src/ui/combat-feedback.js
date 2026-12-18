@@ -1,6 +1,7 @@
 // Keep urgent combat feedback local and brief. Persistent HUD/roster already carries the full state.
 function floaterLabel(value) {
   const text=String(value);
+  if(text.startsWith('丧尸投石')) return text;
   if(/^(高铁|熔岩喷发|冰层断裂|流沙塌陷|峡谷落石|毒雾泄漏|废车殉爆|桥面坍塌|冲压机|牵引车|涌水|断桥|激光门|木门|锯齿切割|地刺|冰墙|油桶|低温桶|撞毁补给)/.test(text)) return text;
   if(/^[\d]+$/.test(text)) return text;
   if(/归队|霜电连锁|燃烧连爆|获得 |换装 /.test(text)) return null;

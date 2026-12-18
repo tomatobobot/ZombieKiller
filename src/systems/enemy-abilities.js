@@ -12,7 +12,7 @@ import {EnemyAttackArt} from '../rendering/enemy-attack-art.js';
 class EnemyAbilitySystem {
   constructor(game) {
     this.game=game;this.pending=[];this.hazards=[];this.entries=[];this.announcedTypes=new Set();
-    this.nextAttackAt=0;this.nextInterceptAt=0;
+    this.nextAttackAt=0;this.nextInterceptAt=0;this.nextStoneAt=0;
     this.stats={started:0,landed:0,dodged:0,interrupted:0,squadLost:0,byKind:{}};
     this.handledDeaths=new WeakSet();
     this.root=new THREE.Group();this.root.name='怪物弹道与残留效果';game.scene.add(this.root);
@@ -44,6 +44,7 @@ class EnemyAbilitySystem {
   cast(enemy,kind) {
     const spec=ENEMY_ATTACKS[kind],game=this.game,p=game.player;
     if(!spec || !p || enemy.casting || enemy.attackArt?.active || enemy.dead || this.pending.length>=24) return false;
+    if(kind==='stone' && game.runTime<this.nextStoneAt) return false;
     if(kind==='ward' && (!wardTargets(game,enemy).length || this.pending.filter(c=>c.kind==='ward').length>=2)) return false;
     if((kind==='rally' || kind==='purify') && !supportTargets(game,enemy,kind).length) return false;
     if(['ward','rally','purify'].includes(kind) && this.pending.filter(c=>['ward','rally','purify'].includes(c.kind)).length>=2) return false;
@@ -59,7 +60,7 @@ class EnemyAbilitySystem {
       if(game.runTime<this.nextInterceptAt || enemy.z<z || Math.hypot(enemy.x-x,enemy.z-z)>reach) return false;
     }
     if(!isChannel(kind) && !this.leavesEscape(x,z,spec.radius,total+(spec.dash || 0))) return false;
-    const color=isChannel(kind) || rangedAttack(kind)?enemy.spec.accentColor:'#FF7345';
+    const color=kind==='stone'?'#FFB15F':isChannel(kind) || rangedAttack(kind)?enemy.spec.accentColor:'#FF7345';
     let projectile=null;
     if(rangedAttack(kind)) {
       projectile=createEnemyProjectile(game,kind,color);this.root.add(projectile,projectile.userData.trail);
@@ -71,6 +72,10 @@ class EnemyAbilitySystem {
       launchDelay,flightTime:total-launchDelay,arcHeight:spec.arcHeight,launched:false};
     this.pending.push(cast);enemy.casting=true;
     if(kind==='intercept') this.nextInterceptAt=game.runTime+spec.cooldown*this.pressure.cooldown;
+    // Against smaller squads, ranged specialists already supply the pressure.
+    if(kind==='stone' || p.count<40 && rangedAttack(kind)) {
+      this.nextStoneAt=game.runTime+ENEMY_ATTACKS.stone.cooldown*this.pressure.cooldown;
+    }
     enemy.attackState=rangedAttack(kind)?'aim':isChannel(kind)?'channel':'windup';enemy.attackProgress=0;
     enemy.movementLocked=true;
     enemy.attackArt ||= new EnemyAttackArt(enemy,game);enemy.attackArt.begin(cast);
@@ -97,6 +102,7 @@ class EnemyAbilitySystem {
     if(finishExpandedAttack(this,cast)) return;
     if(rangedAttack(kind)) {
       if(kind==='frost') game.vfx.explode(x,.15,z,{type:'cryo',radius:1.8,scale:.7});
+      else if(kind==='stone') {game.vfx.burst(x,.3,z,'#FFB15F',8,3,.5);game.vfx.dustPuff(x,z,1.15);}
       else {game.vfx.burst(x,.4,z,'#A4DB55',12,4,.7);game.vfx.shockwave(x,.1,z,'#A4DB55',1.65,.4);}
       if(this.contains(cast)) {
         const hit=this.damage(cast,kind==='spit'?2:1);
@@ -173,6 +179,10 @@ class EnemyAbilitySystem {
           cast.startX=origin.x;cast.startY=origin.y;cast.startZ=origin.z;cast.endY=.3;
           cast.launched=true;cast.phase='flight';
           cast.projectile.visible=cast.projectile.userData.trail.visible=true;
+          if(cast.kind==='stone' && !this.announcedTypes.has('stone')) {
+            this.announcedTypes.add('stone');
+            game.hud.spawnFloater(cast.x,2.4,cast.z,'投石 · 横移躲避','#FFB15F',19,cast.flightTime);
+          }
         }
         if(cast.launched)updateEnemyProjectile(game,cast,THREE.MathUtils.clamp((elapsed-cast.launchDelay)/cast.flightTime,0,1));
       }
@@ -209,14 +219,18 @@ class EnemyAbilitySystem {
       if(!enemy.dead && !enemy.isBoss && enemy.z>=minNearby && enemy.z<=maxNearby) nearby.push(enemy);
     }
     const candidates=[];
+    // One thrower per horde. The rest keep closing for a swipe or interception.
+    const canThrow=game.runTime>=this.nextStoneAt && !game.bossEngaged && !game.challenge && !game.endless && game.currentChapter.id>1 &&
+      p.forwardSpeed>0 && p.count>=12 && game.firepower.tier>0;
     for(const enemy of nearby) {
       if(enemy.z<p.z-4 || enemy.z>p.z+enemyAwakeDistance(enemy) || enemy.entryTimer>0
         || enemy.group.visible===false || enemy.spawnFade!==undefined && enemy.spawnFade<.9) continue;
       enemy.abilityCooldown=Math.max(0,enemy.abilityCooldown-dt);
       if(enemy.airdropTarget || enemy.casting || enemy.attackArt?.active || enemy.recoveryTimer>0 || enemy.abilityCooldown>0) continue;
-      const kind=attackKind(enemy,p),spec=ENEMY_ATTACKS[kind];
-      if(!spec) continue;
       const dx=enemy.x-p.x,dz=enemy.z-p.z,d2=dx*dx+dz*dz;
+      const kind=canThrow && enemy.routeEnemy && enemy.typeId==='LittleEnemy' && dz>=20?'stone':attackKind(enemy,p);
+      const spec=ENEMY_ATTACKS[kind];
+      if(!spec) continue;
       // For a running squad the reach is measured from the predicted meeting
       // point in cast(), not the squad's current position.
       if(kind==='intercept') {
@@ -242,7 +256,7 @@ class EnemyAbilitySystem {
     for(const cast of this.pending) {cast.source.attackArt?.cancel();this.release(cast);}
     for(const enemy of this.game.enemies)enemy.attackArt?.cancel();
     for(const entry of this.entries) entry.enemy.entryTimer=0;
-    this.pending.length=0;this.hazards.length=0;this.entries.length=0;this.nextAttackAt=0;this.nextInterceptAt=0;this.announcedTypes.clear();
+    this.pending.length=0;this.hazards.length=0;this.entries.length=0;this.nextAttackAt=0;this.nextInterceptAt=0;this.nextStoneAt=0;this.announcedTypes.clear();
     this.handledDeaths=new WeakSet();
     this.stats={started:0,landed:0,dodged:0,interrupted:0,squadLost:0,byKind:{}};disposeBranch(this.root);
   }

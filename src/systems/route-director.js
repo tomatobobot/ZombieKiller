@@ -1,4 +1,4 @@
-import { ROUTE_BUDGET, routePack, isStarterOpening } from '../data/route-packs.js';
+import { ROUTE_BUDGET, routePack, isStarterOpening, patrolAdjustment } from '../data/route-packs.js';
 
 const COMMON_BY_TIER=[2,4,6];
 const ENCOUNTER_RESERVE=10; // Largest scheduled encounter wave.
@@ -65,16 +65,18 @@ class RouteDirector {
     const capacity=ROUTE_BUDGET.maxAlive-living;
     const ready=this.cooldown<=0 && capacity>0 && ahead<target &&
       (this.nextZ<=p.z+ROUTE_BUDGET.lookAhead || this.emptyTime>=.8);
-    const allowExtra=!active && !opening && !starter && p.z<ch.length-220;
+    const late=ch.id>1 && !game.challenge && !game.endless && p.z>=ch.length/2 && p.count>=20 && game.firepower.tier>0;
+    const allowExtra=(!active || late) && !opening && !starter && p.z<ch.length-(late?190:220);
     if(!allowExtra) this.followUp=null;
-    if(!ready) {
-      if(this.followUp && p.z>=this.followUp.at) {
-        const {anchor}=this.followUp;
-        this.followUp=null;
-        if(close<4 && p.count>=6) this.spawnCommon(anchor,target,capacity);
+    if(this.followUp && p.z>=this.followUp.at && (!ready || late)) {
+      const {anchor}=this.followUp;
+      this.followUp=null;
+      if(close<4 && p.count>=6) {
+        this.spawnCommon(anchor,target,capacity,late);
+        return;
       }
-      return;
     }
+    if(!ready) return;
     const anchor=Math.min(ch.length-32,Math.max(p.z+ROUTE_BUDGET.arrivalDistance,Math.min(this.nextZ,p.z+ROUTE_BUDGET.lookAhead)));
     if(anchor<p.z+30) return;
     this.spawn(opening?p.z+36:anchor,opening || starter?Math.min(target-ahead,capacity):capacity);
@@ -85,14 +87,16 @@ class RouteDirector {
     this.followUp=allowExtra ? {at:p.z+Math.max(8,gap/2),anchor:anchor+6} : null;
     this.cooldown=game.challenge?.id==='legion'?.75:ROUTE_BUDGET.minimumInterval;this.emptyTime=0;
   }
-  spawnCommon(anchor,target,capacity) {
+  spawnCommon(anchor,target,capacity,late) {
     const g=this.game,ch=g.currentChapter;
-    const size=COMMON_BY_TIER[g.firepower.tier];
+    const tier=g.firepower.tier;
+    const size=COMMON_BY_TIER[tier]+(late?Math.round(tier*2*patrolAdjustment(g)):0);
     const count=Math.min(size-Math.max(0,this.ahead-target),capacity-ENCOUNTER_RESERVE,880-g.enemies.length);
-    const start=Math.max(g.player.z+ROUTE_BUDGET.arrivalDistance,anchor);
+    // Spread arrivals across the gap instead of bunching them with the next main wave.
+    const start=late?g.player.z+30:Math.max(g.player.z+ROUTE_BUDGET.arrivalDistance,anchor);
     for(let i=0;i<count;i++) {
       const lane=(this.wave+i)%ch.lanes;
-      const z=start+Math.floor(i/ch.lanes)*3+(i%ch.lanes)*.8;
+      const z=start+(late?i*3.5:Math.floor(i/ch.lanes)*3+(i%ch.lanes)*.8);
       this.spawnMember('LittleEnemy',g.levels.laneX(ch,lane),z);
     }
   }
@@ -101,6 +105,7 @@ class RouteDirector {
     const enemy=elite ? g.levels.spawnMiniBoss(x,z,hp*.8)
       : g.levels.spawnEnemy(type,x,z,hp*g.activeDiff.hpMult,g.activeDiff.speedMult);
     enemy.expedition=true;enemy.routeEnemy=true;enemy.spawnFade=0;
+    if(type==='LittleEnemy' && !elite && g.player.z>=g.currentChapter.length/2) enemy.patrolAdjustment=patrolAdjustment(g);
     this.spawned++;
     return enemy;
   }

@@ -54,7 +54,7 @@ $$\text{DPS}(n_1) < \text{DPS}(n_2), \quad \text{where } \text{DPS}(n) = \text{m
 
 **Proof:** Let $s(n) = \min(\min(28, n), 16) = \min(n, 16) = \text{muzzles}(n)$. Then:
 $$\text{DPS}(n) = s(n) \cdot \frac{\text{eff}(n)}{s(n)} \cdot \text{damageMult} = \text{eff}(n) \cdot \text{damageMult},$$
-where $\text{eff}(n) = n$ for $n \le 10$ and $10 + (n - 10)^{0.78}$ for $n > 10$. Since $\text{eff}(10) = 10$, $\text{eff}(11) = 11$, and $\frac{d}{dn}(n - 10)^{0.78} = 0.78(n - 10)^{-0.22} > 0$ for all $n > 10$, $\text{eff}(n)$ is strictly increasing on $[1, 220]$. $\square$
+where $r$ is the reserve efficiency for a fixed chapter and combat phase, $0.55 \le r \le 1$. Define $u(n)=\min(n,24)+r\max(0,n-24)$. This is continuous and strictly increasing since both slopes are positive. Now $\text{eff}(n)=u(n)$ for $u(n)\le10$ and $10+(u(n)-10)^{0.78}$ otherwise. Both branches are strictly increasing and meet at 10. Multiplying by a fixed positive damage multiplier preserves strict growth on $[1,220]$. $\square$
 
 ### I06. `repositionBoss` Boundary Contraction (`src/systems/boss-movement.js`)
 **Statement:** For any `roadWidth > 0`, `boss.radius >= 0`, `dt >= 0`, `slowFactor >= 0`, let $L = \max(0, \text{roadWidth}/2 - \text{boss.radius} - 0.45)$. If $|x_0| \le L$, then after `repositionBoss`:

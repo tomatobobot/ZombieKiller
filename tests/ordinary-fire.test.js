@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import {installBrowser} from './helpers/browser.js';
 import {GameApp} from '../src/app/game-app.js';
 import {encounterMembers} from '../src/data/enemy-encounters.js';
+import {patrolAdjustment,ROUTE_BUDGET} from '../src/data/route-packs.js';
 
 installBrowser();
 const app=new GameApp({persist:false,autoStartLoop:false});
 after(()=>app.destroy());
 
-function arena() {
-  app.startChapter(17);
+function arena(chapter=17) {
+  app.startChapter(chapter);
   for(const key of ['enemies','props','gates','doors','survivors']) {
     for(const entity of app[key]) entity.dispose();
     app[key]=[];
@@ -20,6 +21,64 @@ function arena() {
   app.expedition.route.restTimer=100;
   Object.assign(app.player,{x:0,targetX:0,z:0});
 }
+
+test('chapter 6 late patrols can land attacks under evolved plasma fire at 30 and 60 Hz',()=>{
+  const random=Math.random;
+  try {
+    for(const hz of [30,60]) {
+      let seed=500;
+      Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+      arena(6);
+      const p=app.player,route=app.expedition.route;
+      route.restTimer=0;
+      p.z=app.currentChapter.length/2;
+      p.addUnits(180-p.count);p.shield=0;
+      p.setWeapon('PlasmaRailgun');p.damageMult=1.4;p.fireRateMult=1.65;
+      app.kills=75;app.firepower.tier=2;
+      let empty=0,total=0;
+      for(let i=0;i<hz*24;i++) {
+        app.fsm.update(1/hz);
+        if(i<hz*2) continue;
+        const count=app.enemies.filter(e=>e.routeEnemy && !e.dead && e.typeId==='LittleEnemy' && e.z>=p.z && e.z<=p.z+36).length;
+        if(!count) empty++;
+        total+=count;
+      }
+      assert.ok(app.performance.damageSources.get('丧尸投石')>0,'straight running should cost troops at '+hz+' Hz');
+      assert.ok(total/(hz*22)>=3 && empty/(hz*22)<.3,'patrol density at '+hz+' Hz');
+      assert.ok(route.maxAlive<=ROUTE_BUDGET.maxAlive);
+    }
+  } finally {Math.random=random;}
+});
+
+test('reserve fire grows with squad size and the late campaign and bosses keep full strength',()=>{
+  arena(6);
+  const p=app.player,efficiency=1-.45*patrolAdjustment(app);
+  let previous=0;
+  for(let n=1;n<=220;n++) {
+    p.addUnits(n-p.count);
+    const power=p.getPowerScale(efficiency)*Math.min(n,16);
+    assert.ok(power>previous);
+    if(n<=24) assert.equal(p.getPowerScale(efficiency),p.getPowerScale());
+    else assert.ok(p.getPowerScale(efficiency)<p.getPowerScale());
+    previous=power;
+  }
+  app.bossEngaged=true;
+  assert.equal(patrolAdjustment(app),0);
+  arena(100);
+  assert.equal(patrolAdjustment(app),0);
+});
+
+test('late common patrols yield less orbital energy, with no change to early or special kills',()=>{
+  arena(6);
+  const p=app.player,route=app.expedition.route;
+  for(const [fraction,type,gain] of [[.4,'LittleEnemy',4],[.6,'LittleEnemy',1],[.6,'RunnerEnemy',4]]) {
+    p.z=app.currentChapter.length*fraction;
+    app.skillEnergy=0;
+    const e=route.spawnMember(type,0,p.z+36);
+    app.combat.damageEnemy(e,e.maxHp);
+    assert.equal(app.skillEnergy,gain);
+  }
+});
 
 test('ordinary patrols get a visible approach through sustained fire without spawn immunity',()=>{
   const random=Math.random;

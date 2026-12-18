@@ -7,6 +7,7 @@ const ENEMY_ENGAGEMENT={near:78,far:84,visibleAhead:85,longShotFrom:48,longShotS
 const ENEMY_ATTACKS = {
   swipe:{range:4.6,windup:.78,radius:1.35,cooldown:2,squadFraction:.035},
   intercept:{range:5,windup:.78,dash:.26,radius:1.05,cooldown:2.6,squadFraction:.035},
+  stone:{range:42,windup:1.3,radius:1.15,cooldown:4.6,squadFraction:.035,projectile:true,arcHeight:3,label:'丧尸投石'},
   pounce:{range:22,windup:.9,radius:1.05,cooldown:4.2,dash:.38,squadFraction:.065},
   rush:{range:27,windup:1.05,radius:1.35,cooldown:4.8,dash:.5,squadFraction:.11},
   slam:{range:8.5,windup:1,radius:2.15,cooldown:3.8,squadFraction:.11},

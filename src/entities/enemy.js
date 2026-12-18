@@ -228,7 +228,8 @@ class EnemyEntity {
     } else if (this.slowTimer > 0) {
       tintHex = '#74D7FF';
       this.group.scale.setScalar(this.baseScale);
-    } else if (this.attackState === 'windup' && this.attackArt?.cast.kind === 'intercept') {
+    } else if (this.attackState === 'windup' && this.attackArt?.cast.kind === 'intercept'
+      || this.attackState === 'aim' && this.attackArt?.cast.kind === 'stone') {
       // Signal the last part of the windup even if the attack sheet is still loading.
       tintHex = this.attackProgress < .7 ? '#FFD099' : '#FF7048';
       this.group.scale.setScalar(this.baseScale);
