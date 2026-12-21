@@ -69,9 +69,9 @@ test('CE03: desert sandblast spawns cover ahead of approaching player using lead
   app.bosses.begin(app.boss);
   assert.equal(app.bosses.phase.kind, 'sandblast');
   const cover = app.bosses.covers[0];
-  // Advance player by 1.4s windup
+  // Advance to the exact impact time, including changes to boss cadence.
   app.player.x = app.player.targetX = cover.x;
-  app.player.z += app.player.forwardSpeed * 1.4;
+  app.player.z += app.player.forwardSpeed * app.bosses.phase.duration;
   assert.equal(isCovered(app.bosses), true, 'cover must shelter approaching player at impact time');
 });
 

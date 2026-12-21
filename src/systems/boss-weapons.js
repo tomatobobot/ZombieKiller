@@ -18,24 +18,26 @@ function beginBossWeapon(system,boss) {
   if(!spec) return false;
   boss.strafeSpeed=0;
   const distance=Math.hypot(boss.x-p.x,boss.z-p.z),laneW=game.currentChapter.roadWidth/game.currentChapter.lanes;
-  const flight=THREE.MathUtils.clamp(distance/BOSS_COMBAT.projectileSpeed,.45,1.8);
+  const flight=THREE.MathUtils.clamp(distance/BOSS_COMBAT.projectileSpeed,BOSS_COMBAT.minFlight,BOSS_COMBAT.maxFlight);
   const duration=BOSS_COMBAT.windup+flight,half=game.currentChapter.roadWidth/2-.8;
   // Lead follows the same approach/deceleration as gameplay, then stays locked.
-  const targetZ=leadTargetZ(game,boss,duration);
   boss.art.begin('weapon',BOSS_COMBAT.windup);
   const origin=boss.art.origin('weapon');
-  const offsets=boss.hp<boss.maxHp*.5 && game.currentChapter.lanes>=3?[0,p.x>=0?-laneW:laneW]:[0];
-  const shots=offsets.map(offset=>{
+  const doubleShot=game.currentChapter.lanes>=3 && (boss.hp<boss.maxHp*.5 || p.shield>=4);
+  const offsets=doubleShot?[0,p.x>=0?-laneW:laneW]:[0];
+  const shots=offsets.map((offset,i)=>{
+    const delay=i*BOSS_COMBAT.shotDelay;
+    const targetZ=leadTargetZ(game,boss,duration+delay);
     const projectile=createEnemyProjectile(game,spec.kind,spec.color,spec.cell,game.bossFxArt);
     projectile.userData.figure.scale.set(spec.kind==='frost' || spec.kind==='hail'?.48:.82,spec.kind==='frost' || spec.kind==='hail'?1.25:.95,1);
     projectile.name=`首领${spec.name}`;projectile.visible=false;projectile.userData.trail.visible=false;
     system.root.add(projectile,projectile.userData.trail);
     return {projectile,x:THREE.MathUtils.clamp(p.x+offset,-half,half),z:targetZ,
-      startX:origin.x,startZ:origin.z,startY:origin.y,endY:.65,arcHeight:['frost','hail','arc'].includes(spec.kind)?0:spec.kind==='mortar'?2.6:1.2,boss:true,hand:boss.art.hand,delay:offsets.indexOf(offset)*.18};
+      startX:origin.x,startZ:origin.z,startY:origin.y,endY:.65,arcHeight:['frost','hail','arc'].includes(spec.kind)?0:spec.kind==='mortar'?2.6:1.2,boss:true,hand:boss.art.hand,delay};
   });
   const charge=game.bossFxArt.mesh(spec.cell,true);charge.name='首领武器蓄能';charge.scale.setScalar(.25);
   charge.position.set(origin.x,origin.y,origin.z);system.root.add(charge);
-  system.phase={kind:'weapon',spec,hand:boss.art.hand,elapsed:0,duration:duration+(shots.length-1)*.18,flight,shots,charge,markers:[],balls:[],fired:false};
+  system.phase={kind:'weapon',spec,hand:boss.art.hand,elapsed:0,duration:duration+shots[shots.length-1].delay,flight,shots,charge,markers:[],balls:[],fired:false};
   boss.attackState='aim';boss.attackProgress=0;boss.phaseLabel=spec.name;
   system.weaponNext=false;
   return true;

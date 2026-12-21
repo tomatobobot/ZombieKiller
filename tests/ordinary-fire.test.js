@@ -53,7 +53,7 @@ test('chapter 6 patrols stay close from 40% under evolved plasma fire at 30 and 
   } finally {Math.random=random;}
 });
 
-test('large evolved squads fire fewer projectiles after 40% while retaining growth and full boss volleys',()=>{
+test('large evolved squads retain damage growth and full boss power within the same shot budget',()=>{
   arena(6);
   const p=app.player;
   p.addUnits(180-p.count);p.setWeapon('PlasmaRailgun');app.firepower.tier=2;
@@ -65,12 +65,12 @@ test('large evolved squads fire fewer projectiles after 40% while retaining grow
     return {count:shots.length,damage:shots.reduce((sum,b)=>sum+b.dmg,0)};
   }
   const before=volley(.399),mid=volley(.4);
-  assert.equal(before.count,48);
-  assert.equal(mid.count,32);
+  assert.equal(before.count,16);
+  assert.equal(mid.count,16);
   assert.ok(mid.damage<before.damage*.8);
   app.bossEngaged=true;
   const boss=volley(.95);
-  assert.equal(boss.count,48);
+  assert.equal(boss.count,16);
   assert.ok(boss.damage>before.damage);
   app.bossEngaged=false;
   let last=0;
@@ -79,6 +79,52 @@ test('large evolved squads fire fewer projectiles after 40% while retaining grow
     const {damage}=volley(.6);
     assert.ok(damage>last,'total damage must grow at '+n);
     last=damage;
+  }
+});
+
+test('stacked speed bonuses leave distinct volleys at 30 and 60 Hz including boss fights',()=>{
+  for(const hz of [30,60]) for(const boss of [false,true]) {
+    arena(6);
+    const p=app.player;
+    p.addUnits(180-p.count);p.setWeapon('Gatlin');
+    p.z=app.currentChapter.length*.6;
+    p.fireRateMult=2.6;p.overdriveTimer=10;p.boostTimer=10;p.fireTimer=0;
+    app.firepower.tier=2;app.firepower.fastUntil=10;app.bossEngaged=boss;
+    let last=-hz,volleys=0;
+    for(let frame=0;frame<2*hz;frame++) {
+      app.combat.updateShooting(1/hz);
+      const shots=app.bullets.pool.active;
+      if(!shots.length) continue;
+      assert.equal(shots.length,16);
+      assert.ok((frame-last)/hz>=1/15,'at least one empty frame even at 30 Hz');
+      assert.ok(shots[0].halo.scale.x<.3);
+      last=frame;volleys++;app.bullets.clear();
+    }
+    assert.equal(volleys,28);
+  }
+});
+
+test('compact shot art and glow reset on reuse and rate upgrades retain a damage benefit',()=>{
+  arena(6);
+  const pool=app.bullets;
+  const small=pool.spawn({x:0,y:1,z:0,shotStyle:'storm',compact:true});
+  assert.ok(small.element.scale.y<=.52 && small.mesh.scale.z<1);
+  pool.clear();
+  const normal=pool.spawn({x:0,y:1,z:0,shotStyle:'storm'});
+  assert.equal(normal,small);
+  assert.equal(normal.mesh.scale.z,1);
+  assert.equal(normal.halo.scale.x,.65);
+  assert.equal(normal.halo.material.opacity,.72);
+  assert.ok(normal.element.scale.y>1);
+  const p=app.player;
+  p.setWeapon('Gatlin');
+  let previous=0;
+  for(const rate of [1,1.25,1.5,2,2.6]) {
+    pool.clear();p.fireTimer=0;p.fireRateMult=rate;
+    app.combat.updateShooting(0);
+    const dps=pool.pool.active.reduce((sum,b)=>sum+b.dmg,0)/p.fireTimer;
+    assert.ok(dps>previous);
+    previous=dps;
   }
 });
 

@@ -1,5 +1,5 @@
 import {THREE} from '../engine/three.js';
-import {BOSS_THEMES,BOSS_DAMAGE} from '../data/bosses.js';
+import {BOSS_THEMES,BOSS_DAMAGE,BOSS_COMBAT} from '../data/bosses.js';
 import {createEnemyProjectile} from '../rendering/enemy-projectile.js';
 import {bossPatternZones} from './boss-pattern-zones.js';
 import {leadTargetZ} from './boss-weapons.js';
@@ -39,10 +39,11 @@ function themedPhase(system,boss,attack) {
   const g=system.game,p=g.player,ch=g.currentChapter,theme=BOSS_THEMES[boss.theme];
   if(!theme.patterns) return null;
   const kind=theme.patterns[attack];
-  const targetZ=leadTargetZ(g,boss,1.4);
+  const duration=BOSS_COMBAT.skillWindup;
+  const targetZ=leadTargetZ(g,boss,duration);
   const zones=bossPatternZones(ch,kind,system.attackIndex,p.x,targetZ,boss.z);
   if(kind==='sandblast') ensureCovers(system,targetZ);
-  const phase={kind,zones,elapsed:0,duration:1.4,impactZ:targetZ,markers:zones.map(z=>system.marker(z,theme.color)),balls:[]};
+  const phase={kind,zones,elapsed:0,duration,impactZ:targetZ,markers:zones.map(z=>system.marker(z,theme.color)),balls:[]};
   if(kind==='poison') {
     const origin=boss.art.origin('cast');
     phase.shots=zones.map(zone=>{
@@ -69,7 +70,11 @@ function impactThemed(system,boss,phase) {
     if(fieldKinds.has(phase.kind)) {
       if(system.hazards.length>=4) {const old=system.hazards.shift();system.remove(old.marker);if(old.view)system.remove(old.view);}
       const view=createBossFieldView(g,boss,phase.kind,zone,phase.hand);system.root.add(view);
-      system.hazards.push({kind:phase.kind,hand:phase.hand,zone,marker:phase.markers[i],view,life:phase.kind==='poison' || phase.kind==='drain'?2.4:1.8,tick:0});
+      const life=phase.kind==='poison' || phase.kind==='drain'?BOSS_COMBAT.poisonLife:BOSS_COMBAT.fieldLife;
+      const hazard={kind:phase.kind,hand:phase.hand,zone,marker:phase.markers[i],view,life,duration:life,tick:0};
+      system.hazards.push(hazard);
+      // Only a squad inside the warning at impact takes the full skill hit.
+      updateField(system,hazard,0,theme.attacks[(system.attackIndex-1)%2]);
       phase.markers[i].children[0].material.opacity=.06;
     } else {
       if(!covered && system.contains(zone)) system.damage(phase.kind==='rockfall'?3:2,theme.attacks[(system.attackIndex-1)%2]);
@@ -80,12 +85,13 @@ function impactThemed(system,boss,phase) {
   for(const shot of phase.shots || []) {system.remove(shot.projectile.userData.trail);system.remove(shot.projectile);}
   phase.balls.forEach(ball=>system.remove(ball));if(phase.sweep)system.remove(phase.sweep);system.recover(boss);return true;
 }
-function updateField(system,hazard,dt) {
+function updateField(system,hazard,dt,impactLabel=null) {
   const g=system.game,p=g.player;
   if(hazard.kind==='gravity' && system.contains(hazard.zone) && !g.dodge.active) p.targetX+=Math.sign(hazard.zone.x-p.x)*dt*.6;
   if(hazard.tick>0 || !system.contains(hazard.zone)) return;
-  hazard.tick=.9;
-  const hit=system.damage(['eruption','lavafield'].includes(hazard.kind)?2:1,'首领领域',BOSS_DAMAGE.field);
+  hazard.tick=BOSS_COMBAT.fieldTick;
+  const hit=impactLabel ? system.damage(2,impactLabel)
+    : system.damage(['eruption','lavafield'].includes(hazard.kind)?2:1,'首领领域',BOSS_DAMAGE.field);
   if(hazard.kind==='drain') {const origin=g.boss.art.origin('cast',hazard.hand);g.vfx.spawnLightning(origin.x,origin.y,origin.z,p.x,1,p.z,'#B0DE75',.3);}
   if(hit===true && hazard.kind==='drain') g.boss.hp=Math.min(g.boss.maxHp,g.boss.hp+g.boss.maxHp*.02);
   if(hit===true && hazard.kind==='roots') p.chillTimer=Math.max(p.chillTimer,1.5);

@@ -101,7 +101,12 @@ class BulletPool {
     b.sheathMat.color.set(col);
     b.halo.material.color.set(col);
     const sc = (b.isTankShell ? 2.2 : b.isDroneBolt ? 1.25 : 1.0)*(b.counter?1.16:1);
-    b.mesh.scale.set(sc, sc, b.isTankShell ? 1.6 : 1.0);
+    // Dense fans need discrete points of light, especially with a tall atlas
+    // sprite facing the camera. Reset every scale when recycling a bullet.
+    const compact=!!opts.compact;
+    b.mesh.scale.set(sc, sc, b.isTankShell ? 1.6 : compact?.62:1);
+    b.halo.scale.setScalar(compact?.28:.65);
+    b.halo.material.opacity=compact?.35:.72;
     b.mesh.position.set(b.x, b.y, b.z);
     b.mesh.visible = true;
     b.element.visible=!!style && this.skillArt.ready;
@@ -110,7 +115,9 @@ class BulletPool {
     b.element.rotation.set(0,0,0);
     if(style) {
       b.element.geometry=this.skillArt.geometries[style.cell];
-      b.element.scale.set(style.width/sc*(b.counter?1.16:1),style.height/sc*(b.counter?1.16:1),1);
+      const scale=(b.counter?1.16:1)/sc;
+      b.element.scale.set(style.width*scale*(compact?.6:1),
+        (compact?Math.min(.52,style.height*.5):style.height)*scale,1);
     }
     return b;
   }

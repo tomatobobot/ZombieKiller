@@ -44,6 +44,12 @@ test('every theme moves, uses a weapon and both skills, changes body frames and 
     const kinds=new Set(),frames=new Set();let minX=0,maxX=0;
     for(let i=0;i<60*30;i++) {
       app.fsm.update(1/60);if(i%2===0) app.renderScene();
+      // An undefended squad may now be wiped out during this 30-second drill.
+      if(app.fsm.currentStateId==='DEFEAT') {
+        assert.equal(app.player.count,0);
+        assert.ok(i>=60*15,`${biome}/${difficulty}: no wipe before 15 seconds`);
+        break;
+      }
       assert.equal(app.fsm.currentStateId,'PLAYING',`${biome}/${difficulty}`);
       if(app.bosses.phase) kinds.add(app.bosses.phase.kind);
       frames.add(boss.lastFrameIdx);minX=Math.min(minX,boss.x);maxX=Math.max(maxX,boss.x);

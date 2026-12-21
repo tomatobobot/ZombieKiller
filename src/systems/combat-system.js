@@ -8,6 +8,13 @@ import {THREE} from '../engine/three.js';
 const DRONE_RANGE=36,DRONE_SHOT_SPEED=56;
 const TANK_RANGE=44,TANK_SHOT_SPEED=40;
 
+// Stack speed bonuses with diminishing returns above ten volleys a second.
+// The rate approaches 14 Hz even when overdrive, boost and kill buffs coincide.
+function volleyInterval(hz) {
+  const excess=Math.max(0,hz-10);
+  return 1/(excess?10+4*excess/(4+excess):hz);
+}
+
 class CombatSystem {
   constructor(game) {
     this.game = game;
@@ -20,7 +27,8 @@ class CombatSystem {
   updateShooting(dt) {
     const boost=this.game.firepower,wcfg=boost.weapon;
     const rateMult = this.game.player.getEffectiveFireRateMult ? this.game.player.getEffectiveFireRateMult() : this.game.player.fireRateMult;
-    const interval = wcfg.fireInterval / Math.max(0.4, rateMult)*(this.game.runTime<boost.fastUntil?.83:1);
+    const requestedHz=Math.max(.4,rateMult)/(wcfg.fireInterval*(this.game.runTime<boost.fastUntil?.83:1));
+    const interval=volleyInterval(requestedHz);
     this.game.player.fireTimer -= dt;
 
     if (this.game.player.fireTimer <= 0) {
@@ -34,13 +42,15 @@ class CombatSystem {
       const adjustment=patrolAdjustment(this.game);
       const heavy=hasHeavyFire(this.game) && adjustment>0;
       const power=this.game.player.getPowerScale(1-.45*adjustment,1-(heavy?.78:.45)*adjustment);
-      const dmgPerBullet = wcfg.dmg*(critical?1.5:1)*(this.game.runTime<boost.powerUntil?1.25:1) * power*(counter?COUNTER.damage:1);
+      // Combine modest rate bonuses into each volley. Stacked buffs still have a ceiling.
+      const rateDamage=Math.min(1.35,requestedHz*interval);
+      const volleyDamage=wcfg.dmg*rateDamage*(critical?1.5:1)*(this.game.runTime<boost.powerUntil?1.25:1)*power*(counter?COUNTER.damage:1);
       const life=wcfg.range/wcfg.bulletSpeed;
 
       // Distribute the evolved fan over the team to bound the number of projectiles.
       const size=this.game.muzzleScratch.length;
-      const budget=heavy && !counter?32:48;
-      const pellets=boost.tier?Math.min(wcfg.pellets,Math.floor(budget/Math.max(1,size))):wcfg.pellets;
+      const compact=size>=8 || interval<.12;
+      const pellets=boost.tier?Math.min(wcfg.pellets,Math.floor(16/Math.max(1,size))):wcfg.pellets;
       let muzzle=0;
       for (const m of this.game.muzzleScratch) {
         const offset=(muzzle++ + boost.volley)%wcfg.pellets;
@@ -51,13 +61,13 @@ class CombatSystem {
             ? (p/(wcfg.pellets-1)-.5)*wcfg.spread*2.2
             : (Math.random() - 0.5) * wcfg.spread * (wcfg.pellets > 1 ? 2.2 : 1))*formation.spread;
           this.game.bullets.spawn({
-            ...elements,source:wcfg.id,critical,
+            ...elements,source:wcfg.id,critical,compact,
             x: m.x,
             y: m.y,
             z: m.z,
             vx: Math.sin(spreadAngle) * wcfg.bulletSpeed,
             vz: Math.cos(spreadAngle) * wcfg.bulletSpeed,
-            dmg: dmgPerBullet / pellets,
+            dmg: volleyDamage / pellets,
             pierce: wcfg.pierce+(counter?COUNTER.pierce:0),
             armorPierce:Math.min(.7,formation.armorPierce+(wcfg.armorPierce || 0)),counter,
             knockback:counter?COUNTER.knockback:wcfg.knockback || 0,

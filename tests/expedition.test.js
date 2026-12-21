@@ -127,11 +127,13 @@ test('the real battle loop completes all three encounters, three choices and the
   Math.random=()=>0.25;
   try {
   app.startChapter(3);
-  // A prepared squad makes this a route/combat integration check without an automated dodge policy.
+  // Keep a fixed route, then sidestep the glacier boss's locked ice spears.
   app.player.addUnits(18);app.player.addShield(8);app.player.setWeapon('Gatlin');
   let frames=0;
   while(frames++<6000 && !['VICTORY','DEFEAT'].includes(app.fsm.currentStateId)) {
     if(app.fsm.currentStateId==='CHOOSING') {app.expedition.choose(app.expedition.pendingChoices[1]);continue;}
+    const shot=app.bosses.phase?.shots?.[0];
+    if(app.bossEngaged) app.player.targetX=shot?(shot.x>=0?-2.7:2.7):0;
     app.fsm.update(1/30);
   }
   assert.equal(app.fsm.currentStateId,'VICTORY');

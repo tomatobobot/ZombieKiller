@@ -122,8 +122,10 @@ test('chapter eleven previews the ice lane rule and its boss opens a second mark
   const {phase}=system;assert.equal(phase.kind,'fissure');assert.equal(phase.zones.length,2);
   assert.ok(phase.duration>1.35);
   const inside=phase.zones[1];app.player.x=inside.x;app.player.z=inside.z;
-  system.updateCombat(phase.duration+.01,app.player.z);
   const before=app.player.count;
+  system.updateCombat(phase.duration+.01,app.player.z);
+  const afterImpact=app.player.count;
+  assert.ok(afterImpact<before);assert.ok(system.chill>0);
   system.updateCombat(.017,app.player.z);
-  assert.ok(app.player.count<before);assert.ok(system.chill>0);
+  assert.equal(app.player.count,afterImpact,'the residual tick must not repeat the impact');
 });

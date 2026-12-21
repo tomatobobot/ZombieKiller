@@ -29,12 +29,12 @@ test('two themed bosses use genuine transparent four-frame generated sprites',()
 test('harbor cannon locks lanes before firing, permits a safe dodge and exposes a damage window',()=>{
   const boss=arena('harbor'),system=app.bosses;
   system.begin(boss);const phase=system.phase,zone={...phase.zones[0]};
-  assert.ok(phase.duration>=1.3);assert.equal(phase.kind,'cannon');
+  assert.ok(phase.duration>=1 && phase.duration<1.2);assert.equal(phase.kind,'cannon');
   const count=app.player.count;
   app.player.x=app.currentChapter.roadWidth/2-.4;
   assert.equal(system.contains(zone),false);tick(.7);
   assert.deepEqual(phase.zones[0],zone,'target does not follow the player');
-  tick(.7);assert.equal(app.player.count,count);assert.equal(system.phase,null);assert.ok(boss.vulnerableTimer>0);
+  tick(phase.duration-phase.elapsed+.01);assert.equal(app.player.count,count);assert.equal(system.phase,null);assert.ok(boss.vulnerableTimer>0);
   const hp=boss.hp;app.combat.damageEnemy(boss,10);assert.ok(Math.abs(hp-boss.hp-12)<.001);
   system.begin(boss);assert.equal(system.phase.kind,'chain');
   app.player.x=system.phase.zones[0].x;tick(1.4);assert.equal(app.player.count,count-2);
@@ -44,9 +44,9 @@ test('glacier charge commits to its telegraphed corridor, returns continuously a
   const boss=arena('arctic_glacier'),system=app.bosses;
   system.begin(boss);const target={...system.phase.target},count=app.player.count;
   app.player.x=app.currentChapter.roadWidth/2-.4;
-  tick(1.5);assert.deepEqual(system.phase.target,target);assert.equal(system.phase.dashing,true);
+  tick(system.phase.duration);assert.deepEqual(system.phase.target,target);assert.equal(system.phase.dashing,true);
   let previous=boss.z,maxStep=0;
-  for(let i=0;i<60;i++) {system.update(.05);maxStep=Math.max(maxStep,Math.abs(boss.z-previous));previous=boss.z;}
+  for(let i=0;i<60 && system.phase;i++) {system.update(.05);maxStep=Math.max(maxStep,Math.abs(boss.z-previous));previous=boss.z;}
   assert.ok(maxStep<2,'dash and recovery positions remain continuous');
   assert.equal(system.phase,null);assert.equal(app.player.count,count);assert.ok(boss.z>app.player.z+10);
   system.begin(boss);assert.equal(system.phase.kind,'fissure');

@@ -91,7 +91,7 @@ test('all map themes have distinct attacks, clear windups and bounded fields whi
     const boss=bossArena(biome),system=app.bosses;assert.equal(boss.displayName,theme.name);
     for(const attack of [0,1]) {
       system.attackIndex=attack;system.begin(boss);const phase=system.phase;
-      assert.ok(phase.duration>=1.3 && phase.zones.length>=1);
+      assert.ok(phase.duration>=1 && phase.duration<=1.15 && phase.zones.length>=1);
       if(theme.patterns) assert.equal(phase.kind,theme.patterns[attack]);
       app.fsm.changeState('PAUSED');system.update(4);assert.equal(phase.elapsed,0);app.fsm.changeState('PLAYING');
       system.update(1.4);assert.ok(system.hazards.length<=4);

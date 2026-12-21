@@ -19,10 +19,17 @@ const BOSS_THEMES = {
 };
 // Leave room for the staggered second shot in the enraged volley, and
 // finish residual fields before the next weapon releases.
-const BOSS_COMBAT={range:84,opening:.12,windup:.7,recovery:.7,weaponRecovery:.4,projectileSpeed:58,
-  enragedRecovery:.32,enragedWeaponRecovery:.12,fieldWindupOverlap:.55,
+const BOSS_COMBAT={range:84,opening:.05,windup:.42,recovery:.32,weaponRecovery:.18,projectileSpeed:132,
+  minFlight:.35,maxFlight:.85,shotDelay:.1,skillWindup:1.05,
+  fieldTick:.75,fieldLife:1.1,poisonLife:1.65,fissureLife:1.9,
+  enragedRecovery:.1,enragedWeaponRecovery:.02,fieldWindupOverlap:.34,
   arenaEntry:13.5,standOff:11.5,settleRate:1.4};
-const BOSS_DAMAGE={skill:.11,weapon:.08,field:.055,enragedMultiplier:1.1};
+const BOSS_DAMAGE={
+  weapon:{base:.08,full:.12,shields:2},
+  skill:{base:.11,full:.16,shields:3},
+  field:{base:.055,full:.075,shields:1},
+  enragedMultiplier:1.1
+};
 // Reuse the generated skill atlas, with a different weapon family for each theme.
 const BOSS_WEAPONS={
   mirror_reservoir:{name:'水压弹',kind:'gravityTrap',cell:7,color:'#A9DCD6'},

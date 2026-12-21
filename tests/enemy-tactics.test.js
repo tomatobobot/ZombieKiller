@@ -242,8 +242,11 @@ test('a prepared chapter 17 squad loses substantially more troops standing still
       if(app.skillEnergy>=100) app.combat.activateSkill();
       if(active) {
         const p=app.player,options=[-3.6,-1.8,0,1.8,3.6];
+        const phase=app.bosses.phase;
         const danger=x=>app.enemyAbilities.pending.reduce((sum,c)=>sum+(Math.abs(x-c.x)<ENEMY_ATTACKS[c.kind].radius+.4 && Math.abs(p.z+p.forwardSpeed*c.timer-c.z)<5?10:0),Math.abs(x)*.01)
-          +app.enemyAbilities.hazards.reduce((sum,h)=>sum+(Math.hypot(x-h.x,p.z-h.z)<2?10:0),0);
+          +app.enemyAbilities.hazards.reduce((sum,h)=>sum+(Math.hypot(x-h.x,p.z-h.z)<2?10:0),0)
+          + (phase?.zones?.some(z=>Math.abs(x-z.x)<z.width/2+.2)?10:0)
+          + (phase?.shots?.some(s=>!s.landed && Math.abs(x-s.x)<1.6)?10:0);
         p.targetX=options.sort((a,b)=>danger(a)-danger(b))[0];
       }
       app.fsm.update(1/30);

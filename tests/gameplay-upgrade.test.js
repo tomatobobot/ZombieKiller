@@ -53,7 +53,7 @@ test('combat kills unlock both weapon tiers, chain buffs, a drone and overdrive,
   assert.equal(g.firepower.weapon.pellets,6);assert.equal(WEAPONS.Gatlin.pellets,2);
   g.combat.updateShooting(.01);
   const shots=g.bullets.pool.active.filter(b=>b.source==='Gatlin');
-  assert.equal(shots.length,48);assert.ok(new Set(shots.map(b=>b.vx)).size>=6);
+  assert.equal(shots.length,16);assert.ok(new Set(shots.map(b=>b.vx)).size>=6);
   g.fsm.changeState('PAUSED');g.fsm.update(3);assert.equal(g.firepower.chain,100);
   g.fsm.changeState('PLAYING');g.runTime=2.1;g.firepower.update(.01);
   assert.equal(g.firepower.chain,0);assert.equal(g.firepower.best,100);

@@ -261,12 +261,12 @@ class PlayerGroupController {
     }
   }
 
-  takeDamage(amount,{rail=null}={}) {
+  takeDamage(amount,{rail=null,shieldCost=1}={}) {
     // The impact and timed train hits run independently of monster cooldowns.
     if (!rail && this.invulnTimer > 0) return false;
-    const shieldCost=rail==='impact'?2:1;
-    if (this.shield >= shieldCost) {
-      this.shield -= shieldCost;
+    // Only the train can break through a last shield and still cost troops.
+    if (this.shield >= (rail==='impact'?2:1)) {
+      this.shield -= rail==='impact'?2:Math.min(this.shield,shieldCost);
       this.invulnTimer = 0.45;
       this.triggerLevelUpRing('#0BF8FE');
       return 'shield';

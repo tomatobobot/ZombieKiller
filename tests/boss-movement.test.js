@@ -16,7 +16,9 @@ function chapter7() {
 }
 
 test('chapter seven naturally patrols, animates all generated poses and uses weapons, poison and drain in the actual battle/render loop',()=>{
-  const boss=chapter7(),kinds=new Set(),frames=new Set(),x=[];const count=app.player.count;
+  const boss=chapter7(),kinds=new Set(),frames=new Set(),x=[];
+  // Keep the stationary target alive for the full choreography check.
+  app.player.addUnits(100-app.player.count);
   let previous=boss.x,maxStep=0,committed=null,sawPoisonFlight=false,sawDrainBeam=false;
   const lightning=app.vfx.spawnLightning.bind(app.vfx);
   app.vfx.spawnLightning=(...args)=>{sawDrainBeam=true;return lightning(...args);};
@@ -38,7 +40,7 @@ test('chapter seven naturally patrols, animates all generated poses and uses wea
     assert.deepEqual([...kinds].sort(),['drain','poison','weapon']);assert.equal(frames.size,12);
     assert.ok(Math.max(...x)-Math.min(...x)>5);assert.ok(maxStep<=1.8/60+1e-6);
     assert.equal(sawPoisonFlight,true);assert.equal(sawDrainBeam,true);
-    assert.ok(app.player.count<=count-6,'standing still must take repeated real damage');
+    assert.ok(app.player.count<50,'standing still should cost more than half a 100-unit squad');
   } finally {app.vfx.spawnLightning=lightning;}
 });
 

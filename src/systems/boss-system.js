@@ -45,14 +45,18 @@ class BossSystem {
     if(Math.hypot(boss.x-p.x,boss.z-p.z)>BOSS_COMBAT.range+boss.radius) return;
     game.bossEngaged=true;
   }
-  damage(minimum,label,fraction=BOSS_DAMAGE.skill) {
+  damage(minimum,label,attack=BOSS_DAMAGE.skill) {
     const game=this.game;
     const difficulty=game.activeDiff?.id==='nightmare'?1.25:game.activeDiff?.id==='hard'?1.1:1;
     const rage=game.boss?.enraged?BOSS_DAMAGE.enragedMultiplier:1;
-    if(game.boss?.parts?.arm.remaining===0 && fraction===BOSS_DAMAGE.skill) {
-      minimum=Math.ceil(minimum*.5);fraction*=.5;
+    // Keep the original small-squad damage. Ramp up smoothly from 20 to 60 units.
+    const pressure=THREE.MathUtils.clamp((game.player.count-20)/40,0,1);
+    let fraction=THREE.MathUtils.lerp(attack.base,attack.full,pressure);
+    let shieldCost=attack.shields;
+    if(game.boss?.parts?.arm.remaining===0 && attack===BOSS_DAMAGE.skill) {
+      minimum=Math.ceil(minimum*.5);fraction*=.5;shieldCost=Math.ceil(shieldCost*.5);
     }
-    return game.interactions.damagePlayer(Math.max(minimum,Math.ceil(game.player.count*fraction*difficulty*rage)),label);
+    return game.interactions.damagePlayer(Math.max(minimum,Math.ceil(game.player.count*fraction*difficulty*rage)),label,{shieldCost});
   }
   marker(zone,color) {
     const group=createLaneWarning(zone,color);this.root.add(group);return group;
@@ -107,7 +111,7 @@ class BossSystem {
     let zones=lanes.map(i=>bossLaneZone(ch,i,(minZ+maxZ)/2,maxZ-minZ));
     if(boss.theme==='harbor' && attack===1) zones=[{x:(p.x>=0?1:-1)*ch.roadWidth/4,z:(minZ+maxZ)/2,width:ch.roadWidth/2-.35,length:maxZ-minZ}];
     if(kind==='charge' && boss.shoulder) zones[0]=boss.shoulder.narrowCharge(zones[0],p.x);
-    const duration=kind==='charge'?1.5:fractured?1.6:1.35;
+    const duration=kind==='charge'?1.15:fractured?1.4:BOSS_COMBAT.skillWindup;
     const target=kind==='charge'?{
       x:zones[0].x,
       z:leadTargetZ(game,boss,duration+GLACIER_DASH_DURATION)+boss.radius*.8
@@ -142,7 +146,9 @@ class BossSystem {
       if(phase.kind==='fissure') {
         phase.markers[i].children[0].material.opacity=.06;
         const view=createBossFieldView(game,boss,'fissure',zone);this.root.add(view);
-        this.hazards.push({kind:'fissure',zone,marker:phase.markers[i],view,life:3,tick:0});
+        const hazard={kind:'fissure',zone,marker:phase.markers[i],view,life:BOSS_COMBAT.fissureLife,tick:0};
+        this.hazards.push(hazard);
+        updateField(this,hazard,0,'冻土裂隙');
       } else {
         if(this.contains(zone)) this.damage(2,'舰长攻击');
         this.remove(phase.markers[i]);
@@ -199,7 +205,7 @@ class BossSystem {
       const channel=this.hazards.find(h=>['drain','laser','powerline'].includes(h.kind));
       if(!channel && boss.art.canMove()) repositionBoss(boss,game.currentChapter,dt);
       else boss.strafeSpeed=0;
-      boss.attackState=channel?'channel':'ready';boss.attackProgress=channel?1-channel.life/2.4:0;
+      boss.attackState=channel?'channel':'ready';boss.attackProgress=channel?1-channel.life/channel.duration:0;
       this.cooldown-=dt*(boss.parts?.phase===3?1.35:1);
       if(boss.parts?.gun.remaining===0) this.weaponNext=false;
       // Charge the next weapon near the end of a residual field. The full
@@ -246,7 +252,7 @@ class BossSystem {
       }
       if(t===1) {
         phase.markers.forEach(m=>this.remove(m));
-        phase.dashing=false;phase.returning=true;phase.elapsed=0;phase.duration=Math.max(1.4,Math.min(2.4,Math.abs(phase.start.z-boss.z)/6));phase.from={x:boss.x,z:boss.z};
+        phase.dashing=false;phase.returning=true;phase.elapsed=0;phase.duration=Math.max(1,Math.min(1.8,Math.abs(phase.start.z-boss.z)/8));phase.from={x:boss.x,z:boss.z};
         boss.art.begin('return');
         boss.phaseLabel='冲锋结束 · 准备反击';
       }

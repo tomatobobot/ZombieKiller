@@ -49,6 +49,54 @@ test('weapon lead respects the real arena deceleration instead of overshooting a
   assert.equal(app.player.count,count-4);
 });
 
+test('a stationary 100-unit squad takes the opening shot by 1.2 s at both frame rates',()=>{
+  for(const hz of [30,60]) {
+    arena('lava_foundry',84,100);
+    app.player.fireTimer=10;
+    for(let i=0;i<hz*1.2 && app.player.count===100;i++) app.fsm.update(1/hz);
+    assert.equal(app.player.count,88);
+    assert.ok(app.runTime>=1.05 && app.runTime<=1.2);
+  }
+});
+
+test('fortified squads draw a staggered pair with separate locked leads and only one shield charge per volley',()=>{
+  const boss=arena('neon_cyber',70,100),p=app.player;
+  p.shield=8;p.forwardSpeed=10;
+  const phase=weapon(),[first,second]=phase.shots;
+  assert.equal(phase.shots.length,2);
+  assert.ok(Math.abs(second.z-first.z-p.forwardSpeed*second.delay)<1e-6);
+  p.z=first.z;p.x=first.x;
+  tick(BOSS_COMBAT.windup+phase.flight+.01);
+  assert.equal(p.shield,6);assert.equal(p.count,100);
+  assert.ok(app.hud.floaters.some(f=>f.text.includes('护盾 −2')));
+  p.z=second.z;p.x=second.x;p.invulnTimer=0;
+  tick(second.delay+.03);
+  assert.equal(p.shield,6);
+  assert.equal(app.bosses.phase,null);
+  assert.ok(!boss.dead);
+  arena('sunset_canyon',70,100);app.player.shield=8;
+  assert.equal(weapon().shots.length,1,'keep a clear lane on a two-lane road');
+});
+
+test('a direct eruption breaks up to three shields, while later entry takes only field damage',()=>{
+  for(const shields of [0,1,2,3,8]) {
+    const boss=arena('lava_foundry',12,100),p=app.player,system=app.bosses;
+    p.shield=shields;system.begin(boss);
+    tick(system.phase.duration+.01);
+    assert.equal(p.count,shields?100:84);
+    assert.equal(p.shield,Math.max(0,shields-3));
+    p.invulnTimer=0;tick(.3);
+    assert.equal(p.count,shields?100:84,'no duplicate field hit');
+    tick(.5);
+    assert.equal(p.count,shields>3?100:shields?92:77);
+    assert.equal(p.shield,Math.max(0,shields-4));
+  }
+  const boss=arena('lava_foundry',12,100),p=app.player,system=app.bosses;
+  system.begin(boss);p.x=4;
+  tick(system.phase.duration+.01);assert.equal(p.count,100);
+  p.x=0;tick(.05);assert.equal(p.count,92);
+});
+
 test('every theme fires promptly on approach and rotates through both skills in the real loop',()=>{
   for(const biome of Object.keys(BOSS_THEMES)) {
     const boss=arena(biome,70,20);boss.hp=boss.maxHp=1e6;app.player.invulnTimer=60;
@@ -67,8 +115,8 @@ test('every theme fires promptly on approach and rotates through both skills in 
       if(phase?.kind==='weapon' && phase.fired) firstRelease ??=app.runTime;
       previous=phase;
     }
-    assert.ok(firstRelease>0 && firstRelease<.9,`${biome}: first release`);
-    assert.ok(followUp>firstRelease && followUp<2.65,`${biome}: opening follow-up`);
+    assert.ok(firstRelease>=.45 && firstRelease<.55,`${biome}: first release`);
+    assert.ok(followUp>firstRelease && followUp<1.35,`${biome}: opening follow-up`);
     assert.ok(volleys>=2,`${biome}: weapon must recur`);
     assert.ok(skills.size>=2,`${biome}: both skills must run without manually calling begin()`);
     assert.equal(app.bossEngaged,true);
@@ -91,13 +139,13 @@ test('close-range volleys chain into skills faster after enrage without cutting 
     const [first,skill,next]=starts;
     assert.equal(first.phase.shots.length,enraged?2:1);
     assert.ok(first.phase.shots.every(shot=>shot.landed));
-    assert.ok(first.phase.duration>=1.15 && skill.phase.duration>=1.35);
+    assert.ok(first.phase.duration>=.75 && first.phase.duration<.9 && skill.phase.duration>=1);
     assert.ok(boss.vulnerableTimer>0,'the counterattack bonus continues into the next windup');
     return {follow:skill.time-first.time,round:next.time-first.time};
   }
   const normal=cycle(false),rage=cycle(true);
-  assert.ok(normal.round<3.75);
-  assert.ok(rage.follow<normal.follow && rage.round<normal.round-.35);
+  assert.ok(normal.round<2.45);
+  assert.ok(rage.follow<normal.follow && rage.round<normal.round-.2);
 });
 
 test('weapon aim stays fixed; standing still takes meaningful damage while moving, flight, shields and precise dodges work',()=>{
@@ -145,7 +193,7 @@ test('boss attack frames, charge and projectile buffers freeze in menus, keep es
   tick(.4);boss.update(.01,.4,0,app.player.z,5,app.vfx);assert.notEqual(boss.art.pose,firstFrame);
   const elapsed=phase.elapsed,scale=phase.charge.scale.clone();
   for(const state of ['PAUSED','CHOOSING']) {app.fsm.changeState(state);system.update(5);assert.equal(phase.elapsed,elapsed);assert.deepEqual(phase.charge.scale,scale);}
-  app.fsm.changeState('PLAYING');tick(.4);assert.equal(phase.fired,true);
+  app.fsm.changeState('PLAYING');tick(.15);assert.equal(phase.fired,true);
   app.quality.setMode('low');assert.equal(phase.shots[0].projectile.visible,true);
   const position=phase.shots[0].projectile.position.clone();app.fsm.changeState('PAUSED');system.update(2);assert.deepEqual(phase.shots[0].projectile.position,position);
   app.fsm.changeState('PLAYING');

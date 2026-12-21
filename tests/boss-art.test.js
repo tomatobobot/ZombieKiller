@@ -87,10 +87,10 @@ test('release frame and launch coordinates agree, and the complete recovery is i
 
 test('poison launches on the throw frame and a sustained drain holds its native channel poses without sliding',()=>{
   const boss=arena();app.bosses.begin(boss);const phase=app.bosses.phase;
-  tick(.4);assert.equal(phase.shots[0].projectile.visible,false);assert.equal(boss.art.mode,'cast');
-  tick(.05);assert.equal(phase.shots[0].projectile.visible,true);assert.equal(boss.art.clip,'throw');assert.equal(boss.art.frame,5);
+  tick(phase.releaseAt-.025);assert.equal(phase.shots[0].projectile.visible,false);assert.equal(boss.art.mode,'cast');
+  tick(.025);assert.equal(phase.shots[0].projectile.visible,true);assert.equal(boss.art.clip,'throw');assert.equal(boss.art.frame,5);
   const origin=boss.art.origin('cast');assert.ok(Math.abs(phase.shots[0].startX-origin.x)<.2);
-  tick(1);app.bosses.attackIndex=1;app.bosses.begin(boss);tick(1.4);const x=boss.x;tick(.7);
+  tick(1);app.bosses.attackIndex=1;app.bosses.begin(boss);tick(BOSS_COMBAT.skillWindup+.05);const x=boss.x;tick(.7);
   assert.equal(boss.art.clip,'channel');assert.ok(boss.art.frameFloat>5 && boss.art.frameFloat<8);tick(.8);
   assert.equal(boss.x,x);assert.equal(boss.strafeSpeed,0);anchored(boss);
 });
