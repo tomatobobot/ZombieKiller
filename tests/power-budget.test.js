@@ -54,7 +54,7 @@ test('adaptive 30 fps and full-rate 60 fps retain identical movement and fast-gu
   assert.equal(samples[0].volleys,samples[1].volleys,'30 fps must not lower Gatlin fire rate');
 });
 
-test('pause and reinforcement selection reuse one 3D frame while Canvas choices remain responsive and late assets invalidate once',()=>{
+test('pause reuses a 3D frame, late assets invalidate once and automatic rewards keep the scene moving',()=>{
   installBrowser();const app=new GameApp({persist:false,autoStartLoop:false});
   try {
     app.startChapter(3);app.frameClock.reset(0);app.fsm.changeState('PAUSED');
@@ -64,10 +64,8 @@ test('pause and reinforcement selection reuse one 3D frame while Canvas choices 
     app.assets.revision++;tick(app,1200);assert.equal(app.renderStats.sceneFrames,2);
     const stage=app.expedition.stages[0];app.fsm.changeState('PLAYING');app.expedition.begin(stage);app.expedition.complete();
     for(let frame=0;frame<=120;frame++) tick(app,1300+frame*1000/120);
-    assert.equal(app.renderStats.sceneFrames,3);assert.equal(app.ui.upgradePicker.age,.18);
-    assert.equal(app.player.z,z);assert.equal(app.runTime,time);
-    const id=app.expedition.pendingChoices[0];assert.equal(app.expedition.choose(id),true);
-    tick(app,2400);assert.ok(app.renderStats.sceneFrames>3);assert.ok(app.player.z>z);
+    assert.ok(app.renderStats.sceneFrames>3);assert.ok(app.player.z>z);assert.ok(app.runTime>time);
+    assert.equal(app.expedition.selected.length,1);
   } finally {app.destroy();}
 });
 

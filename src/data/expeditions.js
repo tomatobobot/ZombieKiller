@@ -40,25 +40,22 @@ function encounterPlan(chapter, seed = chapter.id - 1) {
   });
 }
 
-function upgradeChoices(chapterId, index, seed = 0, owned = []) {
-  const mod=(n,m)=>((n%m)+m)%m;
-  const pools = [['marksman','rapid','assault'],['armor','recovery','formation'],['wingman','battery','salvage']];
-  const hand=pools.map((pool,i) => pool[mod(chapterId + index + i + seed, pool.length)]);
-  if(index===0) {
-    const start=mod(seed,BUILD_CORES.length);
-    const ordered=BUILD_CORES.slice(start).concat(BUILD_CORES.slice(0,start)).filter(id=>!owned.includes(id));
-    const match=owned.map(id=>BUILD_PAIRS[id]).find(id=>id && !owned.includes(id));
-    if(match && ordered.length<3) ordered.unshift(match);
-    for(const fallback of hand) if(ordered.length<3 && !ordered.includes(fallback)) ordered.push(fallback);
-    return ordered.slice(0,3);
+// Six route seeds cover three cores and both specializations of each core.
+function automaticUpgrade(chapterId, index, seed = 0, owned = new Set()) {
+  const route = ((seed % 6) + 6) % 6;
+  if (!owned.size) return BUILD_CORES[route % BUILD_CORES.length];
+  for (const id of owned) {
+    const pair = BUILD_PAIRS[id];
+    if (pair && !owned.has(pair)) return pair;
+    const evolutions = BUILD_EVOLUTIONS[id];
+    if (evolutions && !evolutions.some(option => owned.has(option))) {
+      return evolutions[Math.floor(route / BUILD_CORES.length)];
+    }
   }
-  const evolutions=owned.flatMap(id=>BUILD_EVOLUTIONS[id] || []).filter(id=>!owned.some(other=>BUILD_CARDS[other]?.group===BUILD_CARDS[id].group));
-  if(evolutions.length>=2) return [evolutions[0],evolutions[1],hand[1]];
-  const pair=owned.map(id=>BUILD_PAIRS[id]).find(id=>id && !owned.includes(id));
-  const core=BUILD_CORES.find(id=>!owned.includes(id));
-  hand[0]=pair || core || hand[0];
-  if(index===2 && pair && core) hand[2]=core;
-  return hand;
+  // Once the build is complete, grant a regular reward without stacking another core.
+  const pools = [['marksman','rapid','assault'],['armor','recovery','formation'],['wingman','battery','salvage']];
+  const pool = pools[(chapterId + index + route) % pools.length];
+  return pool[(chapterId + index + Math.floor(route / 3)) % pool.length];
 }
 
-export { ENCOUNTERS, UPGRADES, expeditionChapter, encounterPlan, upgradeChoices };
+export { ENCOUNTERS, UPGRADES, expeditionChapter, encounterPlan, automaticUpgrade };

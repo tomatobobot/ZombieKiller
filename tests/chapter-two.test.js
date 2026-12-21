@@ -75,10 +75,6 @@ test('active steering and skill use beat the canyon with less attrition than hol
     app.startChapter(2);
     const lane=app.currentChapter.roadWidth/4,specials=new Set();
     for(let frame=0;frame<60*145;frame++) {
-      if(app.fsm.currentStateId==='CHOOSING') {
-        const choices=app.expedition.pendingChoices;
-        app.expedition.choose(choices.includes('armor')?'armor':choices[0]);continue;
-      }
       if(app.fsm.currentStateId!=='PLAYING') break;
       const p=app.player,z=p.z;
       p.targetX=z<11.4?0:lane;

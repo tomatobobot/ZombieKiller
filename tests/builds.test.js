@@ -4,7 +4,7 @@ import { installBrowser } from './helpers/browser.js';
 import { GameApp } from '../src/app/game-app.js';
 import { CONFIG } from '../src/data/config.js';
 import { BUILD_CORES, BUILD_PAIRS } from '../src/data/builds.js';
-import { UPGRADES, upgradeChoices } from '../src/data/expeditions.js';
+import { UPGRADES, automaticUpgrade } from '../src/data/expeditions.js';
 import { grantSupport } from '../src/systems/support-rewards.js';
 
 installBrowser();
@@ -17,14 +17,11 @@ function arena() {
 }
 function card(id) {assert.equal(grantSupport(app,UPGRADES[id].effects),true);}
 
-test('every chapter offers three distinct cores, then an unowned matching combination',()=>{
+test('every chapter automatically awards a seeded core and the matching combination',()=>{
   for(let chapter=1;chapter<=app.config.TOTAL_CHAPTERS;chapter++) for(let seed=0;seed<6;seed++) {
-    assert.deepEqual(new Set(upgradeChoices(chapter,0,seed)),new Set(BUILD_CORES));
-    for(const core of BUILD_CORES) {
-      const hand=upgradeChoices(chapter,1,seed,[core]);
-      assert.equal(hand[0],BUILD_PAIRS[core]);assert.equal(new Set(hand).size,3);
-      assert.ok(!upgradeChoices(chapter,2,seed,[core,BUILD_PAIRS[core]]).includes(BUILD_PAIRS[core]));
-    }
+    const core=automaticUpgrade(chapter,0,seed);
+    assert.equal(core,BUILD_CORES[seed%3]);
+    assert.equal(automaticUpgrade(chapter,1,seed,new Set([core])),BUILD_PAIRS[core]);
   }
 });
 
@@ -68,10 +65,10 @@ test('drone combination changes real volleys and awards extra skill energy only 
   assert.equal(app.player.droneCount,2);
 });
 
-test('pause and choosing freeze effects; restart clears modules, DOT and recycled bullet flags',()=>{
+test('pause freezes effects; restart clears modules, DOT and recycled bullet flags',()=>{
   arena();card('pyroCore');const e=app.levels.spawnEnemy('PanHuEnemy',0,10);
   app.builds.hit(e,{dmg:1,fire:true});const hp=e.hp;
-  for(const state of ['PAUSED','CHOOSING']) {app.fsm.changeState(state);app.builds.update(5);assert.equal(e.hp,hp);}
+  app.fsm.changeState('PAUSED');app.builds.update(5);assert.equal(e.hp,hp);
   app.bullets.spawn({x:0,y:1,z:0,fire:true,cold:true,electric:true});app.bullets.clear();
   const b=app.bullets.spawn({x:0,y:1,z:0});assert.equal(b.fire || b.cold || b.electric,false);
   app.startChapter(8);assert.equal(app.builds.modules.size,0);assert.equal(app.builds.effects.size,0);assert.equal(app.builds.queue.length,0);

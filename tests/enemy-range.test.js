@@ -86,7 +86,7 @@ test('expanded engagement uses the original attack slots in every difficulty and
     for(let i=0;i<8;i++)app.enemyAbilities.cast(app.levels.spawnEnemy('SpitterEnemy',0,62),'spit');
     assert.equal(app.enemyAbilities.pending.length,ENEMY_PRESSURE[difficulty].slots);
     const c=app.enemyAbilities.pending[0],timer=c.timer;
-    for(const state of ['PAUSED','CHOOSING']){app.fsm.changeState(state);app.enemyAbilities.update(3);assert.equal(c.timer,timer);}
+    app.fsm.changeState('PAUSED');app.enemyAbilities.update(3);assert.equal(c.timer,timer);
     let disposed=0;c.projectile.userData.trail.geometry.addEventListener('dispose',()=>disposed++);
     app.startChapter(1);assert.equal(disposed,1);assert.equal(app.enemyAbilities.pending.length,0);
   }

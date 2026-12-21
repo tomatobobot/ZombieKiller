@@ -172,11 +172,9 @@ test('sustained contact scales past the model cap and responds to partial escape
 test('leaving on a tick, flight and the tail clear exposure; re-entry never repeats the impact',()=>{
   const {p,c,system}=fifth(),z=c.z+1;
   move(system,c.x,z,c.z-1);
-  for(const state of ['PAUSED','CHOOSING']) {
-    game.fsm.changeState(state);game.fsm.update(1);system.update(c.x,z);
-    assert.equal(p.count,10);
-    game.fsm.changeState('PLAYING');
-  }
+  game.fsm.changeState('PAUSED');game.fsm.update(1);system.update(c.x,z);
+  assert.equal(p.count,10);
+  game.fsm.changeState('PLAYING');
   game.runTime=.15;
   p.x=-Math.sign(c.x)*3.8;system.update(c.x,z);
   assert.equal(p.count,10);assert.doesNotMatch(system.hint,/持续伤害/);
@@ -348,11 +346,9 @@ test('train warning and pressure plate freeze in overlays, precise dodge works a
   move(system,c.x,c.z-6);
   const view=system.view,root=view.root,position=view.obstacle.position.clone();
   let released=0;view.pad.material.addEventListener('dispose',()=>released++);
-  for(const state of ['PAUSED','CHOOSING']) {
-    game.fsm.changeState(state);
-    move(system,c.x,c.padZ,c.z-6);
-    assert.ok(view.obstacle.position.equals(position));assert.equal(system.locked,false);
-  }
+  game.fsm.changeState('PAUSED');
+  move(system,c.x,c.padZ,c.z-6);
+  assert.ok(view.obstacle.position.equals(position));assert.equal(system.locked,false);
   game.fsm.changeState('PLAYING');
   assert.ok(game.dodge.trigger(-Math.sign(c.x)));
   game.dodge.update(.05);

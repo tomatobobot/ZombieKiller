@@ -34,7 +34,7 @@ test('orbital scenes keep volumetric stars but no sliding star floor; only the v
     if(biome==='neon_cyber') assert.ok(map.offset.distanceTo(before)>0);
     else assert.deepEqual(map.offset,before,'solid land must remain stationary');
     const playing=map.offset.clone();
-    for(const state of ['PAUSED','CHOOSING']) {app.fsm.changeState(state);app.world.updateEnvironment(3);assert.deepEqual(map.offset,playing);}
+    app.fsm.changeState('PAUSED');app.world.updateEnvironment(3);assert.deepEqual(map.offset,playing);
   }
 });
 

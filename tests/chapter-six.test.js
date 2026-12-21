@@ -43,11 +43,9 @@ test('first warning locks one lane, pauses with gameplay and hits once on crossi
   const markers=[...vents.markers];
   assert.deepEqual(markers.map(m=>m.userData.danger),[false,true,false]);
   p.z=176.1;
-  for(const state of ['PAUSED','CHOOSING']) {
-    app.fsm.changeState(state);vents.update(false);
-    assert.equal(p.count,21);
-    app.fsm.changeState('PLAYING');
-  }
+  app.fsm.changeState('PAUSED');vents.update(false);
+  assert.equal(p.count,21);
+  app.fsm.changeState('PLAYING');
   vents.update(false);
   assert.equal(p.count,15);
   assert.equal(app.performance.damageSources.get('熔岩喷发'),6);
@@ -132,9 +130,6 @@ test('a reinforced foundry squad reaches the boss in better shape by taking both
     const p=app.player,m=app.expedition,track=m.crossing.plan;
     const lane=app.levels.laneX(app.currentChapter,0);
     for(let frame=0;frame<30*155 && !app.bossEngaged;frame++) {
-      if(app.fsm.currentStateId==='CHOOSING') {
-        m.choose(m.pendingChoices[0]);continue;
-      }
       if(app.fsm.currentStateId!=='PLAYING') break;
       if(steer) {
         const z=p.z,safe=m.vents.markers.find(marker=>!marker.userData.danger);

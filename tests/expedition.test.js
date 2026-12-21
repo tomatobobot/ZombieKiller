@@ -16,7 +16,7 @@ function stageOf(kind) {
 }
 function finishCombat(stage) {
   app.player.z=stage.z;app.expedition.begin(stage);
-  for(let i=0;i<320 && app.fsm.currentStateId==='PLAYING';i++) {
+  for(let i=0;i<320 && stage.state==='active';i++) {
     app.expedition.enemies.filter(e=>!e.dead).forEach(e=>app.combat.damageEnemy(e,e.hp+e.armor+100));
     app.expedition.update(0.05);
   }
@@ -48,8 +48,8 @@ test('three-wave breakthrough keeps advancing and starts the next wave immediate
     app.fsm.update(.05);
     assert.equal(m.wave,Math.min(3,wave+1));
   }
-  assert.equal(app.fsm.currentStateId,'CHOOSING');
-  assert.equal(m.completed,1);assert.equal(m.pendingChoices.length,3);
+  assert.equal(app.fsm.currentStateId,'PLAYING');
+  assert.equal(m.completed,1);assert.equal(m.selected.length,1);
   assert.ok(app.player.z>start+app.currentChapter.moveSpeed*.14);
   assert.ok(m.elapsed<.25,'a cleared encounter never waits for the old 12-second timer');
 });
@@ -61,7 +61,7 @@ test('missed or timed-out encounter targets give no reward, never stop movement 
     m.enemies[0].z=app.player.z-13;const before=app.player.z;
     app.fsm.update(.05);
     assert.ok(app.player.z>before);assert.equal(stage.state,'done');assert.equal(stage.success,false);
-    assert.equal(m.missed,1);assert.equal(m.pendingChoices.length,0);assert.equal(app.runGold,gold);
+    assert.equal(m.missed,1);assert.equal(m.selected.length,0);assert.equal(app.runGold,gold);
     const next=m.stages.find(s=>s.state==='pending');
     if(next) {app.player.z=next.z;m.update(.01);assert.equal(m.active,next);}
   }
@@ -69,20 +69,32 @@ test('missed or timed-out encounter targets give no reward, never stop movement 
   m.update(stage.timeLimit+.01);assert.equal(stage.success,false);assert.equal(m.active,null);
 });
 
-test('three-choice reward grants one advertised effect, freezes battle and rejects duplicate/stale choices',()=>{
-  const s=stageOf('hunt');finishCombat(s);
-  assert.equal(app.fsm.currentStateId,'CHOOSING');
-  const m=app.expedition, id=m.pendingChoices[0], before=app.player.damageMult;
-  const time=app.runTime,z=app.player.z,elapsed=m.elapsed;
-  app.fsm.update(2);m.update(2);app.world.updateEnvironment(2);
-  assert.equal(app.runTime,time);assert.equal(app.player.z,z);assert.equal(m.elapsed,elapsed);
-  assert.equal(m.choose('invalid'),false);
-  browser.target.dispatch('keydown',{code:'Digit1',preventDefault(){}});
+test('a successful hunt grants one upgrade without pausing movement or waiting for a key',()=>{
+  const s=stageOf('hunt'),m=app.expedition;
+  finishCombat(s);
   assert.equal(app.fsm.currentStateId,'PLAYING');
-  assert.deepEqual(m.selected,[id]);
-  assert.equal(app.player.damageMult,before+(UPGRADES[id].effects.damage||0));
-  const gold=app.runGold;assert.equal(m.choose(id),false);assert.equal(app.runGold,gold);
-  app.startChapter(9);assert.deepEqual(m.selected,[]);assert.deepEqual(m.pendingChoices,[]);
+  const [id]=m.selected;
+  assert.ok(app.builds.has(id));
+  assert.ok(app.hud.floaters.some(f=>f.text===UPGRADES[id].name));
+  const gold=app.runGold,time=app.runTime,z=app.player.z;
+  m.complete();
+  browser.target.dispatch('keydown',{code:'Digit1',preventDefault(){}});
+  assert.deepEqual(m.selected,[id]);assert.equal(app.runGold,gold);
+  app.fsm.update(.05);assert.ok(app.runTime>time);assert.ok(app.player.z>z);
+  app.startChapter(9);assert.deepEqual(m.selected,[]);assert.deepEqual(m.bonusSelected,[]);
+});
+
+test('a depleted squad receives one recovery benefit, then continues its existing build',()=>{
+  app.startChapter(3);
+  const p=app.player,m=app.expedition;
+  p.addUnits(30-p.count);p.addUnits(-24);p.shield=0;
+  app.builds.acquire('frostCore');
+  m.begin(m.stages[0]);m.complete();
+  assert.deepEqual(m.selected,['recovery']);assert.equal(p.count,12);
+  m.begin(m.stages[1]);m.complete();
+  assert.deepEqual(m.selected,['recovery','armor']);assert.equal(p.shield,3);
+  m.begin(m.stages[2]);m.complete();
+  assert.equal(m.selected[2],'stormLink');assert.ok(app.builds.has('stormLink'));
 });
 
 test('air raids give advance warning, use fixed impact points, respect flight and only reward no-hit runs once',()=>{
@@ -97,12 +109,12 @@ test('air raids give advance warning, use fixed impact points, respect flight an
   m.update(1);const hit=m.strikes[0];app.player.x=hit.x;app.player.z=hit.z;
   m.update(1.4);assert.equal(m.hit,true);assert.equal(app.player.count,before-2);
   app.player.x=100;
-  while(app.fsm.currentStateId==='PLAYING') m.update(0.05);
+  for(let i=0;i<200 && m.active;i++) m.update(0.05);
   assert.equal(m.completed,1);assert.equal(app.runGold,50);
   m.complete();assert.equal(app.runGold,50);
 });
 
-test('pause, lobby and restart freeze or clear encounter enemies, strikes and reward UI',()=>{
+test('pause, lobby and restart freeze or clear encounter enemies, strikes and rewards',()=>{
   const stage=stageOf('holdout'),m=app.expedition;
   app.player.z=stage.z;m.update(0.05);
   const enemies=m.enemies.slice();const elapsed=m.elapsed;
@@ -111,7 +123,7 @@ test('pause, lobby and restart freeze or clear encounter enemies, strikes and re
   app.fsm.changeState('LOBBY');
   assert.equal(m.stages.length,0);assert.equal(m.active,null);assert.equal(m.strikes.length,0);
   assert.ok(enemies.every(e=>!app.scene.children.includes(e.group)));
-  assert.equal(app.ui.dom.upgradeModal.classList.contains('hidden'),true);
+  assert.deepEqual(m.selected,[]);
 });
 
 test('long-route patrols allocate bounded nearby packs instead of preallocating the extension',()=>{
@@ -122,7 +134,7 @@ test('long-route patrols allocate bounded nearby packs instead of preallocating 
   assert.ok(app.enemies.length-baseline<=25);
 });
 
-test('the real battle loop completes all three encounters, three choices and the final boss in a longer run',()=>{
+test('the real battle loop completes all three encounters, three automatic rewards and the final boss in a longer run',()=>{
   const random=Math.random;
   Math.random=()=>0.25;
   try {
@@ -131,7 +143,6 @@ test('the real battle loop completes all three encounters, three choices and the
   app.player.addUnits(18);app.player.addShield(8);app.player.setWeapon('Gatlin');
   let frames=0;
   while(frames++<6000 && !['VICTORY','DEFEAT'].includes(app.fsm.currentStateId)) {
-    if(app.fsm.currentStateId==='CHOOSING') {app.expedition.choose(app.expedition.pendingChoices[1]);continue;}
     const shot=app.bosses.phase?.shots?.[0];
     if(app.bossEngaged) app.player.targetX=shot?(shot.x>=0?-2.7:2.7):0;
     app.fsm.update(1/30);

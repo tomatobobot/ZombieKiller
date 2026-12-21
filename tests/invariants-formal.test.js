@@ -9,7 +9,7 @@ import { ZTargetIndex } from '../src/core/z-target-index.js';
 import { FSM, ObjectPool } from '../src/core/runtime.js';
 import { BuffGate } from '../src/entities/gate.js';
 import { EnemyEntity } from '../src/entities/enemy.js';
-import { upgradeChoices } from '../src/data/expeditions.js';
+import { automaticUpgrade } from '../src/data/expeditions.js';
 import { grantSupport } from '../src/systems/support-rewards.js';
 import { bossPatternZones } from '../src/systems/boss-pattern-zones.js';
 import { leadTargetZ } from '../src/systems/boss-weapons.js';
@@ -124,27 +124,25 @@ test('CE08: ZTargetIndex guards size<=0, infinite queries, and indexes same-fram
   assert.ok(idx.query(24, 26).includes(newborn));
 });
 
-test('CE09–CE15: CHOOSING short-circuit, upgradeChoices, gate/enemy guards, grantSupport atomicity, leadTargetZ, SaveStore, FrameClock, Quality & Runtime', () => {
-  // CE09: mid-tick transition to CHOOSING halts pending meteors on same tick
+test('CE09–CE15: PAUSED short-circuit, automaticUpgrade, gate/enemy guards, grantSupport atomicity, leadTargetZ, SaveStore, FrameClock, Quality & Runtime', () => {
+  // CE09: mid-tick transition to PAUSED halts pending meteors on same tick
   app.startChapter(1);
   app.player.addUnits(1 - app.player.count);
   app.player.shield = 0; app.player.invulnTimer = 0;
   app.pendingMeteors = [{ x: app.player.x, z: app.player.z, timer: 0 }];
   const origUpdate = app.expedition.update.bind(app.expedition);
-  app.expedition.update = () => { app.fsm.changeState('CHOOSING'); };
+  app.expedition.update = () => { app.fsm.changeState('PAUSED'); };
   try {
     app.fsm.update(1 / 60);
-    assert.equal(app.fsm.currentStateId, 'CHOOSING');
-    assert.equal(app.player.count, 1, 'pending meteor must not kill player after entering CHOOSING');
+    assert.equal(app.fsm.currentStateId, 'PAUSED');
+    assert.equal(app.player.count, 1, 'pending meteor must not kill player after entering PAUSED');
   } finally {
     app.expedition.update = origUpdate;
   }
 
-  // CE10: upgradeChoices filters owned cores at index=0 and handles negative seeds
-  assert.ok(!upgradeChoices(1, 0, 0, ['frostCore']).includes('frostCore'));
-  const neg = upgradeChoices(1, 1, -5, []);
-  assert.equal(neg.length, 3);
-  assert.ok(neg.every(id => typeof id === 'string'));
+  // CE10: owned cores advance to their pair, even with negative route seeds.
+  assert.equal(automaticUpgrade(1, 0, 0, new Set(['frostCore'])), 'stormLink');
+  assert.equal(automaticUpgrade(1, 1, -5), 'pyroCore');
 
   // CE11: BuffGate hitsPerStep<=0 doesn't hang, negative subUnit steps properly; EnemyEntity guards dmg<0 and maxHp=0
   const gate = new BuffGate(app.scene, { x: 0, z: 10, hasScrew: true, op: 'subUnit', value: -5, hitsPerStep: -1 });

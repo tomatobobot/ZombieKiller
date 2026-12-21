@@ -221,7 +221,7 @@ test('difficulty controls simultaneous attack slots and warning times; overlappi
 test('area attacks remain consequential for large squads, while shields, pause, death and restart retain their protections',()=>{
   arena();app.player.addUnits(100-app.player.count);const enemy=app.levels.spawnEnemy('PanHuEnemy',0,3);enemy.abilityCooldown=100;
   app.enemyAbilities.cast(enemy,'slam');const cast=app.enemyAbilities.pending[0];
-  for(const state of ['PAUSED','CHOOSING']) {app.fsm.changeState(state);app.enemyAbilities.update(5);assert.equal(cast.timer,cast.total);}
+  app.fsm.changeState('PAUSED');app.enemyAbilities.update(5);assert.equal(cast.timer,cast.total);
   app.fsm.changeState('PLAYING');tick(cast.total+.01);assert.equal(app.player.count,89);assert.equal(app.enemyAbilities.stats.squadLost,11);
   tick(.5);
   app.player.invulnTimer=0;app.player.addShield(1);app.enemyAbilities.cast(enemy,'slam');tick(1.1);assert.equal(app.player.count,89);assert.equal(app.player.shield,0);
@@ -238,7 +238,6 @@ test('a prepared chapter 17 squad loses substantially more troops standing still
     app.selectedDifficulty='normal';app.startChapter(17);app.player.addUnits(40-app.player.count);app.player.addShield(8);app.player.setWeapon('Gatlin');
     let frames=0;
     while(frames++<6500 && !['VICTORY','DEFEAT'].includes(app.fsm.currentStateId)) {
-      if(app.fsm.currentStateId==='CHOOSING') {app.expedition.choose(app.expedition.pendingChoices[0]);continue;}
       if(app.skillEnergy>=100) app.combat.activateSkill();
       if(active) {
         const p=app.player,options=[-3.6,-1.8,0,1.8,3.6];

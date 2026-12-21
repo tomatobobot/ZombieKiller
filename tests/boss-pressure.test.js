@@ -192,7 +192,7 @@ test('boss attack frames, charge and projectile buffers freeze in menus, keep es
   boss.update(.01,0,0,app.player.z,5,app.vfx);const firstFrame=boss.art.pose;
   tick(.4);boss.update(.01,.4,0,app.player.z,5,app.vfx);assert.notEqual(boss.art.pose,firstFrame);
   const elapsed=phase.elapsed,scale=phase.charge.scale.clone();
-  for(const state of ['PAUSED','CHOOSING']) {app.fsm.changeState(state);system.update(5);assert.equal(phase.elapsed,elapsed);assert.deepEqual(phase.charge.scale,scale);}
+  app.fsm.changeState('PAUSED');system.update(5);assert.equal(phase.elapsed,elapsed);assert.deepEqual(phase.charge.scale,scale);
   app.fsm.changeState('PLAYING');tick(.15);assert.equal(phase.fired,true);
   app.quality.setMode('low');assert.equal(phase.shots[0].projectile.visible,true);
   const position=phase.shots[0].projectile.position.clone();app.fsm.changeState('PAUSED');system.update(2);assert.deepEqual(phase.shots[0].projectile.position,position);

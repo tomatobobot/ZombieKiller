@@ -4,9 +4,7 @@ import {installBrowser} from './helpers/browser.js';
 import {GameApp} from '../src/app/game-app.js';
 import {CONFIG} from '../src/data/config.js';
 import {BOSS_THEMES} from '../src/data/bosses.js';
-import {UPGRADES} from '../src/data/expeditions.js';
 import {normalizeSave} from '../src/platform/save-store.js';
-import {previewSpec,synergyLinks} from '../src/ui/skill-preview.js';
 
 const browser=installBrowser(),app=new GameApp({persist:false,autoStartLoop:false});after(()=>app.destroy());
 function arena() {
@@ -69,21 +67,13 @@ test('ratings reward engagement/rescues and penalise real hits, with best record
   assert.notEqual(app.performance.snapshot(true).grade,'S');assert.equal(app.performance.finish(false).grade,'D');
 });
 
-test('all twenty-one upgrade previews use actual shot styles and show only eligible owned links without mutating combat',()=>{
-  arena();const p=app.ui.upgradePicker;app.builds.acquire('frostCore');
-  assert.equal(previewSpec(app,'stormLink').style,'frostArc');assert.deepEqual(synergyLinks(app,'stormLink'),['frostCore']);
-  const before=[...app.builds.modules],hp=app.player.count,time=app.runTime;
-  app.fsm.changeState('CHOOSING');
-  for(const id of Object.keys(UPGRADES)) {p.show([id],'预览');p.render(.6);p.render(.6);assert.equal(p.previewAge,1.2);}
-  assert.deepEqual([...app.builds.modules],before);assert.equal(app.player.count,hp);assert.equal(app.runTime,time);assert.equal(app.bullets.pool.active.length,0);
-  const ctx=p.ctx;let paints=0;p.ctx=new Proxy(ctx,{get(t,k){return k==='clearRect'?()=>paints++:Reflect.get(t,k);}});
-  try {for(let i=0;i<90;i++) p.render(1/30);assert.equal(paints,0);} finally {p.ctx=ctx;}
-});
-
-test('reduced motion presents a settled impact immediately without replaying previews',()=>{
-  arena();const match=globalThis.matchMedia;globalThis.matchMedia=query=>({matches:query.includes('reduced-motion')});
-  try {app.fsm.changeState('CHOOSING');const p=app.ui.upgradePicker;p.show(['pyroCore'],'预览');assert.equal(p.previewAge,1.2);assert.equal(p.previewFrame,14);}
-  finally {globalThis.matchMedia=match;}
+test('automatic rewards complete an existing build and keep both evolution paths reachable',()=>{
+  for(const [seed,evolution] of [[0,'absoluteZero'],[3,'thunderhead']]) {
+    arena();app.expedition.seed=seed;app.builds.acquire('frostCore');
+    assert.ok(app.expedition.grantUpgrade());assert.ok(app.builds.has('stormLink'));
+    assert.ok(app.expedition.grantUpgrade());assert.ok(app.builds.has(evolution));
+    assert.equal(app.builds.modules.size,3);
+  }
 });
 
 test('all map themes have distinct attacks, clear windups and bounded fields which freeze and dispose',()=>{

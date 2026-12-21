@@ -1,5 +1,5 @@
 import { THREE } from '../engine/three.js';
-import { ENCOUNTERS, UPGRADES, encounterPlan, upgradeChoices } from '../data/expeditions.js';
+import { ENCOUNTERS, UPGRADES, encounterPlan, automaticUpgrade } from '../data/expeditions.js';
 import { BUILD_CORES } from '../data/builds.js';
 import { RouteChoiceSystem } from './route-choice-system.js';
 import {CrossingSystem} from './crossing-system.js';
@@ -24,10 +24,10 @@ class ExpeditionSystem {
   clear() {
     this.vents?.clear();this.vents=null;
     this.crossing.clear();this.lastStand.clear();
-    this.openingCore=null;
-    this.stages = []; this.active = null; this.pendingChoices = [];
+    this.openingCore=null;this.seed=0;
+    this.stages = []; this.active = null;
     this.elapsed = 0; this.wave = 0; this.enemies = []; this.clearStrikes();
-    this.completed = 0; this.missed=0;this.selected = []; this.bonusSelected=[]; this.rewardContext=null; this.route.clear(); this.branches.clear();
+    this.completed = 0; this.missed=0;this.selected = []; this.bonusSelected=[]; this.route.clear(); this.branches.clear();
     this.events.clear();this.hit = false; this.raidClock = 0; this.raidCount = 0;
   }
 
@@ -183,37 +183,35 @@ class ExpeditionSystem {
 
   complete(success=true) {
     const stage=this.active;
-    if(!stage || stage.state!=='active') return;
+    if(!stage || stage.state!=='active' || this.game.fsm.currentStateId!=='PLAYING' || this.game.player.count<=0) return;
     stage.state='done';stage.success=success;stage.marker.visible=false;
     this.active=null;this.clearStrikes();
     if(!success) {this.missed++;return;}
     this.completed++;
     this.game.runGold+=50+(stage.kind==='airraid'&&!this.hit?40:0);
     this.game.skillEnergy=Math.min(100,this.game.skillEnergy+20);
-    this.rewardContext='mission';
-    this.pendingChoices=upgradeChoices(this.game.currentChapter.id,stage.index,this.seed,[...this.game.builds.modules]);
-    this.game.fsm.changeState('CHOOSING');
-    this.game.ui.showUpgrades(this.pendingChoices,stage.name);
+    this.grantUpgrade('mission');
   }
 
-  offerBonus(name) {
-    if(this.game.fsm.currentStateId!=='PLAYING' || this.game.player.count<=0) return false;
-    this.rewardContext='branch';
-    this.pendingChoices=upgradeChoices(this.game.currentChapter.id,2,this.seed,[...this.game.builds.modules]);
-    this.game.fsm.changeState('CHOOSING');this.game.ui.showUpgrades(this.pendingChoices,name);return true;
-  }
-
-  choose(id) {
-    if(this.game.fsm.currentStateId!=='CHOOSING' || !this.pendingChoices.includes(id) || this.game.player.count<=0) return false;
-    if(!grantSupport(this.game,UPGRADES[id].effects)) return false;
-    if(this.game.challenge?.id==='rush') {
-      this.game.challenge.next(this.game,id);
-      return true;
+  nextUpgrade() {
+    const {currentChapter,builds,player,challenge}=this.game;
+    // Replace the next upgrade with a single recovery reward for a depleted squad.
+    if(!challenge?.arena && builds.modules.size && player.shield<=1 && player.count<=player.maxReachedCount*.4) {
+      return player.count<=6 ? 'recovery' : 'armor';
     }
-    (this.rewardContext==='branch'?this.bonusSelected:this.selected).push(id);this.pendingChoices=[];this.rewardContext=null;
-    this.game.fsm.changeState('PLAYING');
-    this.game.threeCanvas.focus?.();
-    this.game.ui.showToast('强化已装配',UPGRADES[id].name,UPGRADES[id].description);
+    return automaticUpgrade(currentChapter.id,this.selected.length+this.bonusSelected.length,this.seed,builds.modules);
+  }
+
+  grantUpgrade(source='bonus') {
+    const {game}=this;
+    if(game.fsm.currentStateId!=='PLAYING' || !game.player || game.player.count<=0) return false;
+    const id=this.nextUpgrade();
+    if(!grantSupport(game,UPGRADES[id].effects)) return false;
+    (source==='mission'?this.selected:this.bonusSelected).push(id);
+    const p=game.player;
+    p.triggerLevelUpRing('#9ae5d6');
+    game.hud.spawnFloater(p.x,p.y+3,p.z,UPGRADES[id].name,'#9ae5d6',19,1);
+    Audio.playWeaponUp();
     return true;
   }
 

@@ -53,15 +53,16 @@ test('real primary volleys and muzzle flashes follow the selected core and evolu
   }
 });
 
-test('the normal encounter reward path changes the very next live volley to the chosen core',()=>{
+test('the normal encounter reward path changes the very next live volley to the automatic core',()=>{
   for(const [core,expected] of [['frostCore','frost'],['pyroCore','fire'],['droneCore',null]]) {
     app.startChapter(1);const mission=app.expedition;
+    mission.seed=['frostCore','pyroCore','droneCore'].indexOf(core);
     mission.begin(mission.stages[0]);mission.complete();
-    assert.equal(app.fsm.currentStateId,'CHOOSING');assert.ok(mission.pendingChoices.includes(core));
-    assert.equal(mission.choose(core),true);assert.equal(app.builds.has(core),true);
+    assert.equal(app.fsm.currentStateId,'PLAYING');
+    assert.deepEqual(mission.selected,[core]);assert.equal(app.builds.has(core),true);
     const b=volley();assert.equal(b.shotStyle,expected);
     if(core==='droneCore') assert.ok(app.bullets.pool.active.some(b=>b.isDroneBolt && b.shotStyle==='drone'));
-    assert.equal(mission.choose(core),false);
+    mission.complete();assert.deepEqual(mission.selected,[core]);
   }
 });
 
@@ -93,12 +94,12 @@ test('support and assault evolutions change actual drones and their separate bol
   }
 });
 
-test('effects respect low quality budgets, freeze when choosing/paused and release shared atlas resources once at shutdown',()=>{
+test('effects respect low quality budgets, freeze when paused and release shared atlas resources once at shutdown',()=>{
   arena();app.quality.setMode('low');
   for(let i=0;i<100;i++) app.skillFx.spawn(10,0,1,5);
   assert.equal(app.skillFx.bursts.active.length,12);
   const effect=app.skillFx.bursts.active[0],life=effect.life;
-  for(const state of ['CHOOSING','PAUSED']) {app.fsm.changeState(state);app.skillFx.update(1);assert.equal(effect.life,life);}
+  app.fsm.changeState('PAUSED');app.skillFx.update(1);assert.equal(effect.life,life);
   app.fsm.changeState('PLAYING');app.skillFx.update(1);assert.equal(app.skillFx.bursts.active.length,0);
   let textureDisposals=0,geometryDisposals=0;
   app.skillFxArt.texture.addEventListener('dispose',()=>textureDisposals++);

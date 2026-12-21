@@ -37,7 +37,6 @@ import { FrameClock } from '../src/platform/frame-clock.js';
 import { QualityController } from '../src/platform/quality-controller.js';
 import { SimpleAudioKit } from '../src/platform/audio.js';
 import { floaterLabel } from '../src/ui/combat-feedback.js';
-import { upgradeLayout, upgradeHit } from '../src/ui/upgrade-layout.js';
 import { interfaceLayout } from '../src/ui/interface-layout.js';
 import { preferredEncodings } from '../scripts/http-compression.js';
 import { applyExpandedHit } from '../src/systems/enemy-expansion-abilities.js';
@@ -594,21 +593,20 @@ test('B31–B34: build graph invariants, burn final-tick catalyst, dodge edge/fa
 // Group 6: Expeditions, Route Choices, Air Raids, Frontier & RouteDirector (B35–B40)
 // ---------------------------------------------------------------------------
 
-test('B35–B40: upgrade choose idempotence, live budget cap, single-pack RouteDirector & airraid dodge', () => {
-  // B35: choose() succeeds at most once across arbitrary duplicate/stale clicks
+test('B35–B40: automatic reward idempotence, live budget cap, single-pack RouteDirector & airraid dodge', () => {
+  // B35: repeated completion signals, including stale failures, never change a settled reward
   forAll(
-    arb.array(arb.oneOf([...BUILD_CORES, 'marksman', 'bogus']), 2, 10),
-    clicks => {
+    arb.array(arb.oneOf([true, false]), 2, 10),
+    signals => {
       cleanArena(4);
-      app.expedition.pendingChoices = [...BUILD_CORES];
-      app.expedition.rewardContext = 'mission';
-      app.fsm.changeState('CHOOSING');
-      let claimed = 0;
-      for (const id of clicks) if (app.expedition.choose(id)) claimed++;
-      assert.ok(claimed <= 1);
-      if (claimed === 1) assert.equal(app.expedition.pendingChoices.length, 0);
+      const mission = app.expedition;
+      mission.active = {state:'active',kind:'hunt',marker:{visible:true}};
+      for (const success of signals) mission.complete(success);
+      assert.equal(mission.selected.length, Number(signals[0]));
+      assert.equal(app.runGold, signals[0] ? 50 : 0);
+      if (signals[0]) assert.ok(BUILD_CORES.includes(mission.selected[0]));
     },
-    { trials: 25, seed: 135, name: 'B35-choose-once' }
+    { trials: 25, seed: 135, name: 'B35-automatic-reward-once' }
   );
 
   // B36 & B40: RouteDirector never spawns >1 wave per call and respects maxAlive (36)
@@ -910,17 +908,8 @@ test('B50–B57: AssetStore, AES-GCM tamper detection, SaveStore, FrameClock, Qu
 
   // B56: Canvas layouts enforce >= 44px hit targets across portrait/landscape/desktop
   forAll(
-    arb.record({ w: arb.int(320, 1440), h: arb.int(420, 960), detailH: arb.oneOf([0, 96]) }),
-    ({ w, h, detailH }) => {
-      const up = upgradeLayout(w, h, 3, detailH);
-      for (let i = 0; i < up.cards.length; i++) {
-        const c = up.cards[i];
-        assert.ok(c.w >= 44 && c.h >= 44);
-        assert.ok(c.info.w >= 44 && c.info.h >= 44);
-        // Hit inside info rect resolves to odd info index (i * 2 + 1), not select (i * 2)
-        const hit = upgradeHit(up, c.info.x + c.info.w / 2, c.info.y + c.info.h / 2);
-        assert.equal(hit, i * 2 + 1);
-      }
+    arb.record({ w: arb.int(320, 1440), h: arb.int(420, 960) }),
+    ({ w, h }) => {
       const ui = interfaceLayout(w, h, { screen: 'playing' });
       for (const ctrl of Object.values(ui.controls || {})) {
         if (ctrl && typeof ctrl.w === 'number' && typeof ctrl.h === 'number') {

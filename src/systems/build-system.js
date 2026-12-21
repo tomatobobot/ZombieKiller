@@ -1,4 +1,4 @@
-import { BUILD_CARDS, BUILD_PAIRS, FIRE_WEAPONS } from '../data/builds.js';
+import { BUILD_CARDS, FIRE_WEAPONS } from '../data/builds.js';
 import { SHOT_STYLES, shotStyle } from '../data/skill-effects.js';
 import { WEAPONS } from '../data/weapons.js';
 
@@ -166,15 +166,6 @@ class BuildSystem {
   droneInterval() {return this.has('assaultWing')?.36:this.has('droneRelay')?.30:.42;}
   droneDamage() {return this.has('assaultWing')?1.6:this.has('supplyWing')?.8:1;}
   droneEnergy() {return this.has('assaultWing')?1:this.has('supplyWing')?8:3;}
-
-  cardHint(id) {
-    if(BUILD_CARDS[id]?.group) return '流派进阶二选一 · 选择后锁定该流派方向';
-    if(id==='stormLink' && (this.has('frostCore') || WEAPONS[this.game.player.weaponId]?.element==='cold')) return '组合就绪：霜电连锁';
-    if(id==='fuelCatalyst' && (this.has('pyroCore') || FIRE_WEAPONS.has(this.game.player.weaponId))) return '组合就绪：燃烧连爆';
-    if(id==='droneRelay' && this.game.player.droneCount>0) return '组合就绪：无人机循环';
-    if(BUILD_PAIRS[id]) return `后续可与「${BUILD_CARDS[BUILD_PAIRS[id]].name}」组合`;
-    return '';
-  }
 
   summary() {
     const labels=[];

@@ -1,7 +1,6 @@
 import { CONFIG } from '../data/config.js';
 import { Audio } from '../platform/audio.js';
 import { EventScope } from '../platform/event-scope.js';
-import { UpgradeCanvas } from './upgrade-picker.js';
 import { InterfaceCanvas } from './interface-canvas.js';
 import { mountInterfaceAccessibility } from './interface-accessibility.js';
 import { noticeVisual } from './combat-feedback.js';
@@ -11,7 +10,6 @@ import { replayPage } from './campaign-replay.js';
 
 const DOM_IDS = {
   shell:'game-shell', topHud:'top-hud', expeditionHud:'expedition-hud', sceneProgress:'scene-progress',
-  upgradeModal:'upgrade-modal', upgradeChoices:'upgrade-choices', upgradeSubtitle:'upgrade-subtitle',
   radio:'rescue-radio', supportRoster:'support-roster', resRescues:'res-rescues',
   skillDock:'skill-dock', btnSkill:'btn-skill', btnDodge:'btn-dodge',
   btnFormation:'btn-formation', btnMute:'btn-mute', btnPause:'btn-pause', btnHome:'btn-home',
@@ -33,7 +31,6 @@ class GameUI {
     this.game = game;
     this.events = new EventScope();
     this.difficultyEvents = new EventScope();
-    this.upgradeEvents = new EventScope();
     this.accessibilityValues = new WeakMap();
     this.previewHidden = new Set();
   }
@@ -42,7 +39,6 @@ class GameUI {
     mountInterfaceAccessibility();
     this.dom = Object.fromEntries(Object.entries(DOM_IDS).map(([k, id]) => [k, document.getElementById(id)]));
     this.interface = new InterfaceCanvas(this.game, this);
-    this.upgradePicker = new UpgradeCanvas(this.game, this.dom, this.upgradeEvents);
     for (const id of ['quality-lobby', 'quality-pause']) {
       const control = document.getElementById(id);
       this.events.listen(control, 'click', e => e.stopPropagation());
@@ -129,11 +125,6 @@ class GameUI {
     this.screen = screen; this.interface.resetInput();
     if(screen!=='campaign') this.campaign=null;
     this.previewHidden.clear();
-    this.interface.canvas.inert = screen === 'choosing';
-    this.dom.shell.classList.toggle('choosing', screen === 'choosing');
-    for (const node of [this.dom.topHud, this.dom.expeditionHud, this.dom.supportRoster]) node.inert = screen === 'choosing';
-    if (screen !== 'choosing') this.upgradePicker.hide();
-    this.dom.upgradeModal.classList.toggle('hidden', screen !== 'choosing');
     this.dom.startOverlay.classList.toggle('hidden', screen !== 'lobby');
     this.dom.centerPanel.classList.toggle('hidden',screen!=='center');
     this.dom.campaignReplay.classList.toggle('hidden',screen!=='campaign');
@@ -166,9 +157,9 @@ class GameUI {
 
   get expeditionVisible() {
     return !this.game.bossEngaged && !this.previewHidden.has('expedition')
-      && (this.screen==='playing' || this.screen==='paused' || this.screen==='choosing');
+      && (this.screen==='playing' || this.screen==='paused');
   }
-  get battleScreen() {return ['playing','paused','choosing','result'].includes(this.screen);}
+  get battleScreen() {return ['playing','paused','result'].includes(this.screen);}
   get rosterVisible() {return this.battleScreen && !this.previewHidden.has('roster');}
   get loadingLabel() {
     const {assets,loading}=this.game;
@@ -191,8 +182,6 @@ class GameUI {
     if(hidden) this.previewHidden.add(panel);else this.previewHidden.delete(panel);
     this.interface.dirty=true;
   }
-
-  showUpgrades(ids, encounterName) { this.upgradePicker.show(ids, encounterName); }
 
   syncStartOverlay() {
     const total = CONFIG.CHAPTERS.length;
@@ -321,7 +310,7 @@ class GameUI {
   }
 
   dispose() {
-    this.interface.dispose(); this.upgradePicker.hide();
+    this.interface.dispose();
     this.events.dispose(); this.difficultyEvents.dispose();
   }
 }

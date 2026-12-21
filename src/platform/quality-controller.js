@@ -49,7 +49,8 @@ class QualityController {
     }
     if(game.vfx) game.vfx.quality=p;
     if(game.hud && game.hud.dpr!==Math.min(p.uiPixelRatio,globalThis.devicePixelRatio || 1)) game.hud.resize(p.uiPixelRatio);
-    for(const view of [game.ui?.interface,game.ui?.upgradePicker]) if(view && view.dpr!==Math.min(p.uiPixelRatio,globalThis.devicePixelRatio || 1)) view.resize();
+    const view=game.ui?.interface;
+    if(view && view.dpr!==Math.min(p.uiPixelRatio,globalThis.devicePixelRatio || 1)) view.resize();
     game.requestRender?.();
     game.ui?.syncQuality?.();
   }

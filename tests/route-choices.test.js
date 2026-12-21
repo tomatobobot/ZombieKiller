@@ -28,7 +28,7 @@ test('crossing on the left grants supplies once without interrupting travel or r
   assert.equal(b.choose(c,'elite'),false);assert.equal(b.choose(b.choices[1],'invalid'),false);
 });
 
-test('elite lane keeps forward travel and only actual combat kills offer one bonus selection',()=>{
+test('elite lane keeps forward travel and only actual combat kills grant one automatic bonus',()=>{
   app.startChapter(1);const m=app.expedition,b=m.branches,c=b.choices[0];
   for(const stage of m.stages) if(stage.z<c.z) stage.state='done';
   app.player.z=c.z;app.player.x=-1;b.update();
@@ -36,9 +36,8 @@ test('elite lane keeps forward travel and only actual combat kills offer one bon
   const before=app.player.z;app.fsm.update(.1);assert.ok(app.player.z>before+.9);
   b.update();assert.equal(app.fsm.currentStateId,'PLAYING');
   b.active.enemies.slice(1).forEach(e=>app.combat.damageEnemy(e,e.hp+e.armor+100));b.update();assert.equal(app.fsm.currentStateId,'PLAYING');
-  const elite=b.active.enemies[0];app.combat.damageEnemy(elite,elite.hp+elite.armor+100);b.update();assert.equal(app.fsm.currentStateId,'CHOOSING');
-  assert.equal(m.pendingChoices.length,3);const id=m.pendingChoices[0];assert.equal(m.choose(id),true);
-  assert.deepEqual(m.bonusSelected,[id]);assert.equal(m.selected.length,0);assert.equal(m.choose(id),false);
+  const elite=b.active.enemies[0];app.combat.damageEnemy(elite,elite.hp+elite.armor+100);b.update();assert.equal(app.fsm.currentStateId,'PLAYING');
+  assert.ok(app.builds.has(m.bonusSelected[0]));assert.equal(m.selected.length,0);
   b.update();assert.equal(m.bonusSelected.length,1);
 });
 
@@ -47,7 +46,7 @@ test('expired or despawned elite guards cannot award a bonus or block the next r
     app.startChapter(3);const b=app.expedition.branches,c=b.choices[0];app.player.z=c.z;app.player.x=-1;b.update();
     if(escaped) {b.active.enemies[0].routeEscaped=true;b.update(.01);} else b.update(8.01);
     assert.equal(c.state,'missed');assert.equal(b.active,null);assert.equal(app.fsm.currentStateId,'PLAYING');
-    assert.equal(app.expedition.pendingChoices.length,0);assert.equal(app.expedition.bonusSelected.length,0);
+    assert.equal(app.expedition.selected.length,0);assert.equal(app.expedition.bonusSelected.length,0);
     app.player.z=b.choices[1].z;app.player.x=1;b.update();assert.equal(b.choices[1].state,'supply');
   }
 });
@@ -56,18 +55,17 @@ test('pause and death cannot resolve or claim a branch; restart disposes its mar
   app.startChapter(3);const m=app.expedition,b=m.branches,c=b.choices[0];
   app.player.z=c.z;app.player.x=-1;app.fsm.changeState('PAUSED');m.update(5);assert.equal(c.state,'pending');
   app.fsm.changeState('PLAYING');b.update();b.active.enemies.forEach(e=>e.kill());
-  app.player.count=0;m.update(.1);assert.equal(app.fsm.currentStateId,'PLAYING');assert.equal(m.pendingChoices.length,0);
+  app.player.count=0;m.update(.1);assert.equal(app.fsm.currentStateId,'PLAYING');assert.equal(m.bonusSelected.length,0);
   let disposed=0;c.marker.children[0].geometry.addEventListener('dispose',()=>disposed++);
   app.startChapter(3);assert.equal(disposed,1);assert.equal(b.active,null);assert.equal(b.eliteCount,0);assert.deepEqual(m.bonusSelected,[]);
 });
 
-test('a real moving run can clear both elite branches, receive two bonus choices and evolve without waiting',()=>{
+test('a real moving run can clear both elite branches, receive two bonus rewards and evolve without waiting',()=>{
   const random=Math.random;Math.random=()=>.25;
   try {
     app.startChapter(3);app.player.addUnits(18);app.player.addShield(8);app.player.setWeapon('Gatlin');
     let frames=0;
     while(frames++<6500 && !['VICTORY','DEFEAT'].includes(app.fsm.currentStateId)) {
-      if(app.fsm.currentStateId==='CHOOSING') {app.expedition.choose(app.expedition.pendingChoices[0]);continue;}
       const next=app.expedition.branches.choices.find(c=>c.state==='pending');
       app.player.targetX=next && next.z-app.player.z<50 ? -app.currentChapter.roadWidth/4 : 0;
       // Stay off the locked airstrike while steering for the elite route.

@@ -32,12 +32,12 @@ test('a real avoided hit grants one precise reward; empty dodges, existing invul
   assert.equal(app.interactions.damagePlayer(1),false);assert.equal(app.skillEnergy,12);
 });
 
-test('blocked edges reject without spending cooldown; pause, choosing, flight and restart gate or freeze dodge',()=>{
+test('blocked edges reject without spending cooldown; pause, flight and restart gate or freeze dodge',()=>{
   start();const limit=app.currentChapter.roadWidth/2-Math.min(1.6,app.player.getRadius()*.65);
   app.player.x=app.player.targetX=limit;assert.equal(app.dodge.trigger(1),false);assert.equal(app.dodge.cooldown,0);
   assert.equal(app.dodge.trigger(-1),true);app.dodge.update(.06);
   const elapsed=app.dodge.elapsed,cooldown=app.dodge.cooldown;
-  for(const state of ['PAUSED','CHOOSING']) {app.fsm.changeState(state);app.dodge.update(5);assert.equal(app.dodge.elapsed,elapsed);assert.equal(app.dodge.cooldown,cooldown);assert.equal(app.dodge.trigger(1),false);}
+  app.fsm.changeState('PAUSED');app.dodge.update(5);assert.equal(app.dodge.elapsed,elapsed);assert.equal(app.dodge.cooldown,cooldown);assert.equal(app.dodge.trigger(1),false);
   app.startChapter(4);app.subFsm.changeState('FLYING');assert.equal(app.dodge.trigger(1),false);
   app.startChapter(1);assert.equal(app.dodge.cooldown,0);assert.equal(app.dodge.perfectCount,0);assert.equal(app.player.dodgeX,null);
 });

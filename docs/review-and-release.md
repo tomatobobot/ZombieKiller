@@ -29,9 +29,9 @@
 | 检查目标 | 可直接打开的示例 | 观察重点 |
 | --- | --- | --- |
 | 关卡与界面 | [第六关竖屏](http://127.0.0.1:8765/tools/art-review.html?chapter=6&mobile=1) · [战区回放](http://127.0.0.1:8765/tools/art-review.html?ui=campaign&mobile=1) | 用 `chapter` 指定关卡。手机预览将内嵌页面宽度限制为 390 像素。 |
-| 巡逻与精英 | [沿途战斗](http://127.0.0.1:8765/tools/art-review.html?chapter=8&route=1) · [精英分岔](http://127.0.0.1:8765/tools/art-review.html?chapter=4&branch=elite) | 普通怪补充、医疗箱掉落、精英清场后的额外选卡。 |
+| 巡逻与精英 | [沿途战斗](http://127.0.0.1:8765/tools/art-review.html?chapter=8&route=1) · [精英分岔](http://127.0.0.1:8765/tools/art-review.html?chapter=4&branch=elite) | 普通怪补充、医疗箱掉落、精英清场后自动强化，保持拖动应能连续换道。 |
 | 固定落点与闪避 | [空袭穿越](http://127.0.0.1:8765/tools/art-review.html?chapter=2&encounter=airraid) · [怪物进攻](http://127.0.0.1:8765/tools/art-review.html?chapter=17&threats=1) | 预警锁定后再换道，对比留在原地的损失。 |
-| 强化与途中目标 | [进阶卡片](http://127.0.0.1:8765/tools/art-review.html?chapter=3&upgrade=evolution&build=frostCore) · [护送维修车](http://127.0.0.1:8765/tools/art-review.html?chapter=501&event=convoy) | 检查卡片描述、选择效果、任务时限和奖励。 |
+| 强化与途中目标 | [自动进阶](http://127.0.0.1:8765/tools/art-review.html?chapter=3&upgrade=evolution&build=frostCore) · [护送维修车](http://127.0.0.1:8765/tools/art-review.html?chapter=501&event=convoy) | 检查自动进阶、持续移动、任务时限和奖励。 |
 | 首领与怪物动作 | [首领实战](http://127.0.0.1:8765/tools/art-review.html?chapter=7&boss=play) · [喷吐动作定格](http://127.0.0.1:8765/tools/art-review.html?chapter=7&monsterMotion=SpitterEnemy&monsterFrame=5.5) | 对照攻击动作、发射位置、命中和收招。 |
 | 水面与地标 | [海港帆船](http://127.0.0.1:8765/tools/art-review.html?chapter=1&vessel=sail) · [生化水岸](http://127.0.0.1:8765/tools/art-review.html?chapter=7&shore=1) · [风暴海岸](http://127.0.0.1:8765/tools/art-review.html?chapter=501&sceneClose=1) | 检查船只倒影、岸线接缝和地标落地。 |
 | 加载与渲染 | [按需加载](http://127.0.0.1:8765/tools/art-review.html?chapter=6&assetAudit=1) · [着色器巡检](http://127.0.0.1:8765/tools/art-review.html?shaderAudit=1&mobile=1&quality=low) · [渲染通道](http://127.0.0.1:8765/tools/art-review.html?renderAudit=passes) | 看状态栏中的资源错误、GPU 错误、绘制次数和帧耗时。 |

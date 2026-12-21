@@ -138,7 +138,7 @@ test('river, mirrored banks and lava submit only camera-visible rows of their un
   assert.ok(submitted<full*.4,`${full} → ${submitted} triangles in identical views`);
 });
 
-test('wet-bank shading and shore waves share one clock and freeze during pause and upgrade choices', () => {
+test('wet-bank shading and shore waves share one clock and freeze during pause', () => {
   app.startChapter(2);const river=app.world.river;
   const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'#include <map_fragment>\n#include <roughnessmap_fragment>'};
   river.shoreline.banks[0].material.onBeforeCompile(shader);
@@ -146,9 +146,7 @@ test('wet-bank shading and shore waves share one clock and freeze during pause a
   assert.equal(shader.uniforms.shoreProfile,river.water.material.uniforms.shoreProfile);
   assert.equal(shader.uniforms.waterMotion,river.water.material.uniforms.waterMotion);
   app.world.updateEnvironment(1.25);near(shader.uniforms.time.value,1.25);
-  for(const state of ['PAUSED','CHOOSING']) {
-    app.fsm.changeState(state);app.world.updateEnvironment(2);near(shader.uniforms.time.value,1.25);
-  }
+  app.fsm.changeState('PAUSED');app.world.updateEnvironment(2);near(shader.uniforms.time.value,1.25);
   app.fsm.changeState('PLAYING');app.world.updateEnvironment(0.25);near(shader.uniforms.time.value,1.5);
 });
 

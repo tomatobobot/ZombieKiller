@@ -118,13 +118,13 @@ test('crystal cores break in order and their chain bursts damage actual nearby e
   assert.equal(system.finish(true),false);assert.equal(app.player.shield,shield+2);
 });
 
-test('new objectives freeze on pause, choice and death; restart releases private visuals but retains shared art',()=>{
+test('new objectives freeze on pause and death; restart releases private visuals but retains shared art',()=>{
   for(const kind of ['convoy','nest','crystals']) {
     const {system,event}=arena(kind),figure=system.view.frontier.items[0].figure;
     const start=event.elapsed,z=event.target.z;let disposed=0,textureDisposed=0;
     figure.material.addEventListener('dispose',()=>disposed++);
     const texture=figure.material.map,onDispose=()=>textureDisposed++;texture.addEventListener('dispose',onDispose);
-    for(const state of ['PAUSED','CHOOSING']) {app.fsm.changeState(state);system.update(20);assert.equal(event.elapsed,start);assert.equal(event.target.z,z);shoot(event.target);assert.ok(event.target.hp>0);}
+    app.fsm.changeState('PAUSED');system.update(20);assert.equal(event.elapsed,start);assert.equal(event.target.z,z);shoot(event.target);assert.ok(event.target.hp>0);
     app.fsm.changeState('PLAYING');app.player.count=0;system.update(20);assert.equal(event.elapsed,start);
     app.startChapter(1);assert.equal(disposed,1);assert.equal(textureDisposed,0);assert.equal(system.active,null);
     texture.removeEventListener('dispose',onDispose);
@@ -141,7 +141,7 @@ test('all three objectives can complete through normal moving, firing simulation
       app.fsm.update(1/60);assert.ok(app.player.z>previous);
     }
     assert.equal(event.state,'completed',kind);assert.equal(app.fsm.currentStateId,'PLAYING');
-    assert.ok(app.player.z>start+20);assert.equal(system.completed,1);assert.equal(app.expedition.pendingChoices.length,0);
+    assert.ok(app.player.z>start+20);assert.equal(system.completed,1);assert.equal(app.expedition.bonusSelected.length,0);
   }
 });
 

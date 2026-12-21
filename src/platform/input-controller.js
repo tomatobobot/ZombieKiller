@@ -80,10 +80,6 @@ class InputController {
 
     this.events.listen(globalThis, 'keydown', (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (this.game.fsm.currentStateId === 'CHOOSING') {
-        this.game.ui.upgradePicker.handleKey(e);
-        return;
-      }
       if(e.shiftKey && e.code==='Enter' && !e.repeat && this.game.ui.screen==='lobby') {
         e.preventDefault();Audio.unlock();this.game.startEndless();return;
       }

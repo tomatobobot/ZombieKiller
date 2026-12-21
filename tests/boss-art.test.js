@@ -99,7 +99,7 @@ test('rifle hits preserve body scale, menus freeze frame interpolation, and each
   const boss=arena();app.bosses.begin(boss);tick(.3);
   for(let i=0;i<20;i++) {boss.takeDamage(.1);app.fsm.update(1/60);anchored(boss);}
   const frame=boss.art.frameFloat,clock=boss.art.clock,uniform=boss.art.view.uniforms.bossFrameMix.value;
-  for(const state of ['PAUSED','CHOOSING']) {app.fsm.changeState(state);app.bosses.update(5);app.renderScene();assert.equal(boss.art.clock,clock);assert.equal(boss.art.frameFloat,frame);assert.equal(boss.art.view.uniforms.bossFrameMix.value,uniform);}
+  app.fsm.changeState('PAUSED');app.bosses.update(5);app.renderScene();assert.equal(boss.art.clock,clock);assert.equal(boss.art.frameFloat,frame);assert.equal(boss.art.view.uniforms.bossFrameMix.value,uniform);
   const disposed=[0,0,0,0,0];boss.sheetTex.addEventListener('dispose',()=>disposed[0]++);
   [...boss.art.view.textures.values()].forEach((t,i)=>t.addEventListener('dispose',()=>disposed[i+1]++));
   app.startChapter(1);assert.deepEqual(disposed,[1,1,1,1,1]);assert.equal(boss.art.disposed,true);assert.equal(app.boss.art.clock,0);

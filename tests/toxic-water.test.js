@@ -39,7 +39,7 @@ test('the toxic surface and wet banks share time, freeze on menus and retain sty
   const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'#include <map_fragment>\n#include <roughnessmap_fragment>'};
   river.shoreline.banks[0].material.onBeforeCompile(shader);assert.equal(shader.uniforms.time,u.time);
   app.world.updateEnvironment(.75);assert.equal(u.time.value,.75);
-  for(const state of ['PAUSED','CHOOSING']) {app.fsm.changeState(state);app.world.updateEnvironment(5);assert.equal(u.time.value,.75);}
+  app.fsm.changeState('PAUSED');app.world.updateEnvironment(5);assert.equal(u.time.value,.75);
   app.fsm.changeState('PLAYING');const style=u.waterStyle.value.toArray(),player=app.player,z=player.z,hp=app.boss.hp;
   for(const [mode,size,layers] of [['low',256,1],['medium',512,2],['high',1024,2]]) {
     app.quality.setMode(mode);assert.equal(app.world.river,river);assert.equal(river.water.getRenderTarget().width,size);

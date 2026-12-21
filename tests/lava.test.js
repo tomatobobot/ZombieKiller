@@ -109,7 +109,7 @@ test('lava bubbles stay in the visible channels beside the bridge and animate wi
   }
 });
 
-test('surface flow and bank heat share one frame-rate-independent clock and freeze during pause and upgrades',()=>{
+test('surface flow and bank heat share one frame-rate-independent clock and freeze during pause',()=>{
   app.startChapter(6);let lava=app.world.lava;
   const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'#include <map_fragment>\n#include <emissivemap_fragment>'};
   lava.banks[0].material.onBeforeCompile(shader);
@@ -117,7 +117,7 @@ test('surface flow and bank heat share one frame-rate-independent clock and free
   assert.equal(shader.uniforms.shoreProfile,lava.uniforms.shoreProfile);
   assert.equal(lava.surface.material.uniforms.time,lava.uniforms.time);
   app.world.updateEnvironment(2);near(lava.time,2);
-  for(const state of ['PAUSED','CHOOSING']) {app.fsm.changeState(state);app.world.updateEnvironment(3);near(lava.time,2);}
+  app.fsm.changeState('PAUSED');app.world.updateEnvironment(3);near(lava.time,2);
   app.fsm.changeState('PLAYING');lava.update(-10);near(lava.time,2);
   app.startChapter(6);lava=app.world.lava;for(let i=0;i<120;i++) app.world.updateEnvironment(1/60);near(lava.time,2);
 });

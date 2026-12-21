@@ -28,6 +28,7 @@ const overlaps=(a,b)=>a.x<b.x+b.w && a.x+a.w>b.x && a.y<b.y+b.h && a.y+a.h>b.y;
 
 test('entry HTML contains canvases and a startup fallback rather than game HUD/menu markup',()=>{
   const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.doesNotMatch(html,/upgrade-modal|upgrade-choices/);
   assert.match(html,/<canvas id="interface-canvas"/);assert.match(html,/id="three-error-banner"/);
   assert.doesNotMatch(html,/<header|id="start-overlay"|id="pause-modal"|id="result-modal"|id="skill-dock"/);
   assert.ok(html.split('\n').length<65);
@@ -143,18 +144,32 @@ test('continuous steering and HUD hover reuse the viewport dimensions',()=>{
   }
 });
 
-test('keyboard aliases stay independent and a held direction does not carry through an upgrade',()=>{
+test('the same touch keeps steering across a mission reward without a new pointerdown',()=>{
+  app.startChapter(2);size();
+  const m=app.expedition,stage=m.stages[0];
+  m.begin(stage);
+  const down=pointer('pointerdown',{x:90,y:350,w:1,h:1},7);
+  const move=dx=>browser.target.dispatch('pointermove',{pointerId:7,clientX:down.clientX+dx});
+  move(12);
+  const target=app.player.targetX,focus=document.activeElement;
+  m.complete();
+  assert.equal(app.ui.screen,'playing');assert.equal(document.activeElement,focus);
+  assert.equal(app.movePointerId,7);assert.equal(app.player.targetX,target);
+  move(24);assert.ok(app.player.targetX<target);
+  browser.target.dispatch('pointerup',{pointerId:7});assert.equal(app.pointerActive,false);
+});
+
+test('keyboard aliases stay independent and a held direction carries through an upgrade',()=>{
   app.startChapter(1);size();
   key('ArrowLeft');key('KeyA');
   browser.target.dispatch('keyup',{code:'ArrowLeft'});assert.equal(app.keys.left,true);
   key('KeyD',{metaKey:true});assert.equal(app.keys.right,false);
   app.fsm.update(1/60);
   assert.ok(app.player.targetX>app.player.x);
-  assert.equal(app.expedition.offerBonus('路线测试'),true);
-  assert.equal(app.keys.left,false);assert.equal(app.player.targetX,app.player.x);
-  assert.equal(app.expedition.choose(app.expedition.pendingChoices[0]),true);
-  key('KeyA',{repeat:true});assert.equal(app.keys.left,false);
-  key('KeyA');assert.equal(app.keys.left,true);
+  const target=app.player.targetX;
+  assert.equal(app.expedition.grantUpgrade(),true);
+  assert.equal(app.keys.left,true);assert.equal(app.player.targetX,target);
+  key('KeyA',{repeat:true});assert.equal(app.keys.left,true);
   browser.target.dispatch('keyup',{code:'KeyA'});assert.equal(app.keys.left,false);
 });
 

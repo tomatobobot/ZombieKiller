@@ -74,7 +74,6 @@ class InterfaceCanvas {
   }
   activate(hit) {if(!hit || hit.disabled) return false;this.dirty=true;hit.run();return true;}
   handleKey(e) {
-    if(this.ui.screen==='choosing') return false;
     this.render();const code=e.code || e.key;
     if(code==='Escape' && this.ui.screen==='center') {
       e.preventDefault();if(!e.repeat) this.ui.showScreen('lobby');return true;

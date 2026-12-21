@@ -27,4 +27,14 @@ function portrait(ctx,assets,role,r) {
 function dim(ctx,w,h,opacity=.72) {
   const g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,`rgba(4,13,24,${opacity})`);g.addColorStop(.5,`rgba(4,13,24,${opacity*.72})`);g.addColorStop(1,`rgba(4,13,24,${Math.min(.96,opacity+.12)})`);ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
 }
-export {canvasFont,panel,text,skillImage,frontierImage,portrait,dim};
+function wrapCanvasText(ctx,text,width) {
+  const lines=[];let line='';
+  for(const char of text || '') {
+    if(char==='\n') {lines.push(line);line='';continue;}
+    if(line && ctx.measureText(line+char).width>width) {lines.push(line);line=char;}
+    else line+=char;
+  }
+  if(line) lines.push(line);
+  return lines;
+}
+export {wrapCanvasText,canvasFont,panel,text,skillImage,frontierImage,portrait,dim};

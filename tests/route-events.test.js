@@ -55,7 +55,7 @@ test('moving supply is hit by real swept bullets; missing its lane or height gra
   assert.equal(app.player.count,before+4);assert.equal(app.player.shield,shield+2);assert.equal(app.runGold,gold+30);
   assert.equal(system.finish(true),false);assert.equal(system.begin(event),false);assert.equal(app.runGold,gold+30);
   app.expedition.syncHud();assert.equal(app.ui.expeditionView.routeEvent,true);assert.equal(app.ui.expeditionView.time,null);
-  assert.equal(app.fsm.currentStateId,'PLAYING');assert.equal(app.expedition.pendingChoices.length,0);
+  assert.equal(app.fsm.currentStateId,'PLAYING');assert.equal(app.expedition.bonusSelected.length,0);
 });
 
 test('charging requires grounded occupation of two different lanes; passing through one lane is insufficient',()=>{
@@ -96,7 +96,7 @@ test('solid route objectives freeze during pause, release private materials and 
   }
   let disposed=0;cargo.material.addEventListener('dispose',()=>disposed++);
   const targetZ=event.target.z,playerZ=app.player.z,gold=app.runGold;
-  for(const state of ['PAUSED','CHOOSING']) {app.fsm.changeState(state);system.update(20);assert.equal(event.elapsed,0);assert.equal(event.target.z,targetZ);}
+  app.fsm.changeState('PAUSED');system.update(20);assert.equal(event.elapsed,0);assert.equal(event.target.z,targetZ);
   app.fsm.changeState('PLAYING');
   const rotor=drone.userData.flight.rotorPairs[0].mesh,version=rotor.instanceMatrix.version;
   system.update(.37);

@@ -170,7 +170,8 @@ test('twenty defensive waves support intermissions without creating a campaign c
     assert.equal(g.challenge.wave,n);
     for(const enemy of g.enemies) g.combat.damageEnemy(enemy,1e6);
     frame();
-    if(n%5===0 && n<20) assert.ok(g.expedition.choose(g.expedition.pendingChoices[0]));
+    assert.equal(g.expedition.bonusSelected.length,Math.min(3,Math.floor(n/5)));
+    if(n<20) assert.equal(g.fsm.currentStateId,'PLAYING');
     for(let i=0;i<90 && g.challenge.wave===n;i++) frame();
   }
   assert.equal(g.fsm.currentStateId,'VICTORY');assert.equal(g.player.z,0);
@@ -179,16 +180,18 @@ test('twenty defensive waves support intermissions without creating a campaign c
   tap('btnRetry');assert.equal(g.challenge.wave,1);
 });
 
-test('rush plays three bosses, carries picks across scenes, settles once and isolates campaign progress',()=>{
+test('rush plays three bosses, carries automatic upgrades across scenes, settles once and isolates campaign progress',()=>{
   g.startChallenge('rush');
+  g.keys.left=true;
   for(const id of [1,3,7]) {
     assert.equal(g.currentChapter.id,id);
     g.bosses.engage(g.boss);
     g.combat.damageEnemy(g.boss,1e7,1,0,0,{source:'Gatlin'});
     for(let i=0;i<27 && g.fsm.currentStateId==='PLAYING';i++) frame();
     if(id===7) break;
-    const pick=g.expedition.pendingChoices[0];
-    assert.ok(g.expedition.choose(pick));assert.ok(g.builds.has(pick));
+    assert.equal(g.keys.left,true);
+    assert.equal(g.challenge.picks.length,id===1?1:2);
+    for(const pick of g.challenge.picks) assert.ok(g.builds.has(pick));
   }
   assert.equal(g.fsm.currentStateId,'VICTORY');assert.equal(g.kills,3);assert.equal(g.performance.result.killRate,100);
   assert.equal(g.saveData.totalGold,g.runGold);assert.equal(g.saveData.currentLevel,1);

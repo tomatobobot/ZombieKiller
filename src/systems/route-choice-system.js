@@ -56,7 +56,7 @@ class RouteChoiceSystem {
       const active=this.active;active.elapsed+=dt;
       if(active.enemies.every(enemy=>enemy.combatDefeated)) {
         this.active.choice.state='cleared';this.active=null;
-        game.expedition.offerBonus('精英路线胜利');
+        game.expedition.grantUpgrade();
       } else if(game.bossEngaged || active.elapsed>=8 || p.z>active.choice.z+game.currentChapter.moveSpeed*8 || active.enemies.some(enemy=>enemy.routeEscaped || enemy.dead && !enemy.combatDefeated)) {
         active.choice.state='missed';this.active=null;
       }
@@ -91,12 +91,12 @@ class RouteChoiceSystem {
       });
       enemies.forEach(enemy=>{enemy.expedition=true;enemy.spawnFade=0;});
       this.active={kind:'eliteRoute',choice,enemies,elapsed:0};
-      game.ui.showToast('精英路线','行进中击败重装与护卫','胜利后额外三选一，错过继续前进');
+      game.ui.showToast('精英路线','行进中击败重装与护卫','胜利后自动获得强化，错过继续前进');
     }
     return true;
   }
   hint() {
-    if(this.active) return {kind:'elite',title:'精英挑战',detail:`${this.active.enemies.filter(e=>!e.dead).length} 敌`,instruction:'清除重装与护卫后额外三选一'};
+    if(this.active) return {kind:'elite',title:'精英挑战',detail:`${this.active.enemies.filter(e=>!e.dead).length} 敌`,instruction:'清除重装与护卫后自动获得强化'};
     if(this.rewardTime>0) return {kind:'recovery',routeVisual:'reward',title:'已领取补给',detail:'补给已加入小队',
       rewards:this.rewards,routeEvent:true,eventProgress:1,time:null};
     const choice=this.choices.find(c=>c.state==='pending'),p=this.game.player;

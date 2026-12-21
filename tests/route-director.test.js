@@ -174,9 +174,9 @@ test('a fully evolved Gatlin has common targets throughout most of a moving chap
   assert.ok(m.route.maxAlive<=ROUTE_BUDGET.maxAlive);
 });
 
-test('paused/choosing states freeze the director; active encounter waves and the boss arena manage their own pressure',()=>{
+test('pause freezes the director; active encounter waves and the boss arena manage their own pressure',()=>{
   const m=routeArena();m.update(.05);const spawned=m.route.spawned,cooldown=m.route.cooldown;
-  for(const state of ['PAUSED','CHOOSING']) {app.fsm.changeState(state);m.update(5);assert.equal(m.route.spawned,spawned);assert.equal(m.route.cooldown,cooldown);}
+  app.fsm.changeState('PAUSED');m.update(5);assert.equal(m.route.spawned,spawned);assert.equal(m.route.cooldown,cooldown);
   app.fsm.changeState('PLAYING');app.enemies.filter(e=>e.routeEnemy).forEach(e=>e.kill());
   const active={kind:'holdout'};for(let i=0;i<10;i++) m.route.update(1,active);assert.equal(m.route.spawned,spawned);
   app.bossEngaged=true;app.player.z=app.boss.z-20;for(let i=0;i<10;i++) m.route.update(1,null);assert.equal(m.route.spawned,spawned);
@@ -191,12 +191,13 @@ test('active battle loops sustain combat and never stall before the boss while a
     app.combat.damageEnemy=(enemy,...args)=>{if(!enemy.dead) lastAnyHit=app.runTime;if(enemy.routeEnemy && !enemy.dead) {lastHit=app.runTime;hits++;}return damage(enemy,...args);};
     try {
       while(frames++<6500 && !['VICTORY','DEFEAT'].includes(app.fsm.currentStateId)) {
-        if(app.fsm.currentStateId==='CHOOSING') {app.expedition.choose(app.expedition.pendingChoices[1]);continue;}
         // This is a route/pace check with an active player; body contact is now
         // damaging, so a stationary no-input run is no longer a winning fixture.
-        const p=app.player;
+        const p=app.player,phase=app.bosses.phase;
         const danger=x=>app.enemyAbilities.pending.reduce((sum,c)=>sum+(Math.abs(x-c.x)<ENEMY_ATTACKS[c.kind].radius+.4 && Math.abs(p.z+p.forwardSpeed*c.timer-c.z)<5?10:0),Math.abs(x)*.01)
           +app.enemyAbilities.hazards.reduce((sum,h)=>sum+(Math.hypot(x-h.x,p.z-h.z)<2?10:0),0)
+          +(phase?.zones?.some(z=>Math.abs(x-z.x)<z.width/2+.2)?10:0)
+          +(phase?.shots?.some(s=>!s.landed && Math.abs(x-s.x)<1.6)?10:0)
           +app.enemies.reduce((sum,e)=>sum+(!e.dead && Math.abs(e.z-p.z)<4 && Math.abs(x-e.x)<e.radius+1.7?15:0),0);
         p.targetX=[-3.6,-1.8,0,1.8,3.6].sort((a,b)=>danger(a)-danger(b))[0];
         const previousZ=app.player.z;

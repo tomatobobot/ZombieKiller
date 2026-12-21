@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { installBrowser } from './helpers/browser.js';
 import { GameApp } from '../src/app/game-app.js';
 import { BUILD_PAIRS, BUILD_EVOLUTIONS } from '../src/data/builds.js';
-import { UPGRADES, upgradeChoices } from '../src/data/expeditions.js';
+import { UPGRADES, automaticUpgrade } from '../src/data/expeditions.js';
 import { grantSupport } from '../src/systems/support-rewards.js';
 
 installBrowser();const app=new GameApp({persist:false,autoStartLoop:false});after(()=>app.destroy());
@@ -13,16 +13,21 @@ function arena() {
 function card(id) {assert.equal(grantSupport(app,UPGRADES[id].effects),true);}
 function route(core) {card(core);card(BUILD_PAIRS[core]);}
 
-test('each completed core offers two mutually exclusive evolutions plus survival on all chapters',()=>{
+test('both mutually exclusive evolutions are reachable and later rewards never grant a second one',()=>{
   for(let chapter=1;chapter<=app.config.TOTAL_CHAPTERS;chapter++) for(const [core,pair] of Object.entries(BUILD_PAIRS)) {
-    const hand=upgradeChoices(chapter,2,0,[core,pair]);
-    assert.deepEqual(hand.slice(0,2),BUILD_EVOLUTIONS[pair]);assert.equal(new Set(hand).size,3);
+    const owned=new Set([core,pair]);
+    const evolutions=[0,3].map(seed=>automaticUpgrade(chapter,2,seed,owned));
+    assert.deepEqual(evolutions,BUILD_EVOLUTIONS[pair]);
+    for(const id of evolutions) {
+      const reward=automaticUpgrade(chapter,3,0,new Set([core,pair,id]));
+      assert.ok(UPGRADES[reward] && !UPGRADES[reward].effects.modules);
+    }
   }
   arena();assert.equal(app.builds.canAcquire('toString'),false);
   assert.equal(grantSupport(app,UPGRADES.absoluteZero.effects),false);
   route('frostCore');card('absoluteZero');
   assert.equal(grantSupport(app,UPGRADES.thunderhead.effects),false);
-  assert.ok(!upgradeChoices(1,2,0,[...app.builds.modules]).includes('thunderhead'));
+  assert.notEqual(automaticUpgrade(1,2,3,app.builds.modules),'thunderhead');
   assert.match(app.builds.summary(),/绝对零度/);
 });
 

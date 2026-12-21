@@ -38,7 +38,6 @@ function drawInterfaceScreen(view) {
   const {ctx,layout:l,game:g,ui}=view,w=view.width,h=view.height;
   const cx=l.centerX;
   if(ui.screen==='loading') return drawLoading(view);
-  if(ui.screen==='choosing') return;
   if(ui.screen==='lobby') {
     dim(ctx,w,h,.55);const r=l.lobby,ch=CONFIG.CHAPTERS[g.selectedChapterId-1] || CONFIG.CHAPTERS[0];
     text(ctx,'桥梁突围',cx,r.titleY,l.short?28:38,'#f0f8fc','center',750);
@@ -86,7 +85,7 @@ function drawInterfaceScreen(view) {
     dim(ctx,w,h,.67);const r=l.pause;panel(ctx,r.panel,'#0e2532f5','#79acba66',10);
     text(ctx,'游戏暂停',cx,r.panel.y+23,20,'#e8f5fa','center',700);
     const power=g.firepower;
-    const next=power.tier===2?'终极形态':g.challenge?.id==='rush'?'击破首领后选卡':'再击杀 '+((power.tier?75:25)-power.progress)+' 个进化';
+    const next=power.tier===2?'终极形态':g.challenge?.id==='rush'?'击破首领自动强化':'再击杀 '+((power.tier?75:25)-power.progress)+' 个进化';
     text(ctx,power.weapon.name+' · '+next,cx,r.panel.y+44,11,'#a1becd','center');
     for(const [i,id,label] of [[0,'btnResume','继续战斗'],[1,'btnRestartPaused','重新开始'],[2,'btnLobbyPaused','返回大厅']]) view.button(r.buttons[i],id,label,{selected:i===0});
     drawQuality(view,r.quality);return;

@@ -44,7 +44,7 @@ test('chapter seven naturally patrols, animates all generated poses and uses wea
   } finally {app.vfx.spawnLightning=lightning;}
 });
 
-test('patrol and body poses freeze in pause/selection, while slow affects travel and every new chapter resets its state',()=>{
+test('patrol and body poses freeze when paused, while slow affects travel and every new chapter resets its state',()=>{
   const boss=chapter7();app.bosses.cooldown=10;
   for(let i=0;i<30;i++) app.fsm.update(1/60);
   const normal=boss.x;assert.ok(normal>.65 && normal<.9);
@@ -52,10 +52,8 @@ test('patrol and body poses freeze in pause/selection, while slow affects travel
   for(let i=0;i<30;i++) app.fsm.update(1/60);
   assert.ok(boss.x-normal>.4 && boss.x-normal<.55);
   app.renderScene();const position=boss.group.position.clone(),stride=boss.stridePhase,pose=boss.spriteMesh.matrixWorld.clone();
-  for(const state of ['PAUSED','CHOOSING']) {
-    app.fsm.changeState(state);app.fsm.update(3);app.bosses.update(3);app.renderScene();
-    assert.deepEqual(boss.group.position,position);assert.equal(boss.stridePhase,stride);assert.deepEqual(boss.spriteMesh.matrixWorld,pose);
-  }
+  app.fsm.changeState('PAUSED');app.fsm.update(3);app.bosses.update(3);app.renderScene();
+  assert.deepEqual(boss.group.position,position);assert.equal(boss.stridePhase,stride);assert.deepEqual(boss.spriteMesh.matrixWorld,pose);
   app.startChapter(7);assert.equal(app.boss.x,0);assert.equal(app.boss.strafeSpeed,0);assert.equal(app.boss.patrolSide,1);
 });
 
@@ -87,14 +85,13 @@ test('poison flight uses generated art at low quality, locks its target and disp
   }
 });
 
-test('full authored seventh chapter reaches an active final boss through normal progression and upgrade choices',()=>{
+test('full authored seventh chapter reaches an active final boss through normal progression and automatic upgrades',()=>{
   app.startChapter(7);app.player.invulnTimer=1000;
   const boss=app.boss;let attacks=0,previous=null,moved=false;const frames=new Set();
   // Keep authored HP and all route entities. Trains ignore ordinary hit
   // protection, so take the safe side until the last carriage passes.
   const track=app.expedition.crossing.plan;
   for(let i=0;i<60*160;i++) {
-    if(app.fsm.currentStateId==='CHOOSING') assert.equal(app.expedition.choose(app.expedition.pendingChoices[0]),true);
     if(app.fsm.currentStateId!=='PLAYING') break;
     const distance=track.z-app.player.z;
     app.player.targetX=distance<track.lead && distance>-8 ? -Math.sign(track.x)*4 : 0;

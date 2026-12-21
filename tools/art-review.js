@@ -702,11 +702,11 @@ function previewUpgrade() {
   if(new URLSearchParams(location.search).get('upgrade')==='evolution') {
     const core=document.getElementById('build').value;
     for(const id of [core,BUILD_PAIRS[core]]) grantSupport(app,UPGRADES[id].effects);
-    mission.offerBonus('精英路线胜利');
+    mission.grantUpgrade();
   } else {mission.enemies.forEach(e=>e.kill());mission.complete();}
   app.player.update(.3,app.runTime,app.currentChapter.roadWidth/2,0);
   mission.syncHud();render();
-  status.textContent = '战术强化预览：点击卡片或按 1 / 2 / 3，效果立即应用并恢复战斗';
+  status.textContent = '战术强化已自动装配，继续拖动换道';
 }
 document.getElementById('preview-encounter').onclick = previewEncounter;
 function previewThreats(snapshot=false) {
@@ -749,8 +749,8 @@ function previewEvolution() {
   if(!app) return;
   prepare();const core=document.getElementById('build').value;
   for(const id of [core,BUILD_PAIRS[core]]) grantSupport(app,UPGRADES[id].effects);
-  app.fsm.changeState('PLAYING');app.expedition.offerBonus('流派进阶');
-  status.textContent='进阶二选一各有收益和代价；也可选择第三张生存卡，按 1 / 2 / 3 装配';
+  app.fsm.changeState('PLAYING');app.expedition.grantUpgrade();
+  status.textContent='流派已自动进阶，继续拖动换道';
 }
 function previewBranch(snapshot=null) {
   if(!app) return;
@@ -835,7 +835,7 @@ function previewRoute(still=false) {
   app.player.z=app.currentChapter.baseLength-45;
   app.cameraPos.set(0,9.5,app.player.z-10.5);app.cameraLook.set(0,1,app.player.z+10);
   app.fsm.changeState('PLAYING');app.expedition.update(.01);
-  status.textContent='沿途战斗试玩：已跳过原开局；混合敌群持续补充，途中任务持续前进；清场后可选强化';
+  status.textContent='沿途战斗试玩：已跳过原开局；混合敌群持续补充，途中任务持续前进；清场后自动强化';
   if(still) {
     for(let i=0;i<180 && app.fsm.currentStateId==='PLAYING';i++) {app.fsm.update(1/30);app.world.updateEnvironment(1/30);}
     app.fsm.changeState('PAUSED');app.ui.setPreviewHidden('pause');render();
@@ -866,7 +866,7 @@ function previewRouteEvent(kind,still=false) {
     if(kind==='airdrop' && params.has('airdropClose') && events.view) previewMaterial={kind,object:events.view.objective};
     app.fsm.changeState('PAUSED');app.ui.setPreviewHidden('pause');render();
   }
-  status.textContent=`途中事件 · 自动开火，拖动换道；P 暂停／继续。奖励直接生效，不弹出选卡。`;
+  status.textContent=`途中事件 · 自动开火，拖动换道；P 暂停／继续。奖励直接生效。`;
 }
 document.getElementById('event-demo').onclick=()=>previewRouteEvent(document.getElementById('route-event').value);
 document.getElementById('preview-squad').onclick=()=>previewSquad(false);

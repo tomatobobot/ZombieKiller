@@ -83,7 +83,7 @@ test('killing a caster before release interrupts, while killing it after launch 
 
 test('paused menus freeze attack interpolation and restart releases every private view while keeping shared motion fields',()=>{
   const e=arena('CleaverEnemy'),c=cast(e);tick(c.total*.5);const art=e.attackArt,frame=art.frameFloat,mix=art.view.uniforms.bossFrameMix.value;
-  for(const state of ['PAUSED','CHOOSING']) {app.fsm.changeState(state);app.enemyAbilities.update(5);app.renderScene();assert.equal(art.frameFloat,frame);assert.equal(art.view.uniforms.bossFrameMix.value,mix);}
+  app.fsm.changeState('PAUSED');app.enemyAbilities.update(5);app.renderScene();assert.equal(art.frameFloat,frame);assert.equal(art.view.uniforms.bossFrameMix.value,mix);
   const field=app.enemyMotionFields.get(e.typeId),counts=[0,0,0];
   for(const texture of art.view.textures.values())assert.equal(texture.generateMipmaps,false);
   [...art.view.textures.values()].forEach((t,i)=>t.addEventListener('dispose',()=>counts[i]++));art.view.material.addEventListener('dispose',()=>counts[2]++);

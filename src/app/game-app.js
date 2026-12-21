@@ -306,9 +306,6 @@ class GameApp {
           this.ui.showScreen('paused');
         }
       })
-      .addState('CHOOSING', {
-        onEnter: () => this.ui.showScreen('choosing')
-      })
       .addState('VICTORY', {
         onEnter: () => {
           if(this.challenge) {
@@ -424,7 +421,6 @@ class GameApp {
     this.renderer.setSize(w, h, false);
     this.hud.resize(this.quality.profile.uiPixelRatio);
     this.ui.interface.resize();
-    this.ui.upgradePicker.resize();
     this.requestRender();
   }
 
@@ -515,7 +511,8 @@ class GameApp {
 
   startChapter(chapterId,{endless=null,countdown=false,challenge=null}={}) {
     if(this._disposed || this.fsm.currentStateId==='LOAD_FAILED') return;
-    this.input.resetMovement();
+    const continuingRush=challenge?.id==='rush' && challenge===this.challenge && challenge.round>0;
+    if(!continuingRush) this.input.resetMovement();
     const base = CONFIG.CHAPTERS.find((c) => c.id === chapterId) || CONFIG.CHAPTERS[0];
     const ch = expeditionChapter(base);
     if(this.currentChapter.id!==ch.id || this.selectedDifficulty!==this.activeDiff.id || endless) this.lossStreak=0;
@@ -711,7 +708,7 @@ class GameApp {
 
   _completeBattle() {
     if(this.challenge?.id==='rush' && this.challenge.round<2) {
-      this.expedition.offerBonus('首领击破 · 选择下一战强化');
+      this.challenge.next(this);
     } else this.fsm.changeState('VICTORY');
   }
 
@@ -788,7 +785,6 @@ class GameApp {
     this._hudWasPlaying=isPlaying;this._hudDirty=false;
 
     this.ui.interface.render();
-    this.ui.upgradePicker.render(dt);
     this.quality.sample(frameDt,(performance.now()-workStarted)/1000);
   }
 

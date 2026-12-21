@@ -103,7 +103,7 @@ test('enraged attacks retain at least one safe lane and all threats pause, inter
     const safe=Array.from({length:app.currentChapter.lanes},(_,i)=>-app.currentChapter.roadWidth/2+(i+.5)*app.currentChapter.roadWidth/app.currentChapter.lanes)
       .some(x=>phase.zones.every(z=>Math.abs(x-z.x)>z.width/2+.2));
     assert.equal(safe,true);
-    for(const state of ['PAUSED','CHOOSING']) {app.fsm.changeState(state);system.update(4);assert.equal(phase.elapsed,0);}
+    app.fsm.changeState('PAUSED');system.update(4);assert.equal(phase.elapsed,0);
     app.fsm.changeState('PLAYING');
     const root=system.root;let disposed=0;phase.markers[0].children[0].geometry.addEventListener('dispose',()=>disposed++);
     boss.kill();system.update(.05);assert.equal(system.root,null);assert.equal(app.scene.children.includes(root),false);assert.equal(disposed,1);

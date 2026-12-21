@@ -1,7 +1,7 @@
 import {CONFIG} from '../data/config.js';
 import {Audio} from '../platform/audio.js';
 import {panel,text,skillImage,frontierImage,portrait} from './canvas-paint.js';
-import {wrapCanvasText} from './upgrade-layout.js';
+import {wrapCanvasText} from './canvas-paint.js';
 import {FORMATION_COOLDOWN} from '../data/formations.js';
 import {drawRouteIndicator} from './route-indicator.js';
 
@@ -66,7 +66,7 @@ function drawBattleInterface(view,interactive) {
     let hint=hazard || g.expedition.lastStand.hint;
     if(!hazard && mission?.routeVisual==='fork') {
       hint=!mission.selected?'向左补给 · 居中跳过 · 向右精英':
-        mission.selected==='supply'?'补给  +6人  +2盾  +20充能':'清除精英与护卫 · 额外选卡';
+        mission.selected==='supply'?'补给  +6人  +2盾  +20充能':'清除精英与护卫 · 额外强化';
     }
     if(hint) {
       const x=l.centerX,y=l.dock[0].y-20;
